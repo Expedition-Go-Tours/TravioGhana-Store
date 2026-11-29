@@ -1014,8 +1014,11 @@ export interface ModifyApplyResult {
   money?: { mode: ModifyMoneyMode; previousTotal: number; newTotal: number; delta: number; currency: string }
   quote?: { travelDate: string; selectedTime: string | null; travelerTotal: number; travelers: Record<string, number> }
   payment?: {
-    paymentIntentId: string
-    clientSecret: string
+    provider?: 'stripe' | 'paypal'
+    paymentIntentId?: string
+    clientSecret?: string
+    orderId?: string
+    approvalUrl?: string
     amount: number
     currency: string
     expiresAt: string
@@ -1096,10 +1099,38 @@ export function useApplyBookingModify() {
 }
 
 /**
+ * Capture a parked PayPal top-up on the browser return. The server verifies
+ * the captured amount and applies the parked change; re-running is idempotent.
+ */
+export function useCaptureModifyPaypal() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (input: { id: string; orderId: string }) => {
+      const res = await fetchWithAuth(
+        `/travioghana/bookings/${encodeURIComponent(input.id)}/modify/paypal/capture`,
+        { method: 'POST', body: JSON.stringify({ orderId: input.orderId }) },
+      )
+      const payload = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(payload.message || `Request failed (${res.status})`)
+      return (payload.data ?? payload) as {
+        applied: boolean
+        status: string
+        bookingId?: string
+        changeId?: string
+      }
+    },
+    onSuccess: (_data, vars) => {
+      queryClient.invalidateQueries({ queryKey: ['expedition', 'bookings'] })
+      queryClient.invalidateQueries({ queryKey: ['expedition', 'bookings', vars.id, 'detail'] })
+      queryClient.invalidateQueries({ queryKey: ['expedition', 'bookings', vars.id, 'modify-quote'] })
+    },
+  })
+}
+
+/**
  * Discards a parked modification top-up (cancels the PaymentIntent).
  */
-export function useDiscardBookingModify() {
-  const queryClient = useQueryClient()
+export function useDiscardBookingModify() {  const queryClient = useQueryClient()
   return useMutation({
     mutationFn: async (input: { id: string; changeId: string }): Promise<{ status: string }> => {
       const res = await fetchWithAuth(

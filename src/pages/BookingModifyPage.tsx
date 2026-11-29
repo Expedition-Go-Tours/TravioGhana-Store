@@ -251,11 +251,19 @@ function ModifyForm({ booking, bookingId, redirectStatus }: { booking: BookingLi
     setPayError(null)
     try {
       const result = await applyModify.mutateAsync({ id: bookingId, changes })
-      if (result.status === 'PENDING_PAYMENT' && result.payment?.clientSecret) {
-        setTopupSecret(result.payment.clientSecret)
-        setTopupReturnUrl(`${window.location.origin}/booking/${encodeURIComponent(bookingId)}/modify`)
-        setPhase({ name: 'payment' })
-        return
+      if (result.status === 'PENDING_PAYMENT') {
+        // PayPal cannot charge the card on file; the server returns an approval
+        // link for a fresh PayPal order. Stripe keeps the inline Payment Element.
+        if (result.payment?.approvalUrl) {
+          window.location.assign(result.payment.approvalUrl)
+          return
+        }
+        if (result.payment?.clientSecret) {
+          setTopupSecret(result.payment.clientSecret)
+          setTopupReturnUrl(`${window.location.origin}/booking/${encodeURIComponent(bookingId)}/modify`)
+          setPhase({ name: 'payment' })
+          return
+        }
       }
       setPhase({ name: 'applied' })
     } catch (err) {
@@ -289,7 +297,7 @@ function ModifyForm({ booking, bookingId, redirectStatus }: { booking: BookingLi
     if (!quote) return null
     switch (quote.moneyMode) {
       case 'topup':
-        return `You’ll pay the extra ${fmtMoney(quote.delta, quote.currency)} securely by card when you confirm.`
+        return `You’ll pay the extra ${fmtMoney(quote.delta, quote.currency)} securely when you confirm — with PayPal if that’s how you paid, otherwise by card.`
       case 'refund':
         return `${fmtMoney(Math.abs(quote.delta), quote.currency)} will be refunded to your original payment method (usually 5–10 business days).`
       case 'paylater-update':

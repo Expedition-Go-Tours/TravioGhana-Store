@@ -61,6 +61,7 @@ const BookingAccessPage = lazy(() => import('./pages/BookingAccessPage'))
 const VerifyEmailPage = lazy(() => import('./pages/VerifyEmailPage'))
 const CheckoutPage = lazy(() => import('./pages/CheckoutPage'))
 const PaypalReturnPage = lazy(() => import('./pages/PaypalReturnPage'))
+const BookingModifyPaypalReturn = lazy(() => import('./pages/BookingModifyPaypalReturn'))
 const CancellationChoicePage = lazy(() => import('./pages/CancellationChoicePage'))
 const BookingPickupPage = lazy(() => import('./pages/BookingPickupPage'))
 
@@ -475,6 +476,7 @@ function AppContent() {
               exchanges its signed token for a GuestAccess token here. */}
           <Route path="/booking/access" element={<BookingAccessPage />} />
           <Route path="/booking/:bookingId/pickup" element={<BookingPickupPage />} />
+          <Route path="/booking/:bookingId/modify/paypal/return" element={<BookingModifyPaypalReturn />} />
           <Route path="/booking/:bookingId/modify" element={<BookingModifyRedirect />} />
           {/* Supplier-cancelled booking: choose a new date or a full refund.
               Public, token-driven (?token=…) — no auth gate beyond the token. */}
