@@ -10,12 +10,16 @@ import { Link, useParams, useSearchParams } from 'react-router-dom'
 import {
   ArrowUpRight,
   BadgeCheck,
+  CalendarDays,
   Camera,
+  Car,
   Check,
   ChevronRight,
   Coffee,
+  CreditCard,
   ExternalLink,
   Flag,
+  Leaf,
   MapPin,
   Moon,
   Navigation,
@@ -26,9 +30,12 @@ import {
   Sparkles,
   Sun,
   ThumbsUp,
+  Users,
   UtensilsCrossed,
+  Wifi,
   Wine,
   X,
+  type LucideIcon,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import SEO, { SITE_URL } from '../../components/SEO'
@@ -188,6 +195,21 @@ function mealIcon(meal: string) {
   return UtensilsCrossed
 }
 
+/** Tripadvisor-style feature rows: known amenities get a glyph, the rest a check. */
+function amenityIcon(value: string): LucideIcon {
+  const v = value.toLowerCase()
+  if (v.includes('wifi') || v.includes('wi-fi')) return Wifi
+  if (v.includes('parking')) return Car
+  if (v.includes('credit') || v.includes('card') || v.includes('payment')) return CreditCard
+  if (v.includes('reservation') || v.includes('booking') || v.includes('table')) return CalendarDays
+  if (v.includes('outdoor') || v.includes('terrace') || v.includes('patio') || v.includes('sun')) return Sun
+  if (v.includes('vegetarian') || v.includes('vegan') || v.includes('diet')) return Leaf
+  if (v.includes('family') || v.includes('kid') || v.includes('group')) return Users
+  if (v.includes('bar') || v.includes('wine') || v.includes('drink')) return Wine
+  if (v.includes('coffee') || v.includes('café') || v.includes('cafe')) return Coffee
+  return Check
+}
+
 function formatHours(hours: Record<string, unknown> | null): { day: string; value: string }[] {
   if (!hours) return []
   return Object.entries(hours)
@@ -282,7 +304,7 @@ function ReviewCard({
           value={review.rating}
           size={18}
           gap={2}
-          filledColor="#3a9a4e"
+          filledColor="#179237"
           emptyColor="#e5e7eb"
           ariaLabel={`${review.rating} out of 5 stars`}
         />
@@ -494,6 +516,8 @@ export default function RestaurantDetailPage() {
     ? Object.values(distribution).reduce((sum, count) => sum + Number(count || 0), 0)
     : 0
   const hours = formatHours(venue?.hours ?? null)
+  const todayLabel = new Date().toLocaleDateString('en-GB', { weekday: 'long' })
+  const todayHours = hours.find((row) => row.day === todayLabel) ?? null
   const isManager = Boolean(claimQuery.data?.membership)
 
   const filteredReviews = useMemo(() => {
@@ -516,6 +540,20 @@ export default function RestaurantDetailPage() {
     () => reviews.filter((review) => review.rating >= 4).slice(0, 3),
     [reviews],
   )
+
+  const reviewPhotos = useMemo(() => {
+    const seen = new Set<string>()
+    const rows: string[] = []
+    for (const review of reviews) {
+      for (const photo of review.photos) {
+        if (!seen.has(photo)) {
+          seen.add(photo)
+          rows.push(photo)
+        }
+      }
+    }
+    return rows
+  }, [reviews])
 
   const nearby = useMemo(() => {
     const rows = nearbyQuery.data?.pages.flatMap((page) => page.venues) ?? []
@@ -590,9 +628,6 @@ export default function RestaurantDetailPage() {
   }
 
   const externalLabel = external ? sourceLabel(external.source) : ''
-  const rankLabel = venue.rank
-    ? `#${venue.rank.position}${venue.rank.of ? ` of ${venue.rank.of}` : ''} in ${venue.city ?? 'Ghana'}`
-    : null
   return (
     <div className="restaurants-page">
       <SEO
@@ -657,58 +692,58 @@ export default function RestaurantDetailPage() {
 
         <header className="rvd-header">
           <div className="rvd-header__main">
-            <div className="rvd-badges">
-              {rankLabel && <span className="rvd-badge rvd-badge--rank">{rankLabel}</span>}
-              {venue.rank?.position === 1 && (
-                <span className="rvd-badge rvd-badge--award">
-                  <Sparkles size={13} aria-hidden="true" /> Top-ranked in {venue.city ?? 'the city'}
-                </span>
-              )}
+            <div className="rvd-header__title-row">
+              <h1>{venue.name}</h1>
               {venue.verifiedReviewCount > 0 && (
                 <span className="rvd-badge rvd-badge--verified">
-                  <BadgeCheck size={13} aria-hidden="true" />
-                  {venue.verifiedReviewCount} verified visits
+                  <BadgeCheck size={13} aria-hidden="true" /> Verified
                 </span>
               )}
             </div>
-
-            <h1>{venue.name}</h1>
 
             <div className="rvd-header__meta">
               {venue.rating != null ? (
-                <span className="rvd-header__rating">
-                  <StarRating value={venue.rating} size={17} />
+                <a
+                  className="rvd-meta-item"
+                  href="#reviews"
+                  onClick={(event) => onSectionClick(event, 'reviews')}
+                >
+                  <StarRating value={venue.rating} size={16} />
                   <strong>{venue.rating.toFixed(1)}</strong>
-                  <span>{venue.reviewCount} Travio reviews</span>
-                </span>
+                  <span>
+                    ({venue.reviewCount} {venue.reviewCount === 1 ? 'review' : 'reviews'})
+                  </span>
+                </a>
               ) : (
-                <span className="rvd-header__rating rvd-header__rating--new">New on Travio</span>
+                <span className="rvd-meta-item rvd-meta-item--new">New on Travio</span>
               )}
-              {external && (
-                <span className="rvd-header__external">
-                  {externalLabel} <strong>{external.rating?.toFixed(1)}</strong>
-                  <span>· {external.reviewCount.toLocaleString()} reviews</span>
-                </span>
+              {venue.rank && (
+                <Link
+                  className="rvd-meta-item"
+                  to={`/restaurants?city=${encodeURIComponent(venue.city ?? '')}&sort=rating`}
+                >
+                  #{venue.rank.position}
+                  {venue.rank.of ? ` of ${venue.rank.of}` : ''} Restaurants in {venue.city ?? 'Ghana'}
+                </Link>
               )}
-            </div>
-
-            <div className="rvd-header__facts">
-              <span>
-                <MapPin size={15} aria-hidden="true" />
-                {locationText(venue) || 'Location to be confirmed'}
+              <span className="rvd-meta-item">
+                {[
+                  ...venue.cuisines.slice(0, 3).map(displayLabel),
+                  venue.priceBand ? priceLabel(venue.priceBand) : null,
+                ]
+                  .filter(Boolean)
+                  .join(' · ') || 'Restaurant'}
               </span>
-              <span>{venue.cuisines.slice(0, 3).map(displayLabel).join(' · ') || 'Restaurant'}</span>
-              {venue.priceBand && <span>{priceLabel(venue.priceBand)}</span>}
             </div>
           </div>
 
           <div className="rvd-header__actions">
-            <Link className="rvd-button rvd-button--primary" to={`/restaurants/${venue.slug}/review`}>
-              <PenLine size={16} aria-hidden="true" /> Write a review
-            </Link>
             <button className="rvd-button rvd-button--quiet" type="button" onClick={() => void share()}>
               <Share2 size={16} aria-hidden="true" /> Share
             </button>
+            <Link className="rvd-button rvd-button--primary" to={`/restaurants/${venue.slug}/review`}>
+              <PenLine size={16} aria-hidden="true" /> Write a review
+            </Link>
             <a className="rvd-button rvd-button--quiet" href={mapHref(venue)} target="_blank" rel="noreferrer">
               <Navigation size={16} aria-hidden="true" /> Directions
             </a>
@@ -766,9 +801,8 @@ export default function RestaurantDetailPage() {
                         width={300}
                         height={220}
                         fit="crop"
-                        sizes="(max-width: 900px) 30vw, 204px"
+                        sizes="(max-width: 900px) 30vw, 280px"
                       />
-                      <span className="rd-gallery__tile-label">Photo {index + 2}</span>
                       <span className="rd-gallery__tile-count">
                         {index + 2} / {images.length}
                       </span>
@@ -824,7 +858,25 @@ export default function RestaurantDetailPage() {
             <section className="rvd-section rvd-at-glance" id="overview">
               <h2>At a glance</h2>
               <p className="rvd-open-status">
-                {hours[0]?.value ? `Dinner service · ${hours[0].value}` : 'Hours not added yet'}
+                <span>
+                  {todayHours
+                    ? `Today · ${todayHours.value}`
+                    : hours[0]?.value
+                      ? `${hours[0].day} · ${hours[0].value}`
+                      : 'Hours not added yet'}
+                </span>
+                {hours.length > 0 && (
+                  <button
+                    className="rvd-text-button"
+                    type="button"
+                    onClick={() => {
+                      const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+                      scrollToSection('hours', reduced ? 'auto' : 'smooth')
+                    }}
+                  >
+                    See all hours
+                  </button>
+                )}
               </p>
               <a className="rvd-address" href={mapHref(venue)} target="_blank" rel="noreferrer">
                 <MapPin size={16} aria-hidden="true" />
@@ -890,11 +942,17 @@ export default function RestaurantDetailPage() {
                 {venue.amenities.length > 0 && (
                   <div className="rvd-feature-group">
                     <h3>Features</h3>
-                    <div className="rvd-chips">
-                      {venue.amenities.map((value) => (
-                        <span key={value}>{displayLabel(value)}</span>
-                      ))}
-                    </div>
+                    <ul className="rvd-feature-list">
+                      {venue.amenities.map((value) => {
+                        const Icon = amenityIcon(value)
+                        return (
+                          <li key={value}>
+                            <Icon size={16} aria-hidden="true" />
+                            {displayLabel(value)}
+                          </li>
+                        )
+                      })}
+                    </ul>
                   </div>
                 )}
               </div>
@@ -1019,10 +1077,64 @@ export default function RestaurantDetailPage() {
               )}
             </section>
 
+            <section className="rvd-section" id="location">
+              <div className="rvd-section__heading">
+                <h2>Location</h2>
+              </div>
+              <div className="rvd-location">
+                <div className="rvd-map">
+                  {venue.latitude != null && venue.longitude != null ? (
+                    <iframe
+                      title={`Map showing ${venue.name}`}
+                      src={mapPreviewUrl(venue.latitude, venue.longitude)}
+                      loading="lazy"
+                      referrerPolicy="no-referrer-when-downgrade"
+                    />
+                  ) : (
+                    <div className="rvd-map__empty">
+                      <MapPin size={24} aria-hidden="true" />
+                      <strong>Map pin coming soon</strong>
+                      <span>{venue.addressLine || locationText(venue) || 'Address to be confirmed'}</span>
+                    </div>
+                  )}
+                </div>
+                <div className="rvd-location__copy">
+                  <span className="rvd-eyebrow">Find the table</span>
+                  <strong>{venue.addressLine || 'Street address to be confirmed'}</strong>
+                  <p>{[venue.neighbourhood, venue.city, venue.region, venue.country].filter(Boolean).join(', ')}</p>
+                  <div className="rvd-location__actions">
+                    <a className="rvd-button rvd-button--small" href={mapHref(venue)} target="_blank" rel="noreferrer">
+                      <Navigation size={14} aria-hidden="true" /> Open in Google Maps
+                    </a>
+                    <Link
+                      className="rvd-text-button"
+                      to={isManager ? `/restaurants/${venue.slug}/manage` : `/restaurants/${venue.slug}/claim`}
+                    >
+                      {isManager ? 'Update this pin' : 'Correct this location'}
+                    </Link>
+                  </div>
+                </div>
+              </div>
+            </section>
+
             <section className="rvd-section" id="reviews">
+              {reviewPhotos.length > 0 && (
+                <div className="rvd-photos-strip">
+                  <div className="rvd-photos-strip__head">
+                    <h3>Traveler photos ({reviewPhotos.length})</h3>
+                    <Link to={`/restaurants/${venue.slug}/review`}>Add photos</Link>
+                  </div>
+                  <div className="rvd-photos-strip__rail">
+                    {reviewPhotos.slice(0, 10).map((photo) => (
+                      <OptimizedImage key={photo} src={photo} alt="" width={150} height={110} fit="crop" />
+                    ))}
+                  </div>
+                </div>
+              )}
+
               <div className="rvd-section__heading rvd-section__heading--row">
                 <div>
-                  <h2>Travio reviews</h2>
+                  <h2>All reviews ({venue.reviewCount})</h2>
                   <p>Only Travio diner reviews shape this rating. Outside scores stay separate.</p>
                 </div>
                 <Link className="rvd-button rvd-button--small" to={`/restaurants/${venue.slug}/review`}>
@@ -1153,46 +1265,6 @@ export default function RestaurantDetailPage() {
               )}
             </section>
 
-            <section className="rvd-section" id="location">
-              <div className="rvd-section__heading">
-                <h2>Location</h2>
-              </div>
-              <div className="rvd-location">
-                <div className="rvd-map">
-                  {venue.latitude != null && venue.longitude != null ? (
-                    <iframe
-                      title={`Map showing ${venue.name}`}
-                      src={mapPreviewUrl(venue.latitude, venue.longitude)}
-                      loading="lazy"
-                      referrerPolicy="no-referrer-when-downgrade"
-                    />
-                  ) : (
-                    <div className="rvd-map__empty">
-                      <MapPin size={24} aria-hidden="true" />
-                      <strong>Map pin coming soon</strong>
-                      <span>{venue.addressLine || locationText(venue) || 'Address to be confirmed'}</span>
-                    </div>
-                  )}
-                </div>
-                <div className="rvd-location__copy">
-                  <span className="rvd-eyebrow">Find the table</span>
-                  <strong>{venue.addressLine || 'Street address to be confirmed'}</strong>
-                  <p>{[venue.neighbourhood, venue.city, venue.region, venue.country].filter(Boolean).join(', ')}</p>
-                  <div className="rvd-location__actions">
-                    <a className="rvd-button rvd-button--small" href={mapHref(venue)} target="_blank" rel="noreferrer">
-                      <Navigation size={14} aria-hidden="true" /> Open in Google Maps
-                    </a>
-                    <Link
-                      className="rvd-text-button"
-                      to={isManager ? `/restaurants/${venue.slug}/manage` : `/restaurants/${venue.slug}/claim`}
-                    >
-                      {isManager ? 'Update this pin' : 'Correct this location'}
-                    </Link>
-                  </div>
-                </div>
-              </div>
-            </section>
-
             <section className="rvd-owner-band" id="owners">
               <div>
                 <span className="rvd-eyebrow">For the people behind the pass</span>
@@ -1231,7 +1303,13 @@ export default function RestaurantDetailPage() {
             <section className="rvd-side-card rvd-side-card--cta">
               <h2>Share this restaurant</h2>
               <p>Been here? Your visit helps the next diner choose well.</p>
-              <Link className="rvd-side-button" to={`/restaurants/${venue.slug}/review`}>
+              <button className="rvd-side-button" type="button" onClick={() => void share()}>
+                <Share2 size={15} aria-hidden="true" /> Share
+              </button>
+              <Link
+                className="rvd-side-button rvd-side-button--primary"
+                to={`/restaurants/${venue.slug}/review`}
+              >
                 <PenLine size={15} aria-hidden="true" /> Write a review
               </Link>
             </section>

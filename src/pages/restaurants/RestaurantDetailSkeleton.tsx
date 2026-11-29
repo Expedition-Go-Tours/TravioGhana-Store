@@ -29,25 +29,19 @@ export default function RestaurantDetailSkeleton() {
 
         <header className="rvd-header rvd-skel-header" aria-hidden="true">
           <div className="rvd-header__main">
-            <div className="rvd-badges">
-              <span className="rvd-skel-block rvd-skel-pill" />
+            <div className="rvd-header__title-row">
+              <span className="rvd-skel-block rvd-skel-title" />
               <span className="rvd-skel-block rvd-skel-pill rvd-skel-pill--short" />
             </div>
-            <span className="rvd-skel-block rvd-skel-title" />
             <div className="rvd-header__meta">
               <span className="rvd-skel-block rvd-skel-chip" />
               <span className="rvd-skel-block rvd-skel-chip rvd-skel-chip--short" />
               <span className="rvd-skel-block rvd-skel-chip rvd-skel-chip--medium" />
             </div>
-            <div className="rvd-skel-meta-row">
-              <span className="rvd-skel-block rvd-skel-line rvd-skel-w-28" />
-              <span className="rvd-skel-block rvd-skel-line rvd-skel-w-18" />
-              <span className="rvd-skel-block rvd-skel-line rvd-skel-w-22" />
-            </div>
           </div>
           <div className="rvd-header__actions rvd-skel-actions">
-            <span className="rvd-skel-block rvd-skel-button" />
             <span className="rvd-skel-block rvd-skel-button rvd-skel-button--quiet" />
+            <span className="rvd-skel-block rvd-skel-button" />
             <span className="rvd-skel-block rvd-skel-button rvd-skel-button--quiet" />
           </div>
         </header>

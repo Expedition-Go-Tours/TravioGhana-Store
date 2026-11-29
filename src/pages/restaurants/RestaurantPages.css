@@ -649,11 +649,10 @@
 /* TripAdvisor-style photo mosaic: one 16:9 hero and a stacked tile column. */
 .rd-gallery {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 204px;
+  grid-template-columns: minmax(0, 1fr) clamp(240px, 24%, 280px);
   gap: 4px;
-  max-width: 1136px;
   margin-bottom: 30px;
-  border-radius: 8px;
+  border-radius: 12px;
   overflow: hidden;
 }
 
@@ -684,10 +683,9 @@
   justify-content: center;
   gap: 7px;
   padding: 26px;
-  background:
-    radial-gradient(circle at 100% 0, rgb(251 191 122 / 18%), transparent 38%),
-    linear-gradient(150deg, var(--bv-forest-ink, #0b2e22), var(--bv-forest, #065f46));
-  color: #fff;
+  border-left: 1px solid var(--bv-border, #eceef2);
+  background: #f9fafb;
+  color: var(--bv-ink, #101828);
 }
 
 .rd-gallery__side-icon {
@@ -697,12 +695,12 @@
   margin-bottom: 4px;
   place-items: center;
   border-radius: 50%;
-  background: rgb(255 255 255 / 12%);
-  color: #bbf7d0;
+  background: var(--bv-accent-soft, #ecfdf3);
+  color: var(--bv-forest, #065f46);
 }
 
 .rd-gallery__side strong {
-  color: #fff;
+  color: var(--bv-ink, #101828);
   font-family: var(--font-heading, 'Manrope', sans-serif);
   font-size: 18px;
   font-weight: 800;
@@ -712,7 +710,7 @@
 
 .rd-gallery__side p {
   margin: 0 0 7px;
-  color: rgb(255 255 255 / 72%);
+  color: var(--bv-muted, #667085);
   font-size: 12px;
   line-height: 1.55;
 }
@@ -723,11 +721,15 @@
   align-items: center;
   padding: 7px 14px;
   border-radius: 999px;
-  background: #fff;
-  color: var(--bv-forest, #065f46);
+  background: var(--bv-forest, #065f46);
+  color: #fff;
   font-size: 11.5px;
   font-weight: 900;
   text-decoration: none;
+}
+
+.rd-gallery__side a:hover {
+  background: var(--bv-forest-ink, #0b2e22);
 }
 
 .rd-gallery__main {
@@ -736,15 +738,15 @@
 
 .rd-gallery__count {
   position: absolute;
-  right: 17px;
-  bottom: 40px;
+  right: 12px;
+  bottom: 12px;
   display: inline-flex;
   height: 40px;
   align-items: center;
   gap: 8px;
   padding: 0 15px;
   border-radius: 999px;
-  background: #0e2a14;
+  background: #101828;
   color: #fff;
   font-size: 16px;
   font-weight: 800;
@@ -774,23 +776,15 @@
   object-position: center;
 }
 
-.rd-gallery__tile-label,
 .rd-gallery__tile-count {
   position: absolute;
+  right: 10px;
   bottom: 12px;
   color: #fff;
   font-size: 15px;
   font-weight: 700;
   line-height: 1;
   text-shadow: 0 1px 3px rgb(0 0 0 / 55%);
-}
-
-.rd-gallery__tile-label {
-  left: 10px;
-}
-
-.rd-gallery__tile-count {
-  right: 10px;
 }
 
 .rd-gallery__main:focus-visible,
