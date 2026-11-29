@@ -177,8 +177,8 @@ a.rvd-meta-item:hover {
   display: flex;
   gap: 4px;
   overflow-x: auto;
-  margin: 0 -6px 20px;
-  padding: 0 6px;
+  margin: 0 0 20px;
+  padding: 0;
   background: #fff;
   border-bottom: 1px solid var(--bv-border, #eceef2);
   scrollbar-width: none;
@@ -230,7 +230,7 @@ a.rvd-meta-item:hover {
 
 .rvd-section {
   min-width: 0;
-  scroll-margin-top: 140px;
+  scroll-margin-top: calc(64px + var(--preview-banner-height, 0px) + 66px);
 }
 
 .rvd-section__heading {
@@ -555,6 +555,12 @@ a.rvd-meta-item:hover {
   border: 1px solid var(--bv-border, #eceef2);
   border-radius: 18px;
   background: #fff;
+}
+
+/* No diner has rated food/service/atmosphere/value yet: let the histogram
+   take the third column instead of printing four em-dashes. */
+.rvd-review-summary--no-subs {
+  grid-template-columns: 180px minmax(0, 1fr);
 }
 
 .rvd-review-summary__score {
@@ -1747,7 +1753,7 @@ a.rvd-meta-item:hover {
 }
 
 .rvd-side-card {
-  scroll-margin-top: 140px;
+  scroll-margin-top: calc(64px + var(--preview-banner-height, 0px) + 66px);
 }
 
 /* Menu — an editorial menu sheet, built only from facts the venue supplied. */

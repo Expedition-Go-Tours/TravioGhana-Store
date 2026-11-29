@@ -210,9 +210,21 @@ function amenityIcon(value: string): LucideIcon {
   return Check
 }
 
+const WEEKDAY_ORDER: Record<string, number> = {
+  mon: 0,
+  tue: 1,
+  wed: 2,
+  thu: 3,
+  fri: 4,
+  sat: 5,
+  sun: 6,
+}
+
 function formatHours(hours: Record<string, unknown> | null): { day: string; value: string }[] {
   if (!hours) return []
+  const weekdayIndex = (day: string) => WEEKDAY_ORDER[day.toLowerCase().slice(0, 3)] ?? 99
   return Object.entries(hours)
+    .sort(([a], [b]) => weekdayIndex(a) - weekdayIndex(b))
     .map(([day, value]) => ({ day: displayLabel(day.replace(/_/g, ' ')), value: formatHourValue(value) }))
     .filter((row) => row.value)
 }
@@ -565,6 +577,16 @@ export default function RestaurantDetailPage() {
   const serviceAverage = average(reviews.map((review) => review.serviceRating))
   const atmosphereAverage = average(reviews.map((review) => review.atmosphereRating))
   const valueAverage = average(reviews.map((review) => review.valueRating))
+  // Only render category scores diners actually gave; four em-dashes read as
+  // an unfinished feature.
+  const subScores = [
+    { label: 'Food', value: foodAverage },
+    { label: 'Service', value: serviceAverage },
+    { label: 'Atmosphere', value: atmosphereAverage },
+    { label: 'Value', value: valueAverage },
+  ].filter((entry): entry is { label: string; value: number } =>
+    typeof entry.value === 'number' && entry.value > 0,
+  )
 
   if (venueQuery.isPending) {
     return <RestaurantDetailSkeleton />
@@ -717,7 +739,7 @@ export default function RestaurantDetailPage() {
               ) : (
                 <span className="rvd-meta-item rvd-meta-item--new">New on Travio</span>
               )}
-              {venue.rank && (
+              {venue.rank && venue.reviewCount > 0 && (
                 <Link
                   className="rvd-meta-item"
                   to={`/restaurants?city=${encodeURIComponent(venue.city ?? '')}&sort=rating`}
@@ -1142,7 +1164,7 @@ export default function RestaurantDetailPage() {
                 </Link>
               </div>
 
-              <div className="rvd-review-summary">
+              <div className={`rvd-review-summary${subScores.length ? '' : ' rvd-review-summary--no-subs'}`}>
                 <div className="rvd-review-summary__score">
                   <strong>{venue.rating != null ? venue.rating.toFixed(1) : '—'}</strong>
                   <StarRating value={venue.rating ?? 0} size={18} />
@@ -1160,19 +1182,16 @@ export default function RestaurantDetailPage() {
                     />
                   ))}
                 </div>
-                <div className="rvd-review-summary__subs">
-                  {[
-                    ['Food', foodAverage],
-                    ['Service', serviceAverage],
-                    ['Atmosphere', atmosphereAverage],
-                    ['Value', valueAverage],
-                  ].map(([label, value]) => (
-                    <div key={label as string}>
-                      <span>{label as string}</span>
-                      <strong>{typeof value === 'number' ? value.toFixed(1) : '—'}</strong>
-                    </div>
-                  ))}
-                </div>
+                {subScores.length > 0 && (
+                  <div className="rvd-review-summary__subs">
+                    {subScores.map(({ label, value }) => (
+                      <div key={label}>
+                        <span>{label}</span>
+                        <strong>{value.toFixed(1)}</strong>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
 
               <div className="rvd-review-tools">
