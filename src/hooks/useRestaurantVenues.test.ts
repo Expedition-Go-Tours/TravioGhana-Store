@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildRestaurantVenuePath } from './useRestaurantVenues'
+import { buildRestaurantVenueHistoryPath, buildRestaurantVenuePath } from './useRestaurantVenues'
 
 function paramsOf(path: string): URLSearchParams {
   return new URLSearchParams(path.slice(path.indexOf('?') + 1))
@@ -77,5 +77,15 @@ describe('buildRestaurantVenuePath', () => {
     expect(params.has('city')).toBe(false)
     expect(params.has('priceBand')).toBe(false)
     expect(params.has('featured')).toBe(false)
+  })
+})
+
+describe('buildRestaurantVenueHistoryPath', () => {
+  it('searches the place index instead of requiring an exact city match', () => {
+    const params = paramsOf(buildRestaurantVenueHistoryPath('Greater Accra'))
+
+    expect(params.get('q')).toBe('Greater Accra')
+    expect(params.has('city')).toBe(false)
+    expect(params.get('limit')).toBe('12')
   })
 })

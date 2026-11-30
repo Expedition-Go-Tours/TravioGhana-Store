@@ -1,7 +1,9 @@
 import {
   useInfiniteQuery,
+  useQueries,
   useQuery,
   type InfiniteData,
+  type UseQueryResult,
 } from '@tanstack/react-query'
 import { apiFetch } from '../lib/api'
 
@@ -224,6 +226,30 @@ export function useRestaurantVenuePage(filters: RestaurantVenueFilters) {
     queryKey: ['restaurant-venues-page', filters],
     queryFn: () => apiFetch<RestaurantVenuePage>(buildRestaurantVenuePath(filters)),
     staleTime: 60_000,
+  })
+}
+
+export type RestaurantVenueHistoryQuery = UseQueryResult<RestaurantVenuePage, Error>
+
+export function buildRestaurantVenueHistoryPath(location: string): string {
+  return buildRestaurantVenuePath({ q: location, limit: 12, sort: 'rating' })
+}
+
+/**
+ * Searches the shared location-history values against the full place index.
+ * A plain `city` filter would miss region labels such as "Greater Accra" and
+ * neighbourhoods such as "Accra New Town"; `q` matches both.
+ */
+export function useRestaurantVenueHistoryQueries(
+  locations: string[],
+): RestaurantVenueHistoryQuery[] {
+  return useQueries({
+    queries: locations.map((location) => ({
+      queryKey: ['restaurant-venues-history', location] as const,
+      queryFn: () =>
+        apiFetch<RestaurantVenuePage>(buildRestaurantVenueHistoryPath(location)),
+      staleTime: 60_000,
+    })),
   })
 }
 

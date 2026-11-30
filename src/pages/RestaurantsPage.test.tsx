@@ -7,6 +7,7 @@ import { LocationSearchProvider, useLocationSearch } from '../context/LocationSe
 import { SearchInputProvider } from '../context/SearchInputContext'
 import RestaurantsPage from './RestaurantsPage'
 import {
+  useRestaurantVenueHistoryQueries,
   useRestaurantVenuePage,
   useRestaurantVenues,
   type RestaurantVenue,
@@ -19,10 +20,12 @@ import {
   useRestaurantSectionIds,
   useSpecialOfferRestaurants,
 } from '../hooks/useRestaurantHomepage'
+import { resetPendingWrites } from '../lib/consentGatedStorage'
 
 vi.mock('../hooks/useRestaurantVenues', () => ({
   useRestaurantVenues: vi.fn(),
   useRestaurantVenuePage: vi.fn(),
+  useRestaurantVenueHistoryQueries: vi.fn(),
 }))
 
 vi.mock('../hooks/useRestaurantHomepage', () => ({
@@ -85,6 +88,7 @@ vi.mock('../hooks/useRestaurantSearch', () => ({
 
 const mockHook = vi.mocked(useRestaurantVenues)
 const mockPageHook = vi.mocked(useRestaurantVenuePage)
+const mockHistoryHook = vi.mocked(useRestaurantVenueHistoryQueries)
 const mockRestaurantSearch = vi.mocked(useRestaurantSearch)
 const mockRecommended = vi.mocked(useRecommendedRestaurants)
 const mockLikelyToBookOut = vi.mocked(useLikelyToBookOutRestaurants)
@@ -158,6 +162,19 @@ function pageResult(overrides: Record<string, unknown> = {}) {
   } as unknown as ReturnType<typeof useRestaurantVenuePage>
 }
 
+function historyResult(
+  venues: RestaurantVenue[],
+  overrides: Record<string, unknown> = {},
+) {
+  return {
+    data: page(venues),
+    isPending: false,
+    isError: false,
+    refetch: vi.fn(),
+    ...overrides,
+  } as unknown as ReturnType<typeof useRestaurantVenueHistoryQueries>[number]
+}
+
 function rankedResult(venues: RestaurantVenue[]) {
   return {
     data: venues,
@@ -190,12 +207,13 @@ function LocationProbe() {
   return <div data-testid="location">{`${location.pathname}${location.search}`}</div>
 }
 
-function LocationHistorySeed() {
+const DEFAULT_HISTORY = ['Kumasi', 'Accra']
+
+function LocationHistorySeed({ locations = DEFAULT_HISTORY }: { locations?: string[] }) {
   const { setLocation } = useLocationSearch()
   useEffect(() => {
-    setLocation('Kumasi')
-    setLocation('Accra')
-  }, [setLocation])
+    locations.forEach(setLocation)
+  }, [locations, setLocation])
   return null
 }
 
@@ -208,7 +226,7 @@ function LocationHistoryProbe() {
   )
 }
 
-function renderPage(entry = '/restaurants', seedHistory = false) {
+function renderPage(entry = '/restaurants', seedHistory = false, seedLocations?: string[]) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   })
@@ -219,7 +237,7 @@ function renderPage(entry = '/restaurants', seedHistory = false) {
           <SearchInputProvider>
             <LocationProbe />
             <LocationHistoryProbe />
-            {seedHistory && <LocationHistorySeed />}
+            {seedHistory && <LocationHistorySeed locations={seedLocations} />}
             <RestaurantsPage />
           </SearchInputProvider>
         </LocationSearchProvider>
@@ -229,10 +247,14 @@ function renderPage(entry = '/restaurants', seedHistory = false) {
 }
 
 beforeEach(() => {
+  resetPendingWrites()
+  window.localStorage.removeItem('expedition_go_location_search')
   mockHook.mockReset()
   mockHook.mockReturnValue(queryResult())
   mockPageHook.mockReset()
   mockPageHook.mockReturnValue(pageResult())
+  mockHistoryHook.mockReset()
+  mockHistoryHook.mockReturnValue([])
   mockRestaurantSearch.mockReset()
   mockRestaurantSearch.mockReturnValue({
     restaurants: [],
@@ -274,12 +296,53 @@ describe('RestaurantsPage home', () => {
   })
 
   it('renders restaurant pick-up rails from the shared location history', () => {
-    renderPage('/restaurants', true)
+    mockHistoryHook.mockReturnValue([historyResult([railVenue('v-kumasi', 'Kumasi Pick')])])
+    const { container } = renderPage('/restaurants', true)
 
+    expect(mockHistoryHook).toHaveBeenCalledWith(['Kumasi'])
     expect(
       screen.getByRole('heading', { name: 'Continue your search in Kumasi' }),
     ).toBeInTheDocument()
     expect(screen.getByText('Pick up where you left off.')).toBeInTheDocument()
+    expect(within(container.querySelector('.previous-search')!).getByText('Kumasi Pick')).toBeInTheDocument()
+    expect(
+      within(container.querySelector('.previous-search')!).getByRole('link', { name: 'See all' }),
+    ).toHaveAttribute('href', '/restaurants?q=Kumasi')
+  })
+
+  it('hides the history section when no searched place has restaurants', () => {
+    mockHistoryHook.mockReturnValue([historyResult([])])
+    const { container } = renderPage('/restaurants', true)
+
+    expect(container.querySelector('.previous-search')).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('heading', { name: 'Continue your search in Kumasi' }),
+    ).not.toBeInTheDocument()
+    expect(screen.queryByText('No restaurants in Kumasi yet.')).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Browse all restaurants' })).not.toBeInTheDocument()
+  })
+
+  it('keeps only populated history rails when one search resolves empty', () => {
+    mockHistoryHook.mockReturnValue([
+      historyResult([]),
+      historyResult([railVenue('v-kumasi', 'Kumasi Pick')]),
+    ])
+    const { container } = renderPage('/restaurants', true, [
+      'Kumasi',
+      'Greater Accra',
+      'Accra New Town',
+    ])
+
+    expect(mockHistoryHook).toHaveBeenCalledWith(['Greater Accra', 'Kumasi'])
+    expect(container.querySelector('.previous-search')).toBeInTheDocument()
+    expect(
+      screen.getByRole('heading', { name: 'Continue your search in Kumasi' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByRole('heading', { name: 'Previously searched in Greater Accra' }),
+    ).not.toBeInTheDocument()
+    expect(screen.queryByText('No restaurants in Greater Accra yet.')).not.toBeInTheDocument()
+    expect(screen.getAllByText('Kumasi Pick')).toHaveLength(1)
   })
 
   it('renders the ranked rails from their dedicated hooks with section links', () => {

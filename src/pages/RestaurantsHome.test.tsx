@@ -17,6 +17,7 @@ const emptyPage = {
 
 vi.mock('../hooks/useRestaurantVenues', () => ({
   useRestaurantVenues: () => emptyPage,
+  useRestaurantVenueHistoryQueries: () => [],
 }))
 
 vi.mock('../hooks/useRestaurantHomepage', () => {

@@ -28,11 +28,13 @@ import StarRating from '../components/StarRating'
 import VerticalSwitch from '../components/VerticalSwitch'
 import RestaurantCard from '../components/RestaurantCard'
 import {
+  useRestaurantVenueHistoryQueries,
   useRestaurantVenuePage,
   useRestaurantVenues,
   type RestaurantSort,
   type RestaurantVenue,
   type RestaurantVenueFilters,
+  type RestaurantVenueHistoryQuery,
 } from '../hooks/useRestaurantVenues'
 import {
   useRestaurantSearch,
@@ -168,12 +170,14 @@ function displayLabel(value: string): string {
 
 type VenueQuery = ReturnType<typeof useRestaurantVenues>
 type RankedVenueQuery = ReturnType<typeof useRecommendedRestaurants>
-type RailQuery = VenueQuery | RankedVenueQuery
+type RailQuery = VenueQuery | RankedVenueQuery | RestaurantVenueHistoryQuery
 
 function railVenues(query: RailQuery): RestaurantVenue[] {
   const data = query.data
   if (!data) return []
-  return Array.isArray(data) ? data : data.pages.flatMap((page) => page.venues)
+  if (Array.isArray(data)) return data
+  if ('venues' in data) return data.venues
+  return data.pages.flatMap((page) => page.venues)
 }
 
 function RestaurantRail({
@@ -183,6 +187,7 @@ function RestaurantRail({
   section,
   to,
   action,
+  hideWhenEmpty = false,
   emptyMessage = 'No restaurants here yet. New places are added as we verify them.',
 }: {
   title: string
@@ -191,6 +196,7 @@ function RestaurantRail({
   section: string
   to: string
   action?: ReactNode
+  hideWhenEmpty?: boolean
   emptyMessage?: string
 }) {
   const scrollRef = useRef<HTMLDivElement>(null)
@@ -199,6 +205,7 @@ function RestaurantRail({
   const reduceMotion = useReducedMotion()
   const venues = railVenues(query)
   const showRail = !query.isPending && !query.isError && venues.length > 0
+  const hideRail = hideWhenEmpty && !query.isPending && (query.isError || venues.length === 0)
 
   const measureStep = useCallback(() => {
     const el = scrollRef.current
@@ -226,7 +233,7 @@ function RestaurantRail({
       el.removeEventListener('scroll', updateArrows)
       window.removeEventListener('resize', updateArrows)
     }
-  }, [showRail, updateArrows])
+  }, [showRail, hideRail, updateArrows])
 
   const scroll = (direction: 'left' | 'right') => {
     const el = scrollRef.current
@@ -234,6 +241,8 @@ function RestaurantRail({
     const step = measureStep() * 3 || el.clientWidth * 0.8
     el.scrollBy({ left: direction === 'left' ? -step : step, behavior: reduceMotion ? 'auto' : 'smooth' })
   }
+
+  if (hideRail) return null
 
   return (
     <section className="rh-home-section">
@@ -322,13 +331,14 @@ function RestaurantPreviousSearchRail({
   location,
   title,
   note,
+  query,
 }: {
   location: string
   title: string
   note: string
+  query: RestaurantVenueHistoryQuery
 }) {
-  const query = useRestaurantVenues({ city: location, limit: 12 })
-  const to = `/restaurants?city=${encodeURIComponent(location)}`
+  const to = `/restaurants?q=${encodeURIComponent(location)}`
 
   return (
     <RestaurantRail
@@ -337,7 +347,7 @@ function RestaurantPreviousSearchRail({
       query={query}
       section="previous-search"
       to={to}
-      emptyMessage={`No restaurants in ${location} yet.`}
+      hideWhenEmpty
     />
   )
 }
@@ -345,18 +355,27 @@ function RestaurantPreviousSearchRail({
 function RestaurantPreviousSearchSections() {
   const { t } = useTranslation()
   const { hasActiveSearch, previousLocations } = useLocationSearch()
+  const locations = useMemo(
+    () => (hasActiveSearch ? previousLocations.slice(0, 2) : []),
+    [hasActiveSearch, previousLocations],
+  )
+  const queries = useRestaurantVenueHistoryQueries(locations)
 
-  if (!hasActiveSearch || previousLocations.length === 0) return null
+  // Keep loading rails visible, but drop any resolved search with no venues.
+  // When every candidate is empty, the whole divider disappears too.
+  const rails = locations
+    .map((location, index) => ({ location, query: queries[index] }))
+    .filter(({ query }) => query.isPending || railVenues(query).length > 0)
 
-  const rails = previousLocations.slice(0, 2)
   if (rails.length === 0) return null
 
   return (
     <div className="previous-search">
-      {rails.map((location, index) => (
+      {rails.map(({ location, query }, index) => (
         <RestaurantPreviousSearchRail
           key={location}
           location={location}
+          query={query}
           title={
             index === 0
               ? t('sections.continueSearchIn', {
