@@ -64,10 +64,20 @@
 .rh-section-head {
   display: flex;
   flex-wrap: wrap;
-  align-items: end;
+  align-items: center;
   justify-content: space-between;
   gap: 16px;
   margin-bottom: 14px;
+}
+
+/* Keep the heading and its "See all"/actions on one row, exactly like the
+   tours SectionHeading: the copy takes the free space (and may wrap), while
+   the actions stay intact on the right. The 150px floor means a very long
+   title plus a wide action (the nearby rail also has a location button) wraps
+   the actions instead of squeezing the heading into an unreadable column. */
+.rh-section-head > div:first-child {
+  flex: 1;
+  min-width: 150px;
 }
 
 .rh-section-head h2 {
@@ -109,6 +119,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  flex-shrink: 0;
   gap: 12px;
 }
 
@@ -1335,8 +1346,8 @@
   }
 
   .rh-section-head {
-    align-items: start;
-    flex-direction: column;
+    align-items: center;
+    gap: 12px;
   }
 
   .rh-results-heading {
