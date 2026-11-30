@@ -41,6 +41,7 @@ import {
   type RestaurantPlaceSuggestion,
 } from '../hooks/useRestaurantSearch'
 import { useLocationSearch } from '../context/LocationSearchContext'
+import { useRestaurantViewHistory } from '../context/RestaurantViewHistoryContext'
 import {
   isRestaurantHomepageSection,
   useLikelyToBookOutRestaurants,
@@ -184,28 +185,37 @@ function RestaurantRail({
   title,
   description,
   query,
+  venues: directVenues,
   section,
   to,
   action,
   hideWhenEmpty = false,
+  showSeeAll = true,
+  hideArrowsWhenNoOverflow = false,
   emptyMessage = 'No restaurants here yet. New places are added as we verify them.',
 }: {
   title: string
-  description: string
-  query: RailQuery
+  description?: string
+  query?: RailQuery
+  venues?: RestaurantVenue[]
   section: string
   to: string
   action?: ReactNode
   hideWhenEmpty?: boolean
+  showSeeAll?: boolean
+  hideArrowsWhenNoOverflow?: boolean
   emptyMessage?: string
 }) {
   const scrollRef = useRef<HTMLDivElement>(null)
   const [canScrollLeft, setCanScrollLeft] = useState(false)
   const [canScrollRight, setCanScrollRight] = useState(true)
+  const [hasOverflow, setHasOverflow] = useState(false)
   const reduceMotion = useReducedMotion()
-  const venues = railVenues(query)
-  const showRail = !query.isPending && !query.isError && venues.length > 0
-  const hideRail = hideWhenEmpty && !query.isPending && (query.isError || venues.length === 0)
+  const venues = directVenues ?? (query ? railVenues(query) : [])
+  const isPending = query?.isPending ?? false
+  const isError = query?.isError ?? false
+  const showRail = !isPending && !isError && venues.length > 0
+  const hideRail = hideWhenEmpty && !isPending && (isError || venues.length === 0)
 
   const measureStep = useCallback(() => {
     const el = scrollRef.current
@@ -219,6 +229,7 @@ function RestaurantRail({
     const el = scrollRef.current
     if (!el) return
     const maxScroll = el.scrollWidth - el.clientWidth
+    setHasOverflow(maxScroll > 1)
     setCanScrollLeft(el.scrollLeft > 2)
     setCanScrollRight(el.scrollLeft < maxScroll - 2)
   }, [])
@@ -249,35 +260,37 @@ function RestaurantRail({
       <div className="rh-section-head">
         <div>
           <h2>{title}</h2>
-          <p>{description}</p>
+          {description && <p>{description}</p>}
         </div>
         <div className="rh-section-head__actions">
           {action}
-          <div className="rh-rail-arrows">
-            <button
-              type="button"
-              className={`rh-rail-arrow${!canScrollLeft ? ' muted' : ''}`}
-              onClick={() => scroll('left')}
-              aria-label={`Scroll ${title} left`}
-              disabled={!canScrollLeft}
-            >
-              <ChevronLeft size={18} aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              className={`rh-rail-arrow${!canScrollRight ? ' muted' : ''}`}
-              onClick={() => scroll('right')}
-              aria-label={`Scroll ${title} right`}
-              disabled={!canScrollRight}
-            >
-              <ChevronRight size={18} aria-hidden="true" />
-            </button>
-          </div>
-          <Link to={to}>See all</Link>
+          {(!hideArrowsWhenNoOverflow || hasOverflow) && (
+            <div className="rh-rail-arrows">
+              <button
+                type="button"
+                className={`rh-rail-arrow${!canScrollLeft ? ' muted' : ''}`}
+                onClick={() => scroll('left')}
+                aria-label={`Scroll ${title} left`}
+                disabled={!canScrollLeft}
+              >
+                <ChevronLeft size={18} aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                className={`rh-rail-arrow${!canScrollRight ? ' muted' : ''}`}
+                onClick={() => scroll('right')}
+                aria-label={`Scroll ${title} right`}
+                disabled={!canScrollRight}
+              >
+                <ChevronRight size={18} aria-hidden="true" />
+              </button>
+            </div>
+          )}
+          {showSeeAll && <Link to={to}>See all</Link>}
         </div>
       </div>
 
-      {query.isPending && (
+      {isPending && (
         <div className="rh-home-rail" aria-label={`Loading ${title}`}>
           {Array.from({ length: 5 }, (_, index) => (
             <div key={index} className="rh-home-card-wrap">
@@ -287,16 +300,16 @@ function RestaurantRail({
         </div>
       )}
 
-      {query.isError && (
+      {isError && (
         <div className="rh-home-rail-message">
           <p>We could not load these restaurants right now.</p>
-          <button type="button" onClick={() => void query.refetch()}>
+          <button type="button" onClick={() => void query?.refetch()}>
             Try again
           </button>
         </div>
       )}
 
-      {!query.isPending && !query.isError && venues.length === 0 && (
+      {!isPending && !isError && venues.length === 0 && (
         <div className="rh-home-rail-message">
           <p>{emptyMessage}</p>
           <Link to={to}>Browse all restaurants</Link>
@@ -848,6 +861,24 @@ function useNearbyLocation() {
   return { coords, locating, failed, requestLocation }
 }
 
+function RestaurantContinuePlanningSection() {
+  const { t } = useTranslation()
+  const { viewedRestaurants } = useRestaurantViewHistory()
+
+  if (viewedRestaurants.length === 0) return null
+
+  return (
+    <RestaurantRail
+      title={t('sections.continuePlanning', { defaultValue: 'Continue Planning Your Trip' })}
+      venues={viewedRestaurants}
+      section="continue-planning"
+      to="/restaurants"
+      showSeeAll={false}
+      hideArrowsWhenNoOverflow
+    />
+  )
+}
+
 function RestaurantHome() {
   const recommended = useRecommendedRestaurants()
   const popular = useRestaurantVenues({ sort: 'reviews' })
@@ -875,6 +906,8 @@ function RestaurantHome() {
 
       <VerticalPageTransition className="vertical-page-content">
       <main className="restaurants-page__main">
+        <RestaurantContinuePlanningSection />
+
         <RestaurantRail
           title="Recommended For You"
           description="Picked from diner interest, ratings and places near you."

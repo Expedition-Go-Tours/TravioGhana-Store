@@ -27,6 +27,7 @@ import { WishlistProvider } from './context/WishlistContext'
 import { ContinuePlanningProvider } from './context/ContinuePlanningContext'
 import { SellOutProvider } from './context/SellOutContext'
 import { LocationSearchProvider, useLocationSearch } from './context/LocationSearchContext'
+import { RestaurantViewHistoryProvider } from './context/RestaurantViewHistoryContext'
 import { SearchInputProvider } from './context/SearchInputContext'
 import { CookieConsentProvider } from './context/CookieConsentContext'
 import CookieBanner from './components/consent/CookieBanner'
@@ -606,17 +607,19 @@ function App() {
               <AuthProvider>
                 <ContinuePlanningProvider>
                   <LocationSearchProvider>
-                    <SearchInputProvider>
-                      <AppContent />
-                      {/* Signed-in only: offers guest bookings that match the
-                          verified account email. Outside the route tree so it
-                          fires after login, Google One Tap or the verify page. */}
-                      <GuestClaimPrompt />
-                      {/* Consent UI lives outside the route tree so a choice can
-                          be made (or revisited) on any page, including the dashboard. */}
-                      <CookieBanner />
-                      <CookiePreferences />
-                    </SearchInputProvider>
+                    <RestaurantViewHistoryProvider>
+                      <SearchInputProvider>
+                        <AppContent />
+                        {/* Signed-in only: offers guest bookings that match the
+                            verified account email. Outside the route tree so it
+                            fires after login, Google One Tap or the verify page. */}
+                        <GuestClaimPrompt />
+                        {/* Consent UI lives outside the route tree so a choice can
+                            be made (or revisited) on any page, including the dashboard. */}
+                        <CookieBanner />
+                        <CookiePreferences />
+                      </SearchInputProvider>
+                    </RestaurantViewHistoryProvider>
                   </LocationSearchProvider>
                 </ContinuePlanningProvider>
               </AuthProvider>

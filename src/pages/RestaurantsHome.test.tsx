@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { LocationSearchProvider } from '../context/LocationSearchContext'
+import { RestaurantViewHistoryProvider } from '../context/RestaurantViewHistoryContext'
 import RestaurantsPage from './RestaurantsPage'
 
 vi.mock('../components/SEO', () => ({ default: () => null }))
@@ -58,7 +59,9 @@ describe('RestaurantsPage homepage', () => {
     render(
       <MemoryRouter initialEntries={['/restaurants']}>
         <LocationSearchProvider>
-          <RestaurantsPage />
+          <RestaurantViewHistoryProvider>
+            <RestaurantsPage />
+          </RestaurantViewHistoryProvider>
         </LocationSearchProvider>
       </MemoryRouter>,
     )

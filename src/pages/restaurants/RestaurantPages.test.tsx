@@ -22,6 +22,7 @@ const mocks = vi.hoisted(() => ({
   useSubmitRestaurantClaim: vi.fn(),
   useMyRestaurantVenues: vi.fn(),
   useUpdateOwnRestaurantVenue: vi.fn(),
+  addViewedRestaurant: vi.fn(),
   reportMutate: vi.fn(),
   createMutate: vi.fn(),
   replaceMutate: vi.fn(),
@@ -33,6 +34,9 @@ const mocks = vi.hoisted(() => ({
 vi.mock('../../hooks/useAuthUser', () => ({ useAuthUser: () => mocks.useAuthUser() }))
 vi.mock('../../context/AuthContext', () => ({
   useAuthContext: () => ({ promptSignIn: mocks.promptSignIn }),
+}))
+vi.mock('../../context/RestaurantViewHistoryContext', () => ({
+  useRestaurantViewHistory: () => ({ addViewedRestaurant: mocks.addViewedRestaurant }),
 }))
 vi.mock('react-router-dom', async (importOriginal) => {
   const actual = await importOriginal<typeof import('react-router-dom')>()
@@ -153,6 +157,7 @@ function renderAt(path: string, pattern: string, element: React.ReactElement) {
 function setDefaultMocks() {
   mocks.promptSignIn.mockReset()
   mocks.navigate.mockReset()
+  mocks.addViewedRestaurant.mockReset()
   mocks.useAuthUser.mockReturnValue({ id: 'u1', email: 'diner@example.com' })
   mocks.useRestaurantVenue.mockReturnValue({
     data: venue,
@@ -239,6 +244,7 @@ describe('RestaurantDetailPage', () => {
     renderAt('/restaurants/the-place', '/restaurants/:slug', <RestaurantDetailPage />)
 
     expect(screen.getByRole('heading', { name: 'The Place' })).toBeInTheDocument()
+    expect(mocks.addViewedRestaurant).toHaveBeenCalledWith(venue)
     expect(screen.getAllByText(/1 review/).length).toBeGreaterThan(0)
     expect(screen.getByRole('heading', { name: 'Ratings from other sites' })).toBeInTheDocument()
     expect(screen.getAllByText('Google').length).toBeGreaterThan(0)

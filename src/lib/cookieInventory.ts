@@ -189,6 +189,14 @@ export const COOKIE_INVENTORY: readonly CookieEntry[] = [
     kind: 'storage',
   },
   {
+    name: 'travio_viewed_restaurants',
+    provider: US,
+    purposeKey: 'continuePlanning',
+    category: 'functional',
+    durationKey: 'persistent',
+    kind: 'storage',
+  },
+  {
     name: 'eg_user_location',
     provider: US,
     purposeKey: 'approximateLocation',

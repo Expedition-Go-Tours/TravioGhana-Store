@@ -4,6 +4,10 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter, useLocation } from 'react-router-dom'
 import { LocationSearchProvider, useLocationSearch } from '../context/LocationSearchContext'
+import {
+  RestaurantViewHistoryProvider,
+  useRestaurantViewHistory,
+} from '../context/RestaurantViewHistoryContext'
 import { SearchInputProvider } from '../context/SearchInputContext'
 import RestaurantsPage from './RestaurantsPage'
 import {
@@ -226,7 +230,20 @@ function LocationHistoryProbe() {
   )
 }
 
-function renderPage(entry = '/restaurants', seedHistory = false, seedLocations?: string[]) {
+function ViewedRestaurantSeed() {
+  const { addViewedRestaurant } = useRestaurantViewHistory()
+  useEffect(() => {
+    addViewedRestaurant(venue)
+  }, [addViewedRestaurant])
+  return null
+}
+
+function renderPage(
+  entry = '/restaurants',
+  seedHistory = false,
+  seedLocations?: string[],
+  seedViewed = false,
+) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   })
@@ -234,12 +251,15 @@ function renderPage(entry = '/restaurants', seedHistory = false, seedLocations?:
     <QueryClientProvider client={queryClient}>
       <MemoryRouter initialEntries={[entry]}>
         <LocationSearchProvider>
-          <SearchInputProvider>
-            <LocationProbe />
-            <LocationHistoryProbe />
-            {seedHistory && <LocationHistorySeed locations={seedLocations} />}
-            <RestaurantsPage />
-          </SearchInputProvider>
+          <RestaurantViewHistoryProvider>
+            <SearchInputProvider>
+              <LocationProbe />
+              <LocationHistoryProbe />
+              {seedHistory && <LocationHistorySeed locations={seedLocations} />}
+              {seedViewed && <ViewedRestaurantSeed />}
+              <RestaurantsPage />
+            </SearchInputProvider>
+          </RestaurantViewHistoryProvider>
         </LocationSearchProvider>
       </MemoryRouter>
     </QueryClientProvider>,
@@ -249,6 +269,7 @@ function renderPage(entry = '/restaurants', seedHistory = false, seedLocations?:
 beforeEach(() => {
   resetPendingWrites()
   window.localStorage.removeItem('expedition_go_location_search')
+  window.localStorage.removeItem('travio_viewed_restaurants')
   mockHook.mockReset()
   mockHook.mockReturnValue(queryResult())
   mockPageHook.mockReset()
@@ -293,6 +314,23 @@ describe('RestaurantsPage home', () => {
     expect(mockRecommended).toHaveBeenCalledOnce()
     expect(mockLikelyToBookOut).toHaveBeenCalledOnce()
     expect(mockSpecialOffers).toHaveBeenCalledOnce()
+  })
+
+  it('renders the continue planning rail from recently viewed restaurants', () => {
+    renderPage('/restaurants', false, undefined, true)
+
+    const section = railSection('Continue Planning Your Trip')
+    expect(within(section).getByText('The Place')).toBeInTheDocument()
+    expect(within(section).queryByRole('link', { name: 'See all' })).not.toBeInTheDocument()
+    expect(mockHook).toHaveBeenCalledTimes(4)
+  })
+
+  it('hides the continue planning rail when no restaurant has been viewed', () => {
+    renderPage('/restaurants')
+
+    expect(
+      screen.queryByRole('heading', { name: 'Continue Planning Your Trip' }),
+    ).not.toBeInTheDocument()
   })
 
   it('renders restaurant pick-up rails from the shared location history', () => {

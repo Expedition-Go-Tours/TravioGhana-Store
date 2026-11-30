@@ -47,6 +47,7 @@ import RestaurantCard from '../../components/RestaurantCard'
 import StarRating from '../../components/StarRating'
 import { useAuthUser } from '../../hooks/useAuthUser'
 import { useAuthContext } from '../../context/AuthContext'
+import { useRestaurantViewHistory } from '../../context/RestaurantViewHistoryContext'
 import {
   useRestaurantVenue,
   useRestaurantVenueReviews,
@@ -405,6 +406,8 @@ export default function RestaurantDetailPage() {
   const user = useAuthUser()
   const { promptSignIn } = useAuthContext()
   const venueQuery = useRestaurantVenue(slug)
+  const { addViewedRestaurant } = useRestaurantViewHistory()
+  const recordedVenueSlug = useRef<string | null>(null)
   const reviewsQuery = useRestaurantVenueReviews(slug)
   const claimQuery = useMyRestaurantClaim(slug, Boolean(user))
   const report = useReportRestaurantReview(slug)
@@ -417,6 +420,13 @@ export default function RestaurantDetailPage() {
   const [reviewSearch, setReviewSearch] = useState('')
   const [reviewRating, setReviewRating] = useState('all')
   const [reviewSort, setReviewSort] = useState('recent')
+
+  useEffect(() => {
+    const venue = venueQuery.data
+    if (!venue || recordedVenueSlug.current === venue.slug) return
+    recordedVenueSlug.current = venue.slug
+    addViewedRestaurant(venue)
+  }, [venueQuery.data, addViewedRestaurant])
 
   const venueReady = Boolean(venueQuery.data)
   const hasMenu = Boolean(
