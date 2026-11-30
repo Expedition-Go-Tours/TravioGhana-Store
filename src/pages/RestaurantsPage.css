@@ -279,8 +279,8 @@
 .rh-home-card-wrap {
   display: flex;
   flex: 0 0 auto;
-  width: 295px;
-  min-width: 295px;
+  width: 315px;
+  min-width: 315px;
   align-self: stretch;
   scroll-snap-align: start;
 }
@@ -291,8 +291,8 @@
 
 .rh-home-rail > .restaurant-skeleton {
   flex: 0 0 auto;
-  width: 295px;
-  min-width: 295px;
+  width: 315px;
+  min-width: 315px;
   scroll-snap-align: start;
 }
 
@@ -1303,8 +1303,8 @@
 
   .rh-home-card-wrap,
   .rh-home-rail > .restaurant-skeleton {
-    width: 260px;
-    min-width: 260px;
+    width: 280px;
+    min-width: 280px;
   }
 
   /* Mobile Continue Planning falls back to the standard restaurant card, but
