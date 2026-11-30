@@ -412,7 +412,9 @@ export default function DashboardSettings() {
                 </label>
 
                 <label className="rd-field">
-                  Type <strong>{session.venue.name}</strong> to confirm
+                  <span className="rd-field__label">
+                    Type <strong>{session.venue.name}</strong> to confirm
+                  </span>
                   <input
                     value={transferConfirmation}
                     autoComplete="off"

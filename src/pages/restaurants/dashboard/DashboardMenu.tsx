@@ -184,7 +184,9 @@ function MenuEditor({
         </label>
       </div>
       <label className="rd-field">
-        Menu description <span>(optional)</span>
+        <span className="rd-field__label">
+          Menu description <em className="rd-field__optional">(optional)</em>
+        </span>
         <input
           value={draft.description}
           maxLength={400}

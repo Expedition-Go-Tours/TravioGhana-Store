@@ -21,7 +21,7 @@ export default function DashboardOverview() {
   const session = useOutletContext<DashboardSession>()
   const query = useDashboardOverview(slug)
 
-  if (query.isPending) return <LoadingBlock label="Building your overview…" />
+  if (query.isPending) return <LoadingBlock label="Loading overview…" />
   if (query.isError) {
     return <ErrorBlock message={dashboardError(query.error)} onRetry={() => void query.refetch()} />
   }
@@ -34,7 +34,7 @@ export default function DashboardOverview() {
       <DashboardPageHeader
         eyebrow="Overview"
         title={`Good day, ${session.venue.name}`}
-        description="What needs your attention, and what diners currently see."
+        description="What needs attention and what diners see."
         actions={
           <Link className="rd-button rd-button--secondary" to={`/restaurants/${slug}/manage/insights`}>
             <BarChart3 size={15} /> View insights
@@ -56,7 +56,7 @@ export default function DashboardOverview() {
         </section>
       ) : (
         <div className="rd-allclear">
-          <Star size={18} /> Everything is up to date. Nothing needs your attention right now.
+          <Star size={18} /> Nothing needs your attention.
         </div>
       )}
 
@@ -82,7 +82,7 @@ export default function DashboardOverview() {
           <MetricCard
             label="Reply rate"
             value={stats.responseRate == null ? '—' : `${stats.responseRate}%`}
-            hint={`${stats.unansweredReviews} still waiting for a reply`}
+            hint={`${stats.unansweredReviews} waiting for a reply`}
             tone={stats.unansweredReviews > 0 ? 'warn' : 'good'}
           />
           <MetricCard
@@ -130,7 +130,7 @@ export default function DashboardOverview() {
           {overview.recentReviews.length === 0 ? (
             <EmptyState
               title="No reviews yet"
-              description="Reviews from verified diners will appear here as they are approved."
+              description="Approved reviews from verified diners appear here."
             />
           ) : (
             <div className="rd-mini-list">

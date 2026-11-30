@@ -82,7 +82,9 @@ function ReportDialog({
           </select>
         </label>
         <label>
-          More detail <span>(optional)</span>
+          <span className="rd-field__label">
+            More detail <em className="rd-field__optional">(optional)</em>
+          </span>
           <textarea
             rows={4}
             value={detail}

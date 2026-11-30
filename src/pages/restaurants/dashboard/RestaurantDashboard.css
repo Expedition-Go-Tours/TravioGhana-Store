@@ -258,8 +258,11 @@
 }
 
 .rd-topbar__crumb span {
+  overflow: hidden;
   color: var(--bv-forest-ink, #0b2e22);
   font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .rd-topbar__actions {
@@ -286,6 +289,7 @@
 }
 
 .rd-content {
+  max-width: 1120px;
   min-width: 0;
   padding: 0 2px;
 }
@@ -623,7 +627,8 @@
 }
 
 .rd-attention {
-  display: flex;
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
   align-items: center;
   gap: 13px;
   padding: 14px 16px;
@@ -868,9 +873,9 @@
   font-weight: 800;
 }
 
-.rd-modal__card label span {
-  color: var(--bv-faint, #98a2b3);
-  font-weight: 600;
+.rd-modal__card .rd-field__label {
+  display: inline-flex;
+  gap: 4px;
 }
 
 .rd-modal__card input,
@@ -925,8 +930,16 @@
   font-weight: 800;
 }
 
-.rd-field > span {
+.rd-field__label {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px;
+}
+
+.rd-field__optional {
   color: var(--bv-faint, #98a2b3);
+  font-style: normal;
   font-weight: 600;
 }
 
@@ -939,6 +952,7 @@
 
 .rd-field-grid {
   display: grid;
+  max-width: 760px;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px;
   margin-bottom: 14px;
@@ -1666,6 +1680,7 @@
 /* ── hours ─────────────────────────────────────────────────────────────── */
 
 .rd-hours {
+  max-width: 780px;
   overflow: hidden;
   border: 1px solid var(--bv-border, #eceef2);
   border-radius: 14px;
@@ -1752,6 +1767,7 @@
 }
 
 .rd-section > .rd-field {
+  max-width: 640px;
   margin-bottom: 14px;
 }
 
@@ -1762,8 +1778,15 @@
   gap: 14px;
 }
 
-.rd-menu-card,
+.rd-menu-card {
+  padding: 18px;
+  border: 1px solid var(--bv-border, #eceef2);
+  border-radius: 15px;
+  background: #fff;
+}
+
 .rd-menu-editor {
+  max-width: 1040px;
   padding: 18px;
   border: 1px solid var(--bv-border, #eceef2);
   border-radius: 15px;
@@ -1851,6 +1874,7 @@
 }
 
 .rd-menu-editor > .rd-field {
+  max-width: 620px;
   margin-bottom: 14px;
 }
 
@@ -1936,7 +1960,8 @@
 
 .rd-invite-form {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 160px auto;
+  max-width: 820px;
+  grid-template-columns: minmax(220px, 1fr) 150px auto;
   align-items: end;
   gap: 12px;
   padding: 16px;
@@ -2750,10 +2775,10 @@
 @media (max-width: 720px) {
   .restaurants-page__main.rd-page { padding: 18px 16px 64px; }
   .rd-topbar { flex-wrap: wrap; padding: 11px 13px; }
-  .rd-topbar__crumb { width: calc(100% - 42px); }
-  .rd-topbar__actions { width: 100%; justify-content: space-between; }
+  .rd-topbar__crumb { flex: 1 1 auto; min-width: 0; }
+  .rd-topbar__actions { margin-left: auto; }
   .rd-pagehead { align-items: flex-start; flex-direction: column; }
-  .rd-pagehead__actions { width: 100%; }
+  .rd-pagehead__actions { align-self: flex-start; }
   .rd-metrics,
   .rd-twocol,
   .rd-permission-grid,
@@ -2774,22 +2799,25 @@
   .rd-menu-item__available { grid-column: 1 / -1; }
   .rd-team-row,
   .rd-invite-row { flex-wrap: wrap; }
-  .rd-team-row__actions { width: 100%; margin-left: 0; }
-  .rd-attention { align-items: flex-start; flex-wrap: wrap; }
-  .rd-attention > a { margin-left: 45px; }
+  .rd-team-row__actions { margin-left: auto; }
+  .rd-attention {
+    grid-template-columns: 32px minmax(0, 1fr);
+    align-items: start;
+  }
+  .rd-attention > a { grid-column: 2; justify-self: start; margin-left: 0; }
   .rd-mini-review { grid-template-columns: minmax(0, 1fr) auto; }
   .rd-mini-review > .rd-stars { grid-column: 1 / -1; }
   .rd-settings-card__head { align-items: flex-start; flex-direction: column; }
   .rd-settings-card__foot { align-items: flex-start; flex-direction: column; }
-  .rd-settings-card__foot .rd-button { width: 100%; }
+  .rd-settings-card__foot .rd-button { align-self: flex-start; }
   .rd-settings-integration { align-items: flex-start; flex-wrap: wrap; }
-  .rd-settings-integration > .rd-button { width: 100%; margin-top: 4px; }
+  .rd-settings-integration > .rd-button { align-self: flex-start; margin-top: 4px; }
   .rd-settings-danger { align-items: flex-start; flex-wrap: wrap; }
-  .rd-settings-danger__actions { width: 100%; margin-left: 51px; }
+  .rd-settings-danger__actions { align-self: flex-start; margin-left: 0; }
   .rd-settings-access { align-items: flex-start; flex-direction: column; }
   .rd-settings-access__links { flex-wrap: wrap; }
   .rd-savebar { flex-wrap: wrap; }
-  .rd-savebar .rd-button { width: 100%; }
+  .rd-savebar .rd-button { align-self: flex-end; }
 }
 
 @media (max-width: 460px) {
@@ -2797,5 +2825,5 @@
   .rd-review__photos img { width: 60px; height: 50px; }
   .rd-settings-danger__actions { margin-left: 0; }
   .rd-settings-transfer__notice { flex-wrap: wrap; }
-  .rd-settings-transfer__notice a { width: 100%; margin-left: 24px; }
+  .rd-settings-transfer__notice a { align-self: flex-start; margin-left: 0; }
 }
