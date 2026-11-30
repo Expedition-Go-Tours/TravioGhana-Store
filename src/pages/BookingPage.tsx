@@ -1833,7 +1833,11 @@ export default function BookingPage() {
   // ?paypal=cancelled&draft=…). Acknowledge it and free the seat hold right
   // away — otherwise the seats stay held for 30 minutes and the customer is
   // left wondering whether they were charged.
-  const [paypalCancelled, setPaypalCancelled] = useState(false)
+  const [paypalCancelled, setPaypalCancelled] = useState(
+    () =>
+      typeof window !== 'undefined' &&
+      new URLSearchParams(window.location.search).get('paypal') === 'cancelled',
+  )
   const [showCheckoutTransition, setShowCheckoutTransition] = useState(false)
   const pendingCheckoutUrl = useRef<string | null>(null)
 
@@ -2166,7 +2170,6 @@ export default function BookingPage() {
     const params = new URLSearchParams(window.location.search)
     if (params.get('paypal') !== 'cancelled') return
     paypalCancelHandled.current = true
-    setPaypalCancelled(true)
     const draftId = params.get('draft')
     params.delete('paypal')
     params.delete('draft')
