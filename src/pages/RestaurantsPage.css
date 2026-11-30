@@ -67,7 +67,7 @@
   align-items: end;
   justify-content: space-between;
   gap: 16px;
-  margin-bottom: 20px;
+  margin-bottom: 14px;
 }
 
 .rh-section-head h2 {
@@ -78,6 +78,12 @@
   font-weight: 700;
   line-height: 1.2;
   letter-spacing: -0.025em;
+}
+
+/* Without a description the heading is the last child, so drop its trailing
+   margin and let the rail sit close beneath the title. */
+.rh-section-head h2:last-child {
+  margin-bottom: 0;
 }
 
 .rh-section-head p {
@@ -1282,6 +1288,11 @@
 
   .rh-home-section--continue-planning .rh-home-rail {
     gap: 16px;
+  }
+
+  /* Continue Planning on mobile: keep the title close to its cards. */
+  .rh-home-section--continue-planning .rh-section-head {
+    margin-bottom: 8px;
   }
 
   .rh-home-section--continue-planning .rh-home-card-wrap,

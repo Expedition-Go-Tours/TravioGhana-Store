@@ -319,6 +319,19 @@ describe('RestaurantsPage home', () => {
     expect(screen.getByRole('heading', { name: 'New Listings' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Top Restaurants in Accra' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'What Diners Are Saying' })).toBeInTheDocument()
+
+    // Rail descriptions were removed so each title sits closer to its cards.
+    for (const removed of [
+      'Picked from diner interest, ratings and places near you.',
+      'Restaurants with the most diner reviews.',
+      'Places with the strongest Travio diner ratings.',
+      'Based on recent Travio diner interest, not live table availability.',
+      'Current offers added by the restaurant or Travio team.',
+      'New restaurants added to the Ghana guide.',
+      'Enable your location to see places near you.',
+    ]) {
+      expect(screen.queryByText(removed)).not.toBeInTheDocument()
+    }
     expect(mockHook).toHaveBeenCalledTimes(4)
     expect(mockHook).toHaveBeenNthCalledWith(1, { sort: 'reviews' })
     expect(mockHook).toHaveBeenNthCalledWith(2, { sort: 'rating' })
@@ -405,8 +418,8 @@ describe('RestaurantsPage home', () => {
     const recommended = railSection('Recommended For You')
     expect(within(recommended).getByText('Recommended Pick')).toBeInTheDocument()
     expect(
-      within(recommended).getByText('Picked from diner interest, ratings and places near you.'),
-    ).toBeInTheDocument()
+      within(recommended).queryByText('Picked from diner interest, ratings and places near you.'),
+    ).not.toBeInTheDocument()
     expect(within(recommended).getByRole('link', { name: 'See all' })).toHaveAttribute(
       'href',
       '/restaurants?section=recommended',
@@ -415,10 +428,10 @@ describe('RestaurantsPage home', () => {
     const demand = railSection('Likely To Book Out')
     expect(within(demand).getByText('Demand Pick')).toBeInTheDocument()
     expect(
-      within(demand).getByText(
+      within(demand).queryByText(
         'Based on recent Travio diner interest, not live table availability.',
       ),
-    ).toBeInTheDocument()
+    ).not.toBeInTheDocument()
     expect(within(demand).getByRole('link', { name: 'See all' })).toHaveAttribute(
       'href',
       '/restaurants?section=likely-to-book-out',

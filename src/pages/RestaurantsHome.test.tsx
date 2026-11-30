@@ -81,7 +81,11 @@ describe('RestaurantsPage homepage', () => {
       expect(screen.getByRole('heading', { name: heading })).toBeTruthy()
     }
 
-    expect(screen.getByText(/not live table availability/i)).toBeTruthy()
+    // Rail descriptions were removed so titles sit directly above their cards.
+    expect(screen.queryByText(/not live table availability/i)).toBeNull()
+    expect(
+      screen.queryByText(/Picked from diner interest, ratings and places near you\./i),
+    ).toBeNull()
     expect(screen.getByRole('button', { name: 'Use my location' })).toBeTruthy()
   })
 })

@@ -914,7 +914,7 @@ function RestaurantHome() {
   const highDemand = useLikelyToBookOutRestaurants()
   const offers = useSpecialOfferRestaurants()
   const newest = useRestaurantVenues({ sort: 'newest' })
-  const { coords, locating, failed, requestLocation } = useNearbyLocation()
+  const { coords, locating, requestLocation } = useNearbyLocation()
   const nearby = useRestaurantVenues(
     coords
       ? { lat: coords.lat, lng: coords.lng, radiusKm: 10, sort: 'rating' }
@@ -938,7 +938,6 @@ function RestaurantHome() {
 
         <RestaurantRail
           title="Recommended For You"
-          description="Picked from diner interest, ratings and places near you."
           query={recommended}
           section="recommended"
           to="/restaurants?section=recommended"
@@ -946,7 +945,6 @@ function RestaurantHome() {
 
         <RestaurantRail
           title="Popular Restaurants"
-          description="Restaurants with the most diner reviews."
           query={popular}
           section="popular"
           to="/restaurants?sort=reviews"
@@ -954,7 +952,6 @@ function RestaurantHome() {
 
         <RestaurantRail
           title="Top Rated"
-          description="Places with the strongest Travio diner ratings."
           query={topRated}
           section="top-rated"
           to="/restaurants?sort=rating"
@@ -962,7 +959,6 @@ function RestaurantHome() {
 
         <RestaurantRail
           title="Likely To Book Out"
-          description="Based on recent Travio diner interest, not live table availability."
           query={highDemand}
           section="likely-to-book-out"
           to="/restaurants?section=likely-to-book-out"
@@ -970,7 +966,6 @@ function RestaurantHome() {
 
         <RestaurantRail
           title="Special Offers"
-          description="Current offers added by the restaurant or Travio team."
           query={offers}
           section="offers"
           to="/restaurants?section=offers"
@@ -978,7 +973,6 @@ function RestaurantHome() {
 
         <RestaurantRail
           title="New Listings"
-          description="New restaurants added to the Ghana guide."
           query={newest}
           section="new-listings"
           to="/restaurants?sort=newest"
@@ -986,13 +980,6 @@ function RestaurantHome() {
 
         <RestaurantRail
           title={coords ? 'Top Restaurants Nearby' : 'Top Restaurants in Accra'}
-          description={
-            coords
-              ? 'Popular places within 10 km of your location.'
-              : failed
-                ? 'Location unavailable — showing popular places in Accra.'
-                : 'Enable your location to see places near you.'
-          }
           query={nearby}
           section="nearby"
           to={coords ? '/restaurants?sort=rating' : '/restaurants?city=Accra'}
