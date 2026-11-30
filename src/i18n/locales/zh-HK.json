@@ -206,7 +206,15 @@
       "verifiedTitle": "經過驗證的經驗"
     },
     "verifyEmailSent": "檢查您的收件匣以驗證您的電子郵件",
-    "welcomeBack": "歡迎回來"
+    "welcomeBack": "歡迎回來",
+    "logInOrSignUp": "Log in or sign up",
+    "continueWithEmail": "Continue with email",
+    "continue": "Continue",
+    "or": "OR",
+    "useDifferentEmail": "Use a different email",
+    "accountUsesGoogle": "This account uses Google sign-in. Continue with Google to access it.",
+    "legalPrefix": "By continuing, you log in or sign up and accept our",
+    "legalSee": "See our"
   },
   "blog": {
     "categoryAdventure": "冒險",

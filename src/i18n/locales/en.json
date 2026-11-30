@@ -56,7 +56,15 @@
       "verifiedText": "Handpicked and trusted",
       "verifiedTitle": "Verified experiences"
     },
-    "welcomeBack": "Welcome back"
+    "welcomeBack": "Welcome back",
+    "logInOrSignUp": "Log in or sign up",
+    "continueWithEmail": "Continue with email",
+    "continue": "Continue",
+    "or": "OR",
+    "useDifferentEmail": "Use a different email",
+    "accountUsesGoogle": "This account uses Google sign-in. Continue with Google to access it.",
+    "legalPrefix": "By continuing, you log in or sign up and accept our",
+    "legalSee": "See our"
   },
   "booking": {
     "bestPrice": "Best price",
@@ -280,7 +288,7 @@
     "destination": "Destination",
     "destinationPlaceholder": "Search cities, towns, attractions or regions",
     "search": "Search",
-    "subtitle": "Compare activities from local providers across\u00A0Ghana.",
+    "subtitle": "Compare activities from local providers across Ghana.",
     "title": "Book Unforgettable Experiences in Ghana"
   },
   "languages": {

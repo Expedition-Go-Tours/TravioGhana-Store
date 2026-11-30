@@ -206,7 +206,15 @@
       "verifiedTitle": "검증된 경험"
     },
     "verifyEmailSent": "받은편지함을 확인하여 이메일을 확인하세요.",
-    "welcomeBack": "돌아온 것을 환영합니다"
+    "welcomeBack": "돌아온 것을 환영합니다",
+    "logInOrSignUp": "Log in or sign up",
+    "continueWithEmail": "Continue with email",
+    "continue": "Continue",
+    "or": "OR",
+    "useDifferentEmail": "Use a different email",
+    "accountUsesGoogle": "This account uses Google sign-in. Continue with Google to access it.",
+    "legalPrefix": "By continuing, you log in or sign up and accept our",
+    "legalSee": "See our"
   },
   "blog": {
     "categoryAdventure": "모험",

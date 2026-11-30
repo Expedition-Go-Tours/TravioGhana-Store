@@ -1,6 +1,6 @@
 import { useState, useEffect, useLayoutEffect, useMemo, lazy, Suspense } from 'react'
 import { BrowserRouter, Routes, Route, Navigate, useNavigate, useLocation, useParams } from 'react-router-dom'
-import { AnimatePresence, MotionConfig, motion } from 'framer-motion'
+import { MotionConfig } from 'framer-motion'
 import { Toaster } from 'sonner'
 import Navbar from './components/Navbar'
 import PreviewBanner from './components/PreviewBanner'
@@ -306,7 +306,8 @@ function AppContent() {
   }, [])
 
   const handleOpenAuth = (mode: 'signin' | 'signup') => {
-    navigate('/')
+    // Overlay on top of the current route instead of navigating home, so the
+    // page (and scroll position) behind the modal is exactly where it was.
     setCurrentPage(mode)
   }
   const handleGoHome = () => setCurrentPage('home')
@@ -378,8 +379,6 @@ function AppContent() {
   // The confirmation receipt is a normal page (keeps the navbar + footer). The
   // checkout + pickup steps stay focused (no chrome) to reduce distraction.
   const hideNav =
-    currentPage === 'signin' ||
-    currentPage === 'signup' ||
     location.pathname.startsWith('/dashboard') ||
     (location.pathname.startsWith('/booking') && !isBookingConfirmation) ||
     location.pathname.endsWith('/booking') ||
@@ -402,6 +401,15 @@ function AppContent() {
           app's regular sonner toasts. */}
       <ConnectivityToaster />
       {!hideNav && <Navbar onOpenAuth={handleOpenAuth} />}
+      {/* Auth modal lives at the app root so it overlays whichever route is
+          currently rendered; AuthForm portals itself to <body>. */}
+      {(currentPage === 'signin' || currentPage === 'signup') && (
+        <AuthForm
+          initialMode={currentPage}
+          onBack={handleGoHome}
+          onAuthSuccess={handleGoHome}
+        />
+      )}
       {/* Route shell: keyed so each navigation mounts a fresh subtree. The
           page body animates itself (VerticalPageTransition); the shell itself
           stays still so the shared Hero never moves. */}
@@ -555,37 +563,11 @@ function AppContent() {
           {/* Admin-published articles (shared backend API). Declared ahead of
               /:tourId/booking so static "blog" wins the rank. */}
           <Route path="/blog/:slug" element={<BlogArticlePage />} />
-          {/* Home + the state-driven auth overlay. handleOpenAuth() navigates
-              to "/" and only then sets currentPage, so the signin/signup
-              branch has to stay on this route rather than move to the
-              catch-all. */}
-          <Route path="/" element={
-            <AnimatePresence mode="wait">
-              {currentPage === 'signin' || currentPage === 'signup' ? (
-                <motion.div
-                  key="auth"
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -20 }}
-                  transition={{ duration: 0.25, ease: 'easeInOut' }}
-                >
-                  <AuthForm
-                    initialMode={currentPage}
-                    onBack={handleGoHome}
-                    onAuthSuccess={handleGoHome}
-                  />
-                </motion.div>
-              ) : (
-                <motion.div
-                  key="home"
-                  initial={false}
-                  animate={{ opacity: 1 }}
-                >
-                  <HomePage />
-                </motion.div>
-              )}
-            </AnimatePresence>
-          } />
+          {/* Home stays mounted behind the auth modal. The login dialog is a
+              real overlay (portalled to <body>) rendered at the app root, so
+              it can sit over any route and closing returns the customer to
+              the page and scroll position they came from. */}
+          <Route path="/" element={<HomePage />} />
           {/* Legacy auth URLs. The app opens the auth overlay on "/" (see
               handleOpenAuth), so /signin and /signup were dead paths: they fell
               through to the catch-all and rendered the homepage. Send them to
