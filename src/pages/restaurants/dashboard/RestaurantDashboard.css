@@ -74,9 +74,9 @@
   gap: 11px;
   margin: 0 12px 14px;
   padding: 12px;
+  border: 1px solid var(--bv-border, #eceef2);
   border-radius: 14px;
-  background: linear-gradient(135deg, var(--bv-forest-ink, #0b2e22), var(--bv-forest, #065f46));
-  color: #fff;
+  background: var(--bv-surface-2, #f9fafb);
 }
 
 .rd-sidebar__avatar {
@@ -87,8 +87,8 @@
   overflow: hidden;
   place-items: center;
   border-radius: 11px;
-  background: rgba(255, 255, 255, 0.14);
-  color: #fff;
+  background: var(--bv-accent-soft, #ecfdf3);
+  color: var(--bv-forest, #065f46);
   font-family: var(--font-heading, 'Manrope', sans-serif);
   font-size: 17px;
   font-weight: 900;
@@ -115,7 +115,7 @@
 }
 
 .rd-sidebar__venue-copy small {
-  color: rgba(255, 255, 255, 0.7);
+  color: var(--bv-muted, #667085);
   font-size: 11px;
 }
 

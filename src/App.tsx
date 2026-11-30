@@ -270,6 +270,18 @@ function HomePage() {
   )
 }
 
+/**
+ * Routes that share a persistent shell must resolve to one key. The restaurant
+ * dashboard is an app inside the storefront: navigating between its sidebar
+ * pages should swap the nested outlet, not replace the whole route subtree.
+ */
+function routeShellKey(pathname: string): string {
+  if (pathname.startsWith('/dashboard')) return '/dashboard'
+  const restaurantManage = pathname.match(/^\/restaurants\/[^/]+\/manage(?:\/|$)/)?.[0]
+  if (restaurantManage) return restaurantManage.replace(/\/$/, '')
+  return pathname
+}
+
 function AppContent() {
   const [currentPage, setCurrentPage] = useState<PageView>('home')
   const navigate = useNavigate()
@@ -410,11 +422,11 @@ function AppContent() {
           onAuthSuccess={handleGoHome}
         />
       )}
-      {/* Route shell: keyed so each navigation mounts a fresh subtree. The
-          page body animates itself (VerticalPageTransition); the shell itself
-          stays still so the shared Hero never moves. */}
+      {/* Route shell: keyed so navigation mounts a fresh subtree. Persistent
+          app shells (the supplier dashboard and restaurant management) keep one
+          key, so only their nested outlet changes. */}
       <div
-        key={location.pathname.startsWith('/dashboard') ? '/dashboard' : location.pathname}
+        key={routeShellKey(location.pathname)}
         className="route-shell"
         style={{ isolation: 'isolate' }}
       >
