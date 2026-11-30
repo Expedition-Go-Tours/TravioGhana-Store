@@ -20,6 +20,10 @@ vi.mock('../lib/auth', () => ({
   getAuthReturnTo: vi.fn(() => null),
 }))
 
+// Lenis is the page's smooth-scroll engine; the modal must stop it while open.
+const lenis = vi.hoisted(() => ({ stop: vi.fn(), start: vi.fn() }))
+vi.mock('../lib/LenisProvider', () => ({ getLenis: () => lenis }))
+
 // The auth modal must never run One Tap — the homepage GoogleOneTapPrompt is
 // the single owner. If AuthForm ever imports this module again, these spies
 // catch it.
@@ -55,6 +59,8 @@ async function goToSignupStep(email = 'new@example.com') {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  lenis.stop.mockClear()
+  lenis.start.mockClear()
   vi.mocked(identifyAccount).mockResolvedValue('password')
   vi.mocked(signInWithEmail).mockResolvedValue({ id: 'u1', email: 'ada@example.com' })
   vi.mocked(registerWithEmail).mockResolvedValue({ id: 'u1', email: 'ada@example.com' })
@@ -179,12 +185,19 @@ describe('AuthForm', () => {
     expect(input.type).toBe('password')
   })
 
-  it('closes through onBack', () => {
+  it('freezes Lenis and marks the sheet as an inner scroller while open', () => {
+    renderAuth()
+
+    expect(lenis.stop).toHaveBeenCalled()
+    expect(document.querySelector('.auth-dialog')?.hasAttribute('data-lenis-prevent')).toBe(true)
+  })
+
+  it('closes through onBack after the exit animation', async () => {
     const onBack = vi.fn()
     renderAuth({ onBack })
 
     fireEvent.click(screen.getByRole('button', { name: 'Close' }))
-    expect(onBack).toHaveBeenCalledTimes(1)
+    await waitFor(() => expect(onBack).toHaveBeenCalledTimes(1))
   })
 
   it('starts Google sign-in from the button', async () => {

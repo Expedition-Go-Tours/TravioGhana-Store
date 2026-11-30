@@ -3,8 +3,10 @@ import type { FocusEvent, FormEvent, KeyboardEvent as ReactKeyboardEvent } from 
 import { createPortal } from "react-dom";
 import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { AnimatePresence, motion, type Variants } from "framer-motion";
 import { toast } from "sonner";
 import { useComingSoon } from "../hooks/useComingSoon";
+import { useModalLock } from "../hooks/useModalLock";
 import {
   identifyAccount,
   signInWithGoogle,
@@ -34,6 +36,25 @@ interface AuthFormProps {
  *   google_only  — social-only account, must finish with Google
  */
 type Step = "email" | "password" | "signup" | "google_only";
+
+/* Enter/exit are a settled spring in, a short accelerate out. Only opacity and
+   transform are animated, so the whole overlay stays on the compositor. */
+const overlayVariants: Variants = {
+  hidden: { opacity: 0 },
+  show: { opacity: 1, transition: { duration: 0.18, ease: "easeOut" } },
+  exit: { opacity: 0, transition: { duration: 0.16, ease: "easeIn" } },
+};
+
+const dialogVariants: Variants = {
+  hidden: { opacity: 0, y: 18, scale: 0.985 },
+  show: {
+    opacity: 1,
+    y: 0,
+    scale: 1,
+    transition: { type: "spring", stiffness: 360, damping: 32, mass: 0.9 },
+  },
+  exit: { opacity: 0, y: 12, scale: 0.99, transition: { duration: 0.16, ease: "easeIn" } },
+};
 
 /** After a successful sign-in/sign-up, honor a pending return path. */
 function useAuthSuccessRedirect(onAuthSuccess?: () => void) {
@@ -163,7 +184,15 @@ export default function AuthForm({ initialEmail = "", onBack, onAuthSuccess }: A
   const [googleLoading, setGoogleLoading] = useState(false)
   const handleSuccess = useAuthSuccessRedirect(onAuthSuccess)
 
-  const close = useCallback(() => {
+  // Closing is staged so the exit animation plays before the parent unmounts
+  // the modal. The lock (Lenis + html/body overflow + scrollbar compensation)
+  // stays held until that unmount, so the page never scrolls mid-exit.
+  const [closing, setClosing] = useState(false)
+  const requestClose = useCallback(() => setClosing(true), [])
+
+  useModalLock({ onEscape: requestClose })
+
+  const handleExitComplete = useCallback(() => {
     if (onBack) {
       onBack()
       return
@@ -171,39 +200,42 @@ export default function AuthForm({ initialEmail = "", onBack, onAuthSuccess }: A
     navigate("/")
   }, [onBack, navigate])
 
-  // Lock the page behind the modal and let Escape dismiss it.
-  useEffect(() => {
-    const previousOverflow = document.body.style.overflow
-    document.body.style.overflow = "hidden"
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") close()
-    }
-    document.addEventListener("keydown", onKeyDown)
-    return () => {
-      document.body.style.overflow = previousOverflow
-      document.removeEventListener("keydown", onKeyDown)
-    }
-  }, [close])
-
   // Pin the overlay to the visual viewport. When the on-screen keyboard opens
   // it shrinks `visualViewport`, so the sheet and the focused field stay above
-  // the keyboard instead of being covered by it. This is the same technique
-  // GetYourGuide-style mobile sheets rely on; `dvh` alone does not react to the
-  // keyboard on iOS.
+  // the keyboard instead of being covered by it. The resize/scroll events fire
+  // in bursts on iOS, so coalesce them into one rAF and write only on change —
+  // otherwise every event re-lays-out the whole sheet mid-animation.
   useEffect(() => {
     const overlay = overlayRef.current
     const viewport = window.visualViewport
     if (!overlay || !viewport) return
+
+    let frame = 0
+    let lastTop = -1
+    let lastHeight = -1
+
     const sync = () => {
-      overlay.style.setProperty("--auth-vv-top", `${viewport.offsetTop}px`)
-      overlay.style.setProperty("--auth-vv-height", `${viewport.height}px`)
+      frame = 0
+      const top = Math.round(viewport.offsetTop)
+      const height = Math.round(viewport.height)
+      if (top === lastTop && height === lastHeight) return
+      lastTop = top
+      lastHeight = height
+      overlay.style.setProperty("--auth-vv-top", `${top}px`)
+      overlay.style.setProperty("--auth-vv-height", `${height}px`)
     }
+    const schedule = () => {
+      if (frame) return
+      frame = window.requestAnimationFrame(sync)
+    }
+
     sync()
-    viewport.addEventListener("resize", sync)
-    viewport.addEventListener("scroll", sync)
+    viewport.addEventListener("resize", schedule)
+    viewport.addEventListener("scroll", schedule)
     return () => {
-      viewport.removeEventListener("resize", sync)
-      viewport.removeEventListener("scroll", sync)
+      if (frame) window.cancelAnimationFrame(frame)
+      viewport.removeEventListener("resize", schedule)
+      viewport.removeEventListener("scroll", schedule)
     }
   }, [])
 
@@ -313,22 +345,32 @@ export default function AuthForm({ initialEmail = "", onBack, onAuthSuccess }: A
         : t("auth.logInOrSignUp")
 
   const overlay = (
-    <div
+    <motion.div
+      key="auth-modal"
       className="auth-overlay"
       ref={overlayRef}
+      variants={overlayVariants}
+      initial="hidden"
+      animate="show"
+      exit="exit"
       onMouseDown={(event) => {
-        if (event.target === event.currentTarget) close()
+        if (event.target === event.currentTarget) requestClose()
       }}
     >
-      <div
+      <motion.div
         className="auth-dialog"
         role="dialog"
         aria-modal="true"
         aria-labelledby="auth-title"
         ref={dialogRef}
+        data-lenis-prevent
+        variants={dialogVariants}
+        initial="hidden"
+        animate="show"
+        exit="exit"
         onKeyDown={handleDialogKeyDown}
       >
-        <button type="button" className="auth-close" onClick={close} aria-label={t("common.close")}>
+        <button type="button" className="auth-close" onClick={requestClose} aria-label={t("common.close")}>
           <CloseIcon />
         </button>
 
@@ -471,9 +513,14 @@ export default function AuthForm({ initialEmail = "", onBack, onAuthSuccess }: A
             {t("footer.privacyPolicy")}
           </Link>.
         </p>
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
   )
 
-  return createPortal(overlay, document.body)
+  return createPortal(
+    <AnimatePresence onExitComplete={handleExitComplete}>
+      {!closing && overlay}
+    </AnimatePresence>,
+    document.body,
+  )
 }

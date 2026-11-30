@@ -18,6 +18,7 @@ import { prefetchSupportPages } from '../lib/prefetchSupport'
 import { useSupplierStatus } from '../hooks/useSupplierStatus'
 import { getSupplierPortalUrl } from '../lib/supplier'
 import { useMyBookingsCount } from '../hooks/useExpeditionBookings'
+import { useModalLock } from '../hooks/useModalLock'
 import { useWishlist } from '../context/WishlistContext'
 import { useLocationSearch } from '../context/LocationSearchContext'
 import { useContinuePlanning } from '../context/ContinuePlanningContext'
@@ -44,6 +45,24 @@ const navDropdownVariants: Variants = {
     scale: 0.985,
     transition: { duration: 0.15, ease: 'easeIn' },
   },
+}
+
+/* Mobile drawer: a settled slide on the way in (spring, no overshoot) and a
+   short accelerating slide on the way out. Keeping the exit a tween avoids the
+   "sticky" tail a bouncy spring leaves when the panel is dismissing. */
+const navMobileOverlayVariants: Variants = {
+  hidden: { opacity: 0 },
+  show: { opacity: 1, transition: { duration: 0.2, ease: 'easeOut' } },
+  exit: { opacity: 0, transition: { duration: 0.18, ease: 'easeIn' } },
+}
+
+const navMobileDrawerVariants: Variants = {
+  hidden: { x: '100%' },
+  show: {
+    x: 0,
+    transition: { type: 'spring', stiffness: 380, damping: 36, mass: 0.9 },
+  },
+  exit: { x: '100%', transition: { duration: 0.22, ease: 'easeIn' } },
 }
 
 /* BookingsIcon now lives in components/shared/BookingsIcon.tsx (imported above)
@@ -100,6 +119,12 @@ export default function Navbar({ onOpenAuth }: NavbarProps) {
   if (mobileMenuOpen && !prevMenuOpen) {
     setPrevMenuOpen(true)
   }
+  // Freeze the page behind the drawer (Lenis included) while it is open, and
+  // restore it — and the opener's focus — when it closes.
+  useModalLock({
+    active: mobileMenuOpen,
+    onEscape: () => setMobileMenuOpen(false),
+  })
   const [signingOut, setSigningOut] = useState(false)
   const [langCurrencyOpen, setLangCurrencyOpen] = useState(false)
   // Which tab the shared picker opens on — the globe defaults to language, the
@@ -875,18 +900,19 @@ export default function Navbar({ onOpenAuth }: NavbarProps) {
           <motion.div
             className="nav-mobile-overlay"
             onClick={() => setMobileMenuOpen(false)}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
+            variants={navMobileOverlayVariants}
+            initial="hidden"
+            animate="show"
+            exit="exit"
           >
             <motion.div
               className="nav-mobile-menu"
+              data-lenis-prevent
               onClick={(e) => e.stopPropagation()}
-              initial={{ x: '100%' }}
-              animate={{ x: 0 }}
-              exit={{ x: '100%' }}
-              transition={{ type: 'spring', stiffness: 300, damping: 30 }}
+              variants={navMobileDrawerVariants}
+              initial="hidden"
+              animate="show"
+              exit="exit"
             >
             <button className="nav-mobile-close" onClick={() => setMobileMenuOpen(false)} aria-label="Close menu">
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">

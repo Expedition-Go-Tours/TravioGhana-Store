@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { X, CheckCheck } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { fetchWithAuth } from '../lib/api'
+import { useModalLock } from '../hooks/useModalLock'
 
 /**
  * The mobile menu's updates drawer — a right-side panel previewing the latest
@@ -48,6 +49,10 @@ export default function MobileSubDrawer({ tab, onClose, onNavigate }: SubDrawerP
   const [notifications, setNotifications] = useState<PreviewNotification[]>([])
   const [loading, setLoading] = useState(false)
   const [markedAllRead, setMarkedAllRead] = useState(false)
+
+  // The menu behind this panel already stops Lenis; the lock is reference
+  // counted, so opening this drawer keeps the page frozen until both close.
+  useModalLock({ active: Boolean(tab), onEscape: onClose })
 
   useEffect(() => {
     if (tab !== 'updates') return
@@ -98,10 +103,11 @@ export default function MobileSubDrawer({ tab, onClose, onNavigate }: SubDrawerP
           />
           <motion.div
             className="nav-subdrawer"
+            data-lenis-prevent
             initial={{ x: '100%' }}
             animate={{ x: 0 }}
             exit={{ x: '100%' }}
-            transition={{ type: 'spring', stiffness: 300, damping: 30 }}
+            transition={{ type: 'spring', stiffness: 380, damping: 36, mass: 0.9 }}
           >
             <div className="nav-subdrawer-header">
               <div className="nav-subdrawer-title-wrap">
