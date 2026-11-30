@@ -266,6 +266,22 @@ function renderPage(
   )
 }
 
+function mockMobileViewport() {
+  Object.defineProperty(window, 'matchMedia', {
+    writable: true,
+    value: vi.fn().mockImplementation((query: string) => ({
+      matches: query.includes('max-width: 768px'),
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    })),
+  })
+}
+
 beforeEach(() => {
   resetPendingWrites()
   window.localStorage.removeItem('expedition_go_location_search')
@@ -352,6 +368,21 @@ describe('RestaurantsPage home', () => {
     expect(within(section).queryByRole('button', { name: /wishlist/i })).not.toBeInTheDocument()
     expect(within(section).queryByText(/from/i)).not.toBeInTheDocument()
     expect(mockHook).toHaveBeenCalledTimes(4)
+  })
+
+  it('uses the tagged compact card for continue planning on mobile', () => {
+    mockMobileViewport()
+    renderPage('/restaurants', false, undefined, true)
+
+    const section = railSection('Continue Planning Your Trip')
+    expect(section.querySelector('.tour-card.tour-card-clean')).toBeInTheDocument()
+    expect(section.querySelector('.cp-card')).not.toBeInTheDocument()
+    expect(section.querySelector('.restaurant-card')).not.toBeInTheDocument()
+    expect(within(section).getByText('#1')).toBeInTheDocument()
+    expect(within(section).getByText('3 verified')).toBeInTheDocument()
+    expect(within(section).getByText('Featured')).toBeInTheDocument()
+    expect(within(section).getByText('Google 4.4 · 80 external reviews')).toBeInTheDocument()
+    expect(within(section).queryByRole('button', { name: /wishlist/i })).not.toBeInTheDocument()
   })
 
   it('hides the continue planning rail when no restaurant has been viewed', () => {

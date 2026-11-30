@@ -1,10 +1,22 @@
 import { Link, useNavigate } from 'react-router-dom'
-import { MapPin, UtensilsCrossed } from 'lucide-react'
+import { BadgeCheck, Leaf, MapPin, TrendingUp, UtensilsCrossed } from 'lucide-react'
 import OptimizedImage from './shared/OptimizedImage'
 import { trackRestaurantClick } from '../lib/analytics'
 import type { RestaurantVenue } from '../hooks/useRestaurantVenues'
 import './TourCard.css'
 import './RestaurantCard.css'
+
+const EXTERNAL_LABELS: Record<string, string> = {
+  GOOGLE: 'Google',
+  TRIPADVISOR: 'Tripadvisor',
+  TRIP_ADVISOR: 'Tripadvisor',
+  GETYOURGUIDE: 'GetYourGuide',
+  GET_YOUR_GUIDE: 'GetYourGuide',
+}
+
+function externalLabel(source: string): string {
+  return EXTERNAL_LABELS[source] ?? source.replace(/_/g, ' ').toLowerCase()
+}
 
 function locationLabel(venue: RestaurantVenue): string {
   return [venue.neighbourhood, venue.city, venue.region]
@@ -25,7 +37,10 @@ interface Props {
 /**
  * Mobile Continue Planning card for restaurants. Mirrors the tours mobile
  * Continue Planning look: a vertical TourCard with a clean image, no wishlist
- * heart, no price, and no tour-only badges/features.
+ * heart and no price. It keeps the same real tags the standard restaurant card
+ * shows — offer/high-demand/featured pill, rank, dietary and amenity badges,
+ * verified review count, offer and external rating — so the mobile card does
+ * not lose information the desktop card carries.
  */
 export default function RestaurantContinuePlanningMobileCard({
   venue,
@@ -35,7 +50,10 @@ export default function RestaurantContinuePlanningMobileCard({
   const navigate = useNavigate()
   const to = `/restaurants/${venue.slug}`
   const image = venue.coverPhoto || venue.photos[0] || null
-  const cuisines = venue.cuisines.slice(0, 2).map(displayLabel)
+  const activeOffer = (venue.offers ?? [])[0]
+  const cuisines = venue.cuisines.slice(0, 3).map(displayLabel)
+  const dietary = venue.dietary.slice(0, 2).map(displayLabel)
+  const amenities = venue.amenities.slice(0, 2).map(displayLabel)
 
   const trackActivation = () => {
     trackRestaurantClick(
@@ -84,6 +102,22 @@ export default function RestaurantContinuePlanningMobileCard({
       onKeyDown={handleKeyDown}
     >
       <div className="tour-card-image">
+        {activeOffer ? (
+          <span className="tour-card-special-offer" title={activeOffer.title}>
+            Special Offer
+          </span>
+        ) : venue.highDemand ? (
+          <span
+            className="tour-card-sellout-tag"
+            title="Based on recent Travio diner interest, not live table availability."
+          >
+            <TrendingUp size={12} strokeWidth={2.4} />
+            Likely to book out
+          </span>
+        ) : venue.featured ? (
+          <span className="tour-card-new-pill">Featured</span>
+        ) : null}
+
         {image ? (
           <div className="tour-card-slides" style={{ transform: 'translateX(0%)' }}>
             <div className="tour-card-slide tour-card-slide-active">
@@ -113,6 +147,11 @@ export default function RestaurantContinuePlanningMobileCard({
             <MapPin size={12} strokeWidth={2} aria-hidden="true" />
             {locationLabel(venue) || 'Ghana'}
           </span>
+          {venue.rank && (
+            <span className="tour-card-discount restaurant-card__rank">
+              #{venue.rank.position}
+            </span>
+          )}
         </div>
 
         <h3 className="tour-card-title" title={venue.name}>
@@ -121,14 +160,45 @@ export default function RestaurantContinuePlanningMobileCard({
           </Link>
         </h3>
 
-        {cuisines.length > 0 && (
-          <div className="tour-card-meta">
-            {cuisines.map((cuisine) => (
-              <span key={cuisine} className="tour-card-badge">
-                {cuisine}
-              </span>
-            ))}
-          </div>
+        <div className="tour-card-meta">
+          {cuisines.map((cuisine) => (
+            <span key={`cuisine-${cuisine}`} className="tour-card-badge">
+              {cuisine}
+            </span>
+          ))}
+          {dietary.map((item) => (
+            <span
+              key={`dietary-${item}`}
+              className="tour-card-badge restaurant-card__diet-badge"
+            >
+              <Leaf size={12} strokeWidth={2.2} />
+              {item}
+            </span>
+          ))}
+          {amenities.map((item) => (
+            <span key={`amenity-${item}`} className="tour-card-badge">
+              {item}
+            </span>
+          ))}
+          {venue.verifiedReviewCount > 0 && (
+            <span className="tour-card-badge restaurant-card__verified-badge">
+              <BadgeCheck size={12} strokeWidth={2.2} />
+              {venue.verifiedReviewCount} verified
+            </span>
+          )}
+        </div>
+
+        {activeOffer && (
+          <p className="restaurant-card__offer" title={activeOffer.terms ?? undefined}>
+            {activeOffer.title}
+          </p>
+        )}
+
+        {venue.external?.rating != null && (
+          <p className="restaurant-card__external">
+            {externalLabel(venue.external.source)} {venue.external.rating.toFixed(1)} ·{' '}
+            {venue.external.reviewCount} external reviews
+          </p>
         )}
 
         <div className="tour-card-bottom">
