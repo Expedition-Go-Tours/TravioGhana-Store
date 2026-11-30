@@ -58,9 +58,10 @@ html:lang(en) .hero-tagline {
     min-height: 35vh;
   }
 
-  .hero {
-    /* Phones only: the hero sat 1px under the fixed navbar and flush against
-       the first rail. Desktop keeps its original rhythm. */
+  .hero:has(.hero-search-card) {
+    /* Phones only, and only the current hero shell. The older hero still
+       shipped here has different internal spacing and must not gain this
+       padding. */
     padding-top: 84px;
     padding-bottom: 28px;
   }
