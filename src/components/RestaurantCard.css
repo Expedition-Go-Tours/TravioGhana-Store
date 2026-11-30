@@ -1,6 +1,31 @@
 /* Restaurant cards deliberately reuse the TourCard structure and classes.
    This file only carries restaurant-specific surfaces and badge colours. */
 
+/* Match the restaurant prototype card: a 250px photo and a 520px card on
+   desktop. Below the desktop breakpoint the shared tour-card scaling is kept,
+   so the card stays proportionate on tablet and mobile. */
+.restaurant-card .tour-card-image {
+  height: 250px;
+}
+
+@media (min-width: 1025px) {
+  .restaurant-card {
+    min-height: 520px;
+  }
+}
+
+@media (max-width: 1024px) {
+  .restaurant-card .tour-card-image {
+    height: 160px;
+  }
+}
+
+@media (max-width: 768px) {
+  .restaurant-card .tour-card-image {
+    height: 175px;
+  }
+}
+
 .restaurant-card:focus-visible {
   outline: 2px solid var(--bv-accent, #b45309);
   outline-offset: -2px;

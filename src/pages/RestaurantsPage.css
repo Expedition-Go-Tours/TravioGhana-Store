@@ -161,6 +161,15 @@
   }
 }
 
+/* Restaurant card placeholders match the taller 520px card on desktop. The
+   review and management placeholders keep the base 400px height. */
+@media (min-width: 1025px) {
+  .rh-home-card-wrap > .restaurant-skeleton,
+  .restaurants-grid > .restaurant-skeleton {
+    min-height: 520px;
+  }
+}
+
 /* Keep this inside the restaurant catalogue. A bare `input:focus-visible`
    rule leaked onto every route once RestaurantsPage joined the initial bundle
    and drew a green box around the shared hero search field. */
