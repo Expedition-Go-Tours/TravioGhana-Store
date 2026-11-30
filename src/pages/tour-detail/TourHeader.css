@@ -4,7 +4,6 @@
 
 .tour-header-title {
   position: relative;
-  padding-left: 16px;
   /* px, not rem: :root is 18px on desktop, so a rem-based ramp overshot by 12.5%
      (2.5rem = 45px, not 40px) and jumped ~1.8px at the 1024px root-size change.
      36px keeps the H1 above the booking card's 30px price and matches GYG's
@@ -18,34 +17,16 @@
   max-width: 64rem;
 }
 
-.tour-header-title::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 0;
-  bottom: 0;
-  width: 5px;
-  border-radius: 4px;
-  background: #179237;
-}
-
 /*
- * Phones: no accent bar, centred headline.
+ * Phones: centred headline.
  *
- * The bar reads as an editorial pull-quote on a wide column, but on a 390px
- * screen it eats 21px of the first line — nearly a word — and drags the eye to
- * the margin instead of the title. Centred with no bar is the same treatment
- * the storefront's phone gallery reference uses.
+ * Centring the title keeps the phone layout aligned with the storefront's
+ * phone gallery reference instead of dragging the eye to the margin.
  */
 @media (max-width: 767.98px) {
   .tour-header-title {
-    padding-left: 0;
     text-align: center;
     color: #1e2b47;
-  }
-
-  .tour-header-title::before {
-    display: none;
   }
 }
 
