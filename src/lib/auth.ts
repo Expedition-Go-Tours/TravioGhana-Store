@@ -293,12 +293,33 @@ async function authFetch(path: string, options: RequestInit = {}) {
   return payload
 }
 
+export type AccountState = 'password' | 'new' | 'google_only'
+
+/**
+ * Email-first sign-in: ask the API which step to render for an address.
+ *
+ * Returns `password` for a local account, `new` when no account exists and
+ * `google_only` when the account can only finish through Google. The endpoint
+ * returns nothing else, and is rate-limited server-side.
+ */
+export async function identifyAccount(email: string): Promise<AccountState> {
+  const normalized = email.trim().toLowerCase()
+  if (!isBackend) return 'password'
+
+  const payload = await authFetch('/auth/identify', {
+    method: 'POST',
+    body: JSON.stringify({ email: normalized }),
+  })
+
+  const state = payload?.data?.state ?? payload?.state
+  return state === 'new' || state === 'google_only' || state === 'password' ? state : 'password'
+}
+
 export async function signInWithEmail(
   email: string,
   password: string,
   options: { remember?: boolean } = {},
-): Promise<AuthUser> {
-  const area = rememberArea(options.remember)
+): Promise<AuthUser> {  const area = rememberArea(options.remember)
   if (isBackend) {
     const payload = await authFetch('/auth/login', {
       method: 'POST',

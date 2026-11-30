@@ -206,7 +206,15 @@
       "verifiedTitle": "Verifiserte erfaringer"
     },
     "verifyEmailSent": "Sjekk innboksen din for å verifisere e-posten din",
-    "welcomeBack": "Velkommen tilbake"
+    "welcomeBack": "Velkommen tilbake",
+    "logInOrSignUp": "Log in or sign up",
+    "continueWithEmail": "Continue with email",
+    "continue": "Continue",
+    "or": "OR",
+    "useDifferentEmail": "Use a different email",
+    "accountUsesGoogle": "This account uses Google sign-in. Continue with Google to access it.",
+    "legalPrefix": "By continuing, you log in or sign up and accept our",
+    "legalSee": "See our"
   },
   "blog": {
     "categoryAdventure": "Eventyr",

@@ -206,7 +206,15 @@
       "verifiedTitle": "Preverjene izkušnje"
     },
     "verifyEmailSent": "Preverite svoj poštni predal, da potrdite svoj e-poštni naslov",
-    "welcomeBack": "Dobrodošli nazaj"
+    "welcomeBack": "Dobrodošli nazaj",
+    "logInOrSignUp": "Log in or sign up",
+    "continueWithEmail": "Continue with email",
+    "continue": "Continue",
+    "or": "OR",
+    "useDifferentEmail": "Use a different email",
+    "accountUsesGoogle": "This account uses Google sign-in. Continue with Google to access it.",
+    "legalPrefix": "By continuing, you log in or sign up and accept our",
+    "legalSee": "See our"
   },
   "blog": {
     "categoryAdventure": "Pustolovščina",

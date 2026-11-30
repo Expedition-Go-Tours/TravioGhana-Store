@@ -206,7 +206,15 @@
       "verifiedTitle": "Kinnitatud kogemused"
     },
     "verifyEmailSent": "Kontrollige oma postkasti, et kinnitada oma e-posti",
-    "welcomeBack": "Tere tulemast tagasi"
+    "welcomeBack": "Tere tulemast tagasi",
+    "logInOrSignUp": "Log in or sign up",
+    "continueWithEmail": "Continue with email",
+    "continue": "Continue",
+    "or": "OR",
+    "useDifferentEmail": "Use a different email",
+    "accountUsesGoogle": "This account uses Google sign-in. Continue with Google to access it.",
+    "legalPrefix": "By continuing, you log in or sign up and accept our",
+    "legalSee": "See our"
   },
   "blog": {
     "categoryAdventure": "Seiklus",
