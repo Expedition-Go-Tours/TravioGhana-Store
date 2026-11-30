@@ -58,6 +58,13 @@ html:lang(en) .hero-tagline {
     min-height: 35vh;
   }
 
+  .hero {
+    /* Phones only: the hero sat 1px under the fixed navbar and flush against
+       the first rail. Desktop keeps its original rhythm. */
+    padding-top: 84px;
+    padding-bottom: 28px;
+  }
+
   .hero-tagline {
     margin-top: 3px;
     margin-bottom: 16px;
