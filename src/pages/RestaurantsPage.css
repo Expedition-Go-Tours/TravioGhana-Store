@@ -191,240 +191,18 @@
   background: #fff;
 }
 
-.rh-popular-cities {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 16px;
-  margin-bottom: 40px;
-  color: var(--bv-muted, #667085);
-  font-size: 13px;
-}
-
-.rh-popular-cities a {
-  color: var(--bv-forest, #16452f);
-  font-weight: 700;
-  text-decoration: underline;
-  text-decoration-color: rgb(22 101 52 / 45%);
-  text-underline-offset: 3px;
-}
-
 .rh-home-section {
   margin-bottom: 52px;
 }
 
-.rh-cuisine-section .rh-section-head {
-  margin-bottom: 24px;
+/* Mirrors the tours history divider without loading the tours-only stylesheet. */
+.restaurants-page--hero .previous-search {
+  margin-top: 60px;
+  padding-top: 5px;
+  border-top: 1px solid #eceef0;
 }
 
-.rh-cuisine-kicker {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 10px;
-  color: var(--bv-accent, #b45309);
-  font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-}
-
-.rh-cuisine-kicker::before {
-  width: 18px;
-  height: 2px;
-  background: currentcolor;
-  content: '';
-}
-
-/* The restaurant cuisine rail mirrors the tours "What do you want to
-   explore?" cards: same 295x220 card, pills, gradient and circular arrow.
-   Only the data is different — every photo and count comes from the catalogue. */
-.rh-cuisine-clip {
-  overflow: hidden;
-}
-
-.rh-cuisine-rail {
-  display: flex;
-  align-items: stretch;
-  gap: 16px;
-  overflow-x: auto;
-  scroll-snap-type: x mandatory;
-  -webkit-overflow-scrolling: touch;
-  padding-bottom: 4px;
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-}
-
-.rh-cuisine-rail::-webkit-scrollbar {
-  display: none;
-}
-
-.rh-cuisine-card-wrap {
-  display: flex;
-  flex: 0 0 auto;
-  width: 295px;
-  min-width: 295px;
-  align-self: stretch;
-  scroll-snap-align: start;
-}
-
-.rh-cuisine-card-wrap > * {
-  width: 100%;
-}
-
-.rh-cuisine-card {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  height: 220px;
-  overflow: hidden;
-  border-radius: 22px;
-  background: #0b2e22;
-  color: #fff;
-  text-decoration: none;
-}
-
-.rh-cuisine-card__image {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center;
-  transition: transform 0.3s ease;
-}
-
-.rh-cuisine-card:hover .rh-cuisine-card__image,
-.rh-cuisine-card:focus-visible .rh-cuisine-card__image {
-  transform: scale(1.06);
-}
-
-/* Neutral backdrop when a cuisine lookup fails or returns no artwork. */
-.rh-cuisine-card__placeholder {
-  position: absolute;
-  inset: 0;
-  background: #1d5a3b;
-}
-
-.rh-cuisine-card__gradient {
-  position: absolute;
-  z-index: 1;
-  inset: 0;
-  background: linear-gradient(
-    to top,
-    rgb(0 0 0 / 70%) 0%,
-    rgb(0 0 0 / 12%) 50%,
-    transparent 100%
-  );
-}
-
-.rh-cuisine-card__top {
-  position: absolute;
-  z-index: 2;
-  top: 16px;
-  right: 16px;
-  left: 16px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.rh-cuisine-card__label,
-.rh-cuisine-card__count {
-  flex: 0 0 auto;
-  padding: 4px 12px;
-  border-radius: 999px;
-  font-family: var(--font-body, 'DM Sans', sans-serif);
-  font-size: 12px;
-  line-height: 1.2;
-  white-space: nowrap;
-  backdrop-filter: blur(4px);
-}
-
-.rh-cuisine-card__label {
-  background: rgb(23 146 55 / 90%);
-  color: #fff;
-  font-weight: 600;
-}
-
-.rh-cuisine-card__count {
-  background: rgb(255 255 255 / 90%);
-  color: #333;
-  font-weight: 700;
-}
-
-.rh-cuisine-card__footer {
-  position: relative;
-  z-index: 2;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-top: auto;
-  padding: 0 20px 20px;
-}
-
-.rh-cuisine-card__name {
-  font-family: var(--font-heading, 'Manrope', sans-serif);
-  font-size: 22px;
-  font-weight: 800;
-  line-height: 1.1;
-  text-shadow: 0 1px 4px rgb(0 0 0 / 30%);
-}
-
-.rh-cuisine-card__arrow {
-  display: grid;
-  flex: 0 0 auto;
-  width: 44px;
-  height: 44px;
-  place-items: center;
-  border-radius: 50%;
-  background: #fff;
-  color: var(--bv-forest, #16452f);
-  box-shadow: 0 2px 8px rgb(0 0 0 / 15%);
-  transition: transform 0.2s;
-}
-
-.rh-cuisine-card:hover .rh-cuisine-card__arrow,
-.rh-cuisine-card:focus-visible .rh-cuisine-card__arrow {
-  transform: scale(1.1);
-}
-
-.rh-cuisine-arrows {
-  display: flex;
-  gap: 8px;
-}
-
-.rh-cuisine-arrow {
-  display: flex;
-  width: 36px;
-  height: 36px;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid #ddd;
-  border-radius: 50%;
-  background: #fff;
-  color: #666;
-  cursor: pointer;
-  box-shadow: 0 1px 2px rgb(0 0 0 / 4%);
-  transition: all 0.2s;
-}
-
-.rh-cuisine-arrow:hover {
-  border-color: var(--bv-forest, #16452f);
-  color: var(--bv-forest, #16452f);
-}
-
-.rh-cuisine-arrow.muted {
-  border-color: #e5e4e7;
-  color: #bbb;
-  cursor: default;
-  opacity: 0.35;
-  pointer-events: none;
-}
-
-/* Restaurant-rail arrows — same circular chevron control as the cuisine rail. */
+/* Restaurant-rail arrows — circular chevron controls for the horizontal rails. */
 .rh-rail-arrows {
   display: flex;
   gap: 8px;
@@ -456,14 +234,6 @@
   cursor: default;
   opacity: 0.35;
   pointer-events: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .rh-cuisine-card__image,
-  .rh-cuisine-card__arrow,
-  .rh-cuisine-arrow {
-    transition: none;
-  }
 }
 
 .rh-home-rail {
@@ -1185,6 +955,122 @@
   font-weight: 700;
 }
 
+.rh-location-filter {
+  position: relative;
+  margin-bottom: 18px;
+}
+
+.rh-location-filter > label {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--bv-ink, #14271f);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.rh-location-filter__input {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 5px 5px 10px;
+  border: 1px solid var(--bv-line, #d8dfda);
+  border-radius: 8px;
+  color: var(--bv-muted, #667085);
+}
+
+.rh-location-filter__input input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  color: var(--bv-ink, #14271f);
+  font: inherit;
+  font-size: 13px;
+}
+
+.rh-location-filter__input button {
+  flex: 0 0 auto;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--bv-muted, #667085);
+  cursor: pointer;
+  font-size: 18px;
+  line-height: 1;
+}
+
+.rh-location-filter__suggestions {
+  position: absolute;
+  z-index: 20;
+  top: 100%;
+  right: 0;
+  left: 0;
+  max-height: 240px;
+  margin: 6px 0 0;
+  padding: 4px;
+  overflow-y: auto;
+  border: 1px solid var(--bv-line, #d8dfda);
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 12px 32px rgb(20 39 31 / 12%);
+  list-style: none;
+}
+
+.rh-location-filter__suggestions button {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--bv-ink, #14271f);
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+
+.rh-location-filter__suggestions button:hover,
+.rh-location-filter__suggestions button:focus-visible {
+  background: #f1f6f2;
+}
+
+.rh-location-filter__suggestions small {
+  color: var(--bv-muted, #667085);
+  font-size: 11px;
+}
+
+.rh-location-filter__geo {
+  width: 100%;
+  min-height: 34px;
+  margin-top: 8px;
+  padding: 6px 10px;
+  border: 1px solid var(--bv-forest, #16452f);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--bv-forest, #16452f);
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.rh-location-filter__geo:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+
+.rh-location-filter p {
+  margin: 6px 0 0;
+  color: #b91c1c;
+  font-size: 12px;
+}
+
 .rh-filter-group {
   display: flex;
   flex-direction: column;
@@ -1236,11 +1122,24 @@
   gap: 18px;
 }
 
-.restaurants-load-more {
-  display: block;
-  min-height: 44px;
-  margin: 36px auto 0;
-  padding: 10px 22px;
+.restaurants-pagination {
+  margin-top: 36px;
+}
+
+.restaurants-pagination .pagination-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+}
+
+.restaurants-pagination .all-tours-load-btn {
+  display: inline-flex;
+  min-height: 42px;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 18px;
   border: 1px solid var(--bv-forest, #16452f);
   border-radius: 999px;
   background: var(--bv-forest, #16452f);
@@ -1251,14 +1150,19 @@
   font-weight: 700;
 }
 
-.restaurants-load-more:hover {
+.restaurants-pagination .all-tours-load-btn:hover:not(:disabled) {
   background: var(--bv-accent, #b45309);
   border-color: var(--bv-accent, #b45309);
 }
 
-.restaurants-load-more:disabled {
-  cursor: wait;
-  opacity: 0.7;
+.restaurants-pagination .all-tours-load-btn:disabled {
+  cursor: not-allowed;
+}
+
+.restaurants-pagination .pagination-indicator {
+  color: var(--bv-muted, #667085);
+  font-size: 14px;
+  font-weight: 700;
 }
 
 .restaurants-state {
@@ -1348,46 +1252,18 @@
 
 @media (max-width: 768px) {
   /* Touch users swipe the rail; the header arrows only add clutter. */
-  .rh-cuisine-arrows,
   .rh-rail-arrows {
     display: none;
+  }
+
+  .restaurants-page--hero .previous-search {
+    margin-top: 40px;
   }
 }
 
 @media (max-width: 640px) {
   .restaurants-page__main {
     padding: 28px 16px 64px;
-  }
-
-  .rh-popular-cities {
-    margin-bottom: 28px;
-  }
-
-  .rh-cuisine-rail {
-    gap: 12px;
-    padding-bottom: 12px;
-  }
-
-  .rh-cuisine-card-wrap {
-    width: 260px;
-    min-width: 260px;
-  }
-
-  .rh-cuisine-card {
-    height: 195px;
-  }
-
-  .rh-cuisine-card__footer {
-    padding: 0 16px 16px;
-  }
-
-  .rh-cuisine-card__name {
-    font-size: 18px;
-  }
-
-  .rh-cuisine-card__arrow {
-    width: 36px;
-    height: 36px;
   }
 
   .rh-home-rail {

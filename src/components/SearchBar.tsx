@@ -216,6 +216,9 @@ export default function SearchBar({ variant = 'tours' }: SearchBarProps) {
     }
 
     const { place } = item
+    // Restaurant history rails query the catalogue by city/place, so record the
+    // same name used by the results URL. Raw coordinates never invent history.
+    setLocation(place.name)
     if (place.latitude == null || place.longitude == null) {
       navigate(`/restaurants?q=${encodeURIComponent(place.name)}`)
       return
@@ -228,7 +231,7 @@ export default function SearchBar({ variant = 'tours' }: SearchBarProps) {
       place: place.name,
     })
     navigate(`/restaurants?${params.toString()}`)
-  }, [navigate])
+  }, [navigate, setLocation])
 
   const navigateToRecent = useCallback((item: RecentSearch) => {
     setShowDropdown(false)

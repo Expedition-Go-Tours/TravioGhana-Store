@@ -1,16 +1,18 @@
+import { useEffect } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter, useLocation } from 'react-router-dom'
-import { LocationSearchProvider } from '../context/LocationSearchContext'
+import { LocationSearchProvider, useLocationSearch } from '../context/LocationSearchContext'
 import { SearchInputProvider } from '../context/SearchInputContext'
 import RestaurantsPage from './RestaurantsPage'
 import {
+  useRestaurantVenuePage,
   useRestaurantVenues,
   type RestaurantVenue,
   type RestaurantVenuePage,
 } from '../hooks/useRestaurantVenues'
-import { useCuisinePhotos } from '../hooks/useCuisinePhotos'
+import { useRestaurantSearch } from '../hooks/useRestaurantSearch'
 import {
   useLikelyToBookOutRestaurants,
   useRecommendedRestaurants,
@@ -20,10 +22,7 @@ import {
 
 vi.mock('../hooks/useRestaurantVenues', () => ({
   useRestaurantVenues: vi.fn(),
-}))
-
-vi.mock('../hooks/useCuisinePhotos', () => ({
-  useCuisinePhotos: vi.fn(),
+  useRestaurantVenuePage: vi.fn(),
 }))
 
 vi.mock('../hooks/useRestaurantHomepage', () => ({
@@ -76,20 +75,21 @@ vi.mock('../components/RestaurantCard', () => ({
 vi.mock('../components/SEO', () => ({ default: () => null }))
 vi.mock('../components/Footer', () => ({ default: () => <footer /> }))
 vi.mock('../hooks/useRestaurantSearch', () => ({
-  useRestaurantSearch: () => ({
+  useRestaurantSearch: vi.fn(() => ({
     restaurants: [],
     places: [],
     isSearching: false,
     hasQuery: false,
-  }),
+  })),
 }))
 
 const mockHook = vi.mocked(useRestaurantVenues)
+const mockPageHook = vi.mocked(useRestaurantVenuePage)
+const mockRestaurantSearch = vi.mocked(useRestaurantSearch)
 const mockRecommended = vi.mocked(useRecommendedRestaurants)
 const mockLikelyToBookOut = vi.mocked(useLikelyToBookOutRestaurants)
 const mockSpecialOffers = vi.mocked(useSpecialOfferRestaurants)
 const mockSectionIds = vi.mocked(useRestaurantSectionIds)
-const mockCuisinePhotos = vi.mocked(useCuisinePhotos)
 
 const venue: RestaurantVenue = {
   id: 'v1',
@@ -122,7 +122,14 @@ const venue: RestaurantVenue = {
 function page(venues: RestaurantVenue[]): RestaurantVenuePage {
   return {
     venues,
-    pagination: { limit: 12, hasMore: venues.length > 0, nextCursor: 'cursor-2' },
+    pagination: {
+      limit: 12,
+      hasMore: false,
+      nextCursor: null,
+      total: venues.length,
+      page: 1,
+      totalPages: 1,
+    },
   }
 }
 
@@ -138,6 +145,17 @@ function queryResult(overrides: Record<string, unknown> = {}) {
     fetchNextPage: vi.fn(),
     ...overrides,
   } as unknown as ReturnType<typeof useRestaurantVenues>
+}
+
+function pageResult(overrides: Record<string, unknown> = {}) {
+  return {
+    data: page([venue]),
+    isPending: false,
+    isError: false,
+    error: null,
+    refetch: vi.fn(),
+    ...overrides,
+  } as unknown as ReturnType<typeof useRestaurantVenuePage>
 }
 
 function rankedResult(venues: RestaurantVenue[]) {
@@ -172,7 +190,25 @@ function LocationProbe() {
   return <div data-testid="location">{`${location.pathname}${location.search}`}</div>
 }
 
-function renderPage(entry = '/restaurants') {
+function LocationHistorySeed() {
+  const { setLocation } = useLocationSearch()
+  useEffect(() => {
+    setLocation('Kumasi')
+    setLocation('Accra')
+  }, [setLocation])
+  return null
+}
+
+function LocationHistoryProbe() {
+  const { currentLocation, previousLocations } = useLocationSearch()
+  return (
+    <div data-testid="location-history">
+      {JSON.stringify({ currentLocation, previousLocations })}
+    </div>
+  )
+}
+
+function renderPage(entry = '/restaurants', seedHistory = false) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   })
@@ -182,6 +218,8 @@ function renderPage(entry = '/restaurants') {
         <LocationSearchProvider>
           <SearchInputProvider>
             <LocationProbe />
+            <LocationHistoryProbe />
+            {seedHistory && <LocationHistorySeed />}
             <RestaurantsPage />
           </SearchInputProvider>
         </LocationSearchProvider>
@@ -193,6 +231,15 @@ function renderPage(entry = '/restaurants') {
 beforeEach(() => {
   mockHook.mockReset()
   mockHook.mockReturnValue(queryResult())
+  mockPageHook.mockReset()
+  mockPageHook.mockReturnValue(pageResult())
+  mockRestaurantSearch.mockReset()
+  mockRestaurantSearch.mockReturnValue({
+    restaurants: [],
+    places: [],
+    isSearching: false,
+    hasQuery: false,
+  })
   mockRecommended.mockReset()
   mockRecommended.mockReturnValue(rankedResult([railVenue('v-rec', 'Recommended Pick')]))
   mockLikelyToBookOut.mockReset()
@@ -201,16 +248,6 @@ beforeEach(() => {
   mockSpecialOffers.mockReturnValue(rankedResult([railVenue('v-offer', 'Offer Pick')]))
   mockSectionIds.mockReset()
   mockSectionIds.mockReturnValue(sectionIdsResult())
-  mockCuisinePhotos.mockReset()
-  mockCuisinePhotos.mockReturnValue({
-    data: {
-      Ghanaian: {
-        photo: 'https://cdn.example.test/restaurant-ghanaian.jpg',
-        count: 12,
-        hasMore: false,
-      },
-    },
-  } as unknown as ReturnType<typeof useCuisinePhotos>)
 })
 
 describe('RestaurantsPage home', () => {
@@ -234,6 +271,15 @@ describe('RestaurantsPage home', () => {
     expect(mockRecommended).toHaveBeenCalledOnce()
     expect(mockLikelyToBookOut).toHaveBeenCalledOnce()
     expect(mockSpecialOffers).toHaveBeenCalledOnce()
+  })
+
+  it('renders restaurant pick-up rails from the shared location history', () => {
+    renderPage('/restaurants', true)
+
+    expect(
+      screen.getByRole('heading', { name: 'Continue your search in Kumasi' }),
+    ).toBeInTheDocument()
+    expect(screen.getByText('Pick up where you left off.')).toBeInTheDocument()
   })
 
   it('renders the ranked rails from their dedicated hooks with section links', () => {
@@ -330,59 +376,6 @@ describe('RestaurantsPage home', () => {
     expect(screen.getByRole('link', { name: 'Tours & Activities' })).not.toHaveAttribute('aria-current')
   })
 
-  it('renders cuisine cards as a snap rail with real filters and counts', () => {
-    renderPage('/restaurants')
-
-    expect(screen.getByRole('heading', { name: 'What are you in the mood for?' })).toBeInTheDocument()
-    expect(
-      screen.getByRole('link', { name: 'See Ghanaian restaurants in Ghana' }),
-    ).toHaveAttribute('href', '/restaurants?cuisine=ghanaian')
-    expect(
-      screen.getByRole('link', { name: 'See Vegetarian restaurants in Ghana' }),
-    ).toHaveAttribute('href', '/restaurants?dietary=vegetarian')
-    expect(screen.getByText('12 places')).toBeInTheDocument()
-    expect(document.querySelectorAll('.rh-cuisine-card')).toHaveLength(7)
-    expect(screen.getByRole('button', { name: 'Scroll cuisine cards left' })).toBeDisabled()
-    expect(screen.getByRole('button', { name: 'Scroll cuisine cards right' })).toBeInTheDocument()
-  })
-
-  it('uses restaurant catalogue photos and neutral artwork for missing cards', () => {
-    renderPage('/restaurants')
-
-    const ghanaian = screen.getByRole('link', { name: 'See Ghanaian restaurants in Ghana' })
-    expect(ghanaian).toHaveClass('rh-cuisine-card')
-    expect(ghanaian.querySelector('.rh-cuisine-card__image')).toHaveAttribute(
-      'src',
-      'https://cdn.example.test/restaurant-ghanaian.jpg',
-    )
-
-    // Cuisines without a matching venue keep neutral artwork, not stock art or
-    // an invented listing count.
-    const vegetarian = screen.getByRole('link', { name: 'See Vegetarian restaurants in Ghana' })
-    expect(vegetarian.querySelector('.rh-cuisine-card__image')).toBeNull()
-    expect(vegetarian.querySelector('.rh-cuisine-card__placeholder')).toBeInTheDocument()
-    expect(within(vegetarian).queryByText(/places/)).toBeNull()
-  })
-
-  it('scrolls the cuisine rail with the header arrows', () => {
-    const { container } = renderPage('/restaurants')
-    const rail = container.querySelector<HTMLElement>('.rh-cuisine-rail')!
-
-    // jsdom has no layout or scrolling, so give the rail a scrollable range and
-    // observe what the right arrow asks the browser to do.
-    Object.defineProperty(rail, 'scrollWidth', { configurable: true, value: 2000 })
-    Object.defineProperty(rail, 'clientWidth', { configurable: true, value: 800 })
-    const scrollBy = vi.fn()
-    Object.defineProperty(rail, 'scrollBy', { configurable: true, value: scrollBy })
-    fireEvent(window, new Event('resize'))
-
-    const right = screen.getByRole('button', { name: 'Scroll cuisine cards right' })
-    fireEvent.click(right)
-
-    expect(scrollBy).toHaveBeenCalledTimes(1)
-    expect(scrollBy.mock.calls[0][0].left).toBeGreaterThan(0)
-  })
-
   it('turns a home search into URL filters', () => {
     renderPage('/restaurants')
 
@@ -416,9 +409,7 @@ describe('RestaurantsPage results', () => {
 
   it('reorders the loaded list by section ids when a section is requested', () => {
     const second = railVenue('v2', 'Second Place')
-    mockHook.mockReturnValue(
-      queryResult({ data: { pages: [page([venue, second])] }, hasNextPage: false }),
-    )
+    mockPageHook.mockReturnValue(pageResult({ data: page([venue, second]) }))
     mockSectionIds.mockReturnValue(sectionIdsResult(['v2', 'v1']))
 
     const { container } = renderPage('/restaurants?section=recommended')
@@ -432,14 +423,12 @@ describe('RestaurantsPage results', () => {
       (article) => article.textContent,
     )
     expect(names).toEqual(['Second Place', 'The Place'])
-    expect(screen.queryByRole('button', { name: 'Show more restaurants' })).not.toBeInTheDocument()
+    expect(screen.queryByText(/Page \d+ of \d+/)).not.toBeInTheDocument()
   })
 
   it('shows the normal list while section ids are still loading', () => {
     const second = railVenue('v2', 'Second Place')
-    mockHook.mockReturnValue(
-      queryResult({ data: { pages: [page([venue, second])] }, hasNextPage: false }),
-    )
+    mockPageHook.mockReturnValue(pageResult({ data: page([venue, second]) }))
     mockSectionIds.mockReturnValue(sectionIdsResult())
 
     const { container } = renderPage('/restaurants?section=offers')
@@ -461,7 +450,7 @@ describe('RestaurantsPage results', () => {
   it('passes URL filters to the venue hook and renders the venue list', () => {
     renderPage('/restaurants?city=Accra&cuisine=Ghanaian&sort=newest&featured=true')
 
-    expect(mockHook).toHaveBeenCalledWith({
+    expect(mockPageHook).toHaveBeenCalledWith({
       q: undefined,
       city: 'Accra',
       cuisine: 'ghanaian',
@@ -475,6 +464,7 @@ describe('RestaurantsPage results', () => {
       radiusKm: undefined,
       place: undefined,
       sort: 'newest',
+      page: undefined,
     })
     expect(screen.getByRole('heading', { name: 'Restaurants in Ghana' })).toBeInTheDocument()
     expect(screen.getByText('The Place')).toBeInTheDocument()
@@ -483,7 +473,7 @@ describe('RestaurantsPage results', () => {
   it('passes a map place point and radius to the venue hook', () => {
     renderPage('/restaurants?lat=5.56&lng=-0.19&radiusKm=10&place=Osu')
 
-    expect(mockHook).toHaveBeenCalledWith({
+    expect(mockPageHook).toHaveBeenCalledWith({
       q: undefined,
       city: undefined,
       cuisine: undefined,
@@ -497,8 +487,9 @@ describe('RestaurantsPage results', () => {
       radiusKm: 10,
       place: 'Osu',
       sort: undefined,
+      page: undefined,
     })
-    expect(screen.getByText('Showing 1 place near Osu')).toBeInTheDocument()
+    expect(screen.getByText('Showing 1 of 1 place near Osu')).toBeInTheDocument()
   })
 
   it('submits the filter search box as a URL filter', () => {
@@ -530,20 +521,63 @@ describe('RestaurantsPage results', () => {
     )
   })
 
-  it('requests the next cursor page', () => {
-    const fetchNextPage = vi.fn()
-    mockHook.mockReturnValue(queryResult({ fetchNextPage }))
+  it('shows Page X of Y controls and moves between numbered pages', () => {
+    const data = page([venue])
+    data.pagination = { limit: 12, hasMore: true, nextCursor: null, total: 25, page: 2, totalPages: 3 }
+    mockPageHook.mockReturnValue(pageResult({ data }))
+    window.scrollTo = vi.fn()
+
+    const { container } = renderPage('/restaurants?city=Accra&page=2')
+
+    expect(screen.getByText('Page 2 of 3')).toBeInTheDocument()
+    expect(container.querySelector('.restaurants-count')).toHaveTextContent(
+      'Showing 1 of 25 places in Accra',
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }))
+
+    expect(screen.getByTestId('location')).toHaveTextContent('/restaurants?city=Accra&page=3')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Previous' }))
+
+    expect(screen.getByTestId('location')).toHaveTextContent('/restaurants?city=Accra&page=2')
+  })
+
+  it('adds a location suggestion filter that records location history', () => {
+    mockRestaurantSearch.mockReturnValue({
+      restaurants: [],
+      places: [
+        {
+          name: 'Teshie',
+          subtitle: 'Greater Accra',
+          region: 'Greater Accra',
+          latitude: 5.57,
+          longitude: -0.11,
+          restaurantCount: 4,
+          radiusKm: 10,
+          source: 'directory',
+        },
+      ],
+      isSearching: false,
+      hasQuery: true,
+    })
+
     renderPage('/restaurants?city=Accra')
 
-    fireEvent.click(screen.getByRole('button', { name: 'Show more restaurants' }))
+    const input = screen.getByRole('searchbox', { name: 'Location' })
+    fireEvent.change(input, { target: { value: 'tesh' } })
+    fireEvent.click(screen.getByRole('option', { name: /Teshie/ }))
 
-    expect(fetchNextPage).toHaveBeenCalledOnce()
+    expect(screen.getByTestId('location')).toHaveTextContent(
+      '/restaurants?place=Teshie&lat=5.57&lng=-0.11&radiusKm=10',
+    )
+    expect(screen.getByTestId('location-history')).toHaveTextContent('"currentLocation":"Teshie"')
   })
 
   it('shows a retry action when the API fails', () => {
     const refetch = vi.fn()
-    mockHook.mockReturnValue(
-      queryResult({ data: undefined, isError: true, error: new Error('Network down'), refetch }),
+    mockPageHook.mockReturnValue(
+      pageResult({ data: undefined, isError: true, error: new Error('Network down'), refetch }),
     )
     renderPage('/restaurants?city=Accra')
 
@@ -555,7 +589,7 @@ describe('RestaurantsPage results', () => {
   })
 
   it('offers a clear action for an empty filtered result', () => {
-    mockHook.mockReturnValue(queryResult({ data: { pages: [page([])] }, hasNextPage: false }))
+    mockPageHook.mockReturnValue(pageResult({ data: page([]) }))
     renderPage('/restaurants?city=Accra')
 
     expect(screen.getByText('No restaurants match yet')).toBeInTheDocument()

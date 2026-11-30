@@ -10,6 +10,7 @@ import {
 } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useReducedMotion } from 'framer-motion'
+import { useTranslation } from 'react-i18next'
 import {
   ChevronLeft,
   ChevronRight,
@@ -27,11 +28,17 @@ import StarRating from '../components/StarRating'
 import VerticalSwitch from '../components/VerticalSwitch'
 import RestaurantCard from '../components/RestaurantCard'
 import {
+  useRestaurantVenuePage,
   useRestaurantVenues,
   type RestaurantSort,
   type RestaurantVenue,
   type RestaurantVenueFilters,
 } from '../hooks/useRestaurantVenues'
+import {
+  useRestaurantSearch,
+  type RestaurantPlaceSuggestion,
+} from '../hooks/useRestaurantSearch'
+import { useLocationSearch } from '../context/LocationSearchContext'
 import {
   isRestaurantHomepageSection,
   useLikelyToBookOutRestaurants,
@@ -40,14 +47,12 @@ import {
   useSpecialOfferRestaurants,
 } from '../hooks/useRestaurantHomepage'
 import { trackRestaurantSearch } from '../lib/analytics'
-import { transformImage } from '../lib/image'
 import {
   useRecentRestaurantReviews,
   type RecentRestaurantReview,
 } from '../hooks/useRecentRestaurantReviews'
 import useMediaQuery from '../hooks/useMediaQuery'
 import useRafCallback from '../hooks/useRafCallback'
-import { useCuisinePhotos, type CuisineCardInfo } from '../hooks/useCuisinePhotos'
 import './RestaurantsPage.css'
 
 const CITIES = ['Accra', 'Kumasi', 'Cape Coast', 'Takoradi', 'Tamale', 'Elmina']
@@ -73,8 +78,6 @@ const CUISINES: Cuisine[] = [
     href: '/restaurants?dietary=vegetarian',
   },
 ]
-
-const CUISINE_PHOTO_QUERIES = CUISINES.map(({ label, query }) => ({ label, query }))
 
 const SORTS: { value: RestaurantSort; label: string }[] = [
   { value: 'rating', label: 'Top rated' },
@@ -125,6 +128,11 @@ function parseSort(value: string | null): RestaurantSort | undefined {
   return SORTS.some((option) => option.value === value) ? (value as RestaurantSort) : undefined
 }
 
+function parsePage(value: string | null): number | undefined {
+  const parsed = optionalNumber(value)
+  return parsed != null && Number.isInteger(parsed) && parsed > 0 ? parsed : undefined
+}
+
 function buildFilters(params: URLSearchParams): RestaurantVenueFilters {
   const lat = optionalNumber(params.get('lat'))
   const lng = optionalNumber(params.get('lng'))
@@ -150,6 +158,7 @@ function buildFilters(params: URLSearchParams): RestaurantVenueFilters {
       undefined,
     place: params.get('place') || undefined,
     sort: parseSort(params.get('sort')),
+    page: parsePage(params.get('page')),
   }
 }
 
@@ -174,6 +183,7 @@ function RestaurantRail({
   section,
   to,
   action,
+  emptyMessage = 'No restaurants here yet. New places are added as we verify them.',
 }: {
   title: string
   description: string
@@ -181,6 +191,7 @@ function RestaurantRail({
   section: string
   to: string
   action?: ReactNode
+  emptyMessage?: string
 }) {
   const scrollRef = useRef<HTMLDivElement>(null)
   const [canScrollLeft, setCanScrollLeft] = useState(false)
@@ -278,7 +289,7 @@ function RestaurantRail({
 
       {!query.isPending && !query.isError && venues.length === 0 && (
         <div className="rh-home-rail-message">
-          <p>No restaurants here yet. New places are added as we verify them.</p>
+          <p>{emptyMessage}</p>
           <Link to={to}>Browse all restaurants</Link>
         </div>
       )}
@@ -299,6 +310,74 @@ function RestaurantRail({
         </div>
       )}
     </section>
+  )
+}
+
+/**
+ * Restaurant counterpart to the tours search-history rails. The copy and
+ * two-rail limit mirror the tours section exactly; only the cards come from
+ * the restaurant catalogue.
+ */
+function RestaurantPreviousSearchRail({
+  location,
+  title,
+  note,
+}: {
+  location: string
+  title: string
+  note: string
+}) {
+  const query = useRestaurantVenues({ city: location, limit: 12 })
+  const to = `/restaurants?city=${encodeURIComponent(location)}`
+
+  return (
+    <RestaurantRail
+      title={title}
+      description={note}
+      query={query}
+      section="previous-search"
+      to={to}
+      emptyMessage={`No restaurants in ${location} yet.`}
+    />
+  )
+}
+
+function RestaurantPreviousSearchSections() {
+  const { t } = useTranslation()
+  const { hasActiveSearch, previousLocations } = useLocationSearch()
+
+  if (!hasActiveSearch || previousLocations.length === 0) return null
+
+  const rails = previousLocations.slice(0, 2)
+  if (rails.length === 0) return null
+
+  return (
+    <div className="previous-search">
+      {rails.map((location, index) => (
+        <RestaurantPreviousSearchRail
+          key={location}
+          location={location}
+          title={
+            index === 0
+              ? t('sections.continueSearchIn', {
+                  location,
+                  defaultValue: 'Continue your search in {{location}}',
+                })
+              : t('sections.previouslySearchedIn', {
+                  location,
+                  defaultValue: 'Previously searched in {{location}}',
+                })
+          }
+          note={
+            index === 0
+              ? t('sections.pickUpWhereYouLeftOff', { defaultValue: 'Pick up where you left off.' })
+              : t('sections.earlierDestinationSearch', {
+                  defaultValue: 'Your earlier destination search.',
+                })
+          }
+        />
+      ))}
+    </div>
   )
 }
 
@@ -450,137 +529,6 @@ function DinerReviewCard({
         </div>
       )}
     </>
-  )
-}
-
-function cuisineCountLabel(info: CuisineCardInfo): string {
-  const overflow = info.hasMore && info.count >= 50 ? '+' : ''
-  const noun = info.count === 1 && !overflow ? 'place' : 'places'
-  return `${info.count}${overflow} ${noun}`
-}
-
-function CuisineSection({ cards }: { cards?: Record<string, CuisineCardInfo> }) {
-  const scrollRef = useRef<HTMLDivElement>(null)
-  const [canScrollLeft, setCanScrollLeft] = useState(false)
-  const [canScrollRight, setCanScrollRight] = useState(true)
-  const reduceMotion = useReducedMotion()
-
-  /** One card + the rail gap, measured from the DOM so it follows the CSS. */
-  const measureStep = useCallback(() => {
-    const el = scrollRef.current
-    const first = el?.querySelector<HTMLElement>('.rh-cuisine-card-wrap')
-    if (!el || !first) return 0
-    const gap = parseFloat(getComputedStyle(el).columnGap || '0') || 0
-    return first.getBoundingClientRect().width + gap
-  }, [])
-
-  const updateArrows = useCallback(() => {
-    const el = scrollRef.current
-    if (!el) return
-    const maxScroll = el.scrollWidth - el.clientWidth
-    setCanScrollLeft(el.scrollLeft > 2)
-    setCanScrollRight(el.scrollLeft < maxScroll - 2)
-  }, [])
-
-  useEffect(() => {
-    const el = scrollRef.current
-    if (!el) return
-    updateArrows()
-    el.addEventListener('scroll', updateArrows, { passive: true })
-    window.addEventListener('resize', updateArrows)
-    return () => {
-      el.removeEventListener('scroll', updateArrows)
-      window.removeEventListener('resize', updateArrows)
-    }
-  }, [updateArrows])
-
-  const scroll = (direction: 'left' | 'right') => {
-    const el = scrollRef.current
-    if (!el) return
-    const step = measureStep() * 3 || el.clientWidth * 0.8
-    el.scrollBy({
-      left: direction === 'left' ? -step : step,
-      behavior: reduceMotion ? 'auto' : 'smooth',
-    })
-  }
-
-  return (
-    <section className="rh-home-section rh-cuisine-section">
-      <div className="rh-section-head">
-        <div>
-          <span className="rh-cuisine-kicker">Explore by cuisine</span>
-          <h2>What are you in the mood for?</h2>
-          <p>Choose a cuisine and we’ll show you the places serving it.</p>
-        </div>
-        <div className="rh-cuisine-arrows">
-          <button
-            type="button"
-            className={`rh-cuisine-arrow${!canScrollLeft ? ' muted' : ''}`}
-            onClick={() => scroll('left')}
-            aria-label="Scroll cuisine cards left"
-            disabled={!canScrollLeft}
-          >
-            <ChevronLeft size={18} aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            className={`rh-cuisine-arrow${!canScrollRight ? ' muted' : ''}`}
-            onClick={() => scroll('right')}
-            aria-label="Scroll cuisine cards right"
-            disabled={!canScrollRight}
-          >
-            <ChevronRight size={18} aria-hidden="true" />
-          </button>
-        </div>
-      </div>
-
-      <div className="rh-cuisine-clip">
-        <div className="rh-cuisine-rail" ref={scrollRef}>
-          {CUISINES.map(({ label, href }) => {
-            const info = cards?.[label]
-            const photo = info?.photo
-            const image = photo
-              ? transformImage(photo, { width: 600, quality: 'auto:good', format: 'auto' }) ?? photo
-              : null
-
-            return (
-              <div className="rh-cuisine-card-wrap" key={label}>
-                <Link
-                  className="rh-cuisine-card"
-                  to={href}
-                  aria-label={`See ${label} restaurants in Ghana`}
-                >
-                  {image ? (
-                    <img
-                      className="rh-cuisine-card__image"
-                      src={image}
-                      alt=""
-                      width={590}
-                      height={440}
-                      loading="lazy"
-                      decoding="async"
-                    />
-                  ) : (
-                    <span className="rh-cuisine-card__placeholder" aria-hidden="true" />
-                  )}
-                  <span className="rh-cuisine-card__gradient" aria-hidden="true" />
-                  <span className="rh-cuisine-card__top" aria-hidden="true">
-                    <span className="rh-cuisine-card__label">{label}</span>
-                    {info && <span className="rh-cuisine-card__count">{cuisineCountLabel(info)}</span>}
-                  </span>
-                  <span className="rh-cuisine-card__footer">
-                    <span className="rh-cuisine-card__name">{label}</span>
-                    <span className="rh-cuisine-card__arrow">
-                      <ChevronRight size={22} aria-hidden="true" />
-                    </span>
-                  </span>
-                </Link>
-              </div>
-            )
-          })}
-        </div>
-      </div>
-    </section>
   )
 }
 
@@ -894,7 +842,6 @@ function RestaurantHome() {
       ? { lat: coords.lat, lng: coords.lng, radiusKm: 10, sort: 'rating' }
       : { city: 'Accra', sort: 'rating' },
   )
-  const cuisinePhotos = useCuisinePhotos(CUISINE_PHOTO_QUERIES)
 
   return (
     <div className="restaurants-page restaurants-page--hero">
@@ -909,17 +856,6 @@ function RestaurantHome() {
 
       <VerticalPageTransition className="vertical-page-content">
       <main className="restaurants-page__main">
-        <div className="rh-popular-cities">
-          <span>Popular cities:</span>
-          {CITIES.slice(0, 4).map((city) => (
-            <Link key={city} to={`/restaurants?city=${encodeURIComponent(city)}`}>
-              {city}
-            </Link>
-          ))}
-        </div>
-
-        <CuisineSection cards={cuisinePhotos.data} />
-
         <RestaurantRail
           title="Recommended For You"
           description="Picked from diner interest, ratings and places near you."
@@ -994,6 +930,8 @@ function RestaurantHome() {
 
         <DinerReviewsRail />
 
+        <RestaurantPreviousSearchSections />
+
         <aside className="restaurants-note">
           <MapPin size={16} aria-hidden="true" />
           Restaurants are listed once we have verified details. Outside ratings are never mixed
@@ -1031,12 +969,22 @@ function activeChips(filters: RestaurantVenueFilters): ActiveChip[] {
 }
 
 function RestaurantResults() {
+  const { t } = useTranslation()
   const [searchParams, setSearchParams] = useSearchParams()
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false)
+  const [locationInput, setLocationInput] = useState(searchParams.get('place') ?? '')
+  const [locationFocused, setLocationFocused] = useState(false)
   const filters = useMemo(() => buildFilters(searchParams), [searchParams])
   const chips = useMemo(() => activeChips(filters), [filters])
-  const { data, isPending, isError, error, refetch, hasNextPage, isFetchingNextPage, fetchNextPage } =
-    useRestaurantVenues(filters)
+  const { setLocation, resetLocation } = useLocationSearch()
+  // While the field is focused we show the draft the visitor is typing;
+  // otherwise the URL is the source of truth, so back/forward navigation and
+  // filter-chip removal cannot leave a stale value behind.
+  const locationQuery = locationFocused ? locationInput : (filters.place ?? '')
+  const { places } = useRestaurantSearch(locationQuery)
+  const { coords, locating, failed, requestLocation } = useNearbyLocation()
+  const { data, isPending, isError, error, refetch } = useRestaurantVenuePage(filters)
+  const headingRef = useRef<HTMLHeadingElement>(null)
 
   const sectionParam = searchParams.get('section')
   const section = isRestaurantHomepageSection(sectionParam) ? sectionParam : null
@@ -1046,7 +994,7 @@ function RestaurantResults() {
     lng: filters.lng,
   })
 
-  const allVenues = useMemo(() => data?.pages.flatMap((page) => page.venues) ?? [], [data])
+  const allVenues = useMemo(() => data?.venues ?? [], [data])
   const venues = useMemo(() => {
     if (!section || !sectionIds.data) return allVenues
     const byId = new Map(allVenues.map((venue) => [venue.id, venue]))
@@ -1056,6 +1004,27 @@ function RestaurantResults() {
   }, [allVenues, section, sectionIds.data])
   const dietary = filters.dietary ?? []
 
+  const totalPages = Math.max(1, data?.pagination?.totalPages ?? 1)
+  const currentPage = Math.min(Math.max(filters.page ?? 1, 1), totalPages)
+  const hasPrevPage = currentPage > 1
+  const hasNextPage = currentPage < totalPages
+
+  const returnToResultsTop = () => {
+    const reduceMotion =
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' })
+    headingRef.current?.focus({ preventScroll: true })
+  }
+
+  const goToPage = (page: number) => {
+    if (page < 1 || page > totalPages || page === currentPage) return
+    const next = new URLSearchParams(searchParams)
+    next.set('page', String(page))
+    setSearchParams(next, { replace: true })
+    returnToResultsTop()
+  }
+
   const updateParams = (patch: Record<string, string | null>) => {
     const next = new URLSearchParams(searchParams)
     for (const [key, value] of Object.entries(patch)) {
@@ -1063,6 +1032,7 @@ function RestaurantResults() {
       else next.delete(key)
     }
     next.delete('cursor')
+    next.delete('page')
     setSearchParams(next, { replace: true })
   }
 
@@ -1072,6 +1042,8 @@ function RestaurantResults() {
     if (filters.sort) next.set('sort', filters.sort)
     setSearchParams(next, { replace: true })
     setMobileFiltersOpen(false)
+    setLocationInput('')
+    resetLocation()
   }
 
   const removeChip = (chip: ActiveChip) => {
@@ -1082,10 +1054,56 @@ function RestaurantResults() {
     }
     if (chip.key === 'place') {
       updateParams({ place: null, lat: null, lng: null, radiusKm: null })
+      setLocationInput('')
+      resetLocation()
+      return
+    }
+    if (chip.key === 'city') {
+      updateParams({ city: null })
+      resetLocation()
       return
     }
     updateParams({ [chip.key]: null })
   }
+
+  const choosePlace = (place: RestaurantPlaceSuggestion) => {
+    updateParams({
+      city: null,
+      place: place.name,
+      lat: place.latitude != null ? String(place.latitude) : null,
+      lng: place.longitude != null ? String(place.longitude) : null,
+      radiusKm: place.radiusKm != null ? String(place.radiusKm) : null,
+    })
+    setLocationInput(place.name)
+    setLocationFocused(false)
+    setLocation(place.name)
+  }
+
+  const chooseCity = (city: string) => {
+    updateParams({ city, place: null, lat: null, lng: null, radiusKm: null })
+    setLocationInput('')
+    setLocation(city)
+  }
+
+  const chooseAllCities = () => {
+    updateParams({ city: null, place: null, lat: null, lng: null, radiusKm: null })
+    setLocationInput('')
+    resetLocation()
+  }
+
+  useEffect(() => {
+    if (!coords) return
+    updateParams({
+      city: null,
+      place: 'My location',
+      lat: String(coords.lat),
+      lng: String(coords.lng),
+      radiusKm: '10',
+    })
+    // Geolocation is a one-off user action; re-running on every render would
+    // repeatedly rewrite the same URL. The URL supplies the displayed value.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [coords?.lat, coords?.lng])
 
   const submitSearch = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -1123,7 +1141,7 @@ function RestaurantResults() {
 
         <div className="rh-results-heading">
           <div>
-            <h1>Restaurants in Ghana</h1>
+            <h1 ref={headingRef} tabIndex={-1}>Restaurants in Ghana</h1>
             <p>Narrow the list by city, cuisine, price and what diners reported.</p>
           </div>
           <label className="rh-sort">
@@ -1202,6 +1220,82 @@ function RestaurantResults() {
               <button type="submit">Go</button>
             </form>
 
+            <div className="rh-location-filter">
+              <label htmlFor="restaurant-location-filter">Location</label>
+              <div className="rh-location-filter__input">
+                <MapPin size={15} aria-hidden="true" />
+                <input
+                  id="restaurant-location-filter"
+                  type="search"
+                  value={locationQuery}
+                  placeholder="City or place"
+                  aria-autocomplete="list"
+                  aria-controls="restaurant-location-suggestions"
+                  aria-expanded={locationFocused && places.length > 0}
+                  onChange={(event) => {
+                    setLocationInput(event.target.value)
+                    setLocationFocused(true)
+                  }}
+                  onFocus={() => {
+                    setLocationInput(filters.place ?? '')
+                    setLocationFocused(true)
+                  }}
+                  onBlur={() => window.setTimeout(() => setLocationFocused(false), 120)}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Escape') setLocationFocused(false)
+                  }}
+                />
+                {locationInput && (
+                  <button
+                    type="button"
+                    aria-label="Clear location filter"
+                    onClick={() => {
+                      updateParams({ place: null, lat: null, lng: null, radiusKm: null })
+                      setLocationInput('')
+                      resetLocation()
+                    }}
+                  >
+                    ×
+                  </button>
+                )}
+              </div>
+
+              {locationFocused && places.length > 0 && (
+                <ul className="rh-location-filter__suggestions" id="restaurant-location-suggestions" role="listbox">
+                  {places.map((place) => (
+                    <li key={`${place.name}-${place.latitude}-${place.longitude}`}>
+                      <button
+                        type="button"
+                        role="option"
+                        aria-selected={filters.place === place.name}
+                        onMouseDown={(event) => event.preventDefault()}
+                        onClick={() => choosePlace(place)}
+                      >
+                        <span>{place.name}</span>
+                        <small>
+                          {place.subtitle}
+                          {place.restaurantCount > 0 ? ` · ${place.restaurantCount} places` : ''}
+                        </small>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+
+              <button
+                className="rh-location-filter__geo"
+                type="button"
+                disabled={locating}
+                onClick={() => {
+                  setLocationFocused(false)
+                  requestLocation()
+                }}
+              >
+                {locating ? 'Locating…' : 'Use my location'}
+              </button>
+              {failed && <p>Location unavailable — choose a city or place above.</p>}
+            </div>
+
             <fieldset className="rh-filter-group">
               <legend>City</legend>
               <label>
@@ -1209,9 +1303,7 @@ function RestaurantResults() {
                   type="radio"
                   name="city"
                   checked={!filters.city}
-                  onChange={() =>
-                    updateParams({ city: null, place: null, lat: null, lng: null, radiusKm: null })
-                  }
+                  onChange={chooseAllCities}
                 />
                 All cities
               </label>
@@ -1221,9 +1313,7 @@ function RestaurantResults() {
                     type="radio"
                     name="city"
                     checked={filters.city === city}
-                    onChange={() =>
-                      updateParams({ city, place: null, lat: null, lng: null, radiusKm: null })
-                    }
+                    onChange={() => chooseCity(city)}
                   />
                   {city}
                 </label>
@@ -1411,7 +1501,11 @@ function RestaurantResults() {
             {!isPending && !isError && venues.length > 0 && (
               <>
                 <p className="restaurants-count">
-                  Showing {venues.length} {venues.length === 1 ? 'place' : 'places'}
+                  Showing {venues.length}
+                  {data?.pagination?.total != null && !section
+                    ? ` of ${data.pagination.total}`
+                    : ''}{' '}
+                  {(data?.pagination?.total ?? venues.length) === 1 ? 'place' : 'places'}
                   {filters.place ? ` near ${filters.place}` : filters.city ? ` in ${filters.city}` : ''}
                 </p>
                 <div className="restaurants-grid">
@@ -1424,15 +1518,38 @@ function RestaurantResults() {
                     />
                   ))}
                 </div>
-                {hasNextPage && !section && (
-                  <button
-                    className="restaurants-load-more"
-                    type="button"
-                    disabled={isFetchingNextPage}
-                    onClick={() => void fetchNextPage()}
-                  >
-                    {isFetchingNextPage ? 'Loading more…' : 'Show more restaurants'}
-                  </button>
+                {(hasNextPage || hasPrevPage) && !section && (
+                  <div className="restaurants-pagination">
+                    <div className="pagination-controls">
+                      <button
+                        className="all-tours-load-btn"
+                        type="button"
+                        onClick={() => goToPage(currentPage - 1)}
+                        disabled={!hasPrevPage}
+                        style={{ opacity: hasPrevPage ? 1 : 0.4 }}
+                      >
+                        <ChevronLeft size={14} />
+                        {t('allTours.prev', { defaultValue: 'Previous' })}
+                      </button>
+                      <span className="pagination-indicator" aria-live="polite">
+                        {t('allTours.pageOf', {
+                          page: currentPage,
+                          total: totalPages,
+                          defaultValue: 'Page {{page}} of {{total}}',
+                        })}
+                      </span>
+                      <button
+                        className="all-tours-load-btn"
+                        type="button"
+                        onClick={() => goToPage(currentPage + 1)}
+                        disabled={!hasNextPage}
+                        style={{ opacity: hasNextPage ? 1 : 0.4 }}
+                      >
+                        {t('allTours.next', { defaultValue: 'Next' })}
+                        <ChevronRight size={14} />
+                      </button>
+                    </div>
+                  </div>
                 )}
               </>
             )}

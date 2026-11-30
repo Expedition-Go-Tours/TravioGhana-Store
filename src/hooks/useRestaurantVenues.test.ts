@@ -61,6 +61,13 @@ describe('buildRestaurantVenuePath', () => {
     expect(params.get('cuisine')).toBe('ghanaian')
   })
 
+  it('sends a numbered page without a cursor', () => {
+    const params = paramsOf(buildRestaurantVenuePath({ page: 3, sort: 'reviews' }))
+
+    expect(params.get('page')).toBe('3')
+    expect(params.has('cursor')).toBe(false)
+  })
+
   it('omits empty filter values instead of sending blank query keys', () => {
     const params = paramsOf(
       buildRestaurantVenuePath({ q: '', city: '', priceBand: undefined, featured: false }),

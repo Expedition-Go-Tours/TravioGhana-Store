@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
+import { LocationSearchProvider } from '../context/LocationSearchContext'
 import RestaurantsPage from './RestaurantsPage'
 
 vi.mock('../components/SEO', () => ({ default: () => null }))
@@ -34,10 +35,6 @@ vi.mock('../hooks/useRestaurantHomepage', () => {
   }
 })
 
-vi.mock('../hooks/useCuisinePhotos', () => ({
-  useCuisinePhotos: () => ({ data: {} }),
-}))
-
 vi.mock('../hooks/useRecentRestaurantReviews', () => ({
   useRecentRestaurantReviews: () => ({
     data: {
@@ -59,12 +56,13 @@ describe('RestaurantsPage homepage', () => {
   it('renders every prototype section', () => {
     render(
       <MemoryRouter initialEntries={['/restaurants']}>
-        <RestaurantsPage />
+        <LocationSearchProvider>
+          <RestaurantsPage />
+        </LocationSearchProvider>
       </MemoryRouter>,
     )
 
     const headings = [
-      'What are you in the mood for?',
       'Recommended For You',
       'Popular Restaurants',
       'Top Rated',

@@ -87,6 +87,10 @@ export interface RestaurantVenuePage {
     limit: number
     hasMore: boolean
     nextCursor: string | null
+    /** Present for numbered results pages. */
+    total?: number
+    page?: number
+    totalPages?: number
   }
 }
 
@@ -141,6 +145,8 @@ export interface RestaurantVenueFilters {
   sort?: RestaurantSort
   /** Override the page size for small lookups (e.g. one venue per cuisine). */
   limit?: number
+  /** 1-based numbered page for results with Page X of Y controls. */
+  page?: number
 }
 
 const PAGE_SIZE = 12
@@ -170,6 +176,7 @@ export function buildRestaurantVenuePath(
   if (filters.lng != null) params.set('lng', String(filters.lng))
   if (filters.radiusKm != null) params.set('radiusKm', String(filters.radiusKm))
   if (filters.place) params.set('place', filters.place)
+  if (filters.page != null) params.set('page', String(filters.page))
   if (cursor) params.set('cursor', cursor)
 
   return `/v1/restaurant-venues?${params.toString()}`
@@ -204,6 +211,18 @@ export function useRestaurantVenues(filters: RestaurantVenueFilters) {
     initialPageParam: undefined,
     getNextPageParam: (lastPage) =>
       lastPage.pagination.hasMore ? lastPage.pagination.nextCursor ?? undefined : undefined,
+    staleTime: 60_000,
+  })
+}
+
+/**
+ * Numbered page fetch for the results page. Homepage rails keep the infinite
+ * query above; only the browsable catalogue needs a total for Page X of Y.
+ */
+export function useRestaurantVenuePage(filters: RestaurantVenueFilters) {
+  return useQuery<RestaurantVenuePage, Error>({
+    queryKey: ['restaurant-venues-page', filters],
+    queryFn: () => apiFetch<RestaurantVenuePage>(buildRestaurantVenuePath(filters)),
     staleTime: 60_000,
   })
 }
