@@ -92,6 +92,14 @@
     min-height: 35vh;
   }
 
+  .hero {
+    /* Phones only: the hero was sitting 1px under the fixed navbar and flush
+       against the first rail, which read as choking. Desktop keeps its original
+       rhythm. */
+    padding-top: 84px;
+    padding-bottom: 28px;
+  }
+
   .hero-headline {
     font-size: clamp(26px, 6vw, 34px);
     letter-spacing: -0.02em;
