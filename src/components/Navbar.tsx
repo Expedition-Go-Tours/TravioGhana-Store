@@ -1018,7 +1018,7 @@ export default function Navbar({ onOpenAuth }: NavbarProps) {
           </span>
           <span className="nav-icon-label">{t('nav.wishlist')}</span>
         </a>
-        <button className="nav-hamburger" onClick={() => setMobileMenuOpen(!mobileMenuOpen)} aria-label="Toggle menu">
+        <button className="nav-hamburger" onClick={() => setMobileMenuOpen(!mobileMenuOpen)} aria-label="Toggle menu" aria-expanded={mobileMenuOpen} aria-controls="nav-mobile-menu">
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             {mobileMenuOpen ? (
               <>
@@ -1049,6 +1049,7 @@ export default function Navbar({ onOpenAuth }: NavbarProps) {
           >
             <motion.div
               className="nav-mobile-menu"
+              id="nav-mobile-menu"
               data-lenis-prevent
               onClick={(e) => e.stopPropagation()}
               variants={navMobileDrawerVariants}
