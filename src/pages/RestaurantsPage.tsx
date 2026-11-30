@@ -27,6 +27,8 @@ import SectionHeading from '../components/SectionHeading'
 import StarRating from '../components/StarRating'
 import VerticalSwitch from '../components/VerticalSwitch'
 import RestaurantCard from '../components/RestaurantCard'
+import RestaurantContinuePlanningCard from '../components/RestaurantContinuePlanningCard'
+import RestaurantContinuePlanningMobileCard from '../components/RestaurantContinuePlanningMobileCard'
 import {
   useRestaurantVenueHistoryQueries,
   useRestaurantVenuePage,
@@ -192,6 +194,7 @@ function RestaurantRail({
   hideWhenEmpty = false,
   showSeeAll = true,
   hideArrowsWhenNoOverflow = false,
+  cardVariant = 'standard',
   emptyMessage = 'No restaurants here yet. New places are added as we verify them.',
 }: {
   title: string
@@ -204,6 +207,7 @@ function RestaurantRail({
   hideWhenEmpty?: boolean
   showSeeAll?: boolean
   hideArrowsWhenNoOverflow?: boolean
+  cardVariant?: 'standard' | 'continue-planning'
   emptyMessage?: string
 }) {
   const scrollRef = useRef<HTMLDivElement>(null)
@@ -211,6 +215,12 @@ function RestaurantRail({
   const [canScrollRight, setCanScrollRight] = useState(true)
   const [hasOverflow, setHasOverflow] = useState(false)
   const reduceMotion = useReducedMotion()
+  // Tours switch from the horizontal Continue Planning card to the compact
+  // vertical card at 768px. Match that responsive behavior for restaurants.
+  const isMobile = useMediaQuery('(max-width: 768px)')
+  const isContinuePlanning = cardVariant === 'continue-planning'
+  const useHorizontalCpCard = isContinuePlanning && !isMobile
+  const useMobileCpCard = isContinuePlanning && isMobile
   const venues = directVenues ?? (query ? railVenues(query) : [])
   const isPending = query?.isPending ?? false
   const isError = query?.isError ?? false
@@ -255,8 +265,10 @@ function RestaurantRail({
 
   if (hideRail) return null
 
+  const railClass = useHorizontalCpCard ? ' rh-home-rail--continue-planning' : ''
+
   return (
-    <section className="rh-home-section">
+    <section className={`rh-home-section${isContinuePlanning ? ' rh-home-section--continue-planning' : ''}`}>
       <div className="rh-section-head">
         <div>
           <h2>{title}</h2>
@@ -264,7 +276,8 @@ function RestaurantRail({
         </div>
         <div className="rh-section-head__actions">
           {action}
-          {(!hideArrowsWhenNoOverflow || hasOverflow) && (
+          {(!hideArrowsWhenNoOverflow || hasOverflow) &&
+            !(isContinuePlanning && isMobile) && (
             <div className="rh-rail-arrows">
               <button
                 type="button"
@@ -291,7 +304,7 @@ function RestaurantRail({
       </div>
 
       {isPending && (
-        <div className="rh-home-rail" aria-label={`Loading ${title}`}>
+        <div className={`rh-home-rail${railClass}`} aria-label={`Loading ${title}`}>
           {Array.from({ length: 5 }, (_, index) => (
             <div key={index} className="rh-home-card-wrap">
               <div className="restaurant-skeleton" />
@@ -318,14 +331,28 @@ function RestaurantRail({
 
       {showRail && (
         <div className="rh-rail-clip">
-          <div className="rh-home-rail" ref={scrollRef} aria-label={title}>
+          <div className={`rh-home-rail${railClass}`} ref={scrollRef} aria-label={title}>
             {venues.map((venue, index) => (
               <div key={venue.id} className="rh-home-card-wrap">
-                <RestaurantCard
-                  venue={venue}
-                  section={section}
-                  position={index}
-                />
+                {useHorizontalCpCard ? (
+                  <RestaurantContinuePlanningCard
+                    venue={venue}
+                    section={section}
+                    position={index}
+                  />
+                ) : useMobileCpCard ? (
+                  <RestaurantContinuePlanningMobileCard
+                    venue={venue}
+                    section={section}
+                    position={index}
+                  />
+                ) : (
+                  <RestaurantCard
+                    venue={venue}
+                    section={section}
+                    position={index}
+                  />
+                )}
               </div>
             ))}
           </div>
@@ -875,6 +902,7 @@ function RestaurantContinuePlanningSection() {
       to="/restaurants"
       showSeeAll={false}
       hideArrowsWhenNoOverflow
+      cardVariant="continue-planning"
     />
   )
 }

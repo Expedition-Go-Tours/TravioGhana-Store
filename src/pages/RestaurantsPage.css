@@ -161,14 +161,34 @@
   }
 }
 
-/* Restaurant card placeholders match the taller 520px card on desktop. The
+/* Restaurant card placeholders match the taller card on desktop. The
    review and management placeholders keep the base 400px height. */
 @media (min-width: 1025px) {
   .rh-home-card-wrap > .restaurant-skeleton,
   .restaurants-grid > .restaurant-skeleton {
-    min-height: 520px;
+    min-height: 420px;
   }
 }
+
+/* Continue Planning restaurant rails use the tours horizontal card style on
+   desktop/tablet and fall back to standard restaurant cards on mobile via JS. */
+.rh-home-section--continue-planning .rh-home-rail--continue-planning {
+  align-items: stretch;
+  gap: 24px;
+}
+
+.rh-home-section--continue-planning .rh-home-rail--continue-planning .rh-home-card-wrap {
+  width: 560px;
+  min-width: 560px;
+}
+
+@media (min-width: 769px) and (max-width: 1024px) {
+  .rh-home-section--continue-planning .rh-home-rail--continue-planning .rh-home-card-wrap {
+    width: 460px;
+    min-width: 460px;
+  }
+}
+
 
 /* Keep this inside the restaurant catalogue. A bare `input:focus-visible`
    rule leaked onto every route once RestaurantsPage joined the initial bundle
@@ -1259,6 +1279,16 @@
   .restaurants-page--hero .previous-search {
     margin-top: 40px;
   }
+
+  .rh-home-section--continue-planning .rh-home-rail {
+    gap: 16px;
+  }
+
+  .rh-home-section--continue-planning .rh-home-card-wrap,
+  .rh-home-section--continue-planning .rh-home-rail > .restaurant-skeleton {
+    width: 280px;
+    min-width: 280px;
+  }
 }
 
 @media (max-width: 640px) {
@@ -1275,6 +1305,18 @@
   .rh-home-rail > .restaurant-skeleton {
     width: 260px;
     min-width: 260px;
+  }
+
+  /* Mobile Continue Planning falls back to the standard restaurant card, but
+     use the same 280px width/gap rhythm as the tours Continue Planning rail. */
+  .rh-home-section--continue-planning .rh-home-rail {
+    gap: 16px;
+  }
+
+  .rh-home-section--continue-planning .rh-home-card-wrap,
+  .rh-home-section--continue-planning .rh-home-rail > .restaurant-skeleton {
+    width: 280px;
+    min-width: 280px;
   }
 
   .restaurants-grid {

@@ -270,6 +270,19 @@ beforeEach(() => {
   resetPendingWrites()
   window.localStorage.removeItem('expedition_go_location_search')
   window.localStorage.removeItem('travio_viewed_restaurants')
+  Object.defineProperty(window, 'matchMedia', {
+    writable: true,
+    value: vi.fn().mockImplementation((query: string) => ({
+      matches: false,
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    })),
+  })
   mockHook.mockReset()
   mockHook.mockReturnValue(queryResult())
   mockPageHook.mockReset()
@@ -322,6 +335,9 @@ describe('RestaurantsPage home', () => {
     const section = railSection('Continue Planning Your Trip')
     expect(within(section).getByText('The Place')).toBeInTheDocument()
     expect(within(section).queryByRole('link', { name: 'See all' })).not.toBeInTheDocument()
+    expect(section.querySelector('.cp-card.restaurant-cp-card')).toBeInTheDocument()
+    expect(within(section).queryByRole('button', { name: /wishlist/i })).not.toBeInTheDocument()
+    expect(within(section).queryByText(/from/i)).not.toBeInTheDocument()
     expect(mockHook).toHaveBeenCalledTimes(4)
   })
 
