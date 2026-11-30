@@ -92,10 +92,9 @@
     min-height: 35vh;
   }
 
-  .hero {
-    /* Phones only: the hero was sitting 1px under the fixed navbar and flush
-       against the first rail, which read as choking. Desktop keeps its original
-       rhythm. */
+  .hero:has(.hero-search-card) {
+    /* Phones only, and only the current hero shell. The older production hero
+       has different internal spacing and must not gain this padding. */
     padding-top: 84px;
     padding-bottom: 28px;
   }
