@@ -836,6 +836,11 @@ body:has(.story-detail) .navbar-compact-search {
   gap: 4px;
   z-index: 2201;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  /* The drawer is mounted only while open, so a permanent GPU layer is cheap
+     and keeps the slide from repainting the rows underneath. */
+  will-change: transform;
 }
 
 .nav-mobile-close {
@@ -1363,6 +1368,9 @@ body:has(.story-detail) .navbar-compact-search {
   flex-direction: column;
   z-index: 2301;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  will-change: transform;
 }
 
 .nav-subdrawer-header {

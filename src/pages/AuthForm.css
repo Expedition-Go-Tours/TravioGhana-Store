@@ -21,7 +21,6 @@
   font-family: var(--font-body, 'DM Sans', sans-serif);
   color: var(--bv-ink, #101828);
   color-scheme: light;
-  animation: auth-fade 0.18s ease-out;
 }
 
 .auth-dialog {
@@ -34,7 +33,6 @@
   border-radius: 18px;
   background: var(--bv-surface, #fff);
   box-shadow: var(--bv-shadow-lg, 0 24px 60px -20px rgba(16, 24, 40, 0.35));
-  animation: auth-pop 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
   scrollbar-width: thin;
   scrollbar-color: var(--bv-border-strong, #d8dce3) transparent;
 }
@@ -373,19 +371,6 @@
   }
 }
 
-@keyframes auth-fade {
-  from {
-    opacity: 0;
-  }
-}
-
-@keyframes auth-pop {
-  from {
-    opacity: 0;
-    transform: translateY(10px) scale(0.985);
-  }
-}
-
 /* ── Mobile: full-width bottom sheet ────────────────────────────────── */
 
 @media (max-width: 640px) {
@@ -402,7 +387,6 @@
     max-height: calc(100% - 8px);
     padding: 26px 20px max(24px, env(safe-area-inset-bottom));
     border-radius: 18px 18px 0 0;
-    animation-name: auth-sheet;
   }
 
   .auth-close {
@@ -418,19 +402,5 @@
 
   .auth-legal {
     font-size: 12px;
-  }
-}
-
-@keyframes auth-sheet {
-  from {
-    opacity: 0;
-    transform: translateY(24px);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .auth-overlay,
-  .auth-dialog {
-    animation: none;
   }
 }
