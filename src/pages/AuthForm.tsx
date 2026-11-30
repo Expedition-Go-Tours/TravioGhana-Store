@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { FormEvent, KeyboardEvent as ReactKeyboardEvent } from "react";
+import type { FocusEvent, FormEvent, KeyboardEvent as ReactKeyboardEvent } from "react";
 import { createPortal } from "react-dom";
 import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -96,6 +96,16 @@ function FloatingField({ id, label, type = "text", autoComplete, value, onChange
   const { t } = useTranslation()
   const [shown, setShown] = useState(false)
 
+  // Mobile: the keyboard opens after the tap and pushes the visual viewport up.
+  // Once it has settled, keep the field the customer just tapped on screen.
+  const handleFocus = (event: FocusEvent<HTMLInputElement>) => {
+    if (!window.matchMedia?.("(max-width: 640px)")?.matches) return
+    const input = event.currentTarget
+    window.setTimeout(() => {
+      input.scrollIntoView({ block: "center", behavior: "smooth" })
+    }, 300)
+  }
+
   return (
     <div className={`auth-field${reveal ? " auth-field--password" : ""}`}>
       <input
@@ -106,6 +116,7 @@ function FloatingField({ id, label, type = "text", autoComplete, value, onChange
         placeholder=" "
         required
         value={value}
+        onFocus={handleFocus}
         onChange={(event) => onChange(event.target.value)}
       />
       <label htmlFor={id}>{label}</label>
@@ -141,6 +152,7 @@ export default function AuthForm({ initialEmail = "", onBack, onAuthSuccess }: A
   const navigate = useNavigate()
   const comingSoon = useComingSoon()
   const dialogRef = useRef<HTMLDivElement | null>(null)
+  const overlayRef = useRef<HTMLDivElement | null>(null)
 
   const [step, setStep] = useState<Step>("email")
   const [email, setEmail] = useState(initialEmail)
@@ -173,8 +185,33 @@ export default function AuthForm({ initialEmail = "", onBack, onAuthSuccess }: A
     }
   }, [close])
 
-  // Move focus into the step that just appeared (never straight to the X).
+  // Pin the overlay to the visual viewport. When the on-screen keyboard opens
+  // it shrinks `visualViewport`, so the sheet and the focused field stay above
+  // the keyboard instead of being covered by it. This is the same technique
+  // GetYourGuide-style mobile sheets rely on; `dvh` alone does not react to the
+  // keyboard on iOS.
   useEffect(() => {
+    const overlay = overlayRef.current
+    const viewport = window.visualViewport
+    if (!overlay || !viewport) return
+    const sync = () => {
+      overlay.style.setProperty("--auth-vv-top", `${viewport.offsetTop}px`)
+      overlay.style.setProperty("--auth-vv-height", `${viewport.height}px`)
+    }
+    sync()
+    viewport.addEventListener("resize", sync)
+    viewport.addEventListener("scroll", sync)
+    return () => {
+      viewport.removeEventListener("resize", sync)
+      viewport.removeEventListener("scroll", sync)
+    }
+  }, [])
+
+  // Move focus into the step that just appeared (never straight to the X).
+  // Mobile is deliberately excluded: autofocus would pop the keyboard over the
+  // sheet before the customer has chosen a field.
+  useEffect(() => {
+    if (window.matchMedia?.("(max-width: 640px)")?.matches) return
     const input = dialogRef.current?.querySelector<HTMLInputElement>("input")
     const target = input ?? dialogRef.current?.querySelector<HTMLButtonElement>(".auth-close")
     target?.focus({ preventScroll: true })
@@ -278,6 +315,7 @@ export default function AuthForm({ initialEmail = "", onBack, onAuthSuccess }: A
   const overlay = (
     <div
       className="auth-overlay"
+      ref={overlayRef}
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) close()
       }}

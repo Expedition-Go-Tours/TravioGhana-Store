@@ -7,7 +7,10 @@
 
 .auth-overlay {
   position: fixed;
-  inset: 0;
+  left: 0;
+  right: 0;
+  top: var(--auth-vv-top, 0px);
+  height: var(--auth-vv-height, 100dvh);
   z-index: 9000;
   display: flex;
   align-items: center;
@@ -142,8 +145,9 @@
 }
 
 .auth-field input:focus {
-  border-color: var(--bv-accent, #16a34a);
-  box-shadow: 0 0 0 3px var(--bv-focus, rgba(22, 163, 74, 0.35));
+  /* No ring/glow: the field keeps its dark outline. The floating label is the
+     focus cue. */
+  border-color: var(--bv-ink, #101828);
 }
 
 .auth-field label {
@@ -393,7 +397,9 @@
   .auth-dialog {
     width: 100%;
     max-width: none;
-    max-height: 92dvh;
+    /* Resolves against the visual-viewport-sized overlay, so the sheet shrinks
+       with the keyboard instead of sitting behind it. */
+    max-height: calc(100% - 8px);
     padding: 26px 20px max(24px, env(safe-area-inset-bottom));
     border-radius: 18px 18px 0 0;
     animation-name: auth-sheet;
