@@ -971,7 +971,7 @@ export default function RestaurantDetailPage() {
                   </div>
                 )}
                 {venue.amenities.length > 0 && (
-                  <div className="rvd-feature-group">
+                  <div className="rvd-feature-group rvd-feature-group--wide">
                     <h3>Features</h3>
                     <ul className="rvd-feature-list">
                       {venue.amenities.map((value) => {

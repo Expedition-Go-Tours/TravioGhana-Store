@@ -359,9 +359,18 @@ a.rvd-meta-item:hover {
   font-weight: 600;
 }
 
+/* Features are the long one — a listing can carry twenty amenities, and as a
+   one-per-row list in a half-width column they ran the page down by hundreds
+   of pixels. The group takes the full width of the grid and its items flow in
+   three columns, so sixteen features read as six compact rows. */
+.rvd-feature-group--wide {
+  grid-column: 1 / -1;
+}
+
 .rvd-feature-list {
   display: grid;
-  gap: 9px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px 18px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -369,15 +378,18 @@ a.rvd-meta-item:hover {
 
 .rvd-feature-list li {
   display: flex;
-  align-items: center;
-  gap: 9px;
+  /* Labels wrap on narrow columns; the glyph stays on the first line instead
+     of floating to the vertical centre of a two-line label. */
+  align-items: flex-start;
+  gap: 8px;
   color: var(--bv-text, #344054);
-  font-size: 13.5px;
-  line-height: 1.4;
+  font-size: 13px;
+  line-height: 1.35;
 }
 
 .rvd-feature-list svg {
   flex: 0 0 auto;
+  margin-top: 1px;
   color: var(--bv-forest, #065f46);
 }
 
@@ -2216,5 +2228,19 @@ a.rvd-meta-item:hover {
 
   .rvd-skel-title {
     width: 94%;
+  }
+}
+
+/* Phones: two feature columns instead of three. Three columns at 390px gives
+   each label ~95px, so nearly every feature would wrap; two keeps most of them
+   on one line and still halves the block's height. */
+@media (max-width: 640px) {
+  .rvd-feature-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 12px;
+  }
+
+  .rvd-feature-list li {
+    font-size: 12.5px;
   }
 }
