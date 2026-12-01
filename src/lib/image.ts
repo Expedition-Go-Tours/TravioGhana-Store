@@ -46,7 +46,14 @@ export function transformImage(
     }
 
     const transforms: string[] = []
-    const crop = opts.crop ?? opts.fit
+    // Cloudinary's c_crop EXTRACTS a region at source resolution — a 600×400
+    // window out of a 3840px photo is a magnified center patch, which is what
+    // made restaurant covers look zoomed in. Every caller passing fit="crop"
+    // wants cover semantics: scale to fill the box, crop the overflow (the
+    // same thing CSS object-fit: cover does) — that's c_fill. An explicit
+    // opts.crop passes through unchanged, so true region extraction stays
+    // reachable via crop: 'crop' and the viewer's c_limit is untouched.
+    const crop = opts.crop ?? (opts.fit === 'crop' ? 'fill' : opts.fit)
     if (crop) transforms.push(`c_${crop}`)
     if (opts.gravity) transforms.push(`g_${opts.gravity}`)
     if (opts.width) transforms.push(`w_${opts.width}`)

@@ -24,6 +24,25 @@ describe('transformImage', () => {
       `${PREFIX}c_limit,w_1200${SUFFIX}`,
     )
   })
+
+  it('maps fit="crop" to c_fill: scale-and-crop, not region extraction', () => {
+    // c_crop takes a 600×400 REGION at source resolution — on a 3840px photo
+    // that is a magnified center patch (the "zoomed in covers" bug). Cover
+    // semantics is c_fill.
+    expect(transformImage(URL_, { width: 600, height: 400, fit: 'crop' })).toBe(
+      `${PREFIX}c_fill,w_600,h_400${SUFFIX}`,
+    )
+  })
+
+  it('keeps true region extraction reachable via an explicit crop', () => {
+    expect(transformImage(URL_, { width: 600, height: 400, crop: 'crop' })).toBe(
+      `${PREFIX}c_crop,w_600,h_400${SUFFIX}`,
+    )
+    // An explicit crop still wins over fit.
+    expect(transformImage(URL_, { width: 600, height: 400, fit: 'fill', crop: 'limit' })).toBe(
+      `${PREFIX}c_limit,w_600,h_400${SUFFIX}`,
+    )
+  })
 })
 
 describe('getSrcSet', () => {
@@ -43,6 +62,12 @@ describe('getSrcSet', () => {
   it('leaves height untouched when no crop box was requested', () => {
     const srcSet = getSrcSet(URL_, [400, 800], {})
     expect(srcSet).toBe([`${PREFIX}w_400${SUFFIX} 400w`, `${PREFIX}w_800${SUFFIX} 800w`].join(', '))
+  })
+
+  it('keeps the box ratio at every breakpoint for fit="crop"', () => {
+    const srcSet = getSrcSet(URL_, [600, 1200], { width: 600, height: 400, fit: 'crop' })
+    expect(srcSet).toContain('c_fill,w_600,h_400')
+    expect(srcSet).toContain('c_fill,w_1200,h_800')
   })
 
   it('returns an empty string without a url', () => {
