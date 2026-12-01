@@ -1,8 +1,11 @@
 import { Link, useNavigate } from 'react-router-dom'
-import { MapPin, Star, UtensilsCrossed } from 'lucide-react'
+import { Heart, MapPin, Star, UtensilsCrossed } from 'lucide-react'
+import { toast } from 'sonner'
+import i18n from '../i18n/config'
 import OptimizedImage from './shared/OptimizedImage'
 import { trackRestaurantClick } from '../lib/analytics'
 import type { RestaurantVenue } from '../hooks/useRestaurantVenues'
+import { useWishlist, toRestaurantWishlistItem } from '../context/WishlistContext'
 import './ContinuePlanningCard.css'
 import './RestaurantContinuePlanningCard.css'
 
@@ -24,9 +27,10 @@ interface RestaurantContinuePlanningCardProps {
 
 /**
  * Restaurant counterpart to the tours Continue Planning card. It reuses the
- * tour card's `.cp-card` surface and typography, but leaves out the tour-only
- * price column and wishlist heart: restaurants have no real wishlist yet, and
- * their only rating shown here is the Travio diner rating.
+ * tour card's `.cp-card` surface and typography — including the wishlist heart
+ * in the same spot — so a saved restaurant reads exactly like a saved tour.
+ * Only the tour-specific price column is omitted: restaurants never show a
+ * price, and their only rating shown here is the Travio diner rating.
  */
 export default function RestaurantContinuePlanningCard({
   venue,
@@ -37,6 +41,9 @@ export default function RestaurantContinuePlanningCard({
   const to = `/restaurants/${venue.slug}`
   const image = venue.coverPhoto || venue.photos[0] || null
   const cuisines = venue.cuisines.slice(0, 3).map(displayLabel)
+  const item = toRestaurantWishlistItem(venue)
+  const { isInWishlist, addToWishlist, removeFromWishlist } = useWishlist()
+  const inWishlist = isInWishlist(item.id)
 
   const trackActivation = () => {
     trackRestaurantClick(
@@ -76,6 +83,19 @@ export default function RestaurantContinuePlanningCard({
     }
   }
 
+  const handleWishlist = (event: React.MouseEvent) => {
+    // The whole card is a link — the heart must not bubble into navigation.
+    event.preventDefault()
+    event.stopPropagation()
+    if (inWishlist) {
+      removeFromWishlist(item.id)
+      toast.success(i18n.t('common.removedFromWishlist'))
+    } else {
+      addToWishlist(item)
+      toast.success(i18n.t('common.addedToWishlist'))
+    }
+  }
+
   return (
     <div
       className="cp-card restaurant-cp-card"
@@ -94,6 +114,14 @@ export default function RestaurantContinuePlanningCard({
           <UtensilsCrossed size={11} strokeWidth={2.4} aria-hidden="true" />
           Restaurant
         </span>
+        <button
+          type="button"
+          className={`cp-card-wishlist${inWishlist ? ' wishlist-active' : ''}`}
+          onClick={handleWishlist}
+          aria-label={inWishlist ? 'Remove from wishlist' : 'Add to wishlist'}
+        >
+          <Heart size={14} fill={inWishlist ? 'currentColor' : 'none'} strokeWidth={2} />
+        </button>
       </div>
 
       <div className="cp-card-content">

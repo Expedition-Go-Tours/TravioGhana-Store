@@ -80,6 +80,20 @@ vi.mock('../components/RestaurantCard', () => ({
   default: ({ venue }: { venue: { name: string } }) => <article>{venue.name}</article>,
 }))
 
+// The rail's Continue Planning card renders for real and now carries the
+// wishlist heart — stub only the context hook, keep the snapshot helper real.
+vi.mock('../context/WishlistContext', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../context/WishlistContext')>()
+  return {
+    ...actual,
+    useWishlist: () => ({
+      isInWishlist: () => false,
+      addToWishlist: vi.fn(),
+      removeFromWishlist: vi.fn(),
+    }),
+  }
+})
+
 vi.mock('../components/SEO', () => ({ default: () => null }))
 vi.mock('../components/Footer', () => ({ default: () => <footer /> }))
 vi.mock('../hooks/useRestaurantSearch', () => ({
@@ -367,7 +381,9 @@ describe('RestaurantsPage home', () => {
     expect(within(section).getByText('The Place')).toBeInTheDocument()
     expect(within(section).queryByRole('link', { name: 'See all' })).not.toBeInTheDocument()
     expect(section.querySelector('.cp-card.restaurant-cp-card')).toBeInTheDocument()
-    expect(within(section).queryByRole('button', { name: /wishlist/i })).not.toBeInTheDocument()
+    // The rail card carries the same wishlist heart as the tour counterpart —
+    // restaurants share the one wishlist now. Still no price column.
+    expect(within(section).getByRole('button', { name: /wishlist/i })).toBeInTheDocument()
     expect(within(section).queryByText(/from/i)).not.toBeInTheDocument()
     expect(mockHook).toHaveBeenCalledTimes(4)
   })

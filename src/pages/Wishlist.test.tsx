@@ -159,6 +159,40 @@ const savedTour = (over: Partial<WishlistItem> = {}): WishlistItem => ({
   ...over,
 })
 
+const savedRestaurant = () => ({
+  kind: 'restaurant' as const,
+  id: 'v1',
+  venueId: 'v1',
+  addedDate: '2026-01-01T00:00:00.000Z',
+  venue: {
+    id: 'v1',
+    slug: 'vixies',
+    name: "Vixie's Delicacies",
+    city: 'Accra',
+    region: 'Greater Accra',
+    country: 'Ghana',
+    neighbourhood: null,
+    addressLine: null,
+    cuisines: ['Ghanaian'],
+    dietary: [],
+    priceBand: 2,
+    amenities: [],
+    coverPhoto: 'https://res.cloudinary.com/demo/image/upload/v1/venue/cover.jpg',
+    photos: [],
+    rating: 4.6,
+    reviewCount: 21,
+    recentRating: 4.8,
+    recentReviewCount: 5,
+    external: null,
+    verifiedReviewCount: 3,
+    rank: null,
+    featured: false,
+    displayOrder: 0,
+    highDemand: true,
+    offers: [],
+  },
+})
+
 /**
  * jsdom has no matchMedia. `matches: true` makes the page take its mobile
  * branch (the horizontal Continue Planning card), `false` its desktop branch
@@ -409,40 +443,6 @@ describe('Wishlist page — mobile horizontal cards', () => {
  * saved venues.
  */
 describe('Wishlist page — tours/restaurants toggle', () => {
-  const savedRestaurant = () => ({
-    kind: 'restaurant' as const,
-    id: 'v1',
-    venueId: 'v1',
-    addedDate: '2026-01-01T00:00:00.000Z',
-    venue: {
-      id: 'v1',
-      slug: 'vixies',
-      name: "Vixie's Delicacies",
-      city: 'Accra',
-      region: 'Greater Accra',
-      country: 'Ghana',
-      neighbourhood: null,
-      addressLine: null,
-      cuisines: ['Ghanaian'],
-      dietary: [],
-      priceBand: 2,
-      amenities: [],
-      coverPhoto: 'https://res.cloudinary.com/demo/image/upload/v1/venue/cover.jpg',
-      photos: [],
-      rating: 4.6,
-      reviewCount: 21,
-      recentRating: 4.8,
-      recentReviewCount: 5,
-      external: null,
-      verifiedReviewCount: 3,
-      rank: null,
-      featured: false,
-      displayOrder: 0,
-      highDemand: true,
-      offers: [],
-    },
-  })
-
   beforeEach(() => {
     cleanup()
     setMobileViewport(false)
@@ -500,5 +500,39 @@ describe('Wishlist page — tours/restaurants toggle', () => {
     render(<Wishlist />)
 
     expect(screen.getByText('No saved restaurants yet')).toBeInTheDocument()
+  })
+})
+
+/**
+ * On mobile a saved restaurant gets the very treatment a saved tour gets: the
+ * horizontal .cp-card Continue Planning card — not the vertical grid card —
+ * with the wishlist heart as the removal control.
+ */
+describe('Wishlist page — mobile restaurant cards', () => {
+  beforeEach(() => {
+    cleanup()
+    setMobileViewport(true)
+    state.items = []
+    state.restaurantItems = [savedRestaurant()]
+    state.tab = 'restaurants'
+    state.liveOffers = []
+    state.catalogue = []
+    state.removeFromWishlist.mockReset()
+    state.addToWishlist.mockReset()
+  })
+
+  it('renders the horizontal cp-card like saved tours, not the vertical card', () => {
+    const { container } = render(<Wishlist />)
+
+    expect(container.querySelectorAll('.cp-card.restaurant-cp-card')).toHaveLength(1)
+    expect(container.querySelectorAll('.restaurant-card')).toHaveLength(0)
+  })
+
+  it('keeps the heart as the removal control', () => {
+    render(<Wishlist />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Remove from wishlist' }))
+    expect(state.removeFromWishlist).toHaveBeenCalledWith('v1')
+    expect(state.addToWishlist).not.toHaveBeenCalled()
   })
 })

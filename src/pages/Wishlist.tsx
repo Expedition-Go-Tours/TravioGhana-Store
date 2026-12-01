@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import TourCard from '../components/TourCard'
 import RestaurantCard from '../components/RestaurantCard'
+import RestaurantContinuePlanningCard from '../components/RestaurantContinuePlanningCard'
 import WishlistTabs, { type WishlistTab } from '../components/WishlistTabs'
 import ContinuePlanningCard, { type ContinuePlanningCardItem } from '../components/ContinuePlanningCard'
 import { useSellOutContext } from '../context/SellOutContext'
@@ -334,7 +335,9 @@ export default function Wishlist() {
             />
           ) : (
             /* A saved restaurant renders the very same card the rails use —
-               photos, offer badge and the high-demand tag included. */
+               photos, offer badge and the high-demand tag included. On mobile
+               it gets the horizontal .cp-card treatment exactly like a saved
+               tour, so both tabs of the wishlist stack identically. */
             <div className="wishlist-grid">
               <AnimatePresence>
                 {restaurantItems.map((saved) => (
@@ -346,7 +349,11 @@ export default function Wishlist() {
                     exit={{ opacity: 0, scale: 0.96, transition: { duration: 0.2 } }}
                     transition={{ duration: 0.3 }}
                   >
-                    <RestaurantCard venue={saved.venue} section="wishlist" />
+                    {isMobile ? (
+                      <RestaurantContinuePlanningCard venue={saved.venue} section="wishlist" />
+                    ) : (
+                      <RestaurantCard venue={saved.venue} section="wishlist" />
+                    )}
                   </motion.div>
                 ))}
               </AnimatePresence>

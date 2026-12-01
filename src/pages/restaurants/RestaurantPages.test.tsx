@@ -286,7 +286,8 @@ describe('RestaurantDetailPage', () => {
 
     const hero = screen.getByRole('button', { name: 'View all 5 photos' })
     expect(hero.querySelector('.rd-gallery__count')).toHaveTextContent('5')
-    expect(screen.getAllByRole('button', { name: /^Open photo \d+ of 5$/ })).toHaveLength(3)
+    // TripAdvisor mosaic: hero on the left, TWO stacked tiles on the right.
+    expect(screen.getAllByRole('button', { name: /^Open photo \d+ of 5$/ })).toHaveLength(2)
 
     fireEvent.click(hero)
     expect(await screen.findByRole('dialog')).toBeInTheDocument()
