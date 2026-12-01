@@ -1,9 +1,12 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { BadgeCheck, Leaf, TrendingUp, UtensilsCrossed } from 'lucide-react'
+import { toast } from 'sonner'
+import i18n from '../i18n/config'
 import OptimizedImage from './shared/OptimizedImage'
 import { trackRestaurantClick } from '../lib/analytics'
 import type { RestaurantVenue } from '../hooks/useRestaurantVenues'
+import { useWishlist, toRestaurantWishlistItem } from '../context/WishlistContext'
 import './TourCard.css'
 import './RestaurantCard.css'
 
@@ -39,6 +42,9 @@ export default function RestaurantCard({ venue, section, position }: RestaurantC
   const navigate = useNavigate()
   const [current, setCurrent] = useState(0)
   const to = `/restaurants/${venue.slug}`
+  const item = toRestaurantWishlistItem(venue)
+  const { isInWishlist, addToWishlist, removeFromWishlist } = useWishlist()
+  const inWishlist = isInWishlist(item.id)
 
   const photos = [...new Set([venue.coverPhoto, ...venue.photos].filter(Boolean))] as string[]
   const isCarousel = photos.length > 1
@@ -81,6 +87,20 @@ export default function RestaurantCard({ venue, section, position }: RestaurantC
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button === 1) return
     event.preventDefault()
     navigate(to)
+  }
+
+  const handleWishlist = (event: React.MouseEvent) => {
+    // The whole card is a link (role="link" + onClick), so the heart must not
+    // bubble — same contract as the tour card's heart.
+    event.preventDefault()
+    event.stopPropagation()
+    if (inWishlist) {
+      removeFromWishlist(item.id)
+      toast.success(i18n.t('common.removedFromWishlist'))
+    } else {
+      addToWishlist(item)
+      toast.success(i18n.t('common.addedToWishlist'))
+    }
   }
 
   const handleKeyDown = (event: React.KeyboardEvent) => {
@@ -200,6 +220,18 @@ export default function RestaurantCard({ venue, section, position }: RestaurantC
             </div>
           </>
         )}
+        {/* Same heart, same placement as TourCard: top-right of the image.
+            It saves the venue into the shared wishlist (restaurant half). */}
+        <button
+          type="button"
+          className={`tour-card-wishlist${inWishlist ? ' wishlist-active' : ''}`}
+          onClick={handleWishlist}
+          aria-label={inWishlist ? 'Remove from wishlist' : 'Add to wishlist'}
+        >
+          <svg width="14" height="14" viewBox="0 0 24 24" fill={inWishlist ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+          </svg>
+        </button>
       </div>
 
       <div className="tour-card-body">

@@ -1,12 +1,15 @@
 import { useMemo } from 'react'
-import { useParams, Link } from 'react-router-dom'
+import { useParams, Link, useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { motion } from 'framer-motion'
 import { Heart, Share2, Compass } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { fetchSharedWishlist } from '../lib/storefrontExtras'
 import { mapRawTourToListing } from '../hooks/useExpeditionTours'
+import type { RestaurantVenue } from '../hooks/useRestaurantVenues'
 import TourCard from '../components/TourCard'
+import RestaurantCard from '../components/RestaurantCard'
+import WishlistTabs, { type WishlistTab } from '../components/WishlistTabs'
 import SEO from '../components/SEO'
 import Footer from '../components/Footer'
 import './SharedWishlistPage.css'
@@ -25,6 +28,10 @@ import './SharedWishlistPage.css'
 export default function SharedWishlistPage() {
   const { t } = useTranslation()
   const { token = '' } = useParams<{ token: string }>()
+  // Same tab contract as the owner's wishlist: ?tab= picks the half to show.
+  const [searchParams, setSearchParams] = useSearchParams()
+  const activeTab: WishlistTab = searchParams.get('tab') === 'restaurants' ? 'restaurants' : 'tours'
+  const setTab = (tab: WishlistTab) => setSearchParams({ tab }, { replace: true })
 
   const { data, isLoading, isError } = useQuery({
     queryKey: ['shared-wishlist', token],
@@ -34,7 +41,8 @@ export default function SharedWishlistPage() {
     staleTime: 60 * 1000,
   })
 
-  const tours = useMemo(() => (data ?? []).map(mapRawTourToListing), [data])
+  const tours = useMemo(() => (data?.tours ?? []).map(mapRawTourToListing), [data])
+  const restaurants = useMemo(() => (data?.restaurants ?? []) as RestaurantVenue[], [data])
 
   if (isError) {
     return (
@@ -86,7 +94,7 @@ export default function SharedWishlistPage() {
               <div key={i} className="shared-wishlist-skeleton" />
             ))}
           </div>
-        ) : tours.length === 0 ? (
+        ) : tours.length === 0 && restaurants.length === 0 ? (
           <div className="shared-wishlist-state">
             <Heart size={36} aria-hidden="true" />
             <h2>{t('sharedWishlist.emptyTitle', 'Nothing saved yet')}</h2>
@@ -97,17 +105,55 @@ export default function SharedWishlistPage() {
             </Link>
           </div>
         ) : (
-          <div className="shared-wishlist-grid">
-            {tours.map((tour) => (
-              <TourCard
-                key={tour.id}
-                {...tour}
-                imageClean
-                priority={false}
-                sizes="(max-width: 767px) 92vw, (max-width: 1199px) 45vw, 30vw"
-              />
-            ))}
-          </div>
+          <>
+            <WishlistTabs
+              active={activeTab}
+              tourCount={tours.length}
+              restaurantCount={restaurants.length}
+              onChange={setTab}
+            />
+            {activeTab === 'tours' ? (
+              tours.length === 0 ? (
+                <div className="shared-wishlist-state">
+                  <Heart size={36} aria-hidden="true" />
+                  <h2>{t('sharedWishlist.emptyToursTitle', 'No tours on this list')}</h2>
+                  <p>{t('sharedWishlist.emptyToursBody', 'The restaurant half may still have something — or start your own list.')}</p>
+                  <Link className="shared-wishlist-cta" to="/tours">
+                    <Compass size={16} aria-hidden="true" />
+                    {t('sharedWishlist.browse', 'Browse experiences')}
+                  </Link>
+                </div>
+              ) : (
+                <div className="shared-wishlist-grid">
+                  {tours.map((tour) => (
+                    <TourCard
+                      key={tour.id}
+                      {...tour}
+                      imageClean
+                      priority={false}
+                      sizes="(max-width: 767px) 92vw, (max-width: 1199px) 45vw, 30vw"
+                    />
+                  ))}
+                </div>
+              )
+            ) : restaurants.length === 0 ? (
+              <div className="shared-wishlist-state">
+                <Heart size={36} aria-hidden="true" />
+                <h2>{t('sharedWishlist.emptyRestaurantsTitle', 'No restaurants on this list')}</h2>
+                <p>{t('sharedWishlist.emptyRestaurantsBody', 'The tours half may still have something — or start your own list.')}</p>
+                <Link className="shared-wishlist-cta" to="/restaurants">
+                  <Compass size={16} aria-hidden="true" />
+                  {t('sharedWishlist.browseRestaurants', 'Browse restaurants')}
+                </Link>
+              </div>
+            ) : (
+              <div className="shared-wishlist-grid">
+                {restaurants.map((venue) => (
+                  <RestaurantCard key={venue.id} venue={venue} section="shared-wishlist" />
+                ))}
+              </div>
+            )}
+          </>
         )}
 
         <div className="shared-wishlist-footer-cta">

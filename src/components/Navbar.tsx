@@ -162,7 +162,7 @@ export default function Navbar({ onOpenAuth }: NavbarProps) {
   const dropdownRef = useRef<HTMLDivElement>(null)
   const { t } = useTranslation()
   const { currency } = useCurrency()
-  const { wishlistCount } = useWishlist()
+  const { tourWishlistCount, restaurantWishlistCount } = useWishlist()
   const { searchValue: navSearchValue, setSearchValue: setNavSearchValue } = useSearchInput()
   const [showNavDropdown, setShowNavDropdown] = useState(false)
   const [navHighlightedIndex, setNavHighlightedIndex] = useState(-1)
@@ -175,6 +175,11 @@ export default function Navbar({ onOpenAuth }: NavbarProps) {
   // on its results, not an empty Tours page.
   const isRestaurantsPath =
     location.pathname === '/restaurants' || location.pathname.startsWith('/restaurants/')
+  // The wishlist entry point is contextual to the storefront the traveller is
+  // browsing: on the tours side it opens (and counts) saved tours, on the
+  // restaurant side saved restaurants. The page's toggle can still switch.
+  const wishlistBadgeCount = isRestaurantsPath ? restaurantWishlistCount : tourWishlistCount
+  const wishlistHref = `/dashboard/wishlist?tab=${isRestaurantsPath ? 'restaurants' : 'tours'}`
   const restaurantSearch = useRestaurantSearch(isRestaurantsPath ? navSearchValue : '')
   const navRestaurantRows = useMemo<NavRestaurantRow[]>(() => {
     if (!isRestaurantsPath) return []
@@ -876,12 +881,12 @@ export default function Navbar({ onOpenAuth }: NavbarProps) {
               <span className="nav-icon-label">{t('nav.bookings')}</span>
             </a>
           )}
-          <a href="#" className="nav-icon-item" onClick={(e) => { e.preventDefault(); e.stopPropagation(); navigate('/dashboard/wishlist') }} aria-label={t('nav.wishlist')} onPointerEnter={prefetchDashboard} onFocus={prefetchDashboard}>
+          <a href="#" className="nav-icon-item" onClick={(e) => { e.preventDefault(); e.stopPropagation(); navigate(wishlistHref) }} aria-label={t('nav.wishlist')} onPointerEnter={prefetchDashboard} onFocus={prefetchDashboard}>
             <span className="nav-icon-glyph">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
               </svg>
-              {wishlistCount > 0 && <span className="nav-icon-badge">{wishlistCount}</span>}
+              {wishlistBadgeCount > 0 && <span className="nav-icon-badge">{wishlistBadgeCount}</span>}
             </span>
             <span className="nav-icon-label">{t('nav.wishlist')}</span>
           </a>
@@ -1011,12 +1016,12 @@ export default function Navbar({ onOpenAuth }: NavbarProps) {
             <span className="nav-icon-label">{t('nav.bookings')}</span>
           </a>
         )}
-        <a href="#" className="nav-wishlist-mobile" onClick={(e) => { e.preventDefault(); e.stopPropagation(); navigate('/dashboard/wishlist') }} aria-label={t('nav.wishlist')} onPointerEnter={prefetchDashboard} onFocus={prefetchDashboard}>
+        <a href="#" className="nav-wishlist-mobile" onClick={(e) => { e.preventDefault(); e.stopPropagation(); navigate(wishlistHref) }} aria-label={t('nav.wishlist')} onPointerEnter={prefetchDashboard} onFocus={prefetchDashboard}>
           <span className="nav-icon-glyph">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
             </svg>
-            {wishlistCount > 0 && <span className="nav-icon-badge">{wishlistCount}</span>}
+            {wishlistBadgeCount > 0 && <span className="nav-icon-badge">{wishlistBadgeCount}</span>}
           </span>
           <span className="nav-icon-label">{t('nav.wishlist')}</span>
         </a>

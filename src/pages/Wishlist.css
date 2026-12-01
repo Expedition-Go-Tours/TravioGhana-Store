@@ -56,6 +56,25 @@
    Cards are the very TourCard the home sections render, so this block only
    places them. `.tour-card` already carries height: 100%, which makes each row
    even out exactly like the home grids. */
+
+/* Slim state for a tab that is empty while the other half holds items. */
+.wishlist-tab-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 56px 16px;
+  text-align: center;
+}
+
+.wishlist-tab-empty .empty-title {
+  margin: 0;
+}
+
+.wishlist-tab-empty .empty-text {
+  margin: 0 0 8px;
+}
+
 .wishlist-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));

@@ -20,6 +20,9 @@ const state = vi.hoisted(() => ({
   resetLocation: vi.fn(),
   clearContinuePlanning: vi.fn(),
   restaurantPlaces: [] as Array<Record<string, unknown>>,
+  tourWishlistCount: 0,
+  restaurantWishlistCount: 0,
+  navigate: vi.fn(),
 }))
 
 vi.mock('react-i18next', () => ({
@@ -68,8 +71,19 @@ vi.mock('../contexts/CurrencyContext', () => ({
   ],
 }))
 
+// Capture navigation targets without losing the real router (route-derived
+// classes and useLocation must keep working).
+vi.mock('react-router-dom', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('react-router-dom')>()
+  return { ...actual, useNavigate: () => state.navigate }
+})
+
 vi.mock('../context/WishlistContext', () => ({
-  useWishlist: () => ({ wishlistCount: 0 }),
+  useWishlist: () => ({
+    wishlistCount: state.tourWishlistCount + state.restaurantWishlistCount,
+    tourWishlistCount: state.tourWishlistCount,
+    restaurantWishlistCount: state.restaurantWishlistCount,
+  }),
 }))
 
 vi.mock('../context/SearchInputContext', async () => {
@@ -300,6 +314,50 @@ describe('Navbar route classes', () => {
     const container = renderNavbarAt('/restaurants?q=Accra')
 
     expect(container.querySelector('.navbar')?.classList.contains('navbar--over-hero')).toBe(false)
+  })
+})
+
+/**
+ * The wishlist entry point is contextual to the storefront: on tours pages it
+ * counts (and opens) saved tours, on restaurant pages saved restaurants. The
+ * page's own toggle can still switch halves.
+ */
+describe('Navbar wishlist entry', () => {
+  beforeEach(() => {
+    state.approved = false
+    state.tourWishlistCount = 3
+    state.restaurantWishlistCount = 7
+    state.navigate.mockClear()
+    window.localStorage.clear()
+    cleanup()
+  })
+
+  const wishlistLink = (container: HTMLElement) =>
+    container.querySelector('a[aria-label="nav.wishlist"]') as HTMLAnchorElement
+
+  it('shows the tour count and opens the tours tab from tour pages', () => {
+    const container = renderNavbarAt('/tours')
+    const link = wishlistLink(container)
+
+    expect(link.querySelector('.nav-icon-badge')?.textContent).toBe('3')
+    fireEvent.click(link)
+    expect(state.navigate).toHaveBeenCalledWith('/dashboard/wishlist?tab=tours')
+  })
+
+  it('shows the restaurant count and opens the restaurants tab from restaurant pages', () => {
+    const container = renderNavbarAt('/restaurants')
+    const link = wishlistLink(container)
+
+    expect(link.querySelector('.nav-icon-badge')?.textContent).toBe('7')
+    fireEvent.click(link)
+    expect(state.navigate).toHaveBeenCalledWith('/dashboard/wishlist?tab=restaurants')
+  })
+
+  it('hides the badge when the contextual half is empty', () => {
+    state.tourWishlistCount = 0
+    const container = renderNavbarAt('/tours')
+
+    expect(wishlistLink(container).querySelector('.nav-icon-badge')).toBeNull()
   })
 })
 

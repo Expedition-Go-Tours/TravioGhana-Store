@@ -1,0 +1,38 @@
+/* Button chrome reset: vertical-switch__option was written for <a>/<span>
+   children of the hero switch; the wishlist toggle is real buttons. Spacing
+   below the toggle lives here too, so it works on every page that hosts it
+   (the wishlist page and the shared list). */
+.wishlist-tabs {
+  margin: 0 0 24px;
+}
+
+.wishlist-tabs__option {
+  border: 0;
+  cursor: pointer;
+  min-width: 0;
+}
+
+.wishlist-tabs__count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: rgba(16, 24, 40, 0.06);
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.wishlist-tabs__option--active .wishlist-tabs__count {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+/* The active pill is green-on-white-text; the muted count chip would kill the
+   contrast, so it goes translucent white instead. */
+.wishlist-tabs__option:focus-visible {
+  outline: 2px solid var(--bv-forest);
+  outline-offset: 2px;
+}

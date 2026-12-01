@@ -13,6 +13,26 @@ vi.mock('../lib/analytics', () => ({
   trackRestaurantClick: vi.fn(),
 }))
 
+// Keep the real toRestaurantWishlistItem (the snapshot shape is the contract);
+// only the context hook is stubbed so the heart can be driven per test.
+const wishlistState = vi.hoisted(() => ({
+  ids: new Set<string>(),
+  addToWishlist: vi.fn(),
+  removeFromWishlist: vi.fn(),
+}))
+
+vi.mock('../context/WishlistContext', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../context/WishlistContext')>()
+  return {
+    ...actual,
+    useWishlist: () => ({
+      isInWishlist: (id: string) => wishlistState.ids.has(id),
+      addToWishlist: wishlistState.addToWishlist,
+      removeFromWishlist: wishlistState.removeFromWishlist,
+    }),
+  }
+})
+
 const venue: RestaurantVenue = {
   id: 'v1',
   slug: 'the-place',
@@ -62,6 +82,9 @@ const mockTrackClick = vi.mocked(trackRestaurantClick)
 
 beforeEach(() => {
   mockTrackClick.mockClear()
+  wishlistState.ids.clear()
+  wishlistState.addToWishlist.mockClear()
+  wishlistState.removeFromWishlist.mockClear()
 })
 
 describe('RestaurantCard', () => {
@@ -97,6 +120,35 @@ describe('RestaurantCard', () => {
       'title',
       'Based on recent Travio diner interest, not live table availability.',
     )
+  })
+
+  it('saves the venue from the heart, same button class as tour cards', () => {
+    renderCard()
+
+    const heart = screen.getByRole('button', { name: 'Add to wishlist' })
+    expect(heart.className).toContain('tour-card-wishlist')
+    fireEvent.click(heart)
+    expect(wishlistState.addToWishlist).toHaveBeenCalledWith(
+      expect.objectContaining({ kind: 'restaurant', venueId: 'v1', id: 'v1' }),
+    )
+  })
+
+  it('removes from the wishlist when the heart is already filled', () => {
+    wishlistState.ids.add('v1')
+    renderCard()
+
+    const heart = screen.getByRole('button', { name: 'Remove from wishlist' })
+    expect(heart.className).toContain('wishlist-active')
+    fireEvent.click(heart)
+    expect(wishlistState.removeFromWishlist).toHaveBeenCalledWith('v1')
+  })
+
+  it('does not activate the card when the heart is clicked', () => {
+    renderCard()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add to wishlist' }))
+    expect(mockTrackClick).not.toHaveBeenCalled()
+    expect(wishlistState.addToWishlist).toHaveBeenCalledTimes(1)
   })
 
   it('tracks one restaurant click when the title link is activated', () => {

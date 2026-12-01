@@ -1,5 +1,12 @@
 import { describe, it, expect } from 'vitest'
-import { toWishlistItem, mergeWishlistItem, type WishlistItem } from './WishlistContext'
+import {
+  toWishlistItem,
+  mergeWishlistItem,
+  toRestaurantWishlistItem,
+  isRestaurantWishlistItem,
+  type WishlistItem,
+} from './WishlistContext'
+import type { RestaurantVenue } from '../hooks/useRestaurantVenues'
 import type { SpecialOfferData } from '../hooks/useExpeditionTours'
 
 /**
@@ -181,5 +188,62 @@ describe('mergeWishlistItem', () => {
 
     expect(mergeWishlistItem({ ...server, photos: [] }, local).photos).toEqual(['https://example.com/a.jpg'])
     expect(mergeWishlistItem(server)).toEqual(server)
+  })
+})
+
+describe('restaurant wishlist items', () => {
+  const venue: RestaurantVenue = {
+    id: 'v1',
+    slug: 'vixies',
+    name: "Vixie's Delicacies",
+    city: 'Accra',
+    region: 'Greater Accra',
+    country: 'Ghana',
+    neighbourhood: 'Dzorwulu',
+    addressLine: null,
+    cuisines: ['Ghanaian'],
+    dietary: [],
+    priceBand: 2,
+    amenities: [],
+    coverPhoto: 'https://example.com/cover.jpg',
+    photos: ['https://example.com/cover.jpg'],
+    rating: 4.6,
+    reviewCount: 21,
+    recentRating: 4.8,
+    recentReviewCount: 5,
+    external: null,
+    verifiedReviewCount: 3,
+    rank: null,
+    featured: false,
+    displayOrder: 0,
+    highDemand: true,
+    offers: [],
+  }
+
+  it('snapshots the venue exactly as the rail card saw it', () => {
+    const item = toRestaurantWishlistItem(venue)
+
+    expect(item.kind).toBe('restaurant')
+    expect(item.id).toBe('v1')
+    expect(item.venueId).toBe('v1')
+    expect(item.venue).toEqual(venue)
+    expect(item.addedDate).toBeTruthy()
+  })
+
+  it('narrows the two halves of the union by kind', () => {
+    expect(isRestaurantWishlistItem(toRestaurantWishlistItem(venue))).toBe(true)
+    // Tour items carry no `kind` at all — legacy stored items included.
+    expect(isRestaurantWishlistItem(toWishlistItem({
+      id: 't1',
+      title: 'Tour',
+      category: 'Tour',
+      duration: '1 Day',
+      features: '',
+      location: 'Accra',
+      price: '$10',
+      rating: '4.5',
+      reviews: 1,
+      image: '',
+    }))).toBe(false)
   })
 })

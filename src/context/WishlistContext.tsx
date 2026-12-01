@@ -4,6 +4,7 @@ import type { Tour, MultiDayTour } from '../components/data'
 import { getStoredAuthUser, getAuthUserId, subscribeToAuthState } from '../lib/auth'
 import { fetchWithAuth } from '../lib/api'
 import { mapRawTourToListing, type SpecialOfferData } from '../hooks/useExpeditionTours'
+import type { RestaurantVenue } from '../hooks/useRestaurantVenues'
 import { readGated, writeGated } from '../lib/consentGatedStorage'
 
 export interface WishlistItem {
@@ -58,12 +59,52 @@ export interface WishlistItem {
   specialOffers?: SpecialOfferData[]
 }
 
+/**
+ * A saved restaurant — the venue-shaped half of the one wishlist. The venue is
+ * snapshotted exactly as the rail card saw it (the /restaurant-venues row), so
+ * the wishlist renders the very same RestaurantCard the rails do. `kind` is
+ * what tells the two halves apart in storage and in the sync queue.
+ */
+export interface RestaurantWishlistItem {
+  kind: 'restaurant'
+  id: string
+  venueId: string
+  venue: RestaurantVenue
+  addedDate: string
+}
+
+export type AnyWishlistItem = WishlistItem | RestaurantWishlistItem
+
+export function isRestaurantWishlistItem(item: AnyWishlistItem): item is RestaurantWishlistItem {
+  return (item as RestaurantWishlistItem).kind === 'restaurant'
+}
+
+/** Snapshot a venue the moment it is saved, so the card never drifts. */
+export function toRestaurantWishlistItem(venue: RestaurantVenue): RestaurantWishlistItem {
+  return {
+    kind: 'restaurant',
+    id: venue.id,
+    venueId: venue.id,
+    venue,
+    addedDate: new Date().toISOString(),
+  }
+}
+
 interface WishlistContextValue {
-  wishlist: WishlistItem[]
-  addToWishlist: (item: WishlistItem) => void
+  /** Both halves of the wishlist, newest first. */
+  wishlist: AnyWishlistItem[]
+  /** Tour half only — what the tours tab renders. */
+  tourItems: WishlistItem[]
+  /** Restaurant half only — what the restaurants tab renders. */
+  restaurantItems: RestaurantWishlistItem[]
+  addToWishlist: (item: AnyWishlistItem) => void
   removeFromWishlist: (id: string) => void
   isInWishlist: (id: string) => boolean
+  /** Combined count — the badge on entry points that open the whole list. */
   wishlistCount: number
+  /** Per-vertical counts — the navbar badge is contextual to its storefront. */
+  tourWishlistCount: number
+  restaurantWishlistCount: number
   /** True while merging a guest wishlist into the account after login. */
   isSyncing: boolean
 }
@@ -135,7 +176,7 @@ export function toWishlistItem(tour: WishlistSource): WishlistItem {
 const STORAGE_KEY = 'expedition_go_wishlist'
 const PENDING_KEY = 'expedition_go_wishlist_pending'
 
-function loadLocalWishlist(): WishlistItem[] {
+function loadLocalWishlist(): AnyWishlistItem[] {
   try {
     const stored = readGated(STORAGE_KEY)
     return stored ? JSON.parse(stored) : []
@@ -144,7 +185,7 @@ function loadLocalWishlist(): WishlistItem[] {
   }
 }
 
-function saveLocalWishlist(items: WishlistItem[]) {
+function saveLocalWishlist(items: AnyWishlistItem[]) {
   try {
     writeGated(STORAGE_KEY, JSON.stringify(items))
   } catch {
@@ -152,9 +193,22 @@ function saveLocalWishlist(items: WishlistItem[]) {
   }
 }
 
+type WishlistKind = 'tour' | 'restaurant'
+
+/** The backend id an item syncs under: the tour id, or the venue id. */
+function backendIdOf(item: AnyWishlistItem): string | undefined {
+  return isRestaurantWishlistItem(item) ? item.venueId : item.tourId
+}
+
+function kindOf(item: AnyWishlistItem): WishlistKind {
+  return isRestaurantWishlistItem(item) ? 'restaurant' : 'tour'
+}
+
 interface PendingOp {
   userId: string
-  tourId: string
+  /** Tour id or venue id, depending on `kind`. */
+  id: string
+  kind: WishlistKind
   action: 'add' | 'remove'
   ts: number
 }
@@ -162,7 +216,13 @@ interface PendingOp {
 function loadPendingOps(): PendingOp[] {
   try {
     const stored = readGated(PENDING_KEY)
-    return stored ? JSON.parse(stored) : []
+    // Ops queued before the restaurant half existed carry no `kind`; they
+    // were all tour ops, so default them rather than lose the queue.
+    return (stored ? JSON.parse(stored) : []).map((op: PendingOp & { tourId?: string }) => ({
+      ...op,
+      id: op.id ?? op.tourId,
+      kind: op.kind ?? 'tour',
+    }))
   } catch {
     return []
   }
@@ -179,12 +239,12 @@ function savePendingOps(ops: PendingOp[]) {
 /**
  * Enqueue an add/remove that failed to reach the backend. Ops are keyed by
  * user id so they never leak onto another account, and coalesced by
- * (userId, tourId) so the latest intent wins (an 'add' followed by a
+ * (userId, kind, id) so the latest intent wins (an 'add' followed by a
  * 'remove' collapses to just 'remove').
  */
-function enqueuePending(userId: string, tourId: string, action: 'add' | 'remove') {
-  const others = loadPendingOps().filter((o) => !(o.userId === userId && o.tourId === tourId))
-  others.push({ userId, tourId, action, ts: Date.now() })
+function enqueuePending(userId: string, id: string, kind: WishlistKind, action: 'add' | 'remove') {
+  const others = loadPendingOps().filter((o) => !(o.userId === userId && o.kind === kind && o.id === id))
+  others.push({ userId, id, kind, action, ts: Date.now() })
   savePendingOps(others)
 }
 
@@ -200,7 +260,7 @@ function enqueuePending(userId: string, tourId: string, action: 'add' | 'remove'
  * for 1h, so without that retry any long-lived tab would start failing
  * with "Invalid or expired token" — the original wishlist bug.
  */
-async function fetchBackendWishlistItems(): Promise<WishlistItem[]> {
+async function fetchBackendWishlistItems(): Promise<AnyWishlistItem[]> {
   const res = await fetchWithAuth('/users/wishlist')
   if (!res.ok) {
     const payload = await res.json().catch(() => ({}))
@@ -210,11 +270,20 @@ async function fetchBackendWishlistItems(): Promise<WishlistItem[]> {
   }
   const payload = await res.json().catch(() => ({}))
   const tours: any[] = payload.data?.tours ?? []
-  return tours.map(mapBackendTourToItem)
+  const restaurants: any[] = payload.data?.restaurants ?? []
+  return [
+    ...tours.map(mapBackendTourToItem),
+    // Restaurant rows arrive as /restaurant-venues-shaped DTOs (plus addedAt),
+    // so the snapshot is stored as-is and the card renders from it directly.
+    ...restaurants.map(mapBackendVenueToItem),
+  ]
 }
 
-async function pushWishlistOp(tourId: string, action: 'add' | 'remove'): Promise<void> {
-  const res = await fetchWithAuth(`/users/wishlist/${encodeURIComponent(tourId)}`, {
+async function pushWishlistOp(id: string, kind: WishlistKind, action: 'add' | 'remove'): Promise<void> {
+  const path = kind === 'restaurant'
+    ? `/users/wishlist/restaurants/${encodeURIComponent(id)}`
+    : `/users/wishlist/${encodeURIComponent(id)}`
+  const res = await fetchWithAuth(path, {
     method: action === 'add' ? 'POST' : 'DELETE',
   })
   if (!res.ok) {
@@ -222,6 +291,16 @@ async function pushWishlistOp(tourId: string, action: 'add' | 'remove'): Promise
     const err = new Error(payload.message || `Request failed (${res.status})`) as Error & { status?: number }
     err.status = res.status
     throw err
+  }
+}
+
+function mapBackendVenueToItem(v: any): RestaurantWishlistItem {
+  return {
+    kind: 'restaurant',
+    id: v.id,
+    venueId: v.id,
+    venue: v as RestaurantVenue,
+    addedDate: v.addedAt || new Date().toISOString(),
   }
 }
 
@@ -306,7 +385,7 @@ export function mergeWishlistItem(server: WishlistItem, local?: WishlistItem): W
 }
 
 export function WishlistProvider({ children }: { children: ReactNode }) {
-  const [wishlist, setWishlist] = useState<WishlistItem[]>(loadLocalWishlist)
+  const [wishlist, setWishlist] = useState<AnyWishlistItem[]>(loadLocalWishlist)
   const [isSyncing, setIsSyncing] = useState(false)
 
   // Refs mirror state so the long-lived auth subscription and flush
@@ -334,14 +413,14 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
     const remaining: PendingOp[] = []
     for (const op of ops) {
       try {
-        await pushWishlistOp(op.tourId, op.action)
+        await pushWishlistOp(op.id, op.kind, op.action)
       } catch (e) {
         const status = (e as { status?: number })?.status
         if (status === 404) {
           if (op.action === 'add') {
-            // Tour is gone — a pending add can never land, so drop the
+            // Item is gone — a pending add can never land, so drop the
             // stale item from the local list instead of retrying forever.
-            setWishlist((prev) => prev.filter((i) => i.tourId !== op.tourId))
+            setWishlist((prev) => prev.filter((i) => backendIdOf(i) !== op.id))
           }
           // A 404 on remove just means it's already gone server-side.
         } else {
@@ -364,17 +443,23 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
     setIsSyncing(true)
     try {
       const backendItems = await fetchBackendWishlistItems()
-      const serverIds = new Set(backendItems.map((i) => i.tourId).filter(Boolean) as string[])
+      const serverIds = new Set(
+        backendItems.map((i) => backendIdOf(i)).filter(Boolean) as string[],
+      )
 
-      // Items added while browsing as a guest (real tourId, not yet on the
+      // Items added while browsing as a guest (real backend id, not yet on the
       // account) get pushed up so nothing saved before login is lost.
-      const guestOnlyItems = wishlistRef.current.filter((i) => i.tourId && !serverIds.has(i.tourId))
+      const guestOnlyItems = wishlistRef.current.filter((i) => {
+        const id = backendIdOf(i)
+        return id && !serverIds.has(id)
+      })
       for (const item of guestOnlyItems) {
+        const id = backendIdOf(item)!
         try {
-          await pushWishlistOp(item.tourId!, 'add')
+          await pushWishlistOp(id, kindOf(item), 'add')
         } catch (e) {
           const status = (e as { status?: number })?.status
-          if (status !== 404) enqueuePending(uid, item.tourId!, 'add')
+          if (status !== 404) enqueuePending(uid, id, kindOf(item), 'add')
         }
       }
 
@@ -383,18 +468,27 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
       await flushPendingOps(uid)
 
       const finalItems = await fetchBackendWishlistItems()
-      const localOnlyItems = wishlistRef.current.filter((i) => !i.tourId)
+      // Local-only tours (static content with no backend id) always stay.
+      // Restaurant rows are pure server DTOs, so there is nothing local to
+      // preserve for them.
+      const localOnlyItems = wishlistRef.current.filter(
+        (i) => !isRestaurantWishlistItem(i) && !i.tourId,
+      )
       // The server item is authoritative, but its endpoint may not project
       // every card field (features, photos, badges, captured offers). Merge
       // the local snapshot's display-only fields back in so a tour saved
       // before login doesn't lose half its card after the sync.
       const localByTourId = new Map(
-        wishlistRef.current.filter((i) => i.tourId).map((i) => [i.tourId as string, i]),
+        wishlistRef.current
+          .filter((i) => !isRestaurantWishlistItem(i) && i.tourId)
+          .map((i) => [(i as WishlistItem).tourId as string, i as WishlistItem]),
       )
       setWishlist([
         ...localOnlyItems,
         ...finalItems.map((item) =>
-          mergeWishlistItem(item, item.tourId ? localByTourId.get(item.tourId) : undefined),
+          isRestaurantWishlistItem(item)
+            ? item
+            : mergeWishlistItem(item, item.tourId ? localByTourId.get(item.tourId) : undefined),
         ),
       ])
     } catch (e) {
@@ -455,24 +549,27 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
     }
   }, [flushPendingOps])
 
-  const addToWishlist = useCallback((item: WishlistItem) => {
+  const addToWishlist = useCallback((item: AnyWishlistItem) => {
     setWishlist((prev) => {
       if (prev.some((i) => i.id === item.id)) return prev
       return [item, ...prev]
     })
 
     const uid = isLoggedInRef.current ? userIdRef.current : null
-    if (uid && item.tourId) {
-      pushWishlistOp(item.tourId, 'add').catch((e) => {
+    const backendId = backendIdOf(item)
+    if (uid && backendId) {
+      pushWishlistOp(backendId, kindOf(item), 'add').catch((e) => {
         const status = (e as { status?: number })?.status
         if (status === 404) {
           setWishlist((prev) => prev.filter((i) => i.id !== item.id))
-          toast.error('This tour is no longer available.')
+          toast.error(isRestaurantWishlistItem(item)
+            ? 'This restaurant is no longer available.'
+            : 'This tour is no longer available.')
           return
         }
         // No rollback: keep the optimistic item and queue the op so it
         // syncs as soon as the session/network recovers.
-        enqueuePending(uid, item.tourId!, 'add')
+        enqueuePending(uid, backendId, kindOf(item), 'add')
         toast.error("Saved on this device — we'll sync it to your account shortly.")
       })
     }
@@ -484,11 +581,12 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
     setWishlist((prev) => prev.filter((i) => i.id !== id))
 
     const uid = isLoggedInRef.current ? userIdRef.current : null
-    if (uid && item?.tourId) {
-      pushWishlistOp(item.tourId, 'remove').catch((e) => {
+    const backendId = item ? backendIdOf(item) : undefined
+    if (uid && backendId && item) {
+      pushWishlistOp(backendId, kindOf(item), 'remove').catch((e) => {
         const status = (e as { status?: number })?.status
         if (status === 404) return // already gone server-side; nothing to sync
-        enqueuePending(uid, item.tourId!, 'remove')
+        enqueuePending(uid, backendId, kindOf(item), 'remove')
         toast.error("Removed on this device — we'll sync it to your account shortly.")
       })
     }
@@ -499,16 +597,33 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
   const wishlistIds = useMemo(() => new Set(wishlist.map((i) => i.id)), [wishlist])
   const isInWishlist = useCallback((id: string) => wishlistIds.has(id), [wishlistIds])
 
+  // The two halves of the one wishlist, split once per change. The navbar
+  // badge is contextual (tours on the tours storefront, restaurants on the
+  // restaurants one), so the counts ride along.
+  const { tourItems, restaurantItems } = useMemo(() => {
+    const tours: WishlistItem[] = []
+    const restaurants: RestaurantWishlistItem[] = []
+    for (const item of wishlist) {
+      if (isRestaurantWishlistItem(item)) restaurants.push(item)
+      else tours.push(item)
+    }
+    return { tourItems: tours, restaurantItems: restaurants }
+  }, [wishlist])
+
   const value = useMemo(
     () => ({
       wishlist,
+      tourItems,
+      restaurantItems,
       addToWishlist,
       removeFromWishlist,
       isInWishlist,
       wishlistCount: wishlist.length,
+      tourWishlistCount: tourItems.length,
+      restaurantWishlistCount: restaurantItems.length,
       isSyncing,
     }),
-    [wishlist, addToWishlist, removeFromWishlist, isInWishlist, isSyncing],
+    [wishlist, tourItems, restaurantItems, addToWishlist, removeFromWishlist, isInWishlist, isSyncing],
   )
 
   return (

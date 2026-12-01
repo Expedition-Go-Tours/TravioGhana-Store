@@ -85,14 +85,20 @@ export async function revokeWishlistShare(): Promise<boolean> {
  * Read someone else's shared wishlist. Returns the backend's raw listing rows
  * (the same shape `/tours` returns) — the page runs them through
  * `mapRawTourToListing` exactly as search results do, so a shared card is
- * identical to the card on the tour page.
+ * identical to the card on the tour page. `restaurants` carries the saved
+ * venues as /restaurant-venues rows, ready for RestaurantCard.
  *
  * Throws for a revoked/expired/unknown token so the page can show "no longer
  * available" instead of an empty list.
  */
-export async function fetchSharedWishlist(token: string): Promise<any[]> {
-  const data = await apiFetch<{ tours: any[] }>(
+export interface SharedWishlistPayload {
+  tours: any[]
+  restaurants: any[]
+}
+
+export async function fetchSharedWishlist(token: string): Promise<SharedWishlistPayload> {
+  const data = await apiFetch<{ tours: any[]; restaurants: any[] }>(
     `/travioghana/wishlist/shared/${encodeURIComponent(token)}`
   )
-  return data?.tours ?? []
+  return { tours: data?.tours ?? [], restaurants: data?.restaurants ?? [] }
 }

@@ -4,8 +4,10 @@ import { Info } from 'lucide-react'
 import { Button } from '../components/ui/button'
 import { useWishlist, type WishlistItem } from '../context/WishlistContext'
 import { useTranslation } from 'react-i18next'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import TourCard from '../components/TourCard'
+import RestaurantCard from '../components/RestaurantCard'
+import WishlistTabs, { type WishlistTab } from '../components/WishlistTabs'
 import ContinuePlanningCard, { type ContinuePlanningCardItem } from '../components/ContinuePlanningCard'
 import { useSellOutContext } from '../context/SellOutContext'
 import { useAuthUser } from '../hooks/useAuthUser'
@@ -107,10 +109,33 @@ function toPlanningCardItem(item: WishlistItem, refreshedOffers?: SpecialOfferDa
   }
 }
 
+/**
+ * The active tab can be empty while the other half holds items (a traveller
+ * who only ever saved tours). A slim state per tab — not the full Lottie
+ * empty state, which only shows when the whole wishlist is empty.
+ */
+function TabEmpty({ title, body, cta, onCta }: { title: string; body: string; cta: string; onCta: () => void }) {
+  return (
+    <div className="wishlist-tab-empty">
+      <h3 className="empty-title">{title}</h3>
+      <p className="empty-text">{body}</p>
+      <Button onClick={onCta} className="empty-cta">
+        {cta}
+      </Button>
+    </div>
+  )
+}
+
 export default function Wishlist() {
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const { wishlist: wishlistItems } = useWishlist()
+  // One wishlist, two halves. The page shows one half at a time behind the
+  // Tours/Restaurants toggle; `?tab=` drives which, so the navbar can open the
+  // wishlist on the vertical the traveller is browsing.
+  const { wishlist: allItems, tourItems, restaurantItems } = useWishlist()
+  const [searchParams, setSearchParams] = useSearchParams()
+  const activeTab: WishlistTab = searchParams.get('tab') === 'restaurants' ? 'restaurants' : 'tours'
+  const setTab = (tab: WishlistTab) => setSearchParams({ tab }, { replace: true })
   const { isLikelyToSellOut } = useSellOutContext()
   const authUser = useAuthUser()
 
@@ -130,7 +155,7 @@ export default function Wishlist() {
   // Live offers for the saved tours. One cached request shares the homepage's
   // offers data; the snapshot captured at save time stays as the fallback for
   // tours the live list doesn't cover (and for first paint / offline).
-  const { data: offerTours } = useHomepageOffers(100, wishlistItems.length > 0)
+  const { data: offerTours } = useHomepageOffers(100, tourItems.length > 0)
   const offersById = useMemo(() => {
     const map = new Map<string, SpecialOfferData[]>()
     for (const tour of offerTours ?? []) {
@@ -144,8 +169,8 @@ export default function Wishlist() {
   // scraped operator and the card falls back to the stored reviewCount of 0.
   // Fetch the catalogue once to fill that missing identity/stat data.
   const needsStatsHydration = useMemo(
-    () => wishlistItems.some((item) => Boolean(item.tourId) && !item.supplierName),
-    [wishlistItems],
+    () => tourItems.some((item) => Boolean(item.tourId) && !item.supplierName),
+    [tourItems],
   )
   const { data: catalogue } = useAllExpeditionTours({ enabled: needsStatsHydration })
   const liveToursById = useMemo(() => {
@@ -171,7 +196,7 @@ export default function Wishlist() {
 
   return (
     <div className="wishlist-container">
-      {wishlistItems.length === 0 ? (
+      {allItems.length === 0 ? (
         <motion.div
           className="empty-state"
           initial="hidden"
@@ -235,7 +260,11 @@ export default function Wishlist() {
               <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
                 <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
               </svg>
-              <span>{wishlistItems.length} {wishlistItems.length === 1 ? t('wishlist.tourSaved') : t('wishlist.toursSaved')}</span>
+              <span>
+                {activeTab === 'tours'
+                  ? `${tourItems.length} ${tourItems.length === 1 ? t('wishlist.tourSaved', { defaultValue: 'tour saved' }) : t('wishlist.toursSaved', { defaultValue: 'tours saved' })}`
+                  : `${restaurantItems.length} ${restaurantItems.length === 1 ? t('wishlist.restaurantSaved', { defaultValue: 'restaurant saved' }) : t('wishlist.restaurantsSaved', { defaultValue: 'restaurants saved' })}`}
+              </span>
             </div>
             {/* Removal is the heart on each card — say so, because the heart
                 fills in when saved and nothing else on the page removes a
@@ -249,36 +278,80 @@ export default function Wishlist() {
             {authUser && <WishlistShareButton />}
           </div>
 
-          <div className="wishlist-grid">
-            <AnimatePresence>
-              {wishlistItems.map((savedItem) => {
-                const item = hydrateItem(savedItem)
-                return (
+          <WishlistTabs
+            active={activeTab}
+            tourCount={tourItems.length}
+            restaurantCount={restaurantItems.length}
+            onChange={setTab}
+          />
+
+          {activeTab === 'tours' ? (
+            tourItems.length === 0 ? (
+              <TabEmpty
+                title={t('wishlist.emptyTours', { defaultValue: 'No saved tours yet' })}
+                body={t('wishlist.emptyToursDesc', { defaultValue: 'Tap the heart on any tour to keep it here.' })}
+                cta={t('wishlist.exploreTours')}
+                onCta={() => navigate('/')}
+              />
+            ) : (
+              <div className="wishlist-grid">
+                <AnimatePresence>
+                  {tourItems.map((savedItem) => {
+                    const item = hydrateItem(savedItem)
+                    return (
+                      <motion.div
+                        key={item.id}
+                        layout
+                        initial={{ opacity: 0, scale: 0.96 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        exit={{ opacity: 0, scale: 0.96, transition: { duration: 0.2 } }}
+                        transition={{ duration: 0.3 }}
+                      >
+                        {isMobile ? (
+                          <ContinuePlanningCard
+                            item={toPlanningCardItem(item, item.tourId ? offersById.get(item.tourId) : undefined)}
+                            likelyToSellOut={isLikelyToSellOut({ id: item.tourId || item.id, title: item.title })}
+                          />
+                        ) : (
+                          <TourCard
+                            {...toCardProps(item, item.tourId ? offersById.get(item.tourId) : undefined)}
+                            imageClean
+                            sizes={CARD_SIZES}
+                          />
+                        )}
+                      </motion.div>
+                    )
+                  })}
+                </AnimatePresence>
+              </div>
+            )
+          ) : restaurantItems.length === 0 ? (
+            <TabEmpty
+              title={t('wishlist.emptyRestaurants', { defaultValue: 'No saved restaurants yet' })}
+              body={t('wishlist.emptyRestaurantsDesc', { defaultValue: 'Tap the heart on any restaurant to keep it here.' })}
+              cta={t('wishlist.exploreRestaurants', { defaultValue: 'Browse restaurants' })}
+              onCta={() => navigate('/restaurants')}
+            />
+          ) : (
+            /* A saved restaurant renders the very same card the rails use —
+               photos, offer badge and the high-demand tag included. */
+            <div className="wishlist-grid">
+              <AnimatePresence>
+                {restaurantItems.map((saved) => (
                   <motion.div
-                    key={item.id}
+                    key={saved.id}
                     layout
                     initial={{ opacity: 0, scale: 0.96 }}
                     animate={{ opacity: 1, scale: 1 }}
                     exit={{ opacity: 0, scale: 0.96, transition: { duration: 0.2 } }}
                     transition={{ duration: 0.3 }}
                   >
-                    {isMobile ? (
-                      <ContinuePlanningCard
-                        item={toPlanningCardItem(item, item.tourId ? offersById.get(item.tourId) : undefined)}
-                        likelyToSellOut={isLikelyToSellOut({ id: item.tourId || item.id, title: item.title })}
-                      />
-                    ) : (
-                      <TourCard
-                        {...toCardProps(item, item.tourId ? offersById.get(item.tourId) : undefined)}
-                        imageClean
-                        sizes={CARD_SIZES}
-                      />
-                    )}
+                    <RestaurantCard venue={saved.venue} section="wishlist" />
                   </motion.div>
-                )
-              })}
-            </AnimatePresence>
-          </div>
+                ))}
+              </AnimatePresence>
+            </div>
+          )}
         </>
       )}
     </div>

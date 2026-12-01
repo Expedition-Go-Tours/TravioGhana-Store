@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, beforeAll, afterEach } from 'vitest'
-import { render, screen, cleanup, fireEvent } from '@testing-library/react'
+import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/react'
 import type { WishlistItem } from '../context/WishlistContext'
 import type { SpecialOfferData } from '../hooks/useExpeditionTours'
 
@@ -12,6 +12,8 @@ import type { SpecialOfferData } from '../hooks/useExpeditionTours'
 
 const state = vi.hoisted(() => ({
   items: [] as WishlistItem[],
+  restaurantItems: [] as any[],
+  tab: '' as string,
   liveOffers: [] as { id: string; specialOffers: SpecialOfferData[] }[],
   catalogue: [] as Array<{
     id: string
@@ -26,18 +28,49 @@ const state = vi.hoisted(() => ({
   addToWishlist: vi.fn(),
 }))
 
-vi.mock('react-router-dom', () => ({ useNavigate: () => vi.fn() }))
+vi.mock('react-router-dom', async () => {
+  const React = await import('react')
+  return {
+    useNavigate: () => vi.fn(),
+    Link: ({ to, children, ...rest }: { to: string; children?: React.ReactNode }) =>
+      React.createElement('a', { href: to, ...rest }, children),
+    // Real tab state so clicking the toggle re-renders the page, exactly as
+    // the router would on ?tab= change.
+    useSearchParams: () => {
+      const [tab, setTab] = React.useState(state.tab)
+      return [
+        new URLSearchParams(tab ? `tab=${tab}` : ''),
+        (next: Record<string, string>) => {
+          state.tab = next.tab ?? ''
+          setTab(next.tab ?? '')
+        },
+      ] as const
+    },
+  }
+})
 
 vi.mock('../context/WishlistContext', () => ({
   useWishlist: () => ({
-    wishlist: state.items,
+    wishlist: [...state.items, ...state.restaurantItems],
+    tourItems: state.items,
+    restaurantItems: state.restaurantItems,
     addToWishlist: state.addToWishlist,
     removeFromWishlist: state.removeFromWishlist,
-    isInWishlist: (id: string) => state.items.some((i) => i.id === id),
-    wishlistCount: state.items.length,
+    isInWishlist: (id: string) => [...state.items, ...state.restaurantItems].some((i: { id: string }) => i.id === id),
+    wishlistCount: state.items.length + state.restaurantItems.length,
+    tourWishlistCount: state.items.length,
+    restaurantWishlistCount: state.restaurantItems.length,
     isSyncing: false,
   }),
   toWishlistItem: () => ({ id: 'wishlist-test' }),
+  toRestaurantWishlistItem: (venue: { id: string }) => ({
+    kind: 'restaurant',
+    id: venue.id,
+    venueId: venue.id,
+    venue,
+    addedDate: '2026-01-01T00:00:00.000Z',
+  }),
+  isRestaurantWishlistItem: (item: { kind?: string }) => item?.kind === 'restaurant',
 }))
 
 vi.mock('../context/SellOutContext', () => ({
@@ -153,6 +186,8 @@ describe('Wishlist page', () => {
   beforeEach(() => {
     cleanup()
     state.items = []
+    state.restaurantItems = []
+    state.tab = ''
     state.liveOffers = []
     state.catalogue = []
     state.removeFromWishlist.mockReset()
@@ -292,6 +327,8 @@ describe('Wishlist page — mobile horizontal cards', () => {
     // Sibling describe: replicate the shared state reset so no live offer or
     // saved item leaks in from an earlier test.
     state.items = []
+    state.restaurantItems = []
+    state.tab = ''
     state.liveOffers = []
     state.removeFromWishlist.mockReset()
     state.addToWishlist.mockReset()
@@ -362,5 +399,106 @@ describe('Wishlist page — mobile horizontal cards', () => {
     expect(container.querySelector('.cp-card-price-promo')).toBeNull()
     expect(container.querySelector('.cp-card-discount-chip')).toBeNull()
     expect(container.querySelector('.cp-card-price')?.textContent).toBe('120')
+  })
+})
+
+/**
+ * One wishlist, two halves behind a Tours/Restaurants toggle. `?tab=` picks
+ * the half (the navbar deep-links it), and each tab shows the very card the
+ * corresponding vertical renders: TourCard for tours, RestaurantCard for
+ * saved venues.
+ */
+describe('Wishlist page — tours/restaurants toggle', () => {
+  const savedRestaurant = () => ({
+    kind: 'restaurant' as const,
+    id: 'v1',
+    venueId: 'v1',
+    addedDate: '2026-01-01T00:00:00.000Z',
+    venue: {
+      id: 'v1',
+      slug: 'vixies',
+      name: "Vixie's Delicacies",
+      city: 'Accra',
+      region: 'Greater Accra',
+      country: 'Ghana',
+      neighbourhood: null,
+      addressLine: null,
+      cuisines: ['Ghanaian'],
+      dietary: [],
+      priceBand: 2,
+      amenities: [],
+      coverPhoto: 'https://res.cloudinary.com/demo/image/upload/v1/venue/cover.jpg',
+      photos: [],
+      rating: 4.6,
+      reviewCount: 21,
+      recentRating: 4.8,
+      recentReviewCount: 5,
+      external: null,
+      verifiedReviewCount: 3,
+      rank: null,
+      featured: false,
+      displayOrder: 0,
+      highDemand: true,
+      offers: [],
+    },
+  })
+
+  beforeEach(() => {
+    cleanup()
+    setMobileViewport(false)
+    state.items = []
+    state.restaurantItems = []
+    state.tab = ''
+    state.liveOffers = []
+    state.catalogue = []
+    state.removeFromWishlist.mockReset()
+    state.addToWishlist.mockReset()
+  })
+
+  it('renders the toggle with the per-half counts', () => {
+    state.items = [savedTour()]
+    state.restaurantItems = [savedRestaurant()]
+
+    render(<Wishlist />)
+
+    expect(screen.getByRole('button', { name: /Tours/ }).textContent).toContain('1')
+    expect(screen.getByRole('button', { name: /Restaurants/ }).textContent).toContain('1')
+  })
+
+  it('shows the tours half by default and restaurant cards on the restaurants tab', async () => {
+    state.items = [savedTour()]
+    state.restaurantItems = [savedRestaurant()]
+    const { container } = render(<Wishlist />)
+
+    expect(container.querySelectorAll('.tour-card:not(.restaurant-card)')).toHaveLength(1)
+    expect(container.querySelectorAll('.restaurant-card')).toHaveLength(0)
+
+    fireEvent.click(screen.getByRole('button', { name: /Restaurants/ }))
+
+    // AnimatePresence keeps the exiting tour card mounted until its exit
+    // animation drains, so the absence assertion has to wait it out.
+    await waitFor(() => {
+      expect(container.querySelectorAll('.restaurant-card')).toHaveLength(1)
+      expect(container.querySelectorAll('.tour-card:not(.restaurant-card)')).toHaveLength(0)
+    })
+  })
+
+  it('opens the restaurants half when ?tab=restaurants deep-links it', () => {
+    state.tab = 'restaurants'
+    state.items = [savedTour()]
+    state.restaurantItems = [savedRestaurant()]
+    const { container } = render(<Wishlist />)
+
+    expect(container.querySelectorAll('.restaurant-card')).toHaveLength(1)
+    expect(container.querySelectorAll('.tour-card:not(.restaurant-card)')).toHaveLength(0)
+  })
+
+  it('shows a browse CTA when the active tab is empty but the other is not', () => {
+    state.items = [savedTour()]
+    state.tab = 'restaurants'
+
+    render(<Wishlist />)
+
+    expect(screen.getByText('No saved restaurants yet')).toBeInTheDocument()
   })
 })
