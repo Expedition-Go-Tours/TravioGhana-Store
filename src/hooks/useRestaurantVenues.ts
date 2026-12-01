@@ -220,11 +220,17 @@ export function useRestaurantVenues(filters: RestaurantVenueFilters) {
 /**
  * Numbered page fetch for the results page. Homepage rails keep the infinite
  * query above; only the browsable catalogue needs a total for Page X of Y.
+ *
+ * The page number is always sent, including the first page. Without it the API
+ * answers in cursor mode (`hasMore`/`nextCursor`, no `total`), so a first visit
+ * rendered "Showing 12 places" and hid the pager — the visitor could never
+ * reach the other 500-odd venues.
  */
 export function useRestaurantVenuePage(filters: RestaurantVenueFilters) {
+  const page = filters.page ?? 1
   return useQuery<RestaurantVenuePage, Error>({
-    queryKey: ['restaurant-venues-page', filters],
-    queryFn: () => apiFetch<RestaurantVenuePage>(buildRestaurantVenuePath(filters)),
+    queryKey: ['restaurant-venues-page', { ...filters, page }],
+    queryFn: () => apiFetch<RestaurantVenuePage>(buildRestaurantVenuePath({ ...filters, page })),
     staleTime: 60_000,
   })
 }

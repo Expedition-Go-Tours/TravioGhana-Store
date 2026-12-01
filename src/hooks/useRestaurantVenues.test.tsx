@@ -1,5 +1,22 @@
-import { describe, expect, it } from 'vitest'
-import { buildRestaurantVenueHistoryPath, buildRestaurantVenuePath } from './useRestaurantVenues'
+import type { ReactNode } from 'react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { renderHook, waitFor } from '@testing-library/react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { apiFetch } from '../lib/api'
+import {
+  buildRestaurantVenueHistoryPath,
+  buildRestaurantVenuePath,
+  useRestaurantVenuePage,
+} from './useRestaurantVenues'
+
+vi.mock('../lib/api', () => ({ apiFetch: vi.fn() }))
+
+const mockFetch = vi.mocked(apiFetch)
+
+function wrapper({ children }: { children: ReactNode }) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  return <QueryClientProvider client={client}>{children}</QueryClientProvider>
+}
 
 function paramsOf(path: string): URLSearchParams {
   return new URLSearchParams(path.slice(path.indexOf('?') + 1))
@@ -87,5 +104,58 @@ describe('buildRestaurantVenueHistoryPath', () => {
     expect(params.get('q')).toBe('Greater Accra')
     expect(params.has('city')).toBe(false)
     expect(params.get('limit')).toBe('12')
+  })
+})
+
+describe('useRestaurantVenuePage', () => {
+  beforeEach(() => {
+    mockFetch.mockReset()
+  })
+
+  it('requests numbered page 1 on a first visit so the API returns a total', async () => {
+    mockFetch.mockResolvedValueOnce({
+      venues: [],
+      pagination: {
+        limit: 12,
+        hasMore: true,
+        nextCursor: null,
+        total: 525,
+        page: 1,
+        totalPages: 44,
+      },
+    })
+
+    const { result } = renderHook(() => useRestaurantVenuePage({ city: 'Accra' }), { wrapper })
+
+    await waitFor(() => expect(result.current.data?.pagination.total).toBe(525))
+
+    expect(mockFetch).toHaveBeenCalledWith(
+      '/v1/restaurant-venues?brand=ghana&limit=12&sort=rating&city=Accra&page=1',
+    )
+  })
+
+  it('keeps the page the visitor is on', async () => {
+    mockFetch.mockResolvedValueOnce({
+      venues: [],
+      pagination: {
+        limit: 12,
+        hasMore: true,
+        nextCursor: null,
+        total: 525,
+        page: 3,
+        totalPages: 44,
+      },
+    })
+
+    const { result } = renderHook(
+      () => useRestaurantVenuePage({ city: 'Accra', page: 3 }),
+      { wrapper },
+    )
+
+    await waitFor(() => expect(result.current.data?.pagination.page).toBe(3))
+
+    expect(mockFetch).toHaveBeenCalledWith(
+      '/v1/restaurant-venues?brand=ghana&limit=12&sort=rating&city=Accra&page=3',
+    )
   })
 })

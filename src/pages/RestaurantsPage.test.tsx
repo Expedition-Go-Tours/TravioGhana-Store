@@ -861,6 +861,36 @@ describe('RestaurantsPage results', () => {
     expect(screen.getByTestId('location')).toHaveTextContent('/restaurants?city=Accra&page=2')
   })
 
+  it('shows the full total and the pager on the first page', () => {
+    const venues = Array.from({ length: 12 }, (_, index) => ({
+      ...venue,
+      id: `v${index + 1}`,
+      slug: `the-place-${index + 1}`,
+    }))
+    const data = page(venues)
+    data.pagination = {
+      limit: 12,
+      hasMore: true,
+      nextCursor: null,
+      total: 525,
+      page: 1,
+      totalPages: 44,
+    }
+    mockPageHook.mockReturnValue(pageResult({ data }))
+    window.scrollTo = vi.fn()
+
+    const { container } = renderPage('/restaurants?city=Accra')
+
+    expect(container.querySelector('.restaurants-count')).toHaveTextContent(
+      'Showing 12 of 525 places in Accra',
+    )
+    expect(screen.getByText('Page 1 of 44')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }))
+
+    expect(screen.getByTestId('location')).toHaveTextContent('/restaurants?city=Accra&page=2')
+  })
+
   it('adds a location suggestion filter that records location history', () => {
     mockRestaurantSearch.mockReturnValue({
       restaurants: [],
