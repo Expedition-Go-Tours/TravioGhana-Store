@@ -67,7 +67,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  margin-bottom: 14px;
+  margin-bottom: 20px;
 }
 
 /* Keep the heading and its "See all"/actions on one row, exactly like the
@@ -80,24 +80,22 @@
   min-width: 150px;
 }
 
+/* Mirror the tours SectionHeading title: the two verticals sit side by side in
+   the switch, so the same size, weight and wrapping keeps them consistent. */
 .rh-section-head h2 {
-  margin: 0 0 6px;
-  color: var(--bv-ink, #14271f);
+  margin: 0;
+  color: #1a1a1a;
   font-family: var(--font-heading, 'Manrope', sans-serif);
-  font-size: clamp(24px, 3vw, 32px);
-  font-weight: 700;
+  font-size: clamp(19px, 2.2vw, 26px);
+  font-weight: 800;
   line-height: 1.2;
-  letter-spacing: -0.025em;
-}
-
-/* Without a description the heading is the last child, so drop its trailing
-   margin and let the rail sit close beneath the title. */
-.rh-section-head h2:last-child {
-  margin-bottom: 0;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
 }
 
 .rh-section-head p {
-  margin: 0;
+  margin: 4px 0 0;
   color: var(--bv-muted, #667085);
   font-size: 14px;
   line-height: 1.5;
@@ -1322,6 +1320,16 @@
 
   .rh-home-section--continue-planning .rh-home-rail {
     gap: 16px;
+  }
+
+  /* Match the tours mobile title: a tighter line box and at most two lines so
+     long history titles cannot crowd the action on the right. */
+  .rh-section-head h2 {
+    line-height: 1.15;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
   }
 
   /* Continue Planning on mobile: keep the title close to its cards. */
