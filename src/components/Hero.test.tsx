@@ -22,7 +22,18 @@ vi.mock('../hooks/useRestaurantSearch', () => ({
           external: null,
         }]
       : [],
-    places: [],
+    places: value.trim().toLowerCase().startsWith('acc')
+      ? [{
+          name: 'Accra',
+          subtitle: 'Ghana',
+          region: 'Greater Accra',
+          latitude: 5.6,
+          longitude: -0.19,
+          restaurantCount: 12,
+          radiusKm: 10,
+          source: 'directory' as const,
+        }]
+      : [],
     isSearching: false,
     hasQuery: value.trim().length >= 2,
   }),
@@ -90,5 +101,16 @@ describe('shared Hero', () => {
     fireEvent.change(input, { target: { value: 'jollof' } })
     fireEvent.submit(input.closest('form')!)
     expect(screen.getByTestId('location')).toHaveTextContent('/restaurants?q=jollof')
+  })
+
+  it('resolves a typed city to the city facet like the tours search resolves a place', () => {
+    renderHero('/restaurants')
+    const input = screen.getByRole('combobox', { name: 'Search restaurants by name or place' })
+
+    fireEvent.focus(input)
+    fireEvent.change(input, { target: { value: 'Accra' } })
+    fireEvent.submit(input.closest('form')!)
+
+    expect(screen.getByTestId('location')).toHaveTextContent('/restaurants?city=Accra')
   })
 })

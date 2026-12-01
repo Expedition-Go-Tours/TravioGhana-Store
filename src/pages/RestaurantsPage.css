@@ -959,28 +959,68 @@
   text-decoration: underline;
 }
 
-.rh-filters__search {
+.rh-search-field {
+  margin-bottom: 18px;
+}
+
+.rh-search-field__form {
+  position: relative;
+}
+
+.rh-search-field__bar {
   display: flex;
   align-items: center;
   gap: 6px;
-  margin-bottom: 18px;
   padding: 5px 5px 5px 10px;
   border: 1px solid var(--bv-line, #d8dfda);
   border-radius: 8px;
+  background: #fff;
   color: var(--bv-muted, #667085);
 }
 
-.rh-filters__search input {
+.rh-search-field__bar:focus-within {
+  border-color: var(--bv-forest, #16452f);
+}
+
+/* One focus ring for the whole field instead of an inner box around the input
+   sitting inside the bar's border. The catalogue's standard ring is reused so
+   keyboard users see the same treatment as the other filters. */
+.restaurants-page__main .rh-search-field__bar:focus-within {
+  outline: 2px solid var(--bv-accent, #b45309);
+  outline-offset: 2px;
+}
+
+.restaurants-page__main .rh-search-field__bar input:focus-visible {
+  outline: none;
+}
+
+.rh-search-field__bar input {
   width: 100%;
   min-width: 0;
   border: 0;
   outline: 0;
+  background: transparent;
   color: var(--bv-ink, #14271f);
   font: inherit;
   font-size: 13px;
 }
 
-.rh-filters__search button {
+.rh-search-field__clear {
+  flex: 0 0 auto;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--bv-muted, #667085);
+  cursor: pointer;
+  font-size: 18px;
+  line-height: 1;
+}
+
+.rh-search-field__go {
+  flex: 0 0 auto;
   padding: 6px 10px;
   border: 0;
   border-radius: 6px;
@@ -992,62 +1032,14 @@
   font-weight: 700;
 }
 
-.rh-location-filter {
-  position: relative;
-  margin-bottom: 18px;
-}
-
-.rh-location-filter > label {
-  display: block;
-  margin-bottom: 6px;
-  color: var(--bv-ink, #14271f);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-}
-
-.rh-location-filter__input {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 5px 5px 10px;
-  border: 1px solid var(--bv-line, #d8dfda);
-  border-radius: 8px;
-  color: var(--bv-muted, #667085);
-}
-
-.rh-location-filter__input input {
-  width: 100%;
-  min-width: 0;
-  border: 0;
-  outline: 0;
-  color: var(--bv-ink, #14271f);
-  font: inherit;
-  font-size: 13px;
-}
-
-.rh-location-filter__input button {
-  flex: 0 0 auto;
-  width: 24px;
-  height: 24px;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--bv-muted, #667085);
-  cursor: pointer;
-  font-size: 18px;
-  line-height: 1;
-}
-
-.rh-location-filter__suggestions {
+.rh-search-field__suggestions {
   position: absolute;
   z-index: 20;
-  top: 100%;
+  top: calc(100% + 6px);
   right: 0;
   left: 0;
-  max-height: 240px;
-  margin: 6px 0 0;
+  max-height: 320px;
+  margin: 0;
   padding: 4px;
   overflow-y: auto;
   border: 1px solid var(--bv-line, #d8dfda);
@@ -1057,11 +1049,11 @@
   list-style: none;
 }
 
-.rh-location-filter__suggestions button {
+.rh-search-field__suggestions button {
   display: flex;
   width: 100%;
-  flex-direction: column;
-  gap: 2px;
+  align-items: flex-start;
+  gap: 8px;
   padding: 8px 10px;
   border: 0;
   border-radius: 6px;
@@ -1072,17 +1064,42 @@
   text-align: left;
 }
 
-.rh-location-filter__suggestions button:hover,
-.rh-location-filter__suggestions button:focus-visible {
+.rh-search-field__suggestions button:hover,
+.rh-search-field__suggestions button:focus-visible,
+.rh-search-field__suggestions button.is-highlighted {
   background: #f1f6f2;
 }
 
-.rh-location-filter__suggestions small {
+.rh-search-field__suggestion-icon {
+  flex: 0 0 auto;
+  margin-top: 2px;
+  color: var(--bv-muted, #667085);
+}
+
+.rh-search-field__suggestion-text {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.rh-search-field__suggestion-text strong {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.rh-search-field__suggestions small {
   color: var(--bv-muted, #667085);
   font-size: 11px;
 }
 
-.rh-location-filter__geo {
+.rh-search-field__empty {
+  padding: 10px;
+  color: var(--bv-muted, #667085);
+  font-size: 12px;
+}
+
+.rh-search-field__geo {
   width: 100%;
   min-height: 34px;
   margin-top: 8px;
@@ -1097,12 +1114,12 @@
   font-weight: 700;
 }
 
-.rh-location-filter__geo:disabled {
+.rh-search-field__geo:disabled {
   cursor: wait;
   opacity: 0.7;
 }
 
-.rh-location-filter p {
+.rh-search-field p {
   margin: 6px 0 0;
   color: #b91c1c;
   font-size: 12px;
@@ -1280,6 +1297,12 @@
 
   .rh-filters--open {
     display: block;
+  }
+
+  /* The mobile filter panel sits under a software keyboard; keep the
+     suggestion list short enough to stay reachable while typing. */
+  .rh-search-field__suggestions {
+    max-height: min(320px, 44vh);
   }
 
   .restaurants-grid {

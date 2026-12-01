@@ -1,0 +1,18 @@
+/* RestaurantHistorySections — the restaurant "Recently searched" pills reuse
+   the tours pill surface from HistorySections.css. Restaurant home uses the
+   wider card column, so the pills align to that column instead of the 1200px
+   tours container. */
+.restaurant-history-sections {
+  margin-bottom: 8px;
+}
+
+.restaurant-history-sections .history-sections-container {
+  max-width: none;
+  padding: 0;
+}
+
+@media (max-width: 640px) {
+  .restaurant-history-sections .history-sections-container {
+    padding: 0;
+  }
+}

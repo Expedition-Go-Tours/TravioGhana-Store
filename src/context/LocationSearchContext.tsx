@@ -46,15 +46,18 @@ export function LocationSearchProvider({ children }: { children: ReactNode }) {
       // No-op if same as current
       if (prev.currentLocation?.toLowerCase() === normalized.toLowerCase()) return prev
 
-      // Shift current to history front, deduplicate
-      const newPrevious = prev.currentLocation
-        ? [
-            prev.currentLocation,
-            ...prev.previousLocations.filter(
-              p => p.toLowerCase() !== normalized.toLowerCase() && p.toLowerCase() !== prev.currentLocation!.toLowerCase(),
-            ),
-          ].slice(0, 2)
-        : prev.previousLocations
+      // Shift current to history front, then drop the location that just
+      // became current plus any case-insensitive duplicates. The filter also
+      // covers restored history where current was empty and the chosen place
+      // was already in previous — the current location must never repeat there.
+      const newPrevious = (prev.currentLocation
+        ? [prev.currentLocation, ...prev.previousLocations]
+        : prev.previousLocations)
+        .filter(p => p.toLowerCase() !== normalized.toLowerCase())
+        .filter((p, index, all) => all.findIndex(
+          other => other.toLowerCase() === p.toLowerCase(),
+        ) === index)
+        .slice(0, 2)
 
       return { currentLocation: normalized, previousLocations: newPrevious }
     })

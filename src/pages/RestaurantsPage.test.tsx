@@ -25,6 +25,7 @@ import {
   useSpecialOfferRestaurants,
 } from '../hooks/useRestaurantHomepage'
 import { resetPendingWrites } from '../lib/consentGatedStorage'
+import { clearConsent, writeConsent } from '../lib/cookieConsent'
 
 vi.mock('../hooks/useRestaurantVenues', () => ({
   useRestaurantVenues: vi.fn(),
@@ -284,6 +285,7 @@ function mockMobileViewport() {
 
 beforeEach(() => {
   resetPendingWrites()
+  clearConsent()
   window.localStorage.removeItem('expedition_go_location_search')
   window.localStorage.removeItem('travio_viewed_restaurants')
   Object.defineProperty(window, 'matchMedia', {
@@ -443,6 +445,54 @@ describe('RestaurantsPage home', () => {
     expect(screen.getAllByText('Kumasi Pick')).toHaveLength(1)
   })
 
+  it('shows recently searched pills when no location is active', () => {
+    mockHistoryHook.mockReturnValue([historyResult([railVenue('v-accra', 'Accra Pick')])])
+    writeConsent({ functional: true }, 'preferences')
+    window.localStorage.setItem(
+      'expedition_go_location_search',
+      JSON.stringify({ currentLocation: null, previousLocations: ['Kumasi', 'Accra'] }),
+    )
+
+    renderPage('/restaurants')
+
+    expect(screen.getByRole('heading', { name: /recently searched/i })).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Kumasi' }))
+
+    expect(screen.getByTestId('location')).toHaveTextContent('/restaurants?q=Kumasi')
+    expect(screen.getByTestId('location-history')).toHaveTextContent('"currentLocation":"Kumasi"')
+  })
+
+  it('records a resolved place when the hero search is submitted', () => {
+    mockRestaurantSearch.mockReturnValue({
+      restaurants: [],
+      places: [
+        {
+          name: 'Kumasi',
+          subtitle: 'Ashanti',
+          region: 'Ashanti',
+          latitude: 6.69,
+          longitude: -1.62,
+          restaurantCount: 8,
+          radiusKm: 10,
+          source: 'directory',
+        },
+      ],
+      isSearching: false,
+      hasQuery: true,
+    })
+
+    renderPage('/restaurants')
+
+    const search = screen.getByRole('combobox', { name: 'Search restaurants by name or place' })
+    fireEvent.focus(search)
+    fireEvent.change(search, { target: { value: 'Kumasi' } })
+    fireEvent.submit(search.closest('form')!)
+
+    expect(screen.getByTestId('location')).toHaveTextContent('/restaurants?city=Kumasi')
+    expect(screen.getByTestId('location-history')).toHaveTextContent('"currentLocation":"Kumasi"')
+  })
+
   it('renders the ranked rails from their dedicated hooks with section links', () => {
     renderPage('/restaurants')
 
@@ -568,6 +618,66 @@ describe('RestaurantsPage results', () => {
     expect(screen.getByRole('link', { name: 'Tours & Activities' })).toHaveAttribute('href', '/')
   })
 
+  it('seeds location history from a shared place URL', () => {
+    renderPage('/restaurants?place=Osu&lat=5.56&lng=-0.19&radiusKm=10')
+
+    expect(screen.getByTestId('location-history')).toHaveTextContent('"currentLocation":"Osu"')
+  })
+
+  it('seeds location history from a city URL', () => {
+    renderPage('/restaurants?city=Kumasi')
+
+    expect(screen.getByTestId('location-history')).toHaveTextContent('"currentLocation":"Kumasi"')
+  })
+
+  it('does not record GPS or a plain text search as a searched place', () => {
+    const nearby = renderPage('/restaurants?place=My location&lat=5.56&lng=-0.19&radiusKm=10')
+
+    expect(screen.getByTestId('location-history')).toHaveTextContent(
+      '{"currentLocation":null,"previousLocations":[]}',
+    )
+    nearby.unmount()
+
+    renderPage('/restaurants?q=jollof')
+    expect(screen.getByTestId('location-history')).toHaveTextContent(
+      '{"currentLocation":null,"previousLocations":[]}',
+    )
+  })
+
+  it('names the scope in the heading instead of always saying Ghana', () => {
+    const { unmount } = renderPage('/restaurants?city=Kumasi')
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Restaurants in Kumasi')
+    unmount()
+
+    renderPage('/restaurants?lat=5.56&lng=-0.19&radiusKm=10&place=Osu')
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Restaurants near Osu')
+  })
+
+  it('names a text search in the heading and count', () => {
+    renderPage('/restaurants?q=jollof')
+
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
+      'Restaurants matching “jollof”',
+    )
+    expect(screen.getByText(/Showing 1 of 1 place matching “jollof”/)).toBeInTheDocument()
+  })
+
+  it('says "near you" for the geolocation scope', () => {
+    renderPage('/restaurants?lat=5.56&lng=-0.19&radiusKm=10&place=My location')
+
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Restaurants near you')
+  })
+
+  it('keeps one search field in the sidebar instead of a search box and a location box', () => {
+    const { container } = renderPage('/restaurants?city=Accra')
+
+    const inputs = container.querySelectorAll('.rh-filters input#restaurant-search-input')
+    expect(inputs).toHaveLength(1)
+    expect(screen.getByRole('combobox', { name: 'Search restaurants or places' })).toBeInTheDocument()
+    expect(screen.queryByRole('searchbox', { name: 'Search restaurants' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('searchbox', { name: 'Location' })).not.toBeInTheDocument()
+  })
+
   it('reorders the loaded list by section ids when a section is requested', () => {
     const second = railVenue('v2', 'Second Place')
     mockPageHook.mockReturnValue(pageResult({ data: page([venue, second]) }))
@@ -627,7 +737,7 @@ describe('RestaurantsPage results', () => {
       sort: 'newest',
       page: undefined,
     })
-    expect(screen.getByRole('heading', { name: 'Restaurants in Ghana' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Restaurants in Accra' })).toBeInTheDocument()
     expect(screen.getByText('The Place')).toBeInTheDocument()
   })
 
@@ -656,11 +766,58 @@ describe('RestaurantsPage results', () => {
   it('submits the filter search box as a URL filter', () => {
     renderPage('/restaurants?city=Accra')
 
-    const search = screen.getByRole('searchbox', { name: 'Search restaurants' })
+    const search = screen.getByRole('combobox', { name: 'Search restaurants or places' })
     fireEvent.change(search, { target: { value: 'jollof' } })
     fireEvent.submit(search.closest('form')!)
 
     expect(screen.getByTestId('location')).toHaveTextContent('/restaurants?city=Accra&q=jollof')
+  })
+
+  it('resolves a typed city to the City facet instead of a text search', () => {
+    mockRestaurantSearch.mockReturnValue({
+      restaurants: [],
+      places: [
+        {
+          name: 'Accra',
+          subtitle: 'Ghana',
+          region: 'Greater Accra',
+          latitude: 5.6,
+          longitude: -0.19,
+          restaurantCount: 12,
+          radiusKm: 10,
+          source: 'directory',
+        },
+      ],
+      isSearching: false,
+      hasQuery: true,
+    })
+
+    renderPage('/restaurants?q=jollof')
+
+    const search = screen.getByRole('combobox', { name: 'Search restaurants or places' })
+    fireEvent.change(search, { target: { value: 'Accra' } })
+    fireEvent.submit(search.closest('form')!)
+
+    expect(screen.getByTestId('location')).toHaveTextContent('/restaurants?city=Accra')
+    expect(screen.getByTestId('location-history')).toHaveTextContent('"currentLocation":"Accra"')
+    expect(screen.queryByText('Search: jollof')).not.toBeInTheDocument()
+  })
+
+  it('opens a venue from the combined search dropdown', () => {
+    mockRestaurantSearch.mockReturnValue({
+      restaurants: [venue],
+      places: [],
+      isSearching: false,
+      hasQuery: true,
+    })
+
+    renderPage('/restaurants?city=Accra')
+
+    const search = screen.getByRole('combobox', { name: 'Search restaurants or places' })
+    fireEvent.change(search, { target: { value: 'the place' } })
+    fireEvent.click(screen.getByRole('option', { name: /The Place/ }))
+
+    expect(screen.getByTestId('location')).toHaveTextContent('/restaurants/the-place')
   })
 
   it('removes an active filter chip', () => {
@@ -725,7 +882,7 @@ describe('RestaurantsPage results', () => {
 
     renderPage('/restaurants?city=Accra')
 
-    const input = screen.getByRole('searchbox', { name: 'Location' })
+    const input = screen.getByRole('combobox', { name: 'Search restaurants or places' })
     fireEvent.change(input, { target: { value: 'tesh' } })
     fireEvent.click(screen.getByRole('option', { name: /Teshie/ }))
 

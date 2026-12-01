@@ -26,6 +26,11 @@ import { useSearchInput } from '../context/SearchInputContext'
 import { useSearchAutocomplete, type SearchSuggestion } from '../hooks/useSearchAutocomplete'
 import { useRestaurantSearch, type RestaurantPlaceSuggestion } from '../hooks/useRestaurantSearch'
 import type { RestaurantVenue } from '../hooks/useRestaurantVenues'
+import {
+  resolveRestaurantSearch,
+  restaurantPlaceHref,
+  restaurantSearchHref,
+} from '../lib/restaurantScope'
 import { useRecentSearches, type RecentSearch } from '../hooks/useRecentSearches'
 import BookingsIcon from './shared/BookingsIcon'
 import SearchSuggestionIcon from './shared/SearchSuggestionIcon'
@@ -349,19 +354,12 @@ export default function Navbar({ onOpenAuth }: NavbarProps) {
     }
 
     const { place } = row
-    if (place.latitude == null || place.longitude == null) {
-      navigate(`/restaurants?q=${encodeURIComponent(place.name)}`)
-      return
-    }
-
-    const params = new URLSearchParams({
-      lat: String(place.latitude),
-      lng: String(place.longitude),
-      radiusKm: String(place.radiusKm ?? 10),
-      place: place.name,
-    })
-    navigate(`/restaurants?${params.toString()}`)
-  }, [navigate, setNavSearchValue])
+    // A city becomes the City facet; any other place is a radius scope — the
+    // same rule the results sidebar and the hero search use. Record the place
+    // under the name the history rails query the catalogue with.
+    setLocation(place.name)
+    navigate(restaurantPlaceHref(place))
+  }, [navigate, setLocation, setNavSearchValue])
 
   const navigateToSearchPage = useCallback(() => {
     setShowNavDropdown(false)
@@ -375,7 +373,11 @@ export default function Navbar({ onOpenAuth }: NavbarProps) {
     setNavIsFocused(false)
     navInputRef.current?.blur()
     if (isRestaurantsPath) {
-      navigate(`/restaurants?q=${encodeURIComponent(q)}`)
+      // Only a query that resolves to a place records history; a cuisine or
+      // venue keyword stays a plain text search.
+      const resolution = resolveRestaurantSearch(q, restaurantSearch.places)
+      if (resolution.kind === 'place') setLocation(resolution.place.name)
+      navigate(restaurantSearchHref(q, restaurantSearch.places))
       return
     }
     if (navSuggestions.length > 0) {
@@ -403,7 +405,7 @@ export default function Navbar({ onOpenAuth }: NavbarProps) {
     } else {
       navigate(`/tours?place=${encodeURIComponent(q)}`)
     }
-  }, [navSearchValue, navigate, setLocation, navSuggestions, isRestaurantsPath, setNavSearchValue])
+  }, [navSearchValue, navigate, setLocation, navSuggestions, isRestaurantsPath, restaurantSearch.places, setNavSearchValue])
 
   // Navbar "List an Experience" CTA (desktop).
   //

@@ -6,9 +6,10 @@ import {
   useRef,
   useState,
   type FormEvent,
+  type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
 } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useReducedMotion } from 'framer-motion'
 import { useTranslation } from 'react-i18next'
 import {
@@ -27,6 +28,7 @@ import SectionHeading from '../components/SectionHeading'
 import StarRating from '../components/StarRating'
 import VerticalSwitch from '../components/VerticalSwitch'
 import RestaurantCard from '../components/RestaurantCard'
+import RestaurantHistorySections from '../components/RestaurantHistorySections'
 import RestaurantContinuePlanningCard from '../components/RestaurantContinuePlanningCard'
 import RestaurantContinuePlanningMobileCard from '../components/RestaurantContinuePlanningMobileCard'
 import {
@@ -53,6 +55,11 @@ import {
 } from '../hooks/useRestaurantHomepage'
 import { trackRestaurantSearch } from '../lib/analytics'
 import {
+  RESTAURANT_CITIES,
+  resolveRestaurantSearch,
+  restaurantPlacePatch,
+} from '../lib/restaurantScope'
+import {
   useRecentRestaurantReviews,
   type RecentRestaurantReview,
 } from '../hooks/useRecentRestaurantReviews'
@@ -60,7 +67,7 @@ import useMediaQuery from '../hooks/useMediaQuery'
 import useRafCallback from '../hooks/useRafCallback'
 import './RestaurantsPage.css'
 
-const CITIES = ['Accra', 'Kumasi', 'Cape Coast', 'Takoradi', 'Tamale', 'Elmina']
+const CITIES = RESTAURANT_CITIES
 const DIETARY = ['vegetarian', 'vegan', 'gluten-free', 'halal']
 
 type Cuisine = {
@@ -888,6 +895,243 @@ function useNearbyLocation() {
   return { coords, locating, failed, requestLocation }
 }
 
+type RestaurantSearchRow =
+  | { kind: 'restaurant'; id: string; venue: RestaurantVenue }
+  | { kind: 'place'; id: string; place: RestaurantPlaceSuggestion }
+
+/**
+ * The single search field for the results sidebar. It replaces the separate
+ * "Search restaurants" box and location autocomplete: one input searches the
+ * venue index and the location service together, exactly like the hero search,
+ * so a venue name opens the venue and a city/neighbourhood scopes the list.
+ */
+function RestaurantSearchField({
+  appliedValue,
+  clearable,
+  onApplyQuery,
+  onApplyPlace,
+  onClear,
+  onUseLocation,
+  locating,
+  locationFailed,
+}: {
+  appliedValue: string
+  clearable: boolean
+  onApplyQuery: (value: string) => void
+  onApplyPlace: (place: RestaurantPlaceSuggestion) => void
+  onClear: () => void
+  onUseLocation: () => void
+  locating: boolean
+  locationFailed: boolean
+}) {
+  const navigate = useNavigate()
+  const inputRef = useRef<HTMLInputElement>(null)
+  const [draft, setDraft] = useState('')
+  const [focused, setFocused] = useState(false)
+  const [highlightedIndex, setHighlightedIndex] = useState(-1)
+
+  // While the field is focused it owns the draft the visitor is typing;
+  // otherwise the URL is the source of truth, so back/forward, chip removal and
+  // filter clears can never leave a stale value behind.
+  const value = focused ? draft : appliedValue
+  const { restaurants, places, isSearching } = useRestaurantSearch(value)
+  const rows = useMemo<RestaurantSearchRow[]>(
+    () => [
+      ...restaurants.map((venue) => ({
+        kind: 'restaurant' as const,
+        id: `restaurant-${venue.id}`,
+        venue,
+      })),
+      ...places.map((place) => ({
+        kind: 'place' as const,
+        id: `place-${place.name}-${place.latitude}-${place.longitude}`,
+        place,
+      })),
+    ],
+    [restaurants, places],
+  )
+  const hasQuery = value.trim().length >= 2
+  const open = focused && hasQuery
+
+  const close = () => {
+    setFocused(false)
+    setHighlightedIndex(-1)
+    inputRef.current?.blur()
+  }
+
+  const chooseRow = (row: RestaurantSearchRow) => {
+    setDraft('')
+    close()
+    if (row.kind === 'restaurant') {
+      navigate(`/restaurants/${row.venue.slug}`)
+      return
+    }
+    onApplyPlace(row.place)
+  }
+
+  const submit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    const query = value.trim()
+    setDraft('')
+    close()
+    if (!query) {
+      onClear()
+      return
+    }
+    // Prefer a place the location service knows, the way the tours search does;
+    // a cuisine or venue keyword that matches no place stays a text search.
+    const resolution = resolveRestaurantSearch(query, places)
+    if (resolution.kind === 'place') onApplyPlace(resolution.place)
+    else onApplyQuery(query)
+  }
+
+  const handleKeyDown = (event: ReactKeyboardEvent<HTMLInputElement>) => {
+    if (!open) return
+    switch (event.key) {
+      case 'ArrowDown':
+        event.preventDefault()
+        setHighlightedIndex((prev) => (prev < rows.length - 1 ? prev + 1 : 0))
+        return
+      case 'ArrowUp':
+        event.preventDefault()
+        setHighlightedIndex((prev) => (prev > 0 ? prev - 1 : rows.length - 1))
+        return
+      case 'Enter':
+        if (highlightedIndex >= 0 && highlightedIndex < rows.length) {
+          event.preventDefault()
+          chooseRow(rows[highlightedIndex])
+        }
+        return
+      case 'Escape':
+        event.preventDefault()
+        close()
+        return
+      default:
+    }
+  }
+
+  return (
+    <div className="rh-search-field">
+      <form className="rh-search-field__form" onSubmit={submit} role="search">
+        <div className="rh-search-field__bar">
+          <Search size={16} aria-hidden="true" />
+          <input
+            ref={inputRef}
+            id="restaurant-search-input"
+            name="q"
+            type="text"
+            role="combobox"
+            value={value}
+            placeholder="Venue, city or cuisine"
+            aria-label="Search restaurants or places"
+            aria-autocomplete="list"
+            aria-expanded={open}
+            aria-controls="restaurant-search-suggestions"
+            autoComplete="off"
+            onChange={(event) => {
+              setDraft(event.target.value)
+              setFocused(true)
+              setHighlightedIndex(-1)
+            }}
+            onFocus={() => {
+              setDraft(appliedValue)
+              setFocused(true)
+            }}
+            onBlur={() => window.setTimeout(() => setFocused(false), 150)}
+            onKeyDown={handleKeyDown}
+          />
+          {value && (
+            <button
+              className="rh-search-field__clear"
+              type="button"
+              aria-label="Clear search"
+              onClick={() => {
+                setDraft('')
+                if (clearable) onClear()
+                else inputRef.current?.focus()
+              }}
+            >
+              ×
+            </button>
+          )}
+          <button className="rh-search-field__go" type="submit">
+            Go
+          </button>
+        </div>
+
+        {open && (
+          <ul
+            className="rh-search-field__suggestions"
+            id="restaurant-search-suggestions"
+            role="listbox"
+            aria-label="Restaurant and place suggestions"
+          >
+            {rows.map((row, index) => (
+              <li key={row.id}>
+                <button
+                  type="button"
+                  role="option"
+                  aria-selected={index === highlightedIndex}
+                  className={index === highlightedIndex ? 'is-highlighted' : undefined}
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={() => chooseRow(row)}
+                >
+                  <span className="rh-search-field__suggestion-icon" aria-hidden="true">
+                    {row.kind === 'restaurant' ? (
+                      <UtensilsCrossed size={14} />
+                    ) : (
+                      <MapPin size={14} />
+                    )}
+                  </span>
+                  <span className="rh-search-field__suggestion-text">
+                    <strong>
+                      {row.kind === 'restaurant' ? row.venue.name : row.place.name}
+                    </strong>
+                    <small>
+                      {row.kind === 'restaurant'
+                        ? [row.venue.city, ...row.venue.cuisines.slice(0, 2).map(displayLabel)]
+                            .filter(Boolean)
+                            .join(' · ')
+                        : [
+                            row.place.subtitle,
+                            row.place.restaurantCount > 0
+                              ? `${row.place.restaurantCount} ${
+                                  row.place.restaurantCount === 1 ? 'place' : 'places'
+                                }`
+                              : null,
+                          ]
+                            .filter(Boolean)
+                            .join(' · ')}
+                    </small>
+                  </span>
+                </button>
+              </li>
+            ))}
+            {rows.length === 0 && !isSearching && (
+              <li className="rh-search-field__empty">
+                No restaurant or place matches “{value.trim()}”.
+              </li>
+            )}
+          </ul>
+        )}
+      </form>
+
+      <button
+        className="rh-search-field__geo"
+        type="button"
+        disabled={locating}
+        onClick={() => {
+          close()
+          onUseLocation()
+        }}
+      >
+        {locating ? 'Locating…' : 'Use my location'}
+      </button>
+      {locationFailed && <p>Location unavailable — choose a city or place above.</p>}
+    </div>
+  )
+}
+
 function RestaurantContinuePlanningSection() {
   const { t } = useTranslation()
   const { viewedRestaurants } = useRestaurantViewHistory()
@@ -935,6 +1179,8 @@ function RestaurantHome() {
       <VerticalPageTransition className="vertical-page-content">
       <main className="restaurants-page__main">
         <RestaurantContinuePlanningSection />
+
+        <RestaurantHistorySections />
 
         <RestaurantRail
           title="Recommended For You"
@@ -1039,16 +1285,9 @@ function RestaurantResults() {
   const { t } = useTranslation()
   const [searchParams, setSearchParams] = useSearchParams()
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false)
-  const [locationInput, setLocationInput] = useState(searchParams.get('place') ?? '')
-  const [locationFocused, setLocationFocused] = useState(false)
   const filters = useMemo(() => buildFilters(searchParams), [searchParams])
   const chips = useMemo(() => activeChips(filters), [filters])
   const { setLocation, resetLocation } = useLocationSearch()
-  // While the field is focused we show the draft the visitor is typing;
-  // otherwise the URL is the source of truth, so back/forward navigation and
-  // filter-chip removal cannot leave a stale value behind.
-  const locationQuery = locationFocused ? locationInput : (filters.place ?? '')
-  const { places } = useRestaurantSearch(locationQuery)
   const { coords, locating, failed, requestLocation } = useNearbyLocation()
   const { data, isPending, isError, error, refetch } = useRestaurantVenuePage(filters)
   const headingRef = useRef<HTMLHeadingElement>(null)
@@ -1109,7 +1348,6 @@ function RestaurantResults() {
     if (filters.sort) next.set('sort', filters.sort)
     setSearchParams(next, { replace: true })
     setMobileFiltersOpen(false)
-    setLocationInput('')
     resetLocation()
   }
 
@@ -1121,7 +1359,6 @@ function RestaurantResults() {
     }
     if (chip.key === 'place') {
       updateParams({ place: null, lat: null, lng: null, radiusKm: null })
-      setLocationInput('')
       resetLocation()
       return
     }
@@ -1133,34 +1370,72 @@ function RestaurantResults() {
     updateParams({ [chip.key]: null })
   }
 
+  // A search field holds one scope. Applying a place replaces whatever text or
+  // city scope was applied before, so "Search: accra" and "Near Accra" can no
+  // longer stack as two chips for the same intent.
   const choosePlace = (place: RestaurantPlaceSuggestion) => {
     updateParams({
+      q: null,
       city: null,
-      place: place.name,
-      lat: place.latitude != null ? String(place.latitude) : null,
-      lng: place.longitude != null ? String(place.longitude) : null,
-      radiusKm: place.radiusKm != null ? String(place.radiusKm) : null,
+      place: null,
+      lat: null,
+      lng: null,
+      radiusKm: null,
+      ...restaurantPlacePatch(place),
     })
-    setLocationInput(place.name)
-    setLocationFocused(false)
     setLocation(place.name)
+  }
+
+  const applyQuery = (raw: string) => {
+    const value = raw.trim()
+    updateParams({
+      q: value || null,
+      place: null,
+      lat: null,
+      lng: null,
+      radiusKm: null,
+    })
+    trackRestaurantSearch(value, filters.city, filters.cuisine)
+  }
+
+  const clearSearch = () => {
+    updateParams({
+      q: null,
+      city: null,
+      place: null,
+      lat: null,
+      lng: null,
+      radiusKm: null,
+    })
+    if (filters.place || filters.city) resetLocation()
   }
 
   const chooseCity = (city: string) => {
     updateParams({ city, place: null, lat: null, lng: null, radiusKm: null })
-    setLocationInput('')
     setLocation(city)
   }
 
   const chooseAllCities = () => {
     updateParams({ city: null, place: null, lat: null, lng: null, radiusKm: null })
-    setLocationInput('')
     resetLocation()
   }
+
+  // A shared /restaurants?place=… or ?city=… link must restore the same
+  // location history that picking the place inside the page would. GPS
+  // ("My location") is not a named place, so it never creates an entry.
+  const urlLocation =
+    filters.place && filters.place !== 'My location'
+      ? filters.place
+      : (filters.city ?? null)
+
+  useEffect(() => {
+    if (urlLocation) setLocation(urlLocation)
+  }, [urlLocation, setLocation])
 
   useEffect(() => {
     if (!coords) return
     updateParams({
+      q: null,
       city: null,
       place: 'My location',
       lat: String(coords.lat),
@@ -1172,13 +1447,6 @@ function RestaurantResults() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [coords?.lat, coords?.lng])
 
-  const submitSearch = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    const value = String(new FormData(event.currentTarget).get('q') || '').trim()
-    updateParams({ q: value || null })
-    trackRestaurantSearch(value, filters.city, filters.cuisine)
-  }
-
   const toggleDietary = (value: string, checked: boolean) => {
     const next = new Set(dietary)
     if (checked) next.add(value)
@@ -1186,11 +1454,37 @@ function RestaurantResults() {
     updateParams({ dietary: next.size ? [...next].join(',') : null })
   }
 
+  // The heading follows the scope the visitor actually applied. It used to be
+  // hardcoded, so a search for "accra" still said "Restaurants in Ghana" while
+  // the count underneath said "near Accra".
+  const nearLabel = filters.place === 'My location' ? 'you' : filters.place
+  const resultsHeading = filters.place
+    ? `Restaurants near ${nearLabel}`
+    : filters.city
+      ? `Restaurants in ${filters.city}`
+      : filters.q
+        ? `Restaurants matching “${filters.q}”`
+        : 'Restaurants in Ghana'
+  const scopeLabel = filters.place
+    ? ` near ${nearLabel}`
+    : filters.city
+      ? ` in ${filters.city}`
+      : filters.q
+        ? ` matching “${filters.q}”`
+        : ''
+  const scopeName =
+    filters.place && filters.place !== 'My location' ? filters.place : filters.city
+  const seoDescription = scopeName
+    ? `Find restaurants in ${scopeName} by cuisine, price and dietary needs. Ratings come from Travio reviews.`
+    : filters.q
+      ? `Restaurants matching “${filters.q}” in Ghana, filtered by city, cuisine and price. Ratings come from Travio reviews.`
+      : 'Filter Ghana restaurants by city, cuisine, price, rating and dietary needs. Ratings come from Travio reviews.'
+
   return (
     <div className="restaurants-page restaurants-page--results">
       <SEO
-        title="Restaurants in Ghana"
-        description="Filter Ghana restaurants by city, cuisine, price, rating and dietary needs. Ratings come from Travio reviews."
+        title={resultsHeading}
+        description={seoDescription}
         keywords="Ghana restaurants, Accra restaurants, restaurants by cuisine"
         canonical="https://www.travioghana.com/restaurants"
       />
@@ -1208,7 +1502,7 @@ function RestaurantResults() {
 
         <div className="rh-results-heading">
           <div>
-            <h1 ref={headingRef} tabIndex={-1}>Restaurants in Ghana</h1>
+            <h1 ref={headingRef} tabIndex={-1}>{resultsHeading}</h1>
             <p>Narrow the list by city, cuisine, price and what diners reported.</p>
           </div>
           <label className="rh-sort">
@@ -1271,97 +1565,16 @@ function RestaurantResults() {
               )}
             </div>
 
-            <form
-              key={`results-${searchParams.toString()}`}
-              className="rh-filters__search"
-              onSubmit={submitSearch}
-            >
-              <Search size={16} aria-hidden="true" />
-              <input
-                name="q"
-                type="search"
-                defaultValue={filters.q ?? ''}
-                placeholder="Search restaurants"
-                aria-label="Search restaurants"
-              />
-              <button type="submit">Go</button>
-            </form>
-
-            <div className="rh-location-filter">
-              <label htmlFor="restaurant-location-filter">Location</label>
-              <div className="rh-location-filter__input">
-                <MapPin size={15} aria-hidden="true" />
-                <input
-                  id="restaurant-location-filter"
-                  type="search"
-                  value={locationQuery}
-                  placeholder="City or place"
-                  aria-autocomplete="list"
-                  aria-controls="restaurant-location-suggestions"
-                  aria-expanded={locationFocused && places.length > 0}
-                  onChange={(event) => {
-                    setLocationInput(event.target.value)
-                    setLocationFocused(true)
-                  }}
-                  onFocus={() => {
-                    setLocationInput(filters.place ?? '')
-                    setLocationFocused(true)
-                  }}
-                  onBlur={() => window.setTimeout(() => setLocationFocused(false), 120)}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Escape') setLocationFocused(false)
-                  }}
-                />
-                {locationInput && (
-                  <button
-                    type="button"
-                    aria-label="Clear location filter"
-                    onClick={() => {
-                      updateParams({ place: null, lat: null, lng: null, radiusKm: null })
-                      setLocationInput('')
-                      resetLocation()
-                    }}
-                  >
-                    ×
-                  </button>
-                )}
-              </div>
-
-              {locationFocused && places.length > 0 && (
-                <ul className="rh-location-filter__suggestions" id="restaurant-location-suggestions" role="listbox">
-                  {places.map((place) => (
-                    <li key={`${place.name}-${place.latitude}-${place.longitude}`}>
-                      <button
-                        type="button"
-                        role="option"
-                        aria-selected={filters.place === place.name}
-                        onMouseDown={(event) => event.preventDefault()}
-                        onClick={() => choosePlace(place)}
-                      >
-                        <span>{place.name}</span>
-                        <small>
-                          {place.subtitle}
-                          {place.restaurantCount > 0 ? ` · ${place.restaurantCount} places` : ''}
-                        </small>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-
-              <button
-                className="rh-location-filter__geo"
-                type="button"
-                disabled={locating}
-                onClick={() => {
-                  setLocationFocused(false)
-                  requestLocation()
-                }}
-              >
-                {locating ? 'Locating…' : 'Use my location'}
-              </button>
-              {failed && <p>Location unavailable — choose a city or place above.</p>}
-            </div>
+            <RestaurantSearchField
+              appliedValue={filters.q || filters.place || filters.city || ''}
+              clearable={Boolean(filters.q || filters.place || filters.city)}
+              onApplyQuery={applyQuery}
+              onApplyPlace={choosePlace}
+              onClear={clearSearch}
+              onUseLocation={requestLocation}
+              locating={locating}
+              locationFailed={failed}
+            />
 
             <fieldset className="rh-filter-group">
               <legend>City</legend>
@@ -1573,7 +1786,7 @@ function RestaurantResults() {
                     ? ` of ${data.pagination.total}`
                     : ''}{' '}
                   {(data?.pagination?.total ?? venues.length) === 1 ? 'place' : 'places'}
-                  {filters.place ? ` near ${filters.place}` : filters.city ? ` in ${filters.city}` : ''}
+                  {scopeLabel}
                 </p>
                 <div className="restaurants-grid">
                   {venues.map((venue, index) => (

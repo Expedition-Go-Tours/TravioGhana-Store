@@ -16,8 +16,10 @@ const state = vi.hoisted(() => ({
   approved: false,
   profile: null as { status: string } | null,
   hasActiveSearch: false,
+  setLocation: vi.fn(),
   resetLocation: vi.fn(),
   clearContinuePlanning: vi.fn(),
+  restaurantPlaces: [] as Array<Record<string, unknown>>,
 }))
 
 vi.mock('react-i18next', () => ({
@@ -70,14 +72,20 @@ vi.mock('../context/WishlistContext', () => ({
   useWishlist: () => ({ wishlistCount: 0 }),
 }))
 
-vi.mock('../context/SearchInputContext', () => ({
-  useSearchInput: () => ({ searchValue: '', setSearchValue: vi.fn() }),
-}))
+vi.mock('../context/SearchInputContext', async () => {
+  const React = await import('react')
+  return {
+    useSearchInput: () => {
+      const [searchValue, setSearchValue] = React.useState('')
+      return { searchValue, setSearchValue }
+    },
+  }
+})
 
 vi.mock('../context/LocationSearchContext', () => ({
   useLocationSearch: () => ({
     hasActiveSearch: state.hasActiveSearch,
-    setLocation: vi.fn(),
+    setLocation: state.setLocation,
     resetLocation: state.resetLocation,
   }),
 }))
@@ -91,7 +99,12 @@ vi.mock('../hooks/useSearchAutocomplete', () => ({
 }))
 
 vi.mock('../hooks/useRestaurantSearch', () => ({
-  useRestaurantSearch: () => ({ restaurants: [], places: [], isSearching: false, hasQuery: false }),
+  useRestaurantSearch: () => ({
+    restaurants: [],
+    places: state.restaurantPlaces,
+    isSearching: false,
+    hasQuery: false,
+  }),
 }))
 
 vi.mock('../hooks/useRecentSearches', () => ({
@@ -370,5 +383,53 @@ describe('Navbar mobile reset to default', () => {
     expect(state.resetLocation).toHaveBeenCalledTimes(1)
     expect(state.clearContinuePlanning).toHaveBeenCalledTimes(1)
     await waitFor(() => expect(container.querySelector('.nav-mobile-menu')).toBeNull())
+  })
+})
+
+describe('Navbar restaurant search', () => {
+  const kumasi = {
+    name: 'Kumasi',
+    subtitle: 'Ashanti',
+    region: 'Ashanti',
+    latitude: 6.69,
+    longitude: -1.62,
+    restaurantCount: 8,
+    radiusKm: 10,
+    source: 'directory',
+  }
+
+  beforeEach(() => {
+    state.approved = false
+    state.hasActiveSearch = false
+    state.restaurantPlaces = []
+    state.setLocation.mockReset()
+    state.resetLocation.mockReset()
+    window.localStorage.clear()
+    cleanup()
+  })
+
+  it('records a resolved place when the compact search is submitted', () => {
+    state.restaurantPlaces = [kumasi]
+    renderNavbarAt('/restaurants')
+
+    const input = screen.getByPlaceholderText('Search restaurants, cities or cuisines')
+    fireEvent.change(input, { target: { value: 'Kumasi' } })
+    fireEvent.submit(input.closest('form')!)
+
+    expect(state.setLocation).toHaveBeenCalledWith('Kumasi')
+  })
+
+  it('records the place when a place row is chosen', () => {
+    state.restaurantPlaces = [kumasi]
+    renderNavbarAt('/restaurants')
+
+    const input = screen.getByPlaceholderText('Search restaurants, cities or cuisines')
+    fireEvent.focus(input)
+    fireEvent.change(input, { target: { value: 'Kumasi' } })
+
+    const row = screen.getByText('Kumasi').closest('.search-suggestion')
+    fireEvent.mouseDown(row!)
+
+    expect(state.setLocation).toHaveBeenCalledWith('Kumasi')
   })
 })

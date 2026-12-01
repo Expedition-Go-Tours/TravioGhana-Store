@@ -12,6 +12,11 @@ import {
 import type { RestaurantVenue } from '../hooks/useRestaurantVenues'
 import { useRecentSearches, type RecentSearch } from '../hooks/useRecentSearches'
 import { useLocationSearch } from '../context/LocationSearchContext'
+import {
+  resolveRestaurantSearch,
+  restaurantPlaceHref,
+  restaurantSearchHref,
+} from '../lib/restaurantScope'
 import { useSearchInput } from '../context/SearchInputContext'
 import { trackSearch } from '../lib/analytics'
 import type { HeroVariant } from '../lib/heroVertical'
@@ -219,18 +224,9 @@ export default function SearchBar({ variant = 'tours' }: SearchBarProps) {
     // Restaurant history rails query the catalogue by city/place, so record the
     // same name used by the results URL. Raw coordinates never invent history.
     setLocation(place.name)
-    if (place.latitude == null || place.longitude == null) {
-      navigate(`/restaurants?q=${encodeURIComponent(place.name)}`)
-      return
-    }
-
-    const params = new URLSearchParams({
-      lat: String(place.latitude),
-      lng: String(place.longitude),
-      radiusKm: String(place.radiusKm ?? 10),
-      place: place.name,
-    })
-    navigate(`/restaurants?${params.toString()}`)
+    // A city becomes the City facet; any other place is a radius scope. The
+    // sidebar search and the results heading read the same filters.
+    navigate(restaurantPlaceHref(place))
   }, [navigate, setLocation])
 
   const navigateToRecent = useCallback((item: RecentSearch) => {
@@ -257,7 +253,12 @@ export default function SearchBar({ variant = 'tours' }: SearchBarProps) {
     const q = activeValue.trim()
     if (!q) return
     if (isRestaurants) {
-      navigate(`/restaurants?q=${encodeURIComponent(q)}`)
+      // Same rule as tours: a typed place resolves to a place scope, and only
+      // an unmatched keyword becomes a text search. Only the resolved place
+      // records history — a cuisine or venue keyword must not invent one.
+      const resolution = resolveRestaurantSearch(q, places)
+      if (resolution.kind === 'place') setLocation(resolution.place.name)
+      navigate(restaurantSearchHref(q, places))
       return
     }
     trackSearch(q)
@@ -289,7 +290,7 @@ export default function SearchBar({ variant = 'tours' }: SearchBarProps) {
     } else {
       navigate(`/tours?place=${encodeURIComponent(q)}`)
     }
-  }, [activeValue, isRestaurants, navigate, setLocation, suggestions])
+  }, [activeValue, isRestaurants, navigate, setLocation, suggestions, places])
 
   useEffect(() => {
     if (suggestions.length > 0 && activeValue.trim().length >= 2) {
