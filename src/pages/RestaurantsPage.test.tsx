@@ -360,10 +360,10 @@ describe('RestaurantsPage home', () => {
     expect(mockSpecialOffers).toHaveBeenCalledOnce()
   })
 
-  it('renders the continue planning rail from recently viewed restaurants', () => {
+  it('renders the recently explored rail from recently viewed restaurants', () => {
     renderPage('/restaurants', false, undefined, true)
 
-    const section = railSection('Continue Planning Your Trip')
+    const section = railSection('Recently Explored')
     expect(within(section).getByText('The Place')).toBeInTheDocument()
     expect(within(section).queryByRole('link', { name: 'See all' })).not.toBeInTheDocument()
     expect(section.querySelector('.cp-card.restaurant-cp-card')).toBeInTheDocument()
@@ -372,11 +372,11 @@ describe('RestaurantsPage home', () => {
     expect(mockHook).toHaveBeenCalledTimes(4)
   })
 
-  it('uses the tagged compact card for continue planning on mobile', () => {
+  it('uses the tagged compact card for recently explored on mobile', () => {
     mockMobileViewport()
     renderPage('/restaurants', false, undefined, true)
 
-    const section = railSection('Continue Planning Your Trip')
+    const section = railSection('Recently Explored')
     expect(section.querySelector('.tour-card.tour-card-clean')).toBeInTheDocument()
     expect(section.querySelector('.cp-card')).not.toBeInTheDocument()
     expect(section.querySelector('.restaurant-card')).not.toBeInTheDocument()
@@ -387,11 +387,11 @@ describe('RestaurantsPage home', () => {
     expect(within(section).queryByRole('button', { name: /wishlist/i })).not.toBeInTheDocument()
   })
 
-  it('hides the continue planning rail when no restaurant has been viewed', () => {
+  it('hides the recently explored rail when no restaurant has been viewed', () => {
     renderPage('/restaurants')
 
     expect(
-      screen.queryByRole('heading', { name: 'Continue Planning Your Trip' }),
+      screen.queryByRole('heading', { name: 'Recently Explored' }),
     ).not.toBeInTheDocument()
   })
 

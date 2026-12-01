@@ -1133,14 +1133,13 @@ function RestaurantSearchField({
 }
 
 function RestaurantContinuePlanningSection() {
-  const { t } = useTranslation()
   const { viewedRestaurants } = useRestaurantViewHistory()
 
   if (viewedRestaurants.length === 0) return null
 
   return (
     <RestaurantRail
-      title={t('sections.continuePlanning', { defaultValue: 'Continue Planning Your Trip' })}
+      title="Recently Explored"
       venues={viewedRestaurants}
       section="continue-planning"
       to="/restaurants"
