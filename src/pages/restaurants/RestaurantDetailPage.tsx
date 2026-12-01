@@ -781,111 +781,111 @@ export default function RestaurantDetailPage() {
           </div>
         </header>
 
-        <section
-          className={`rd-gallery${images.length === 1 ? ' rd-gallery--single' : ''}`}
-          id="photos"
-          aria-label={`Photos of ${venue.name}`}
-        >
-          {images.length > 0 ? (
-            <>
-              <button
-                type="button"
-                className="rd-gallery__main"
-                onClick={() => {
-                  setGalleryIndex(0)
-                  setGalleryOpen(true)
-                }}
-                aria-label={`View all ${images.length} photos`}
-              >
-                <OptimizedImage
-                  src={images[0]}
-                  alt={`${venue.name} photo 1`}
-                  width={900}
-                  height={560}
-                  fit="crop"
-                  sizes="(max-width: 900px) 92vw, 45vw"
-                  priority
-                />
-                {images.length > 1 && (
-                  <span className="rd-gallery__count" aria-hidden="true">
-                    <Camera size={19} strokeWidth={2} />
-                    {images.length}
-                  </span>
-                )}
-              </button>
-              {images.length > 1 && (
-                <div className="rd-gallery__tiles">
-                  {images.slice(1, 4).map((image, index) => (
-                    <button
-                      key={image}
-                      type="button"
-                      className="rd-gallery__tile"
-                      onClick={() => {
-                        setGalleryIndex(index + 1)
-                        setGalleryOpen(true)
-                      }}
-                      aria-label={`Open photo ${index + 2} of ${images.length}`}
-                    >
-                      <OptimizedImage
-                        src={image}
-                        alt=""
-                        width={300}
-                        height={220}
-                        fit="crop"
-                        sizes="(max-width: 900px) 30vw, 200px"
-                      />
-                      <span className="rd-gallery__tile-count">
-                        {index + 2} / {images.length}
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              )}
-              {images.length === 1 && (
-                <div className="rd-gallery__side">
-                  <span className="rd-gallery__side-icon">
-                    <Camera size={19} aria-hidden="true" />
-                  </span>
-                  <strong>1 restaurant photo</strong>
-                  <p>
-                    This listing is still building its photo library. Add a shot from your visit and
-                    help the next diner see the room, the plate or the menu.
-                  </p>
-                  <Link to={`/restaurants/${venue.slug}/review`}>Add a photo with your review</Link>
-                </div>
-              )}
-            </>
-          ) : (
-            <div className="rd-gallery__empty">Photos will be added when the listing is verified.</div>
-          )}
-        </section>
-        <GalleryDialog
-          key={`${galleryOpen ? 'open' : 'closed'}-${galleryIndex}`}
-          open={galleryOpen}
-          onOpenChange={setGalleryOpen}
-          images={images}
-          initialIndex={galleryIndex}
-        />
-
-        <nav className="rvd-anchor-nav" aria-label="Restaurant sections">
-          {sectionIds.map((id) => {
-            const isActive = activeSection === id
-            return (
-              <a
-                key={id}
-                href={`#${id}`}
-                className={isActive ? 'is-active' : undefined}
-                aria-current={isActive ? 'location' : undefined}
-                onClick={(event) => onSectionClick(event, id)}
-              >
-                {SECTION_LABELS[id]}
-              </a>
-            )
-          })}
-        </nav>
-
         <div className="rvd-layout">
           <div className="rvd-main-column">
+            <section
+              className={`rd-gallery${images.length === 1 ? ' rd-gallery--single' : ''}`}
+              id="photos"
+              aria-label={`Photos of ${venue.name}`}
+            >
+              {images.length > 0 ? (
+                <>
+                  <button
+                    type="button"
+                    className="rd-gallery__main"
+                    onClick={() => {
+                      setGalleryIndex(0)
+                      setGalleryOpen(true)
+                    }}
+                    aria-label={`View all ${images.length} photos`}
+                  >
+                    <OptimizedImage
+                      src={images[0]}
+                      alt={`${venue.name} photo 1`}
+                      width={900}
+                      height={560}
+                      fit="crop"
+                      sizes="(max-width: 900px) 92vw, 45vw"
+                      priority
+                    />
+                    {images.length > 1 && (
+                      <span className="rd-gallery__count" aria-hidden="true">
+                        <Camera size={19} strokeWidth={2} />
+                        {images.length}
+                      </span>
+                    )}
+                  </button>
+                  {images.length > 1 && (
+                    <div className="rd-gallery__tiles">
+                      {images.slice(1, 4).map((image, index) => (
+                        <button
+                          key={image}
+                          type="button"
+                          className="rd-gallery__tile"
+                          onClick={() => {
+                            setGalleryIndex(index + 1)
+                            setGalleryOpen(true)
+                          }}
+                          aria-label={`Open photo ${index + 2} of ${images.length}`}
+                        >
+                          <OptimizedImage
+                            src={image}
+                            alt=""
+                            width={300}
+                            height={220}
+                            fit="crop"
+                            sizes="(max-width: 900px) 30vw, 200px"
+                          />
+                          <span className="rd-gallery__tile-count">
+                            {index + 2} / {images.length}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  {images.length === 1 && (
+                    <div className="rd-gallery__side">
+                      <span className="rd-gallery__side-icon">
+                        <Camera size={19} aria-hidden="true" />
+                      </span>
+                      <strong>1 restaurant photo</strong>
+                      <p>
+                        This listing is still building its photo library. Add a shot from your visit and
+                        help the next diner see the room, the plate or the menu.
+                      </p>
+                      <Link to={`/restaurants/${venue.slug}/review`}>Add a photo with your review</Link>
+                    </div>
+                  )}
+                </>
+              ) : (
+                <div className="rd-gallery__empty">Photos will be added when the listing is verified.</div>
+              )}
+            </section>
+            <GalleryDialog
+              key={`${galleryOpen ? 'open' : 'closed'}-${galleryIndex}`}
+              open={galleryOpen}
+              onOpenChange={setGalleryOpen}
+              images={images}
+              initialIndex={galleryIndex}
+            />
+
+            <nav className="rvd-anchor-nav" aria-label="Restaurant sections">
+              {sectionIds.map((id) => {
+                const isActive = activeSection === id
+                return (
+                  <a
+                    key={id}
+                    href={`#${id}`}
+                    className={isActive ? 'is-active' : undefined}
+                    aria-current={isActive ? 'location' : undefined}
+                    onClick={(event) => onSectionClick(event, id)}
+                  >
+                    {SECTION_LABELS[id]}
+                  </a>
+                )
+              })}
+            </nav>
+
             <section className="rvd-section rvd-at-glance" id="overview">
               <h2>At a glance</h2>
               <p className="rvd-open-status">

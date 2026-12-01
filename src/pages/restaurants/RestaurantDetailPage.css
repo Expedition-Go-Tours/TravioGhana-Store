@@ -174,16 +174,23 @@ a.rvd-meta-item:hover {
   font-size: 12.5px;
 }
 
-/* Plain tab row, not a floating bar: the white sticky band behind these tabs
-   read as a heavy white strip on the page, so the nav is static and
-   transparent — the links sit directly on the page. */
+/* Sticky section tabs: Overview / Menu / Location / Reviews stay pinned under
+   the navbar so any section is one tap away while reading. The backdrop is a
+   translucent blur instead of the old solid white slab — content scrolling
+   beneath stays visible, but never shows through the labels. */
 .rvd-anchor-nav {
+  position: sticky;
+  z-index: 20;
+  top: calc(64px + var(--preview-banner-height, 0px));
   display: flex;
   gap: 4px;
   overflow-x: auto;
-  margin: 0 0 20px;
+  /* Spacing comes from the main column's flex gap; the bar itself is flush. */
+  margin: 0;
   padding: 0;
-  background: transparent;
+  background: rgb(255 255 255 / 92%);
+  backdrop-filter: blur(12px) saturate(1.4);
+  -webkit-backdrop-filter: blur(12px) saturate(1.4);
   border-bottom: 1px solid var(--bv-border, #eceef2);
   scrollbar-width: none;
 }

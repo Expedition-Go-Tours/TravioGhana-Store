@@ -652,13 +652,12 @@
    (~1024x540 beside the booking card), so the two detail pages read alike. */
 .rd-gallery {
   display: grid;
-  /* Match the tour gallery's box: it sits in the main content column beside
-     the sidebar (360px + 34px gap), so its right edge lines up with the text
-     below and its ~1.9:1 box reads the same size as the tour's. */
-  width: calc(100% - 394px);
+  /* The gallery is the first item of the main column, so it already sits
+     beside the sidebar at the right width; spacing comes from the column's
+     flex gap. */
+  width: 100%;
   grid-template-columns: minmax(0, 68fr) minmax(0, 32fr);
   gap: 4px;
-  margin-bottom: 30px;
   border-radius: 12px;
   overflow: hidden;
 }
@@ -1485,12 +1484,6 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  /* The detail sidebar narrows to 290px here (see .rvd-layout); keep the
-     gallery aligned with the main column beside it. */
-  .rd-gallery {
-    width: calc(100% - 324px);
-  }
-
   .rd-sidebar {
     position: static;
     display: grid;
@@ -1516,7 +1509,6 @@
   }
 
   .rd-gallery {
-    width: 100%;
     grid-template-columns: 1fr;
   }
 
