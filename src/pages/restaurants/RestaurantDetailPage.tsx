@@ -804,7 +804,7 @@ export default function RestaurantDetailPage() {
                   width={900}
                   height={560}
                   fit="crop"
-                  sizes="(max-width: 900px) 92vw, 64vw"
+                  sizes="(max-width: 900px) 92vw, 45vw"
                   priority
                 />
                 {images.length > 1 && (
@@ -833,7 +833,7 @@ export default function RestaurantDetailPage() {
                         width={300}
                         height={220}
                         fit="crop"
-                        sizes="(max-width: 900px) 30vw, 280px"
+                        sizes="(max-width: 900px) 30vw, 200px"
                       />
                       <span className="rd-gallery__tile-count">
                         {index + 2} / {images.length}

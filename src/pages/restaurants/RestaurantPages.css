@@ -646,10 +646,13 @@
   text-underline-offset: 3px;
 }
 
-/* TripAdvisor-style photo mosaic: one 16:9 hero and a stacked tile column. */
+/* TripAdvisor-style photo mosaic: one 16:9 hero and a stacked tile column.
+   Deliberately compact: the section caps its width (so the hero's 16:9 never
+   balloons) and the tile column scales down with it. */
 .rd-gallery {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) clamp(240px, 24%, 280px);
+  width: min(640px, 100%);
+  grid-template-columns: minmax(0, 1fr) clamp(150px, 26%, 200px);
   gap: 4px;
   margin-bottom: 30px;
   border-radius: 12px;
@@ -672,7 +675,7 @@
 }
 
 .rd-gallery--single .rd-gallery__main {
-  height: clamp(260px, 30vw, 430px);
+  height: clamp(190px, 22vw, 280px);
   aspect-ratio: auto;
 }
 
@@ -1523,11 +1526,11 @@
   }
 
   .rd-gallery__main {
-    aspect-ratio: 4 / 3;
+    aspect-ratio: 16 / 9;
   }
 
   .rd-gallery--single .rd-gallery__main {
-    height: 220px;
+    height: 180px;
     aspect-ratio: auto;
   }
 
