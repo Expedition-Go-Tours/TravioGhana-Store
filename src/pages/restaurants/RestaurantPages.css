@@ -646,17 +646,33 @@
   text-underline-offset: 3px;
 }
 
-/* TripAdvisor-style photo mosaic: one 16:9 hero and a stacked tile column.
-   Deliberately compact: the section caps its width (so the hero's 16:9 never
-   balloons) and the tile column scales down with it. */
+/* Tour-detail-parity photo mosaic: hero on the left (~68% of the width, the
+   tour gallery's split) and the next three photos stacked as equal tiles in
+   the right column. The desktop box matches the tour gallery's proportions
+   (~1024x540 beside the booking card), so the two detail pages read alike. */
 .rd-gallery {
   display: grid;
-  width: min(640px, 100%);
-  grid-template-columns: minmax(0, 1fr) clamp(150px, 26%, 200px);
+  /* Match the tour gallery's box: it sits in the main content column beside
+     the sidebar (360px + 34px gap), so its right edge lines up with the text
+     below and its ~1.9:1 box reads the same size as the tour's. */
+  width: calc(100% - 394px);
+  grid-template-columns: minmax(0, 68fr) minmax(0, 32fr);
   gap: 4px;
   margin-bottom: 30px;
   border-radius: 12px;
   overflow: hidden;
+}
+
+@media (min-width: 901px) {
+  .rd-gallery:not(.rd-gallery--single) {
+    aspect-ratio: 1.9 / 1;
+  }
+
+  /* Height comes from the box ratio on desktop; the 16:9 rule below only
+     drives the stacked mobile layout. */
+  .rd-gallery:not(.rd-gallery--single) .rd-gallery__main {
+    aspect-ratio: auto;
+  }
 }
 
 .rd-gallery__main,
@@ -1469,6 +1485,12 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
+  /* The detail sidebar narrows to 290px here (see .rvd-layout); keep the
+     gallery aligned with the main column beside it. */
+  .rd-gallery {
+    width: calc(100% - 324px);
+  }
+
   .rd-sidebar {
     position: static;
     display: grid;
@@ -1494,6 +1516,7 @@
   }
 
   .rd-gallery {
+    width: 100%;
     grid-template-columns: 1fr;
   }
 
@@ -1550,7 +1573,10 @@
 
   .rd-gallery__tiles {
     grid-auto-flow: row;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    /* The mosaic now carries three tiles (tour parity). Two columns would
+       leave the third tile orphaned in a half-empty row, so the strip runs
+       all three across. */
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   .rd-sidebar {

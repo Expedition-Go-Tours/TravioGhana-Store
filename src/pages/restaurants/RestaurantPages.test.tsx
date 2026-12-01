@@ -286,8 +286,8 @@ describe('RestaurantDetailPage', () => {
 
     const hero = screen.getByRole('button', { name: 'View all 5 photos' })
     expect(hero.querySelector('.rd-gallery__count')).toHaveTextContent('5')
-    // TripAdvisor mosaic: hero on the left, TWO stacked tiles on the right.
-    expect(screen.getAllByRole('button', { name: /^Open photo \d+ of 5$/ })).toHaveLength(2)
+    // Tour-detail mosaic: hero on the left, THREE stacked tiles on the right.
+    expect(screen.getAllByRole('button', { name: /^Open photo \d+ of 5$/ })).toHaveLength(3)
 
     fireEvent.click(hero)
     expect(await screen.findByRole('dialog')).toBeInTheDocument()
@@ -354,10 +354,11 @@ describe('RestaurantDetailPage', () => {
 
     try {
       renderAt('/restaurants/the-place', '/restaurants/:slug', <RestaurantDetailPage />)
-      fireEvent.click(screen.getByRole('link', { name: 'Hours' }))
+      // The Hours tab is gone from the nav; At a glance's "See all hours" is
+      // the entry point into the sticky hours card.
+      fireEvent.click(screen.getByRole('button', { name: 'See all hours' }))
 
       expect(scrollTo).toHaveBeenCalledWith({ top: 970, behavior: 'smooth' })
-      expect(window.location.hash).toBe('#hours')
     } finally {
       scrollTo.mockRestore()
       rectSpy.mockRestore()
@@ -439,7 +440,6 @@ describe('RestaurantDetailPage', () => {
           .querySelectorAll('a')
         expect([...links].map((link) => link.textContent)).toEqual([
           'Overview',
-          'Hours',
           'Menu',
           'Reviews',
           'Location',

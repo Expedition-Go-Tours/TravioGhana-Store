@@ -1,7 +1,9 @@
 /* Restaurant detail — editorial, photo-led layout. */
 
+/* No width override: the restaurants shell's bounds (the same centered column
+   as the navbar, five 295px cards + gutters) already line the page up with the
+   logo at every desktop width. */
 .restaurants-page__main.rvd-page {
-  max-width: 1720px;
   padding-bottom: 96px;
 }
 
@@ -72,10 +74,12 @@
   margin: 0;
   color: var(--bv-ink, #101828);
   font-family: var(--font-heading, 'Manrope', sans-serif);
-  font-size: clamp(38px, 5vw, 64px);
+  /* Same title ramp as the tour detail H1 (px-based: :root is 18px on
+     desktop, so a rem ramp overshot). */
+  font-size: clamp(22px, 1.4vw + 16px, 36px);
   font-weight: 800;
-  line-height: 0.98;
-  letter-spacing: -0.045em;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
 }
 
 .rvd-header__meta {
@@ -170,16 +174,16 @@ a.rvd-meta-item:hover {
   font-size: 12.5px;
 }
 
+/* Plain tab row, not a floating bar: the white sticky band behind these tabs
+   read as a heavy white strip on the page, so the nav is static and
+   transparent — the links sit directly on the page. */
 .rvd-anchor-nav {
-  position: sticky;
-  z-index: 20;
-  top: calc(64px + var(--preview-banner-height, 0px));
   display: flex;
   gap: 4px;
   overflow-x: auto;
   margin: 0 0 20px;
   padding: 0;
-  background: #fff;
+  background: transparent;
   border-bottom: 1px solid var(--bv-border, #eceef2);
   scrollbar-width: none;
 }
@@ -1389,7 +1393,8 @@ a.rvd-meta-item:hover {
   }
 
   .rvd-header h1 {
-    font-size: clamp(38px, 12vw, 50px);
+    /* Same ramp as the tour detail title on phones. */
+    font-size: clamp(22px, 1.4vw + 16px, 36px);
   }
 
   .rvd-header__meta {

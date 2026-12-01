@@ -436,7 +436,6 @@ export default function RestaurantDetailPage() {
     () => [
       'overview',
       ...(hasMenu ? ['menu'] : []),
-      'hours',
       'location',
       'reviews',
     ],
