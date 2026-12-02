@@ -1,0 +1,172 @@
+import { Link, useNavigate } from 'react-router-dom'
+import { BedDouble, Check, Heart, MapPin, Star } from 'lucide-react'
+import { toast } from 'sonner'
+import FormattedPrice from './FormattedPrice'
+import OptimizedImage from './shared/OptimizedImage'
+import { stayPriceUsd } from '../data/stays'
+import type { Stay } from '../data/stays'
+import { stayCardLocation } from '../lib/staysScope'
+import { useSavedStays } from '../hooks/useSavedStays'
+import './TourCard.css'
+import './StayCard.css'
+
+export type StayCardBadge = 'urgent' | 'offer' | 'new'
+
+const BADGE_LABELS: Record<StayCardBadge, string> = {
+  urgent: 'Likely To Sell Out',
+  offer: 'Special Offer',
+  new: 'New',
+}
+
+interface StayCardProps {
+  stay: Stay
+  badge?: StayCardBadge
+  priority?: boolean
+}
+
+export default function StayCard({ stay, badge, priority = false }: StayCardProps) {
+  const navigate = useNavigate()
+  const { isSaved, toggle } = useSavedStays()
+  const saved = isSaved(stay.id)
+  const to = `/stays/${stay.slug}`
+  const features = stay.features.slice(0, 3)
+
+  const openStay = (event?: React.MouseEvent) => {
+    const wantsNewTab =
+      event != null &&
+      (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button === 1)
+    if (wantsNewTab) {
+      window.open(to, '_blank', 'noopener')
+      return
+    }
+    navigate(to)
+  }
+
+  const handleTitleClick = (event: React.MouseEvent) => {
+    event.stopPropagation()
+  }
+
+  const handleWishlist = (event: React.MouseEvent) => {
+    event.preventDefault()
+    event.stopPropagation()
+    const nowSaved = toggle(stay.id)
+    toast.success(nowSaved ? 'Saved to your stays' : 'Removed from saved stays')
+  }
+
+  const handleKeyDown = (event: React.KeyboardEvent) => {
+    if (event.target !== event.currentTarget) return
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault()
+      openStay()
+    }
+  }
+
+  return (
+    <div
+      className="tour-card stay-card"
+      role="link"
+      tabIndex={0}
+      onClick={openStay}
+      onAuxClick={(event) => {
+        if ((event.target as HTMLElement).closest?.('a')) return
+        if (event.button === 1) openStay(event)
+      }}
+      onKeyDown={handleKeyDown}
+      aria-label={`View ${stay.name}`}
+    >
+      <div className="tour-card-image">
+        {badge && (
+          <span className={`stay-card__badge stay-card__badge--${badge}`}>
+            {BADGE_LABELS[badge]}
+          </span>
+        )}
+
+        <OptimizedImage
+          src={stay.photos[0]}
+          alt={stay.name}
+          width={600}
+          height={400}
+          fit="crop"
+          sizes="(max-width: 600px) 83vw, (max-width: 900px) 72vw, (max-width: 1250px) 25vw, 20vw"
+          loading={priority ? 'eager' : 'lazy'}
+          priority={priority}
+        />
+
+        <div className="tour-card-image-fade" />
+
+        <span className="tour-card-image-type-badge stay-card__type">
+          <BedDouble size={12} strokeWidth={2.4} aria-hidden="true" />
+          {stay.type}
+        </span>
+
+        <button
+          type="button"
+          className={`tour-card-wishlist${saved ? ' wishlist-active' : ''}`}
+          onClick={handleWishlist}
+          aria-label={saved ? `Remove ${stay.name} from saved stays` : `Save ${stay.name}`}
+          aria-pressed={saved}
+        >
+          <Heart
+            size={15}
+            fill={saved ? 'currentColor' : 'none'}
+            strokeWidth={2}
+            aria-hidden="true"
+          />
+        </button>
+      </div>
+
+      <div className="tour-card-body">
+        <div className="tour-card-location-row">
+          <span className="tour-card-location">
+            <MapPin size={13} strokeWidth={2} aria-hidden="true" />
+            {stayCardLocation(stay)}
+          </span>
+        </div>
+
+        <h3 className="tour-card-title">
+          <Link to={to} onClick={handleTitleClick}>
+            {stay.name}
+          </Link>
+        </h3>
+
+        <ul className="stay-card__chips" aria-label="Stay highlights">
+          {features.map((feature, index) => (
+            <li key={feature} className="stay-card__chip">
+              {index === 0 ? (
+                <Check size={11} strokeWidth={2.6} aria-hidden="true" />
+              ) : (
+                <span className="stay-card__chip-dot" aria-hidden="true">
+                  •
+                </span>
+              )}
+              {feature}
+            </li>
+          ))}
+        </ul>
+
+        <p className="stay-card__meta">Request to book · Ghana listing</p>
+
+        <div className="tour-card-bottom">
+          <div className="tour-card-rating">
+            <Star
+              size={15}
+              className="stay-card__star"
+              fill="currentColor"
+              stroke="currentColor"
+              strokeWidth={1}
+              aria-hidden="true"
+            />
+            <span className="tour-card-rating-value">{stay.rating.toFixed(1)}</span>
+            <span className="tour-card-rating-reviews">({stay.reviewCount})</span>
+          </div>
+          <div className="tour-card-price stay-card__price">
+            <span className="stay-card__price-label">estimated per night</span>
+            <span className="tour-card-price-value">
+              <FormattedPrice usdPrice={stayPriceUsd(stay)} />
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}

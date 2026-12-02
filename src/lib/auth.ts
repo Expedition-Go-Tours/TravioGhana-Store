@@ -1,3 +1,5 @@
+import { resolveApiBase } from './apiBase'
+
 const AUTH_STORAGE_KEY = 'expedition_go_auth'
 const AUTH_RETURN_TO_KEY = 'eg_auth_return_to'
 /** Remember-me choice for flows that leave the page (Google OAuth redirect). */
@@ -12,11 +14,12 @@ type AuthStorageArea = 'local' | 'session'
 
 const rawBase = import.meta.env.VITE_AUTH_API_BASE_URL || import.meta.env.VITE_API_URL || '/api'
 
-let API_BASE = rawBase.replace(/\/+$/, '')
+// `vite dev` proxies /api to the configured backend (vite.config.ts), so local
+// requests are same-origin and work on whatever port Vite lands on. Deployed
+// builds and tests keep the absolute API origin.
+const useDevApiProxy = import.meta.env.DEV && import.meta.env.MODE === 'development'
 
-if (/^https?:\/\/[^/]+$/.test(API_BASE)) {
-  API_BASE = `${API_BASE}/api`
-}
+const API_BASE = resolveApiBase(rawBase, useDevApiProxy)
 
 // Provider resolution: default to the real backend whenever an API base is
 // configured (a silently-absent VITE_AUTH_PROVIDER used to ship "mock" Google

@@ -77,7 +77,11 @@ async function fetchUnifiedSearch(query: string): Promise<{ suggestions: SearchS
   return { suggestions, stats: data.stats }
 }
 
-export function useSearchAutocomplete(inputValue: string) {
+export function useSearchAutocomplete(
+  inputValue: string,
+  options: { enabled?: boolean } = {},
+) {
+  const enabled = options.enabled ?? true
   const [debounced, setDebounced] = useState('')
 
   useEffect(() => {
@@ -91,7 +95,7 @@ export function useSearchAutocomplete(inputValue: string) {
   const { data, isFetching } = useQuery({
     queryKey: ['unified-search', trimmed],
     queryFn: () => fetchUnifiedSearch(trimmed),
-    enabled: isQueryLongEnough,
+    enabled: enabled && isQueryLongEnough,
     staleTime: 60_000,
     placeholderData: (previousData) => previousData,
   })

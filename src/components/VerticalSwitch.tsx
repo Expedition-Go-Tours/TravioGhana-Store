@@ -3,16 +3,15 @@ import { useTranslation } from 'react-i18next'
 import { BedDouble, Map, UtensilsCrossed, type LucideIcon } from 'lucide-react'
 import { heroVariantFromPath } from '../lib/heroVertical'
 import { prepareVerticalSwitch } from '../lib/useVerticalScrollReset'
-import { prefetchRestaurantHome } from '../lib/prefetchVertical'
+import { prefetchRestaurantHome, prefetchStaysHome } from '../lib/prefetchVertical'
 import './VerticalSwitch.css'
 
 interface VerticalOption {
   id: string
-  to?: string
+  to: string
   labelKey: string
   label: string
   icon: LucideIcon
-  comingSoon?: boolean
 }
 
 /**
@@ -22,11 +21,11 @@ interface VerticalOption {
 const OPTIONS: VerticalOption[] = [
   { id: 'tours', to: '/', labelKey: 'hero.verticalTours', label: 'Tours & Activities', icon: Map },
   { id: 'restaurants', to: '/restaurants', labelKey: 'hero.verticalRestaurants', label: 'Restaurants', icon: UtensilsCrossed },
-  { id: 'hotels', labelKey: 'hero.verticalHotels', label: 'Hotels & Stays', icon: BedDouble, comingSoon: true },
+  { id: 'stays', to: '/stays', labelKey: 'hero.verticalHotels', label: 'Hotels & Stays', icon: BedDouble },
 ]
 
 interface VerticalSwitchProps {
-  /** 'pill' (default) is the compact text switch; 'hero' adds icons + the coming-soon hotel tab. */
+  /** 'pill' (default) is the compact text switch; 'hero' adds icons and the full-width tab bar. */
   variant?: 'pill' | 'hero'
 }
 
@@ -42,7 +41,6 @@ export default function VerticalSwitch({ variant = 'pill' }: VerticalSwitchProps
   const { pathname } = useLocation()
   const active = heroVariantFromPath(pathname)
   const isHero = variant === 'hero'
-  const options = isHero ? OPTIONS : OPTIONS.filter((option) => !option.comingSoon)
 
   return (
     <div
@@ -50,42 +48,25 @@ export default function VerticalSwitch({ variant = 'pill' }: VerticalSwitchProps
       role="group"
       aria-label={t('hero.verticalSwitchLabel', { defaultValue: 'Browse by category' })}
     >
-      {options.map((option) => {
+      {OPTIONS.map((option) => {
         const Icon = option.icon
-        const isActive = !option.comingSoon && active === option.id
-
-        if (option.comingSoon) {
-          return (
-            <span
-              key={option.id}
-              className="vertical-switch__option vertical-switch__option--soon"
-              aria-disabled="true"
-              title={t('hero.verticalHotelsTitle', {
-                defaultValue: 'Hotels & Accommodations — coming soon',
-              })}
-            >
-              <Icon className="vertical-switch__icon" size={isHero ? 20 : 16} aria-hidden="true" />
-              <span className="vertical-switch__text">
-                <span className="vertical-switch__label">
-                  {t(option.labelKey, { defaultValue: option.label })}
-                </span>
-                <span className="vertical-switch__soon-badge">
-                  {t('hero.verticalSoon', { defaultValue: 'Soon' })}
-                </span>
-              </span>
-            </span>
-          )
-        }
+        const isActive = active === option.id
+        const prefetch =
+          option.id === 'stays'
+            ? prefetchStaysHome
+            : option.id === 'restaurants'
+              ? prefetchRestaurantHome
+              : undefined
 
         return (
           <Link
             key={option.id}
-            to={option.to as string}
+            to={option.to}
             replace
             className={`vertical-switch__option${isActive ? ' vertical-switch__option--active' : ''}`}
             aria-current={isActive ? 'page' : undefined}
-            onMouseEnter={option.id === 'restaurants' && !isActive ? prefetchRestaurantHome : undefined}
-            onFocus={option.id === 'restaurants' && !isActive ? prefetchRestaurantHome : undefined}
+            onMouseEnter={!isActive ? prefetch : undefined}
+            onFocus={!isActive ? prefetch : undefined}
             onClick={(event) => {
               // Let the browser handle new-tab / modified clicks as usual.
               if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return

@@ -17,15 +17,18 @@ describe('VerticalSwitch', () => {
     document.body.classList.remove('vertical-switching')
   })
 
-  it('links to both verticals and marks Tours active on the homepage', () => {
+  it('links to every vertical and marks Tours active on the homepage', () => {
     renderSwitch('/')
     const tours = screen.getByRole('link', { name: 'Tours & Activities' })
     const restaurants = screen.getByRole('link', { name: 'Restaurants' })
+    const stays = screen.getByRole('link', { name: 'Hotels & Stays' })
 
     expect(tours).toHaveAttribute('href', '/')
     expect(tours).toHaveAttribute('aria-current', 'page')
     expect(restaurants).toHaveAttribute('href', '/restaurants')
     expect(restaurants).not.toHaveAttribute('aria-current')
+    expect(stays).toHaveAttribute('href', '/stays')
+    expect(stays).not.toHaveAttribute('aria-current')
   })
 
   it('marks Restaurants active on its route', () => {
@@ -37,6 +40,17 @@ describe('VerticalSwitch', () => {
   it('keeps Restaurants active on a nested URL', () => {
     renderSwitch('/restaurants/accra')
     expect(screen.getByRole('link', { name: 'Restaurants' })).toHaveAttribute('aria-current', 'page')
+  })
+
+  it('marks Hotels & Stays active on the stays route and nested detail pages', () => {
+    renderSwitch('/stays')
+    expect(screen.getByRole('link', { name: 'Hotels & Stays' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByRole('link', { name: 'Restaurants' })).not.toHaveAttribute('aria-current')
+  })
+
+  it('keeps Hotels & Stays active on a stay detail URL', () => {
+    renderSwitch('/stays/kempinski-hotel-gold-coast-city')
+    expect(screen.getByRole('link', { name: 'Hotels & Stays' })).toHaveAttribute('aria-current', 'page')
   })
 
   it('replaces the history entry so tabs do not stack and Back stays useful', async () => {

@@ -113,4 +113,27 @@ describe('shared Hero', () => {
 
     expect(screen.getByTestId('location')).toHaveTextContent('/restaurants?city=Accra')
   })
+
+  it('shows the stays copy and four-field search on /stays', () => {
+    renderHero('/stays')
+
+    expect(headingText()).toBe('Find Your Perfect Stay in Ghana')
+    expect(
+      screen.getByText('Compare hotels, apartments and unique stays from trusted local hosts.'),
+    ).toBeInTheDocument()
+    expect(screen.getByLabelText('Destination')).toHaveValue('Accra')
+    expect(screen.getByLabelText(/Check-in date/)).toBeInTheDocument()
+    expect(screen.getByLabelText(/Check-out date/)).toBeInTheDocument()
+    expect(screen.getByLabelText('Rooms & guests')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Search stays' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Hotels & Stays' })).toHaveAttribute('aria-current', 'page')
+  })
+
+  it('submits the stays search to the stays results URL', () => {
+    renderHero('/stays')
+
+    fireEvent.submit(screen.getByRole('search'))
+    expect(screen.getByTestId('location')).toHaveTextContent('/stays?place=Accra')
+    expect(screen.getByTestId('location')).toHaveTextContent('guests=1+room+%C2%B7+2+guests')
+  })
 })

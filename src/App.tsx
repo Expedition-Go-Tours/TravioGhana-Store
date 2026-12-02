@@ -50,6 +50,8 @@ const DashboardInsightsPage = lazy(() => import('./pages/restaurants/dashboard/D
 const DashboardActivityPage = lazy(() => import('./pages/restaurants/dashboard/DashboardActivity'))
 const DashboardSettingsPage = lazy(() => import('./pages/restaurants/dashboard/DashboardSettings'))
 const RestaurantInvitePage = lazy(() => import('./pages/restaurants/dashboard/RestaurantInvitePage'))
+const StaysPage = lazy(() => import('./pages/StaysPage'))
+const StayDetailPage = lazy(() => import('./pages/StayDetailPage'))
 const SearchResultsPage = lazy(() => import('./pages/SearchResultsPage'))
 const SharedWishlistPage = lazy(() => import('./pages/SharedWishlistPage'))
 const AllReviewsPage = lazy(() => import('./pages/AllReviewsPage'))
@@ -305,6 +307,8 @@ function AppContent() {
             <Route path="settings" element={<DashboardSettingsPage />} />
           </Route>
           <Route path="/restaurants/:slug" element={<RestaurantDetailPage />} />
+          <Route path="/stays" element={<StaysPage />} />
+          <Route path="/stays/:slug" element={<StayDetailPage />} />
           {/* The old dedicated view-all page: the top recommendations are now
               a section filter on All Tours, so deep links forward there. */}
           <Route

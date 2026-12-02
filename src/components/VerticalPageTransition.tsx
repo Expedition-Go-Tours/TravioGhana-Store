@@ -24,7 +24,9 @@ export default function VerticalPageTransition({ children, className }: Vertical
   const { pathname } = useLocation()
   const reduceMotion = useReducedMotion()
   const isSwitch = isVerticalSwitchEnter()
-  const fromLeft = !pathname.startsWith('/restaurants')
+  // Tabs run tours → restaurants → stays, so the right-hand verticals enter
+  // from the right. A future re-order only needs this map updated.
+  const fromLeft = !pathname.startsWith('/restaurants') && !pathname.startsWith('/stays')
   // A full-width page needs a smaller travel on phones than on desktop.
   const distance = typeof window !== 'undefined' && window.innerWidth <= 768 ? 22 : 36
 

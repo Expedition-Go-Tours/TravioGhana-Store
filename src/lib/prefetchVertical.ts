@@ -36,6 +36,20 @@ function homepageKey(section: Section) {
   return ['restaurant-venue-homepage', section, null, null, null, null] as const
 }
 
+/**
+ * The stays catalogue is bundled prototype data, so there is no API work to
+ * warm — only the route chunk the tab click will need.
+ */
+let staysWarmed = false
+
+export function prefetchStaysHome(): void {
+  if (staysWarmed) return
+  staysWarmed = true
+  void import('../pages/StaysPage').catch(() => {
+    /* best-effort warmup — navigation still loads the chunk itself */
+  })
+}
+
 let warmed = false
 
 export function prefetchRestaurantHome(): void {

@@ -1,0 +1,172 @@
+/* Stay cards reuse the TourCard surface/typography and add the reference's
+   stay-specific chips, type pill and per-night price block. */
+
+.stay-card {
+  min-height: 520px;
+  border-radius: 12px;
+}
+
+.stay-card .tour-card-image {
+  height: 250px;
+}
+
+.stay-card .tour-card-body {
+  min-height: 270px;
+  gap: 8px;
+  padding: 14px 16px 16px;
+}
+
+.stay-card:focus-visible {
+  outline: 2px solid var(--bv-accent, #16a34a);
+  outline-offset: -2px;
+}
+
+.stay-card__badge {
+  position: absolute;
+  top: 13px;
+  left: 13px;
+  z-index: 3;
+  border-radius: 999px;
+  padding: 8px 12px;
+  color: #fff;
+  font-family: var(--font-body, 'DM Sans', sans-serif);
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
+}
+
+.stay-card__badge--urgent {
+  background: #ef2f2f;
+}
+
+.stay-card__badge--offer {
+  background: #0b8e3a;
+}
+
+.stay-card__badge--new {
+  background: #111827;
+}
+
+.stay-card__type {
+  bottom: 13px;
+  left: 13px;
+  padding: 8px 12px;
+  background: rgba(18, 159, 69, 0.94);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.stay-card .tour-card-wishlist {
+  top: 13px;
+  right: 13px;
+}
+
+.stay-card__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stay-card__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border: 1px solid rgba(22, 101, 52, 0.14);
+  border-radius: 999px;
+  background: rgba(22, 101, 52, 0.06);
+  color: #166534;
+  font-family: var(--font-body, 'DM Sans', sans-serif);
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.stay-card__chip:nth-child(even) {
+  border-color: rgba(30, 64, 175, 0.13);
+  background: rgba(30, 64, 175, 0.05);
+  color: #1e40af;
+}
+
+.stay-card__chip svg {
+  flex: none;
+}
+
+.stay-card__chip-dot {
+  font-size: 12px;
+  line-height: 1;
+}
+
+.stay-card__meta {
+  margin: 0;
+  color: #778192;
+  font-family: var(--font-body, 'DM Sans', sans-serif);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.stay-card__star {
+  color: #16a34a;
+}
+
+.stay-card__price {
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1px;
+  text-align: right;
+}
+
+.stay-card__price-label {
+  color: #98a1ad;
+  font-family: var(--font-body, 'DM Sans', sans-serif);
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.stay-card .tour-card-price-value {
+  font-size: 21px;
+  line-height: 1.1;
+}
+
+@media (max-width: 1024px) {
+  .stay-card .tour-card-image {
+    height: 205px;
+  }
+
+  .stay-card {
+    min-height: 480px;
+  }
+}
+
+@media (max-width: 768px) {
+  .stay-card .tour-card-image {
+    height: 210px;
+  }
+
+  .stay-card {
+    min-height: 0;
+  }
+
+  .stay-card .tour-card-body {
+    min-height: 250px;
+  }
+}
+
+@media (max-width: 600px) {
+  .stay-card .tour-card-image {
+    height: 210px;
+  }
+
+  .stay-card__chips {
+    gap: 5px;
+  }
+
+  .stay-card__chip {
+    font-size: 10px;
+  }
+}

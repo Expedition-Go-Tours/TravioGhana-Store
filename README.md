@@ -150,8 +150,11 @@ cp .env.example .env
 npm run dev
 ```
 
-Vite serves the app on `http://localhost:5173` and proxies nothing — API calls go
-straight to whatever origin you configure in `.env`.
+Vite serves the app on `http://localhost:5173`. API calls go to the relative
+`/api` mount and Vite proxies them to the origin configured in `.env`
+(`VITE_AUTH_API_BASE_URL`, falling back to `VITE_API_URL`), so development works
+on any port without changing the backend's CORS allowlist. Deployed builds still
+call the absolute API origin.
 
 ### ⚠️ One environment variable will silently break auth
 

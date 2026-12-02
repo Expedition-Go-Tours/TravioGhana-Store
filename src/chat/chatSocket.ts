@@ -12,6 +12,10 @@ let socket: Socket | null = null
 /** Derive the socket origin from the API base (…/api → origin). */
 export function chatSocketUrl(): string {
   const base = getApiBaseUrl()
+  // Local dev uses the relative /api mount so Vite's proxy can forward it
+  // (see src/lib/apiBase.ts). Socket.io needs an absolute origin, and the same
+  // Vite server proxies its /socket.io upgrade, so the page origin is correct.
+  if (!/^https?:\/\//i.test(base)) return window.location.origin
   return base.replace(/\/api\/?$/, '')
 }
 

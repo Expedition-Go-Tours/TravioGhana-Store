@@ -1,4 +1,4 @@
-export type HeroVariant = 'tours' | 'restaurants'
+export type HeroVariant = 'tours' | 'restaurants' | 'stays'
 
 /**
  * The storefront shares one hero shell across verticals. The route decides
@@ -6,12 +6,12 @@ export type HeroVariant = 'tours' | 'restaurants'
  * switch never needs local state to remember the active vertical.
  */
 export function heroVariantFromPath(pathname: string): HeroVariant {
-  return pathname === '/restaurants' || pathname.startsWith('/restaurants/')
-    ? 'restaurants'
-    : 'tours'
+  if (pathname === '/restaurants' || pathname.startsWith('/restaurants/')) return 'restaurants'
+  if (pathname === '/stays' || pathname.startsWith('/stays/')) return 'stays'
+  return 'tours'
 }
 
 /** True for a storefront vertical root or any page inside one. */
 export function isVerticalPath(pathname: string): boolean {
-  return pathname === '/' || heroVariantFromPath(pathname) === 'restaurants'
+  return pathname === '/' || heroVariantFromPath(pathname) !== 'tours'
 }

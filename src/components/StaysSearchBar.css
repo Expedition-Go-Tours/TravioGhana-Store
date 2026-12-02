@@ -1,0 +1,299 @@
+/* Four-field stays search row. The outer hero card styles the surrounding
+   panel/tabs; this component owns the fields and the green submit button. */
+
+.stays-search {
+  position: relative;
+  width: 100%;
+  margin-top: 0;
+}
+
+.stays-search__form {
+  display: flex;
+  align-items: stretch;
+  width: 100%;
+  min-height: 72px;
+  border: 1px solid #dce4df;
+  border-radius: 18px;
+  background: #fff;
+  overflow: visible;
+}
+
+.stays-search__field {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  flex: 1 1 0;
+  min-width: 135px;
+  padding: 10px 16px;
+  border-right: 1px solid #e4e9e6;
+  background: #fff;
+  text-align: left;
+}
+
+.stays-search__field--primary {
+  flex: 1.45 1 0;
+  min-width: 220px;
+  border-radius: 18px 0 0 18px;
+}
+
+.stays-search__field:last-of-type {
+  border-right: 0;
+}
+
+.stays-search__icon {
+  flex: none;
+  color: #16a34a;
+}
+
+.stays-search__copy {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+  gap: 2px;
+}
+
+.stays-search__label {
+  color: #7b857f;
+  font-family: var(--hero-font, -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+.stays-search__input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #111827;
+  padding: 0;
+  font-family: var(--hero-font, -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.35;
+  appearance: none;
+}
+
+.stays-search__input::-webkit-calendar-picker-indicator {
+  opacity: 0.55;
+  cursor: pointer;
+}
+
+.stays-search__input::placeholder {
+  color: #9ca5a0;
+  font-weight: 600;
+}
+
+/* Date fields show the reference's "Sat, 26 Sep" label; the transparent
+   native input on top keeps the platform calendar picker (and keyboard). */
+.stays-search__field--date {
+  cursor: pointer;
+}
+
+.stays-search__field--date:focus-within {
+  background: #fafffb;
+  box-shadow: inset 0 0 0 2px rgba(18, 159, 69, 0.2);
+}
+
+.stays-search__value {
+  overflow: hidden;
+  color: #111827;
+  font-family: var(--hero-font, -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stays-search__date-input {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.stays-search__select {
+  cursor: pointer;
+  padding-right: 4px;
+}
+
+.stays-search__submit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  flex: 0 0 auto;
+  min-width: 155px;
+  margin: 7px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--bv-accent, #16a34a);
+  color: #fff;
+  padding: 13px 22px;
+  font-family: var(--hero-font, -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif);
+  font-size: 14px;
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 8px 18px rgba(18, 159, 69, 0.2);
+  transition: background-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.stays-search__submit:hover {
+  background: var(--bv-forest, #065f46);
+}
+
+.stays-search__submit:focus-visible {
+  outline: 3px solid rgba(18, 159, 69, 0.25);
+  outline-offset: 2px;
+}
+
+/* Destination autocomplete drops below the field. */
+.stays-search__suggestions {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: 120;
+  width: min(610px, 90vw);
+  margin: 0;
+  padding: 8px;
+  list-style: none;
+  border: 1px solid #e4e9e6;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 15px 34px rgba(17, 24, 39, 0.14);
+}
+
+.stays-search__suggestion {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 11px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: #1f2937;
+  text-align: left;
+  cursor: pointer;
+}
+
+.stays-search__suggestion:hover,
+.stays-search__suggestion.highlighted {
+  background: #f2f8f4;
+}
+
+.stays-search__suggestion-icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  border-radius: 9px;
+  background: #eaf7ef;
+  color: #0e8f3e;
+}
+
+.stays-search__suggestion-copy {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.stays-search__suggestion-copy b {
+  overflow: hidden;
+  font-size: 13.5px;
+  font-weight: 800;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stays-search__suggestion-copy small {
+  overflow: hidden;
+  color: #6b7280;
+  font-size: 11.5px;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stays-search__suggestion-kind {
+  flex: none;
+  border-radius: 999px;
+  background: #f0f4f1;
+  color: #52605a;
+  padding: 4px 8px;
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+@media (max-width: 980px) {
+  .stays-search__form {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    min-height: 0;
+  }
+
+  .stays-search__field,
+  .stays-search__field--primary {
+    min-height: 60px;
+    min-width: 0;
+    border-right: 0;
+    border-bottom: 1px solid #e4e9e6;
+    border-radius: 0;
+  }
+
+  .stays-search__field--primary {
+    grid-column: 1 / -1;
+    border-radius: 18px 18px 0 0;
+  }
+
+  .stays-search__submit {
+    grid-column: 1 / -1;
+    min-height: 50px;
+    margin: 7px;
+  }
+}
+
+@media (max-width: 600px) {
+  .stays-search__form {
+    display: block;
+    border-radius: 15px;
+  }
+
+  .stays-search__field,
+  .stays-search__field--primary {
+    min-height: 59px;
+    border-radius: 0;
+    padding: 8px 13px;
+  }
+
+  .stays-search__field--primary {
+    border-radius: 15px 15px 0 0;
+  }
+
+  .stays-search__submit {
+    width: calc(100% - 14px);
+    min-height: 50px;
+    margin: 7px;
+  }
+
+  .stays-search__suggestions {
+    top: calc(100% + 4px);
+    left: -8px;
+    width: calc(100vw - 44px);
+  }
+}

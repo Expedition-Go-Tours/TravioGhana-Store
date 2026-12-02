@@ -24,6 +24,7 @@ import { useLocationSearch } from '../context/LocationSearchContext'
 import { useContinuePlanning } from '../context/ContinuePlanningContext'
 import { useSearchInput } from '../context/SearchInputContext'
 import { useSearchAutocomplete, type SearchSuggestion } from '../hooks/useSearchAutocomplete'
+import { searchStayPlaces, type StayPlace } from '../data/stays'
 import { useRestaurantSearch, type RestaurantPlaceSuggestion } from '../hooks/useRestaurantSearch'
 import type { RestaurantVenue } from '../hooks/useRestaurantVenues'
 import {
@@ -134,7 +135,9 @@ export default function Navbar({ onOpenAuth }: NavbarProps) {
   // render a solid white navbar from the first frame instead of starting
   // translucent and flipping to white once their content mounts.
   const isRestaurantsHome = location.pathname === '/restaurants' && !location.search
-  const isOverHero = (location.pathname === '/' || isRestaurantsHome) && !searchBarSticky
+  const isStaysHome = location.pathname === '/stays' && !location.search
+  const isOverHero =
+    (location.pathname === '/' || isRestaurantsHome || isStaysHome) && !searchBarSticky
   const [dropdownOpen, setDropdownOpen] = useState(false)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [subDrawerTab, setSubDrawerTab] = useState<SubDrawerTab | null>(null)
@@ -169,12 +172,22 @@ export default function Navbar({ onOpenAuth }: NavbarProps) {
   const [navIsFocused, setNavIsFocused] = useState(false)
   const navSearchRef = useRef<HTMLDivElement>(null)
   const navInputRef = useRef<HTMLInputElement>(null)
-  const { suggestions: navSuggestions, isSearching: navIsSearching } = useSearchAutocomplete(navSearchValue)
   // On restaurant routes the compact search must search restaurants, not the
   // tours index: a diner who scrolls and searches a restaurant name should land
   // on its results, not an empty Tours page.
   const isRestaurantsPath =
     location.pathname === '/restaurants' || location.pathname.startsWith('/restaurants/')
+  // Stays searches the Ghana place index, not the tour catalogue. Only its
+  // city/area/region rows are useful: picking one lands on /stays.
+  const isStaysPath = location.pathname === '/stays' || location.pathname.startsWith('/stays/')
+  const { suggestions: navSuggestions, isSearching: navIsSearching } = useSearchAutocomplete(
+    navSearchValue,
+    { enabled: !isStaysPath },
+  )
+  // The tour search endpoint ranks tours above places, so "Accra" fills the
+  // whole suggestion budget with tours. The stays navbar searches the local
+  // stays place index instead, which always returns the city/region rows.
+  const navStayPlaces = useMemo(() => searchStayPlaces(navSearchValue, 8), [navSearchValue])
   // The wishlist entry point is contextual to the storefront the traveller is
   // browsing: on the tours side it opens (and counts) saved tours, on the
   // restaurant side saved restaurants. The page's toggle can still switch.
@@ -201,8 +214,12 @@ export default function Navbar({ onOpenAuth }: NavbarProps) {
     }))
     return [...restaurants, ...places]
   }, [isRestaurantsPath, restaurantSearch.restaurants, restaurantSearch.places])
-  const navActiveCount = isRestaurantsPath ? navRestaurantRows.length : navSuggestions.length
-  const navActiveSearching = isRestaurantsPath ? restaurantSearch.isSearching : navIsSearching
+  const navActiveCount = isRestaurantsPath
+    ? navRestaurantRows.length
+    : isStaysPath
+      ? navStayPlaces.length
+      : navSuggestions.length
+  const navActiveSearching = isRestaurantsPath ? restaurantSearch.isSearching : isStaysPath ? false : navIsSearching
   const { recentSearches, addSearch, removeSearch, clearAll } = useRecentSearches()
   const { hasActiveSearch, setLocation, resetLocation } = useLocationSearch()
   const { clearContinuePlanning } = useContinuePlanning()
@@ -366,6 +383,15 @@ export default function Navbar({ onOpenAuth }: NavbarProps) {
     navigate(restaurantPlaceHref(place))
   }, [navigate, setLocation, setNavSearchValue])
 
+  const navigateToStayPlace = useCallback((place: StayPlace) => {
+    setShowNavDropdown(false)
+    setNavHighlightedIndex(-1)
+    setNavSearchValue('')
+    setNavIsFocused(false)
+    navInputRef.current?.blur()
+    navigate(`/stays?place=${encodeURIComponent(place.name)}`)
+  }, [navigate, setNavSearchValue])
+
   const navigateToSearchPage = useCallback(() => {
     setShowNavDropdown(false)
     setNavHighlightedIndex(-1)
@@ -383,6 +409,19 @@ export default function Navbar({ onOpenAuth }: NavbarProps) {
       const resolution = resolveRestaurantSearch(q, restaurantSearch.places)
       if (resolution.kind === 'place') setLocation(resolution.place.name)
       navigate(restaurantSearchHref(q, restaurantSearch.places))
+      return
+    }
+    if (isStaysPath) {
+      const matchingPlace = navStayPlaces.find(
+        (suggestion) =>
+          suggestion.name.toLowerCase().startsWith(q.toLowerCase()) ||
+          q.toLowerCase().startsWith(suggestion.name.toLowerCase()),
+      )
+      if (matchingPlace) {
+        navigate(`/stays?place=${encodeURIComponent(matchingPlace.name)}`)
+      } else {
+        navigate(`/stays?q=${encodeURIComponent(q)}`)
+      }
       return
     }
     if (navSuggestions.length > 0) {
@@ -410,7 +449,17 @@ export default function Navbar({ onOpenAuth }: NavbarProps) {
     } else {
       navigate(`/tours?place=${encodeURIComponent(q)}`)
     }
-  }, [navSearchValue, navigate, setLocation, navSuggestions, isRestaurantsPath, restaurantSearch.places, setNavSearchValue])
+  }, [
+    navSearchValue,
+    navigate,
+    setLocation,
+    navSuggestions,
+    navStayPlaces,
+    isRestaurantsPath,
+    isStaysPath,
+    restaurantSearch.places,
+    setNavSearchValue,
+  ])
 
   // Navbar "List an Experience" CTA (desktop).
   //
@@ -524,6 +573,11 @@ export default function Navbar({ onOpenAuth }: NavbarProps) {
       if (row) navigateToRestaurantRow(row)
       return
     }
+    if (isStaysPath) {
+      const place = navStayPlaces[index]
+      if (place) navigateToStayPlace(place)
+      return
+    }
     const suggestion = navSuggestions[index]
     if (suggestion) navigateToSuggestion(suggestion)
   }
@@ -611,13 +665,17 @@ export default function Navbar({ onOpenAuth }: NavbarProps) {
 
   const navDropdownOpen = isRestaurantsPath
     ? navIsFocused && navSearchValue.trim().length >= 2
-    : (navIsFocused && !navSearchValue.trim() && recentSearches.length > 0) ||
-      (showNavDropdown && navSuggestions.length > 0) ||
-      (navIsSearching && navIsFocused)
+    : isStaysPath
+      ? navIsFocused && navSearchValue.trim().length >= 2
+      : (navIsFocused && !navSearchValue.trim() && recentSearches.length > 0) ||
+        (showNavDropdown && navSuggestions.length > 0) ||
+        (navIsSearching && navIsFocused)
 
   const navShowSkeleton = isRestaurantsPath
     ? navIsFocused && restaurantSearch.isSearching && navRestaurantRows.length === 0
-    : navIsSearching && navIsFocused && navSuggestions.length === 0
+    : isStaysPath
+      ? false
+      : navIsSearching && navIsFocused && navSuggestions.length === 0
 
   return (
     <>
@@ -653,7 +711,13 @@ export default function Navbar({ onOpenAuth }: NavbarProps) {
                   ref={navInputRef}
                   type="text"
                   className="navbar-search-input"
-                  placeholder={isRestaurantsPath ? 'Search restaurants, cities or cuisines' : t('hero.destinationPlaceholder')}
+                  placeholder={
+                    isRestaurantsPath
+                      ? 'Search restaurants, cities or cuisines'
+                      : isStaysPath
+                        ? 'Search stays, cities or regions'
+                        : t('hero.destinationPlaceholder')
+                  }
                   autoComplete="off"
                   value={navSearchValue}
                   onChange={(e) => setNavSearchValue(e.target.value)}
@@ -739,6 +803,50 @@ export default function Navbar({ onOpenAuth }: NavbarProps) {
                       <div className="search-suggestion-empty">
                         <b>No matching restaurant found</b>
                         Try the restaurant name, a city or a cuisine.
+                      </div>
+                    )}
+                  </>
+                ) : isStaysPath ? (
+                  <>
+                    {navStayPlaces.length > 0 && (
+                      <>
+                        <div className="search-smart-header">
+                          <strong>Stays</strong>
+                          <span>Matching &ldquo;{navSearchValue.trim()}&rdquo;</span>
+                        </div>
+                        {navStayPlaces.map((place, idx) => (
+                          <div
+                            key={`${place.kind}-${place.name}`}
+                            className={`search-suggestion suggestion--region${idx === navHighlightedIndex ? ' highlighted' : ''}`}
+                            onMouseDown={(event) => {
+                              event.preventDefault()
+                              navigateToStayPlace(place)
+                            }}
+                          >
+                            <div className="search-suggestion-icon-wrap">
+                              <span className="search-suggestion-icon">
+                                <MapPin size={18} />
+                              </span>
+                            </div>
+                            <div className="search-suggestion-text">
+                              <span className="search-suggestion-title">{place.name}</span>
+                              {place.subtitle && (
+                                <span className="search-suggestion-sub">{place.subtitle}</span>
+                              )}
+                            </div>
+                            <span className="search-suggestion-badge">Place</span>
+                          </div>
+                        ))}
+                        <div className="search-smart-footer">
+                          <span>{navStayPlaces.length} places</span>
+                          <span>Ghana stays directory</span>
+                        </div>
+                      </>
+                    )}
+                    {navStayPlaces.length === 0 && !navIsSearching && navSearchValue.trim().length >= 2 && (
+                      <div className="search-suggestion-empty">
+                        <b>No matching place found</b>
+                        Try a city or region, or press Search to search by keyword.
                       </div>
                     )}
                   </>

@@ -1,4 +1,4 @@
-import { defineConfig, loadEnv, type Plugin } from 'vite'
+import { defineConfig, loadEnv, type Plugin, type ProxyOptions } from 'vite'
 import react, { reactCompilerPreset } from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 import babel from '@rolldown/plugin-babel'
@@ -176,8 +176,54 @@ function serpApiMapsDevRoute(): Plugin {
 // plugin stays in the chain either way so `virtual:pwa-register` resolves.
 const pwaEnabled = process.env.VITE_ENABLE_PWA !== '0'
 
+const DEFAULT_DEV_API_TARGET = 'https://api.travioghana.com'
+
+/**
+ * Same-origin API proxy for `vite dev`.
+ *
+ * The backend's CORS allowlist only accepts a fixed set of localhost ports.
+ * Vite silently moves to 5174, 5175, … when 5173 is already taken, and on a
+ * port the backend does not allow every API request just hangs — the homepage
+ * tour cards, mood rails and destinations all render empty with no useful
+ * error. Proxying `/api` keeps the browser on the Vite origin, so the port no
+ * longer matters. `auth.ts` switches the client base to `/api` in dev only;
+ * deployed builds keep the absolute origin.
+ *
+ * The proxy target is the origin already configured in `.env`, so changing
+ * `VITE_AUTH_API_BASE_URL` / `VITE_API_URL` still points dev at a different
+ * backend without touching this file.
+ */
+function devApiProxy(mode: string): Record<string, ProxyOptions> | undefined {
+  if (mode !== 'development') return undefined
+
+  const env = loadEnv(mode, import.meta.dirname, '')
+  let target = DEFAULT_DEV_API_TARGET
+  let secure = true
+  for (const raw of [env.VITE_AUTH_API_BASE_URL, env.VITE_API_URL]) {
+    if (!raw || raw.startsWith('/')) continue
+    try {
+      const url = new URL(raw)
+      if (url.protocol !== 'http:' && url.protocol !== 'https:') continue
+      target = url.origin
+      secure = url.protocol === 'http:' || !['localhost', '127.0.0.1'].includes(url.hostname)
+      break
+    } catch {
+      /* ignore malformed values and try the next source */
+    }
+  }
+
+  return {
+    // Leave /api/maps-search to serpApiMapsDevRoute(): that plugin serves the
+    // local Google Maps search itself and must not be forwarded upstream.
+    '^/api/(?!maps-search(?:[/?]|$))': { target, changeOrigin: true, secure },
+    // Chat connects to the realtime API. Route its WebSocket through the same
+    // target so local dev does not depend on cross-origin socket rules.
+    '^/socket\\.io': { target, changeOrigin: true, secure, ws: true, rewriteWsOrigin: true },
+  }
+}
+
 // https://vite.dev/config/
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   plugins: [
     react(),
     babel({ presets: [reactCompilerPreset()] }),
@@ -267,6 +313,11 @@ export default defineConfig({
     // "reading 'default' of undefined" deep inside lazyInitializer.
     dedupe: ['react', 'react-dom', 'react-router', 'react-router-dom'],
   },
+  server: {
+    // Dev-only: keep API calls same-origin so localhost ports never need to be
+    // added to the backend's CORS allowlist. See devApiProxy() above.
+    proxy: devApiProxy(mode),
+  },
   optimizeDeps: {
     // maplibre-gl spawns its render worker via `new URL('./maplibre-gl-worker.mjs',
     // import.meta.url)`; pre-bundling would resolve it inside .vite/deps where
@@ -293,4 +344,4 @@ export default defineConfig({
       },
     },
   },
-})
+}))
