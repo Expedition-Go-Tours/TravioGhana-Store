@@ -131,10 +131,10 @@ beforeEach(() => {
   })
 })
 
-describe('useHomepageByCity — nearby rail', () => {
+describe('useHomepage — nearby rail', () => {
   it('backfills the badge fields the rail payload never carries', async () => {
-    const { useHomepageByCity } = await loadHomepageSections()
-    const { result } = renderHook(() => useHomepageByCity('Ashanti Region'), { wrapper })
+    const { useHomepage } = await loadHomepageSections()
+    const { result } = renderHook(() => useHomepage(), { wrapper })
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true))
 
@@ -150,8 +150,8 @@ describe('useHomepageByCity — nearby rail', () => {
   })
 
   it('merges live offers onto the rail so it renders its offer badge', async () => {
-    const { useHomepageByCity } = await loadHomepageSections()
-    const { result } = renderHook(() => useHomepageByCity('Ashanti Region'), { wrapper })
+    const { useHomepage } = await loadHomepageSections()
+    const { result } = renderHook(() => useHomepage(), { wrapper })
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true))
 
@@ -161,8 +161,8 @@ describe('useHomepageByCity — nearby rail', () => {
   })
 
   it('leaves the local rows enriched exactly as they were before', async () => {
-    const { useHomepageByCity } = await loadHomepageSections()
-    const { result } = renderHook(() => useHomepageByCity('Ashanti Region'), { wrapper })
+    const { useHomepage } = await loadHomepageSections()
+    const { result } = renderHook(() => useHomepage(), { wrapper })
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true))
 
@@ -174,8 +174,8 @@ describe('useHomepageByCity — nearby rail', () => {
   })
 
   it('leaves a rail row with no badge match unchanged rather than half-filled', async () => {
-    const { useHomepageByCity } = await loadHomepageSections()
-    const { result } = renderHook(() => useHomepageByCity('Ashanti Region'), { wrapper })
+    const { useHomepage } = await loadHomepageSections()
+    const { result } = renderHook(() => useHomepage(), { wrapper })
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true))
 
@@ -186,8 +186,8 @@ describe('useHomepageByCity — nearby rail', () => {
   })
 
   it('passes an absent or empty rail through untouched', async () => {
-    const { useHomepageByCity } = await loadHomepageSections()
-    const { result } = renderHook(() => useHomepageByCity('Ashanti Region'), { wrapper })
+    const { useHomepage } = await loadHomepageSections()
+    const { result } = renderHook(() => useHomepage(), { wrapper })
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true))
 
@@ -196,13 +196,13 @@ describe('useHomepageByCity — nearby rail', () => {
   })
 
   it('fetches the badge batch once for the whole payload, rail included', async () => {
-    const { useHomepageByCity } = await loadHomepageSections()
-    const { result } = renderHook(() => useHomepageByCity('Ashanti Region'), { wrapper })
+    const { useHomepage } = await loadHomepageSections()
+    const { result } = renderHook(() => useHomepage(), { wrapper })
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true))
 
     expect(urls().filter((u) => u.includes('/tours/badges'))).toHaveLength(1)
-    expect(urls().filter((u) => u.includes('/homepage?'))).toHaveLength(1)
+    expect(urls().filter((u) => u.endsWith('/homepage'))).toHaveLength(1)
   })
 })
 

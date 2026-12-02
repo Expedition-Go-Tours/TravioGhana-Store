@@ -143,7 +143,7 @@ export interface HomepageData {
 /**
  * Single request that fetches all homepage sections.
  * Returns pre-computed data from Redis (0 DB queries) when available.
- * Pass `enabled: false` to skip the request (e.g. when city search is active).
+ * Pass `enabled: false` to skip the request.
  */
 export function useHomepage({ enabled = true } = {}) {
   return useQuery({
@@ -531,47 +531,6 @@ export function mapToTourCard(t: HomepageTour): TourCardData {
     accommodationIncluded: t.accommodationIncluded || undefined,
     likelyToSellOut: t.likelyToSellOut,
   }
-}
-
-// ─── City-Scoped Homepage ──────────────────────────────────────────
-
-/**
- * City-scoped homepage — fetches all sections filtered by city.
- * Returns the same shape as useHomepage() but with city-filtered data.
- * Only fetches when city is provided.
- */
-export function useHomepageByCity(city: string | null) {
-  return useQuery({
-    queryKey: ['homepage', 'city', city],
-    queryFn: async () => {
-      const params = new URLSearchParams()
-      if (city) params.set('city', city)
-      const data = await fetchHomepageSection<HomepageData & { city?: string }>(`?${params}`)
-
-      const byId = new Map<string, SpecialOfferData[]>()
-      for (const offerTour of data.offers ?? []) {
-        if (offerTour.specialOffers?.length) byId.set(offerTour.id, offerTour.specialOffers)
-      }
-
-      return {
-        ...data,
-        recommended: applyOffersById(await enrichTourBadgeFields(data.recommended), byId),
-        topRated: applyOffersById(await enrichTourBadgeFields(data.topRated), byId),
-        sellOut: applyOffersById(await enrichTourBadgeFields(data.sellOut), byId),
-        trending: applyOffersById(await enrichTourBadgeFields(data.trending), byId),
-        new: applyOffersById(await enrichTourBadgeFields(newRowsOf(data)), byId),
-        offers: await enrichTourBadgeFields(data.offers),
-        recommendedBackfill: await enrichBackfill(data.recommendedBackfill, byId),
-        topRatedBackfill: await enrichBackfill(data.topRatedBackfill, byId),
-        sellOutBackfill: await enrichBackfill(data.sellOutBackfill, byId),
-        newExperiencesBackfill: await enrichBackfill(data.newExperiencesBackfill, byId),
-        trendingBackfill: await enrichBackfill(data.trendingBackfill, byId),
-        city: data.city || city,
-      }
-    },
-    enabled: !!city,
-    staleTime: 5 * 60 * 1000,
-  })
 }
 
 /**

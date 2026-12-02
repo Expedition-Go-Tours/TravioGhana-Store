@@ -1,38 +1,20 @@
-import { useState, useEffect, useLayoutEffect, useMemo, lazy, Suspense } from 'react'
+import { useState, useEffect, useLayoutEffect, lazy, Suspense } from 'react'
 import { BrowserRouter, Routes, Route, Navigate, useNavigate, useLocation, useParams } from 'react-router-dom'
 import { MotionConfig } from 'framer-motion'
 import { Toaster } from 'sonner'
 import Navbar from './components/Navbar'
 import PreviewBanner from './components/PreviewBanner'
-import Hero from './components/Hero'
-import VerticalPageTransition from './components/VerticalPageTransition'
 import RouteErrorBoundary from './components/RouteErrorBoundary'
-import ContinuePlanningSection from './components/ContinuePlanningSection'
-import MoodSection from './components/MoodSection'
-import RecommendSection from './components/RecommendSection'
-import PopularLocations from './components/PopularLocations'
-import ExternalReviewsSection from './components/ExternalReviewsSection'
-import NewsletterSection from './components/NewsletterSection'
-import LocationSearchSkeleton from './components/LocationSearchSkeleton'
-import HomeSectionSkeleton from './components/HomeSectionSkeleton'
 import SupportPageSkeleton from './components/support/SupportPageSkeleton'
-import HistorySections from './components/HistorySections'
-import PreviousSearchSections from './components/PreviousSearchSections'
 import ConnectivityToaster from './components/ConnectivityToaster'
-
-import Footer from './components/Footer'
-import MountOnView from './components/MountOnView'
-import SEO, { buildWebSiteSchema, buildHomepageItemListSchema } from './components/SEO'
 import { WishlistProvider } from './context/WishlistContext'
 import { ContinuePlanningProvider } from './context/ContinuePlanningContext'
-import { SellOutProvider } from './context/SellOutContext'
-import { LocationSearchProvider, useLocationSearch } from './context/LocationSearchContext'
+import { LocationSearchProvider } from './context/LocationSearchContext'
 import { RestaurantViewHistoryProvider } from './context/RestaurantViewHistoryContext'
 import { SearchInputProvider } from './context/SearchInputContext'
 import { CookieConsentProvider } from './context/CookieConsentContext'
 import CookieBanner from './components/consent/CookieBanner'
 import CookiePreferences from './components/consent/CookiePreferences'
-import GoogleOneTapPrompt from './components/GoogleOneTapPrompt'
 import { subscribeToAuthState, handleGoogleCallback, getAuthReturnTo, clearAuthReturnTo } from './lib/auth'
 import { consumeHandoff } from './lib/ssoHandoff'
 import { AuthProvider } from './context/AuthContext'
@@ -43,9 +25,8 @@ import LenisProvider from './lib/LenisProvider'
 import { useScrollRestoration } from './lib/useScrollRestoration'
 import { useVerticalScrollReset } from './lib/useVerticalScrollReset'
 import RestaurantsPage from './pages/RestaurantsPage'
-import { useHomepage, useHomepageByCity } from './hooks/useHomepageSections'
+import HomePage from './pages/HomePage'
 import GuestClaimPrompt from '@/components/account/GuestClaimPrompt'
-import { enrichToursWithCombinedStats, useExternalReviewStatsData } from './hooks/useExternalReviews'
 import { resolveStoryRedirect } from './lib/storyRedirects'
 
 // Route-level code splitting
@@ -122,154 +103,7 @@ const PressPage = lazy(() => import('./pages/PressPage'))
 const PartnerResourcesPage = lazy(() => import('./pages/PartnerResourcesPage'))
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'))
 
-// Below-fold homepage sections (lazy loaded, mounted on scroll)
-const TopRatedSection = lazy(() => import('./components/TopRatedSection'))
-const SellOutSection = lazy(() => import('./components/SellOutSection'))
-const LastMinuteDealsSection = lazy(() => import('./components/LastMinuteDealsSection'))
-const NewExperiencesSection = lazy(() => import('./components/NewExperiencesSection'))
-const TopAttractionsNearbySection = lazy(() => import('./components/TopAttractionsNearbySection'))
-const TopRecommendationsSection = lazy(() => import('./components/TopRecommendationsSection'))
-
-
 type PageView = 'home' | 'signin' | 'signup'
-
-function HomePage() {
-  const { currentLocation, previousLocations, hasActiveSearch } = useLocationSearch()
-  const { data: homepage, isLoading } = useHomepage({ enabled: !hasActiveSearch })
-  const { data: cityHomepage, isLoading: isCityLoading, isError: isCityError } = useHomepageByCity(currentLocation)
-
-  // Use city-scoped data when a location search is active, fall back to global on error
-  const data = hasActiveSearch && !isCityError ? (cityHomepage ?? homepage) : homepage
-
-  // Every homepage endpoint returns `averageRating: null, reviewCount: 0`, so
-  // reading those fields off the row published no rating at all — while the card
-  // beside it rendered 4.8 from the scraped platforms via useCombinedTourStats.
-  // Run the same function here (same cached payload, no extra request) so the
-  // JSON-LD agrees with the number printed on screen.
-  const { data: reviewStats } = useExternalReviewStatsData()
-  const itemListTours = useMemo(
-    () =>
-      enrichToursWithCombinedStats(
-        [
-          ...(data?.recommended ?? []),
-          ...(data?.topRated ?? []),
-          ...(data?.sellOut ?? []),
-          ...(data?.new ?? []),
-          ...(data?.offers ?? []),
-        ],
-        reviewStats,
-      ),
-    [data, reviewStats],
-  )
-  const loading = hasActiveSearch ? isCityLoading : isLoading
-
-  // Below-fold section chunks are imported by MountOnView when the user
-  // approaches them — no idle prefetch needed (it only stole bandwidth from
-  // the initial render on mobile).
-
-  // Memoize the title formatter to avoid re-renders in section components
-  // (must be above any conditional returns — Rules of Hooks)
-  // Prototype behaviour: display region with "Region" suffix (e.g. "Central Region")
-  const locationTitle = useMemo(() => {
-    if (!hasActiveSearch || !currentLocation) return undefined
-    // If it already ends with "Region", use as-is; otherwise append " Region"
-    const displayRegion = /region$/i.test(currentLocation) ? currentLocation : `${currentLocation} Region`
-    return (section: string) => `${section} in ${displayRegion}`
-  }, [hasActiveSearch, currentLocation])
-  const locationFilter = hasActiveSearch ? currentLocation ?? undefined : undefined
-
-  // While a location search is loading, keep the real hero visible (instant
-  // paint) and show the prototype's "Finding the best experiences in {loc}…"
-  // loader with shimmer rows underneath.
-  if (hasActiveSearch && isCityLoading) {
-    return (
-      <SellOutProvider tours={[]}>
-        <GoogleOneTapPrompt />
-        <Hero />
-        <LocationSearchSkeleton location={currentLocation} />
-        <Footer />
-      </SellOutProvider>
-    )
-  }
-
-  return (
-    <SellOutProvider tours={data?.sellOut ?? []}>
-      <SEO
-        title={hasActiveSearch ? `Tours in ${currentLocation} | Ghana Tours & Experiences` : undefined}
-        description={hasActiveSearch
-          ? `Discover the best tours and experiences in ${currentLocation}, Ghana. Book cultural tours, food tours, wildlife safaris, and adventure activities. Free cancellation, best prices guaranteed.`
-          : 'Discover the best tours, activities and things to do in Ghana. Compare and book unforgettable experiences from trusted local providers on Travio Ghana.'
-        }
-        keywords={hasActiveSearch
-          ? `${currentLocation} tours, things to do in ${currentLocation}, ${currentLocation} Ghana, Ghana tours, book tours in ${currentLocation}`
-          : 'Ghana tours, things to do in Ghana, Ghana experiences, Accra tours, Cape Coast tours, Ghana safari, Ghana food tour, Ghana cultural tour, West Africa tours, African vacation, Ghana travel'
-        }
-        jsonLd={[
-          buildWebSiteSchema(),
-          // The catalogue, as structured data. The cards and their 33 crawlable
-          // links are in the HTML either way; this is what puts the prices and
-          // ratings in front of a crawler that does not execute the JS. Empty
-          // before the homepage fetch resolves, which buildItemList correctly
-          // renders as numberOfItems: 0 rather than omitting the block.
-          buildHomepageItemListSchema(itemListTours),
-        ]}
-      />
-      <GoogleOneTapPrompt />
-      <Hero />
-      <VerticalPageTransition className="vertical-page-content">
-      <ContinuePlanningSection />
-      {/* Show history when no active search and user has previous locations */}
-      {!hasActiveSearch && previousLocations.length > 0 && <HistorySections />}
-      {/* Categories: "What do you want to do?" on the generic homepage,
-          "Based on your search in {city}" when personalized. */}
-      <MoodSection
-        preloaded={data?.mood}
-        isLoading={loading}
-        title={locationTitle?.('Based on your search')}
-      />
-      <RecommendSection
-        preloaded={data?.recommended}
-        isLoading={loading}
-        title={locationTitle?.('Recommended')}
-        location={locationFilter}
-        backfill={data?.recommendedBackfill}
-      />
-      {/* PopularLocations: hidden when personalized per spec */}
-      {!hasActiveSearch && <PopularLocations preloaded={data?.destinations} />}
-      {/* Below-the-fold content: off-screen sections skip style/layout/paint
-          via `content-visibility: auto` (see .home-deferred in index.css). */}
-      <div className="home-deferred">
-        <MountOnView><Suspense fallback={<HomeSectionSkeleton />}><TopRatedSection preloaded={data?.topRated} isLoading={loading} title={locationTitle?.('Top Rated')} location={locationFilter} backfill={data?.topRatedBackfill} /></Suspense></MountOnView>
-        <MountOnView><Suspense fallback={<HomeSectionSkeleton />}><SellOutSection preloaded={data?.sellOut} isLoading={loading} title={locationTitle?.('Likely To Sell Out')} location={locationFilter} backfill={data?.sellOutBackfill} /></Suspense></MountOnView>
-        <MountOnView><Suspense fallback={<HomeSectionSkeleton />}><LastMinuteDealsSection preloaded={data?.offers} isLoading={loading} title={locationTitle?.('Special Offers')} location={locationFilter} /></Suspense></MountOnView>
-        <MountOnView><Suspense fallback={<HomeSectionSkeleton />}><NewExperiencesSection preloaded={data?.new} isLoading={loading} title={locationTitle?.('New Experiences')} location={locationFilter} backfill={data?.newExperiencesBackfill} /></Suspense></MountOnView>
-        <MountOnView><Suspense fallback={<HomeSectionSkeleton />}><TopAttractionsNearbySection preloaded={data?.attractions} title={locationTitle?.('Top Attractions Nearby')} location={locationFilter} /></Suspense></MountOnView>
-        <MountOnView><ExternalReviewsSection /></MountOnView>
-        <MountOnView><PreviousSearchSections /></MountOnView>
-      </div>
-      {/* Always rendered: no MountOnView and no `.home-deferred`
-          content-visibility, so the newsletter is in the page from first
-          paint and its card never pops in with a blank image. */}
-      <NewsletterSection />
-      {/* Bottom-of-page editorial recommendations — five rows of two, from the
-          homepage's ranked slices plus catalogue descriptions. Mounted on
-          scroll so neither its chunk nor the description fetch loads early. */}
-      <MountOnView>
-        <Suspense fallback={<HomeSectionSkeleton />}>
-          <TopRecommendationsSection
-            preloaded={data?.recommended}
-            backfill={data?.recommendedBackfill}
-            trending={data?.trending}
-            topRated={data?.topRated}
-            isLoading={loading}
-          />
-        </Suspense>
-      </MountOnView>
-      <Footer />
-      </VerticalPageTransition>
-    </SellOutProvider>
-  )
-}
 
 /**
  * Routes that share a persistent shell must resolve to one key. The restaurant

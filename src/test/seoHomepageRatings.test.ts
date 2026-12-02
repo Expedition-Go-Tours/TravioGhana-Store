@@ -137,8 +137,8 @@ describe('homepage ItemList ratings', () => {
     expect(JSON.stringify(input)).toBe(before)
   })
 
-  it('is wired into the homepage schema — App.tsx passes enriched rows, not raw ones', () => {
-    const source = read('src/App.tsx')
+  it('is wired into the homepage schema — HomePage.tsx passes enriched rows, not raw ones', () => {
+    const source = read('src/pages/HomePage.tsx')
 
     // Reading the fields straight off the row is the bug this file exists for:
     // it compiles, the unit tests pass, and the live page publishes nothing.

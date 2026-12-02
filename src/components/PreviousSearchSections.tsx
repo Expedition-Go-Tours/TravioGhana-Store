@@ -4,7 +4,8 @@ import PreviousSearchRail from './PreviousSearchRail'
 import './PreviousSearchSections.css'
 
 /**
- * Search-history rails shown at the bottom of the personalized homepage.
+ * Search-history rails shown at the bottom of the homepage while a location
+ * search is active.
  *
  * Surfaces the traveller's two most recent previous searches as tour carousels
  * so they can pick up where they left off:
