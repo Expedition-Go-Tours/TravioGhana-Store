@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { BadgeCheck, Leaf, TrendingUp, UtensilsCrossed } from 'lucide-react'
 import { toast } from 'sonner'
@@ -45,16 +45,29 @@ export default function RestaurantCard({ venue, section, position }: RestaurantC
   const item = toRestaurantWishlistItem(venue)
   const { isInWishlist, addToWishlist, removeFromWishlist } = useWishlist()
   const inWishlist = isInWishlist(item.id)
+  // The results grid turns cards horizontal below 640px (the same breakpoint
+  // as the tours grid). Trim the body to match so the card reads like a tour's.
+  const [isCompact, setIsCompact] = useState(
+    () => typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia('(max-width: 640px)').matches,
+  )
+  useEffect(() => {
+    if (!window.matchMedia) return
+    const mq = window.matchMedia('(max-width: 640px)')
+    const handler = (event: MediaQueryListEvent) => setIsCompact(event.matches)
+    mq.addEventListener('change', handler)
+    return () => mq.removeEventListener('change', handler)
+  }, [])
 
   const photos = [...new Set([venue.coverPhoto, ...venue.photos].filter(Boolean))] as string[]
   const isCarousel = photos.length > 1
   const offers = venue.offers ?? []
   const activeOffer = offers[0]
   const cuisines = venue.cuisines.map(displayLabel)
-  const tags = [
+  const allTags = [
     ...venue.dietary.slice(0, 2).map((item) => ({ label: displayLabel(item), kind: 'dietary' })),
     ...venue.amenities.slice(0, 2).map((item) => ({ label: displayLabel(item), kind: 'amenity' })),
   ]
+  const tags = isCompact ? allTags.slice(0, 3) : allTags
 
   const goTo = (direction: -1 | 1) => {
     setCurrent((index) => (index + direction + photos.length) % photos.length)
@@ -282,7 +295,7 @@ export default function RestaurantCard({ venue, section, position }: RestaurantC
           </p>
         )}
 
-        {venue.external?.rating != null && (
+        {!isCompact && venue.external?.rating != null && (
           <p className="restaurant-card__external">
             {externalLabel(venue.external.source)} {venue.external.rating.toFixed(1)} ·{' '}
             {venue.external.reviewCount} external reviews
@@ -301,6 +314,11 @@ export default function RestaurantCard({ venue, section, position }: RestaurantC
               <span className="tour-card-rating-reviews">({venue.reviewCount})</span>
             )}
           </div>
+          {isCompact && venue.external?.rating != null && (
+            <span className="restaurant-card__external restaurant-card__external--inline">
+              {externalLabel(venue.external.source)} {venue.external.rating.toFixed(1)}
+            </span>
+          )}
         </div>
       </div>
     </div>

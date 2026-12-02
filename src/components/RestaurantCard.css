@@ -79,6 +79,17 @@
   line-height: 1.35;
 }
 
+/* In the compact results card the external score shares the rating row
+   instead of taking a full line of its own. */
+.restaurant-card__external--inline {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 10px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-align: right;
+}
+
 @media (max-width: 640px) {
   .restaurant-card .tour-card-image {
     height: 180px;

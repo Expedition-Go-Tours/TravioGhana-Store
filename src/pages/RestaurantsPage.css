@@ -1391,3 +1391,109 @@
     justify-content: space-between;
   }
 }
+
+/* ===== MOBILE RESULTS: horizontal cards, same as the tours listing =====
+   Below 640px the restaurants results grid uses the tours page's compact
+   side-by-side card: image on the left (~35%), details on the right. The
+   default vertical restaurant card stays everywhere else (homepage rails,
+   wishlist, desktop results). */
+@media (max-width: 640px) {
+  .restaurants-grid {
+    gap: 12px;
+  }
+
+  .restaurants-grid .tour-card {
+    flex-direction: row;
+    max-height: none;
+  }
+
+  /* Outrank RestaurantCard.css's `height: 180px` on the image so the photo
+     fills the card height like the tour card's does. */
+  .restaurants-grid .restaurant-card .tour-card-image {
+    width: 35%;
+    height: auto;
+    flex-shrink: 0;
+  }
+
+  .restaurants-grid .tour-card-body {
+    flex: 1;
+    min-width: 0;
+    padding: 10px 12px;
+    justify-content: center;
+  }
+
+  .restaurants-grid .tour-card-title {
+    font-size: 13px;
+    line-height: 1.35;
+    -webkit-line-clamp: 2;
+  }
+
+  .restaurants-grid .tour-card-meta {
+    gap: 4px;
+  }
+
+  .restaurants-grid .tour-card-badge {
+    font-size: 10px;
+    padding: 3px 6px;
+    gap: 3px;
+  }
+
+  .restaurants-grid .tour-card-badge svg {
+    width: 10px;
+    height: 10px;
+  }
+
+  .restaurants-grid .tour-card-rating-value {
+    font-size: 13px;
+  }
+
+  .restaurants-grid .tour-card-rating-reviews {
+    font-size: 11px;
+  }
+
+  .restaurants-grid .tour-card-bottom {
+    gap: 6px;
+  }
+
+  .restaurants-grid .tour-card-sellout-tag,
+  .restaurants-grid .tour-card-special-offer,
+  .restaurants-grid .tour-card-new-pill {
+    font-size: 9px;
+    padding: 3px 6px;
+  }
+
+  .restaurants-grid .tour-card-image-type-badge {
+    font-size: 9px;
+    padding: 2px 6px;
+  }
+
+  .restaurants-grid .tour-card-image-type-badge svg {
+    width: 9px;
+    height: 9px;
+  }
+
+  .restaurants-grid .tour-card-wishlist {
+    width: 30px;
+    height: 30px;
+    top: 6px;
+    right: 6px;
+  }
+
+  .restaurants-grid .tour-card-wishlist svg {
+    width: 12px;
+    height: 12px;
+  }
+
+  .restaurants-grid .restaurant-skeleton,
+  .restaurants-grid .tour-card-skeleton {
+    flex-direction: row;
+  }
+
+  .restaurants-grid .restaurant-skeleton .tour-card-image,
+  .restaurants-grid .tour-card-skeleton .tour-card-skeleton-image,
+  .restaurants-grid .tour-card-skeleton-image {
+    width: 35%;
+    height: auto;
+    flex-shrink: 0;
+  }
+}

@@ -85,6 +85,7 @@ beforeEach(() => {
   wishlistState.ids.clear()
   wishlistState.addToWishlist.mockClear()
   wishlistState.removeFromWishlist.mockClear()
+  setCompactViewport(false)
 })
 
 describe('RestaurantCard', () => {
@@ -165,10 +166,60 @@ describe('RestaurantCard', () => {
       'Accra',
     )
   })
+})
+
+function setCompactViewport(matches: boolean) {
+  Object.defineProperty(window, 'matchMedia', {
+    writable: true,
+    value: vi.fn().mockImplementation((query: string) => ({
+      matches: query.includes('max-width: 640px') ? matches : false,
+      media: query,
+      onchange: null,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    })),
+  })
+}
+
+describe('RestaurantCard (compact mobile)', () => {
+  beforeEach(() => {
+    setCompactViewport(true)
+    wishlistState.ids.clear()
+    wishlistState.addToWishlist.mockClear()
+    wishlistState.removeFromWishlist.mockClear()
+  })
+
+  it('caps tags at 3 and moves the external rating into the bottom row', () => {
+    const manyTagVenue: RestaurantVenue = {
+      ...venue,
+      dietary: ['vegetarian', 'vegan'],
+      amenities: ['Outdoor seating', 'Reservations', 'Live music'],
+    }
+    const { container } = render(
+      <MemoryRouter>
+        <RestaurantCard venue={manyTagVenue} />
+      </MemoryRouter>,
+    )
+    const metaBadges = container.querySelectorAll('.tour-card-meta .tour-card-badge:not(.restaurant-card__verified-badge)')
+    expect(metaBadges).toHaveLength(3)
+    expect(screen.queryByText('Google 4.4 · 80 external reviews')).toBeNull()
+    expect(container.querySelector('.restaurant-card__external--inline')?.textContent).toContain('Google 4.4')
+  })
+})
+
+describe('RestaurantCard (desktop)', () => {
+  beforeEach(() => {
+    setCompactViewport(false)
+    wishlistState.ids.clear()
+    wishlistState.addToWishlist.mockClear()
+    wishlistState.removeFromWishlist.mockClear()
+  })
 
   it('renders TourCard-style tags and rating without price text', () => {
     const { container } = renderCard()
-
     expect(container.querySelector('.restaurant-card__price-badge')).toBeNull()
     expect(container.querySelector('.tour-card-price')).toBeNull()
     expect(container.textContent).not.toContain('Avg spend')
