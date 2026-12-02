@@ -1,0 +1,52 @@
+/* Single date-range field and the two-month Radix calendar. */
+
+.stays-search__field--dates {
+  flex: 1.35 1 0;
+  min-width: 245px;
+  border: 0;
+  border-right: 1px solid #e4e9e6;
+  border-radius: 0;
+  background: #fff;
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+}
+
+.stays-search__field--dates:hover {
+  background: #fafffb;
+}
+
+.stays-search__field--dates:focus-visible {
+  outline: 2px solid rgba(18, 159, 69, 0.35);
+  outline-offset: -2px;
+}
+
+.stay-range-picker__calendar {
+  user-select: none;
+}
+
+/* The two-month calendar fills the auto-sized popover; each month keeps its
+   own grid so range highlighting can run across both. */
+.stay-range-picker__calendar .stay-calendar__months {
+  gap: 28px;
+}
+
+.stay-range-picker__calendar .stay-calendar__month {
+  min-width: 280px;
+}
+
+@media (max-width: 768px) {
+  .stays-search__field--dates {
+    min-width: 0;
+    border-right: 0;
+    border-bottom: 1px solid #e4e9e6;
+  }
+
+  .stay-range-picker__calendar .stay-calendar__months {
+    gap: 0;
+  }
+
+  .stay-range-picker__calendar .stay-calendar__month {
+    min-width: 0;
+  }
+}

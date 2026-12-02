@@ -1,7 +1,6 @@
 import { useRef } from 'react'
 import { useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { Check, RefreshCw, ShieldCheck } from 'lucide-react'
 import SearchBar from './SearchBar'
 import StaysSearchBar from './StaysSearchBar'
 import VerticalSwitch from './VerticalSwitch'
@@ -53,13 +52,6 @@ export default function Hero() {
             <SearchBar variant={isRestaurants ? 'restaurants' : 'tours'} />
           )}
         </div>
-        {isStays && (
-          <div className="hero-stays-benefits">
-            <span><Check size={16} strokeWidth={2.6} aria-hidden="true" /> Verified local partners</span>
-            <span><ShieldCheck size={16} strokeWidth={2.2} aria-hidden="true" /> Secure booking</span>
-            <span><RefreshCw size={16} strokeWidth={2.2} aria-hidden="true" /> Flexible options</span>
-          </div>
-        )}
       </div>
     </section>
   )

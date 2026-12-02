@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen } from '@testing-library/react'
-import { MemoryRouter } from 'react-router-dom'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { createMemoryRouter, MemoryRouter, RouterProvider } from 'react-router-dom'
 import StayCard from './StayCard'
 import { STAYS } from '../data/stays'
 
@@ -19,6 +19,18 @@ function renderCard(badge?: 'urgent' | 'offer' | 'new') {
   )
 }
 
+function renderCardRoute() {
+  const router = createMemoryRouter(
+    [
+      { path: '/stays', element: <StayCard stay={stay} /> },
+      { path: '/stays/:slug', element: <div>STAY_DETAIL</div> },
+    ],
+    { initialEntries: ['/stays'] },
+  )
+  render(<RouterProvider router={router} />)
+  return router
+}
+
 describe('StayCard', () => {
   it('renders the stay, location, highlights, rating and per-night price', () => {
     renderCard('urgent')
@@ -30,15 +42,27 @@ describe('StayCard', () => {
     expect(screen.getByText(stay.type)).toBeInTheDocument()
     expect(screen.getByText(stay.features[0])).toBeInTheDocument()
     expect(screen.getByTestId('stay-price')).toHaveTextContent(String(Math.round(stay.priceGhs / 15.5)))
-    expect(screen.getByText('estimated per night')).toBeInTheDocument()
+    expect(screen.getByText('/ night')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'View stay' })).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: stay.name })).toHaveAttribute(
       'href',
       `/stays/${stay.slug}`,
     )
   })
 
-  it('toggles the local saved state from the heart', () => {
-    renderCard()
+  it('opens the property detail when the card is clicked', async () => {
+    const router = renderCardRoute()
+
+    fireEvent.click(screen.getByRole('link', { name: `View ${stay.name}` }))
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe(`/stays/${stay.slug}`)
+    })
+    expect(screen.getByText('STAY_DETAIL')).toBeInTheDocument()
+  })
+
+  it('toggles the local saved state without navigating', () => {
+    const router = renderCardRoute()
     const heart = screen.getByRole('button', { name: `Save ${stay.name}` })
     expect(heart).toHaveAttribute('aria-pressed', 'false')
 
@@ -48,5 +72,6 @@ describe('StayCard', () => {
       'aria-pressed',
       'true',
     )
+    expect(router.state.location.pathname).toBe('/stays')
   })
 })

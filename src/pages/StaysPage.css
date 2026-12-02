@@ -50,6 +50,12 @@
   scroll-behavior: smooth;
 }
 
+/* Type-2 card shadows need breathing room inside the horizontal scroller;
+   without it overflow-x clips the top and side elevation. */
+.stay-rail {
+  padding: 6px 6px 12px;
+}
+
 .stay-rail::-webkit-scrollbar,
 .stay-category-rail::-webkit-scrollbar,
 .stay-reviews__rail::-webkit-scrollbar {
@@ -57,8 +63,9 @@
 }
 
 .stay-rail__item {
+  /* Match the tours carousel: 295px cards with a 16px gap. */
   flex: 0 0 calc((100% - 64px) / 5);
-  min-width: 285px;
+  min-width: 295px;
   scroll-snap-align: start;
 }
 
@@ -80,15 +87,15 @@
 
 @media (max-width: 768px) {
   .stay-rail__item {
-    flex-basis: 72vw;
-    min-width: 72vw;
+    flex-basis: 280px;
+    min-width: 280px;
   }
 }
 
 @media (max-width: 560px) {
   .stay-rail__item {
-    flex-basis: 83vw;
-    min-width: 83vw;
+    flex-basis: 280px;
+    min-width: 280px;
   }
 }
 
@@ -102,7 +109,7 @@
   position: relative;
   flex: 0 0 calc((100% - 64px) / 5);
   min-width: 240px;
-  height: 268px;
+  height: 220px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -212,7 +219,13 @@
   .stay-category-card {
     flex-basis: 42vw;
     min-width: 220px;
-    height: 245px;
+  }
+}
+
+@media (max-width: 768px) {
+  .stay-category-card {
+    /* Match the tours/attractions category rail exactly. */
+    height: 195px;
   }
 }
 
@@ -627,7 +640,7 @@
 }
 
 .stays-grid .stay-card {
-  min-height: 520px;
+  min-height: 408px;
 }
 
 .stays-results__empty {
@@ -695,6 +708,6 @@
   }
 
   .stays-grid .stay-card {
-    min-height: 0;
+    min-height: 362px;
   }
 }

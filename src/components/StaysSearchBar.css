@@ -89,17 +89,6 @@
   font-weight: 600;
 }
 
-/* Date fields show the reference's "Sat, 26 Sep" label; the transparent
-   native input on top keeps the platform calendar picker (and keyboard). */
-.stays-search__field--date {
-  cursor: pointer;
-}
-
-.stays-search__field--date:focus-within {
-  background: #fafffb;
-  box-shadow: inset 0 0 0 2px rgba(18, 159, 69, 0.2);
-}
-
 .stays-search__value {
   overflow: hidden;
   color: #111827;
@@ -109,22 +98,6 @@
   line-height: 1.35;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.stays-search__date-input {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  width: 100%;
-  height: 100%;
-  border: 0;
-  opacity: 0;
-  cursor: pointer;
-}
-
-.stays-search__select {
-  cursor: pointer;
-  padding-right: 4px;
 }
 
 .stays-search__submit {
@@ -238,6 +211,23 @@
   font-size: 10px;
   font-weight: 800;
   text-transform: uppercase;
+}
+
+.stays-search__suggestion-message {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 11px;
+  color: #6b7280;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.stays-search__suggestion-message .search-loading-spinner {
+  width: 16px;
+  height: 16px;
+  flex: none;
 }
 
 @media (max-width: 980px) {

@@ -1,5 +1,5 @@
 import { Link, useNavigate } from 'react-router-dom'
-import { BedDouble, Check, Heart, MapPin, Star } from 'lucide-react'
+import { BedDouble, Heart, MapPin, Star } from 'lucide-react'
 import { toast } from 'sonner'
 import FormattedPrice from './FormattedPrice'
 import OptimizedImage from './shared/OptimizedImage'
@@ -16,6 +16,39 @@ const BADGE_LABELS: Record<StayCardBadge, string> = {
   urgent: 'Likely To Sell Out',
   offer: 'Special Offer',
   new: 'New',
+}
+
+/**
+ * Card-sized feature labels. The full feature is still the tooltip and the
+ * detail page keeps the complete wording; the short form lets three pills fit
+ * on one line inside the tour-card height.
+ */
+const FEATURE_LABELS: Record<string, string> = {
+  'Airport access': 'Airport',
+  'Airport shuttle': 'Shuttle',
+  'Apartment suites': 'Suites',
+  'Beach access': 'Beach',
+  'Boutique rooms': 'Boutique',
+  'Breakfast available': 'Breakfast',
+  'Business facilities': 'Business',
+  'Central location': 'Central',
+  'Conference facilities': 'Conference',
+  'Entire apartment': 'Entire flat',
+  'Event facilities': 'Events',
+  'Executive lounge': 'Lounge',
+  'Fitness centre': 'Fitness',
+  'Free Wi-Fi': 'Wi-Fi',
+  'Free parking': 'Parking',
+  Kitchenette: 'Kitchen',
+  'Mountain views': 'Mountain view',
+  'Near Elmina Castle': 'Near castle',
+  'Ocean views': 'Ocean view',
+  'Private garden': 'Garden',
+  'Private terrace': 'Terrace',
+  'Suite options': 'Suites',
+  'Suite rooms': 'Suites',
+  'Water activities': 'Water sports',
+  'Wildlife views': 'Wildlife',
 }
 
 interface StayCardProps {
@@ -87,7 +120,7 @@ export default function StayCard({ stay, badge, priority = false }: StayCardProp
           width={600}
           height={400}
           fit="crop"
-          sizes="(max-width: 600px) 83vw, (max-width: 900px) 72vw, (max-width: 1250px) 25vw, 20vw"
+          sizes="(max-width: 600px) 280px, (max-width: 900px) 72vw, (max-width: 1250px) 25vw, 20vw"
           loading={priority ? 'eager' : 'lazy'}
           priority={priority}
         />
@@ -115,7 +148,7 @@ export default function StayCard({ stay, badge, priority = false }: StayCardProp
         </button>
       </div>
 
-      <div className="tour-card-body">
+      <div className="tour-card-body stay-card__body">
         <div className="tour-card-location-row">
           <span className="tour-card-location">
             <MapPin size={13} strokeWidth={2} aria-hidden="true" />
@@ -129,24 +162,15 @@ export default function StayCard({ stay, badge, priority = false }: StayCardProp
           </Link>
         </h3>
 
-        <ul className="stay-card__chips" aria-label="Stay highlights">
-          {features.map((feature, index) => (
-            <li key={feature} className="stay-card__chip">
-              {index === 0 ? (
-                <Check size={11} strokeWidth={2.6} aria-hidden="true" />
-              ) : (
-                <span className="stay-card__chip-dot" aria-hidden="true">
-                  •
-                </span>
-              )}
-              {feature}
+        <ul className="stay-card__features" aria-label="Stay highlights">
+          {features.map((feature) => (
+            <li key={feature} className="stay-card__feature" title={feature}>
+              {FEATURE_LABELS[feature] ?? feature}
             </li>
           ))}
         </ul>
 
-        <p className="stay-card__meta">Request to book · Ghana listing</p>
-
-        <div className="tour-card-bottom">
+        <div className="stay-card__footer">
           <div className="tour-card-rating">
             <Star
               size={15}
@@ -159,11 +183,12 @@ export default function StayCard({ stay, badge, priority = false }: StayCardProp
             <span className="tour-card-rating-value">{stay.rating.toFixed(1)}</span>
             <span className="tour-card-rating-reviews">({stay.reviewCount})</span>
           </div>
-          <div className="tour-card-price stay-card__price">
-            <span className="stay-card__price-label">estimated per night</span>
-            <span className="tour-card-price-value">
+          <div className="stay-card__price">
+            <span className="stay-card__price-prefix">From</span>
+            <span className="stay-card__price-value">
               <FormattedPrice usdPrice={stayPriceUsd(stay)} />
             </span>
+            <span className="stay-card__price-unit">/ night</span>
           </div>
         </div>
       </div>

@@ -1,24 +1,36 @@
-/* Stay cards reuse the TourCard surface/typography and add the reference's
-   stay-specific chips, type pill and per-night price block. */
+/* Stay card: the plain Bootstrap-style card surface (border only, no shadow)
+   with the Tour & Attractions card's media, heart, badges, rating and price.
+   Dimensions mirror the tour card: 205px image and ~408px total on desktop. */
 
 .stay-card {
-  min-height: 520px;
-  border-radius: 12px;
+  min-height: 408px;
+  border: 1px solid #dee2e6;
+  border-radius: 8px;
+  background: #fff;
+  /* Type 2 ("card-shadow"): a soft slate shadow on the bordered card. */
+  box-shadow:
+    0 4px 6px -1px rgba(15, 23, 42, 0.05),
+    0 2px 4px -2px rgba(15, 23, 42, 0.05);
+  transition: border-color 0.2s ease;
 }
 
-.stay-card .tour-card-image {
-  height: 250px;
-}
-
-.stay-card .tour-card-body {
-  min-height: 270px;
-  gap: 8px;
-  padding: 14px 16px 16px;
+.stay-card:hover {
+  /* Keep the type-2 base shadow steady; only the border responds. */
+  border-color: #cbd2d9;
 }
 
 .stay-card:focus-visible {
   outline: 2px solid var(--bv-accent, #16a34a);
   outline-offset: -2px;
+}
+
+.stay-card .tour-card-image {
+  height: 205px;
+}
+
+.stay-card .tour-card-body {
+  gap: 6px;
+  padding: 14px 16px 16px;
 }
 
 .stay-card__badge {
@@ -62,51 +74,40 @@
   right: 13px;
 }
 
-.stay-card__chips {
+/* Feature pills: text on a soft green background only — no border, no shadow.
+   One non-wrapping row keeps the card inside the tour-card height. */
+.stay-card__features {
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+  flex-wrap: nowrap;
+  gap: 5px;
   margin: 2px 0 0;
   padding: 0;
+  overflow: hidden;
   list-style: none;
 }
 
-.stay-card__chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 4px 8px;
-  border: 1px solid rgba(22, 101, 52, 0.14);
+.stay-card__feature {
+  flex: 0 0 auto;
+  overflow: hidden;
+  border: 0;
   border-radius: 999px;
-  background: rgba(22, 101, 52, 0.06);
+  background: #eef7f1;
   color: #166534;
+  padding: 3px 7px;
   font-family: var(--font-body, 'DM Sans', sans-serif);
   font-size: 10.5px;
   font-weight: 700;
   line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.stay-card__chip:nth-child(even) {
-  border-color: rgba(30, 64, 175, 0.13);
-  background: rgba(30, 64, 175, 0.05);
-  color: #1e40af;
-}
-
-.stay-card__chip svg {
-  flex: none;
-}
-
-.stay-card__chip-dot {
-  font-size: 12px;
-  line-height: 1;
-}
-
-.stay-card__meta {
-  margin: 0;
-  color: #778192;
-  font-family: var(--font-body, 'DM Sans', sans-serif);
-  font-size: 12px;
-  font-weight: 500;
+.stay-card__footer {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: auto;
 }
 
 .stay-card__star {
@@ -114,59 +115,53 @@
 }
 
 .stay-card__price {
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 1px;
-  text-align: right;
+  display: flex;
+  align-items: baseline;
+  gap: 2px;
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
-.stay-card__price-label {
-  color: #98a1ad;
+.stay-card__price-prefix,
+.stay-card__price-unit {
+  color: #6b7280;
   font-family: var(--font-body, 'DM Sans', sans-serif);
   font-size: 10.5px;
   font-weight: 600;
-  line-height: 1.2;
 }
 
-.stay-card .tour-card-price-value {
-  font-size: 21px;
+.stay-card__price-value {
+  color: #111827;
+  font-family: var(--font-body, 'DM Sans', sans-serif);
+  font-size: 19px;
+  font-weight: 800;
   line-height: 1.1;
 }
 
-@media (max-width: 1024px) {
-  .stay-card .tour-card-image {
-    height: 205px;
-  }
-
-  .stay-card {
-    min-height: 480px;
-  }
-}
-
 @media (max-width: 768px) {
-  .stay-card .tour-card-image {
-    height: 210px;
+  .stay-card {
+    min-height: 362px;
   }
 
-  .stay-card {
-    min-height: 0;
+  .stay-card .tour-card-image {
+    height: 180px;
   }
 
   .stay-card .tour-card-body {
-    min-height: 250px;
-  }
-}
-
-@media (max-width: 600px) {
-  .stay-card .tour-card-image {
-    height: 210px;
-  }
-
-  .stay-card__chips {
     gap: 5px;
+    padding: 10px 12px 12px;
   }
 
-  .stay-card__chip {
+  .stay-card .tour-card-title {
+    font-size: 14px;
+  }
+
+  .stay-card__feature {
+    padding: 3px 7px;
     font-size: 10px;
+  }
+
+  .stay-card__price-value {
+    font-size: 17px;
   }
 }

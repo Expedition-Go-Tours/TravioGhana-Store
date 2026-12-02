@@ -122,8 +122,7 @@ describe('shared Hero', () => {
       screen.getByText('Compare hotels, apartments and unique stays from trusted local hosts.'),
     ).toBeInTheDocument()
     expect(screen.getByLabelText('Destination')).toHaveValue('Accra')
-    expect(screen.getByLabelText(/Check-in date/)).toBeInTheDocument()
-    expect(screen.getByLabelText(/Check-out date/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Select dates' })).toBeInTheDocument()
     expect(screen.getByLabelText('Rooms & guests')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Search stays' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Hotels & Stays' })).toHaveAttribute('aria-current', 'page')

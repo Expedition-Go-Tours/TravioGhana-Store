@@ -112,8 +112,10 @@
   box-shadow: none;
 }
 
-/* The green indicator owns the whole column and sits on the divider. */
-.vertical-switch--hero .vertical-switch__option--active::after {
+/* The green indicator owns the whole column and sits on the divider. Every
+   tab owns the pseudo-element so the active state can ease in smoothly when
+   the route mounts, rather than snapping on from nothing. */
+.vertical-switch--hero .vertical-switch__option::after {
   position: absolute;
   right: 0;
   bottom: 0;
@@ -122,6 +124,28 @@
   border-radius: 0;
   background: var(--bv-accent, #16a34a);
   content: '';
+  opacity: 0;
+  transform: scaleX(0.4);
+  transform-origin: center;
+  pointer-events: none;
+  transition: opacity 0.18s ease, transform 0.24s ease;
+}
+
+.vertical-switch--hero .vertical-switch__option--active::after {
+  opacity: 1;
+  transform: scaleX(1);
+  animation: heroTabIndicatorIn 0.26s ease-out;
+}
+
+@keyframes heroTabIndicatorIn {
+  from {
+    opacity: 0;
+    transform: scaleX(0.4);
+  }
+  to {
+    opacity: 1;
+    transform: scaleX(1);
+  }
 }
 
 .vertical-switch--hero .vertical-switch__icon {
