@@ -25,6 +25,18 @@ interface SectionVenueIdsPayload {
   venueIds: string[]
 }
 
+export interface RestaurantMood {
+  key: string
+  label: string
+  count: number
+  image: string | null
+  filter: Record<string, string | string[] | number | boolean>
+}
+
+interface RestaurantMoodsPayload {
+  moods: RestaurantMood[]
+}
+
 const DEFAULT_LIMIT = 8
 const STALE_TIME = 5 * 60 * 1000
 
@@ -89,6 +101,20 @@ function useHomepageVenues(
     queryFn: () => apiFetch<HomepageVenuesPayload>(buildHomepageVenuesPath(section, options)),
     staleTime: STALE_TIME,
     select: (data) => data.venues,
+  })
+}
+
+/** "What do you want to eat?" — curated facets with live counts. */
+export function useRestaurantMoods(limit = 8) {
+  const params = new URLSearchParams({ brand: 'ghana', limit: String(limit) })
+  return useQuery<RestaurantMoodsPayload, Error, RestaurantMood[]>({
+    queryKey: ['restaurant-venue-homepage', 'moods', limit],
+    queryFn: () =>
+      apiFetch<RestaurantMoodsPayload>(
+        `/v1/restaurant-venues/homepage/moods?${params.toString()}`,
+      ),
+    staleTime: STALE_TIME,
+    select: (data) => data.moods.filter((mood) => mood.count > 0),
   })
 }
 

@@ -36,6 +36,7 @@ vi.mock('../hooks/useRestaurantVenues', () => ({
 vi.mock('../hooks/useRestaurantHomepage', () => ({
   isRestaurantHomepageSection: (value: string | null) =>
     value === 'recommended' || value === 'likely-to-book-out' || value === 'offers',
+  useRestaurantMoods: () => ({ data: [], isLoading: false }),
   useRecommendedRestaurants: vi.fn(),
   useLikelyToBookOutRestaurants: vi.fn(),
   useSpecialOfferRestaurants: vi.fn(),

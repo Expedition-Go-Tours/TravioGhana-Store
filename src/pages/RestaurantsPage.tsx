@@ -30,6 +30,7 @@ import VerticalSwitch from '../components/VerticalSwitch'
 import RestaurantCard from '../components/RestaurantCard'
 import RestaurantHistorySections from '../components/RestaurantHistorySections'
 import RestaurantContinuePlanningCard from '../components/RestaurantContinuePlanningCard'
+import RestaurantMoodSection from '../components/RestaurantMoodSection'
 import RestaurantContinuePlanningMobileCard from '../components/RestaurantContinuePlanningMobileCard'
 import {
   useRestaurantVenueHistoryQueries,
@@ -1180,6 +1181,8 @@ function RestaurantHome() {
         <RestaurantContinuePlanningSection />
 
         <RestaurantHistorySections />
+
+        <RestaurantMoodSection />
 
         <RestaurantRail
           title="Recommended For You"

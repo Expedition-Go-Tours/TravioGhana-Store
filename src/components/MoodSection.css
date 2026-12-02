@@ -307,3 +307,43 @@
     text-wrap: balance;
   }
 }
+
+/* Embedded variant: the host page already owns the 32px gutters and the
+   295/315px card grid, so the rail must not add a second inset. */
+.mood-section--embedded {
+  padding: 0;
+  margin-bottom: 52px;
+  background: transparent;
+}
+
+.mood-section--embedded .mood-container {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+}
+
+.mood-section--embedded .mood-viewport {
+  max-width: none;
+  margin: 0;
+}
+
+.mood-section--embedded .mood-card-wrap {
+  width: 315px;
+  min-width: 315px;
+}
+
+@media (max-width: 768px) {
+  .mood-section--embedded {
+    padding: 0;
+    margin-bottom: 40px;
+  }
+
+  .mood-section--embedded .mood-container {
+    padding: 0;
+  }
+
+  .mood-section--embedded .mood-card-wrap {
+    width: 260px;
+    min-width: 260px;
+  }
+}

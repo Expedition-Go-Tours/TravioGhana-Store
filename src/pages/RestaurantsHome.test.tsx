@@ -30,6 +30,7 @@ vi.mock('../hooks/useRestaurantHomepage', () => {
   }
   return {
     isRestaurantHomepageSection: () => false,
+    useRestaurantMoods: () => ({ data: [], isLoading: false }),
     useRecommendedRestaurants: () => emptyRanked,
     useLikelyToBookOutRestaurants: () => emptyRanked,
     useSpecialOfferRestaurants: () => emptyRanked,
