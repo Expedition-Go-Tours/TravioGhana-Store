@@ -1,0 +1,13 @@
+/* Calendar day interaction states.
+   The selected day's cell stays green; hovering the day itself layers a light
+   green surface over it so the selected state remains obvious. */
+
+.stay-calendar__day-button {
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.stay-calendar__day[aria-selected='true'] .stay-calendar__day-button:hover,
+.stay-calendar__day-button[aria-selected='true']:hover {
+  background-color: #e5f7eb;
+  color: #0b5e38;
+}

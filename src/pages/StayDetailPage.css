@@ -11,22 +11,6 @@
   padding: 30px 0 90px;
 }
 
-.stay-detail-page .td-back {
-  display: inline-block;
-  border: 0;
-  background: transparent;
-  color: #536070;
-  font-size: 14px;
-  font-weight: 800;
-  padding: 6px 0;
-  margin-bottom: 18px;
-  text-decoration: none;
-}
-
-.stay-detail-page .td-back:hover {
-  color: #0e8f3e;
-}
-
 .stay-detail-page .td-breadcrumb {
   margin-bottom: 13px;
   color: #8b93a1;
@@ -113,11 +97,12 @@
 }
 
 .stay-detail-page .td-gallery {
+  position: relative;
   display: grid;
   grid-template-columns: 1.75fr 1fr 1fr;
   grid-template-rows: 255px 255px;
   gap: 9px;
-  margin-top: 26px;
+  margin-top: 0;
   border-radius: 18px;
   overflow: hidden;
   background: #f2f4f5;
@@ -128,9 +113,28 @@
   margin: 0;
   overflow: hidden;
   background: #e7ebee;
+  cursor: pointer;
 }
 
-.stay-detail-page .td-gallery figure:first-child {
+.stay-detail-page .td-gallery-open {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+}
+
+.stay-detail-page .td-gallery-open:focus-visible {
+  outline: 3px solid var(--bv-accent, #16a34a);
+  outline-offset: -3px;
+}
+
+.stay-detail-page .td-gallery figure:first-of-type {
   grid-row: 1 / 3;
 }
 
@@ -145,17 +149,64 @@
   transform: scale(1.025);
 }
 
-.stay-detail-page .td-gallery-more {
+.stay-detail-page .td-gallery-back {
   position: absolute;
-  right: 13px;
-  bottom: 13px;
-  border: 1px solid rgba(255, 255, 255, 0.7);
-  border-radius: 999px;
-  background: rgba(17, 24, 39, 0.78);
-  color: #fff;
-  padding: 9px 13px;
-  font-size: 11px;
-  font-weight: 900;
+  top: 24px;
+  left: 24px;
+  z-index: 6;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  color: #0f172a;
+  cursor: pointer;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.22);
+  transition: background 0.15s ease;
+}
+
+.stay-detail-page .td-gallery-back:hover {
+  background: #f8fafc;
+}
+
+.stay-detail-page .td-gallery-back:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+.stay-detail-page .td-gallery-show-all {
+  position: absolute;
+  right: 24px;
+  bottom: 24px;
+  z-index: 5;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  border: 0;
+  border-radius: 4px;
+  background: #fff;
+  color: #0f172a;
+  padding: 8px 12px;
+  font-family: var(--font-body, 'DM Sans', sans-serif);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+  box-shadow: 0 0 32px rgba(0, 0, 0, 0.06), 0 4px 8px rgba(0, 0, 0, 0.16);
+  transition: background 0.15s ease;
+}
+
+.stay-detail-page .td-gallery-show-all:hover {
+  background: #f8fafc;
+}
+
+.stay-detail-page .td-gallery-show-all:focus-visible {
+  outline: 2px solid var(--bv-accent, #16a34a);
+  outline-offset: 2px;
 }
 
 .stay-detail-page .td-layout {
@@ -174,7 +225,7 @@
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 12px;
-  margin-bottom: 34px;
+  margin: 28px 0 34px;
 }
 
 .stay-detail-page .td-quick {
@@ -255,11 +306,21 @@
 .stay-detail-page .td-book-card {
   position: sticky;
   top: calc(96px + var(--preview-banner-height, 0px));
+  max-height: calc(100vh - 112px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
   border: 1px solid #dde2e6;
   border-radius: 18px;
   background: #fff;
   padding: 22px;
   box-shadow: 0 10px 30px rgba(17, 24, 39, 0.08);
+}
+
+/* The sticky title bar occupies the space below the navbar; keep the booking
+   card below it so the two never overlap while scrolling. */
+.stay-detail-page--sticky-title .td-book-card {
+  top: calc(132px + var(--preview-banner-height, 0px));
 }
 
 .stay-detail-page .td-price-label {
@@ -320,6 +381,55 @@
 .stay-detail-page .td-book-input:focus {
   border-color: #7ac996;
   box-shadow: 0 0 0 3px rgba(18, 159, 69, 0.08);
+}
+
+/* Radix date/guest triggers share the booking input surface. */
+.stay-detail-page .td-book-picker-trigger {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 43px;
+  border: 1px solid #d9dfe5;
+  border-radius: 11px;
+  background: #fff;
+  color: #283241;
+  padding: 12px 13px;
+  font-family: var(--font-body, 'DM Sans', sans-serif);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: left;
+  cursor: pointer;
+  outline: none;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.stay-detail-page .td-book-picker-trigger:hover {
+  border-color: #b9ddc5;
+  background: #fafffb;
+}
+
+.stay-detail-page .td-book-picker-trigger:focus-visible {
+  border-color: #7ac996;
+  box-shadow: 0 0 0 3px rgba(18, 159, 69, 0.08);
+}
+
+.stay-detail-page .td-book-picker-trigger > span {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stay-detail-page .td-book-picker-trigger svg {
+  flex: none;
+  color: #16a34a;
+}
+
+.stay-detail-page .td-book-guest-trigger svg:last-child {
+  color: #667085;
 }
 
 .stay-detail-page .td-check {
@@ -416,6 +526,9 @@
     position: relative;
     top: auto;
     max-width: 650px;
+    max-height: none;
+    overflow-y: visible;
+    overscroll-behavior: auto;
   }
 
   .stay-detail-page .td-gallery {
@@ -423,8 +536,8 @@
     grid-template-rows: 240px 240px;
   }
 
-  .stay-detail-page .td-gallery figure:nth-child(4),
-  .stay-detail-page .td-gallery figure:nth-child(5) {
+  .stay-detail-page .td-gallery figure:nth-of-type(4),
+  .stay-detail-page .td-gallery figure:nth-of-type(5) {
     display: none;
   }
 }
@@ -460,9 +573,24 @@
     display: none !important;
   }
 
-  .stay-detail-page .td-gallery figure:first-child {
+  .stay-detail-page .td-gallery figure:first-of-type {
     display: block !important;
     height: 100%;
+  }
+
+  .stay-detail-page .td-gallery-back {
+    top: 16px;
+    left: 20px;
+    width: 44px;
+    height: 44px;
+  }
+
+  .stay-detail-page .td-gallery-show-all {
+    right: 12px;
+    bottom: 12px;
+    min-height: 36px;
+    padding: 7px 10px;
+    font-size: 12.5px;
   }
 
   .stay-detail-page .td-quick-grid {

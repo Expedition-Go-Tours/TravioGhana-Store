@@ -35,6 +35,12 @@
   min-width: 280px;
 }
 
+@media (max-width: 980px) {
+  .stays-search__field--dates {
+    width: 100%;
+  }
+}
+
 @media (max-width: 768px) {
   .stays-search__field--dates {
     min-width: 0;
@@ -42,11 +48,32 @@
     border-bottom: 1px solid #e4e9e6;
   }
 
+  /* One month fills the same 358px popover as the guest picker. */
+  .stay-range-picker__calendar .rdp-root,
+  .stay-range-picker__calendar .stay-calendar__months,
+  .stay-range-picker__calendar .stay-calendar__month,
+  .stay-range-picker__calendar table[role='grid'],
+  .stay-range-picker__calendar .stay-calendar__weekdays,
+  .stay-range-picker__calendar .stay-calendar__week {
+    width: 100%;
+  }
+
   .stay-range-picker__calendar .stay-calendar__months {
     gap: 0;
   }
 
   .stay-range-picker__calendar .stay-calendar__month {
+    min-width: 0;
+  }
+
+  .stay-range-picker__calendar .stay-calendar__weekday,
+  .stay-range-picker__calendar .stay-calendar__day {
+    width: calc(100% / 7);
+    min-width: 0;
+  }
+
+  .stay-range-picker__calendar .stay-calendar__day-button {
+    width: 100%;
     min-width: 0;
   }
 }

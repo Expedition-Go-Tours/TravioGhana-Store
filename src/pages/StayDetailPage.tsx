@@ -1,29 +1,23 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
-import { BedDouble, CalendarDays, Check, Heart, MapPin, ShieldCheck } from 'lucide-react'
+import { ArrowLeft, BedDouble, CalendarDays, Check, Heart, Images, MapPin, ShieldCheck } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
+import type { DateRange } from 'react-day-picker'
 import { toast } from 'sonner'
 import SEO from '../components/SEO'
 import Footer from '../components/Footer'
 import FormattedPrice from '../components/FormattedPrice'
 import OptimizedImage from '../components/shared/OptimizedImage'
+import GalleryDialog from './tour-detail/GalleryDialog'
+import StickyNavHeader from './tour-detail/StickyNavHeader'
+import StayDateRangePicker from '../components/StayDateRangePicker'
+import StayGuestPicker, { guestSummaryLabel, type GuestSelection } from '../components/StayGuestPicker'
 import { useStay } from '../hooks/useStays'
 import { useSavedStays } from '../hooks/useSavedStays'
+import { useBackNavigation } from '../hooks/useBackNavigation'
 import { stayPriceUsd, type Stay } from '../data/stays'
-import {
-  addDaysIso,
-  formatStayDate,
-  stayLocationLabel,
-  todayIsoDate,
-} from '../lib/staysScope'
+import { addDaysIso, stayLocationLabel, todayIsoDate } from '../lib/staysScope'
 import './StayDetailPage.css'
-
-const GUEST_OPTIONS = [
-  '1 room · 2 guests',
-  '1 room · 1 guest',
-  '2 rooms · 2 guests',
-  '2 rooms · 4 guests',
-  '3 rooms · 6 guests',
-]
 
 function StayNotFound() {
   return (
@@ -39,28 +33,102 @@ function StayNotFound() {
   )
 }
 
-function StayGallery({ stay }: { stay: Stay }) {
+function StayGallery({
+  stay,
+  onBack,
+  hideBack = false,
+}: {
+  stay: Stay
+  onBack?: () => void
+  hideBack?: boolean
+}) {
+  const { t } = useTranslation()
+  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null)
+
   return (
-    <div className="td-gallery">
-      {stay.photos.map((photo, index) => (
-        <figure key={`${photo}-${index}`}>
-          <OptimizedImage
-            src={photo}
-            alt={`${stay.name} illustrative photo ${index + 1}`}
-            width={900}
-            height={600}
-            fit="crop"
-            sizes={index === 0 ? '(max-width: 760px) 100vw, 45vw' : '25vw'}
-            loading={index === 0 ? 'eager' : 'lazy'}
-            priority={index === 0}
-          />
-          {index === stay.photos.length - 1 && (
-            <span className="td-gallery-more">View all photos</span>
-          )}
-        </figure>
-      ))}
-    </div>
+    <>
+      <div className="td-gallery">
+        {onBack && !hideBack && (
+          <button
+            type="button"
+            className="td-gallery-back"
+            onClick={onBack}
+            aria-label={t('common.goBack', { defaultValue: 'Go back' })}
+          >
+            <ArrowLeft size={20} strokeWidth={2.4} aria-hidden="true" />
+          </button>
+        )}
+
+        {stay.photos.map((photo, index) => (
+          <figure key={`${photo}-${index}`}>
+            <OptimizedImage
+              src={photo}
+              alt={`${stay.name} illustrative photo ${index + 1}`}
+              width={900}
+              height={600}
+              fit="crop"
+              sizes={index === 0 ? '(max-width: 760px) 100vw, 45vw' : '25vw'}
+              loading={index === 0 ? 'eager' : 'lazy'}
+              priority={index === 0}
+            />
+            <button
+              type="button"
+              className="td-gallery-open"
+              onClick={() => setLightboxIndex(index)}
+              aria-label={t('gallery.showImage', {
+                number: index + 1,
+                defaultValue: `View photo ${index + 1}`,
+              })}
+            />
+          </figure>
+        ))}
+
+        <button
+          type="button"
+          className="td-gallery-show-all"
+          onClick={() => setLightboxIndex(0)}
+        >
+          <Images size={18} strokeWidth={2} aria-hidden="true" />
+          <span>
+            {t('gallery.viewAllPhotos', {
+              count: stay.photos.length,
+              defaultValue: `View all ${stay.photos.length} photos`,
+            })}
+          </span>
+        </button>
+      </div>
+
+      {lightboxIndex !== null && (
+        <GalleryDialog
+          key={`stay-gallery-lightbox-${lightboxIndex}`}
+          open
+          onOpenChange={(open) => {
+            if (!open) setLightboxIndex(null)
+          }}
+          images={stay.photos}
+          initialIndex={lightboxIndex}
+          fallbackImage={stay.photos[0]}
+        />
+      )}
+    </>
   )
+}
+
+function detailDateFromIso(value: string | null): Date | undefined {
+  const match = value ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(value) : null
+  if (!match) return undefined
+  const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]))
+  return Number.isNaN(date.getTime()) ? undefined : date
+}
+
+function initialGuestSelection(value: string | null): GuestSelection {
+  const rooms = Number(/(\d+)\s+rooms?/i.exec(value ?? '')?.[1])
+  const guests = Number(/(\d+)\s+guests?/i.exec(value ?? '')?.[1])
+  return {
+    adults: Number.isFinite(guests) && guests > 0 ? guests : 2,
+    children: 0,
+    rooms: Number.isFinite(rooms) && rooms > 0 ? rooms : 1,
+  }
 }
 
 export default function StayDetailPage() {
@@ -68,16 +136,47 @@ export default function StayDetailPage() {
   const stay = useStay(slug)
   const [searchParams] = useSearchParams()
   const { isSaved, toggle } = useSavedStays()
+  const handleBack = useBackNavigation('/stays')
+  const titleRowRef = useRef<HTMLDivElement>(null)
+  const [showStickyTitle, setShowStickyTitle] = useState(false)
   const today = todayIsoDate()
-  const [checkIn, setCheckIn] = useState(searchParams.get('checkIn') || addDaysIso(today, 1))
-  const [checkOut, setCheckOut] = useState(searchParams.get('checkOut') || addDaysIso(today, 4))
-  const [guests, setGuests] = useState(searchParams.get('guests') || GUEST_OPTIONS[0])
+  const [dateRange, setDateRange] = useState<DateRange | undefined>(() => ({
+    from: detailDateFromIso(searchParams.get('checkIn')) ?? detailDateFromIso(addDaysIso(today, 1)),
+    to: detailDateFromIso(searchParams.get('checkOut')) ?? detailDateFromIso(addDaysIso(today, 4)),
+  }))
+  const [guestSelection, setGuestSelection] = useState<GuestSelection>(() =>
+    initialGuestSelection(searchParams.get('guests')),
+  )
   const [requested, setRequested] = useState(false)
+
+  useEffect(() => {
+    let lastShown = false
+    const computeStickyState = () => {
+      const row = titleRowRef.current
+      if (!row) return
+      const navbar = document.querySelector<HTMLElement>('.navbar')
+      const navbarBottom = navbar ? navbar.getBoundingClientRect().bottom : 64
+      const next = row.getBoundingClientRect().bottom <= navbarBottom + 1
+      if (next === lastShown) return
+      lastShown = next
+      setShowStickyTitle(next)
+    }
+
+    computeStickyState()
+    window.addEventListener('scroll', computeStickyState, { passive: true })
+    window.addEventListener('resize', computeStickyState)
+    return () => {
+      window.removeEventListener('scroll', computeStickyState)
+      window.removeEventListener('resize', computeStickyState)
+    }
+  }, [stay?.id])
 
   if (!stay) return <StayNotFound />
 
   const saved = isSaved(stay.id)
   const location = stayLocationLabel(stay)
+  const todayDate = detailDateFromIso(today) ?? new Date()
+  const guests = guestSummaryLabel(guestSelection)
   const shortLocation =
     stay.area && stay.area !== stay.city ? `${stay.area}, ${stay.city}` : stay.city
 
@@ -90,14 +189,14 @@ export default function StayDetailPage() {
     )
   }
 
-  const handleCheckIn = (value: string) => {
-    setCheckIn(value)
-    if (value && checkOut <= value) setCheckOut(addDaysIso(value, 3))
-    setRequested(false)
-  }
-
   return (
-    <div className="stay-detail-page">
+    <>
+      <StickyNavHeader
+        show={showStickyTitle}
+        title={stay.name}
+        onBack={handleBack}
+      />
+      <div className={`stay-detail-page${showStickyTitle ? ' stay-detail-page--sticky-title' : ''}`}>
       <SEO
         title={`${stay.name} | Stays in Ghana`}
         description={stay.description}
@@ -122,14 +221,11 @@ export default function StayDetailPage() {
       />
 
       <main className="td-shell">
-        <Link className="td-back" to="/stays">
-          ← Back to stays
-        </Link>
         <div className="td-breadcrumb">
           Ghana &nbsp;›&nbsp; {stay.region} &nbsp;›&nbsp; <b>{shortLocation}</b>
         </div>
 
-        <div className="td-title-row">
+        <div className="td-title-row" ref={titleRowRef}>
           <div className="td-title-wrap">
             <div className="vertical-detail-kicker">Hotels &amp; Stays</div>
             <h1 className="td-title">{stay.name}</h1>
@@ -153,10 +249,10 @@ export default function StayDetailPage() {
           </button>
         </div>
 
-        <StayGallery stay={stay} />
-
         <div className="td-layout">
           <main className="td-main">
+            <StayGallery stay={stay} onBack={handleBack} hideBack={showStickyTitle} />
+
             <div className="td-quick-grid">
               <div className="td-quick">
                 <BedDouble className="td-quick-icon" size={20} aria-hidden="true" />
@@ -213,7 +309,7 @@ export default function StayDetailPage() {
             </section>
           </main>
 
-          <aside className="td-book-card">
+          <aside className="td-book-card" data-lenis-prevent>
             <div className="td-price-label">From</div>
             <div className="td-price">
               <FormattedPrice usdPrice={stayPriceUsd(stay)} /> <small>per night</small>
@@ -230,49 +326,28 @@ export default function StayDetailPage() {
               }}
             >
               <div className="td-book-field">
-                <label htmlFor="stay-detail-check-in">Check-in</label>
-                <input
-                  id="stay-detail-check-in"
-                  className="td-book-input"
-                  type="date"
-                  min={today}
-                  value={checkIn}
-                  aria-label={`Check-in date, ${formatStayDate(checkIn)}`}
-                  onChange={(event) => handleCheckIn(event.target.value)}
+                <label>Select dates</label>
+                <StayDateRangePicker
+                  variant="booking"
+                  range={dateRange}
+                  onChange={(range) => {
+                    setDateRange(range)
+                    setRequested(false)
+                  }}
+                  minDate={todayDate}
                 />
               </div>
               <div className="td-book-field">
-                <label htmlFor="stay-detail-check-out">Check-out</label>
-                <input
-                  id="stay-detail-check-out"
-                  className="td-book-input"
-                  type="date"
-                  min={checkIn || today}
-                  value={checkOut}
-                  aria-label={`Check-out date, ${formatStayDate(checkOut)}`}
-                  onChange={(event) => {
-                    setCheckOut(event.target.value)
+                <label>Rooms &amp; guests</label>
+                <StayGuestPicker
+                  variant="booking"
+                  value={guestSelection}
+                  onChange={(value) => {
+                    setGuestSelection(value)
                     setRequested(false)
                   }}
+                  summary={guests}
                 />
-              </div>
-              <div className="td-book-field">
-                <label htmlFor="stay-detail-guests">Rooms &amp; guests</label>
-                <select
-                  id="stay-detail-guests"
-                  className="td-book-input"
-                  value={guests}
-                  onChange={(event) => {
-                    setGuests(event.target.value)
-                    setRequested(false)
-                  }}
-                >
-                  {GUEST_OPTIONS.map((option) => (
-                    <option key={option} value={option}>
-                      {option}
-                    </option>
-                  ))}
-                </select>
               </div>
               <button className="td-check" type="submit">
                 Request this stay
@@ -293,6 +368,7 @@ export default function StayDetailPage() {
       </main>
 
       <Footer />
-    </div>
+      </div>
+    </>
   )
 }

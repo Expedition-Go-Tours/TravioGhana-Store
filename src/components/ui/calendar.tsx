@@ -4,6 +4,7 @@ import { DayPicker } from 'react-day-picker'
 
 import { cn } from '@/lib/utils'
 import { buttonVariants } from '@/components/ui/button'
+import './calendar.css'
 
 export type CalendarProps = React.ComponentProps<typeof DayPicker>
 
@@ -32,13 +33,13 @@ function Calendar({
           'h-7 w-7 bg-transparent p-0 opacity-50 hover:opacity-100',
         ),
         month_grid: 'w-full border-collapse space-y-1',
-        weekdays: 'flex',
-        weekday: 'w-9 rounded-md text-[0.8rem] font-normal text-muted-foreground',
-        week: 'mt-2 flex w-full',
-        day: 'relative h-9 w-9 p-0 text-center text-sm focus-within:relative focus-within:z-20',
+        weekdays: 'stay-calendar__weekdays flex',
+        weekday: 'stay-calendar__weekday w-9 rounded-md text-center text-[0.8rem] font-normal text-muted-foreground',
+        week: 'stay-calendar__week mt-2 flex w-full',
+        day: 'stay-calendar__day relative h-9 w-9 p-0 text-center text-sm focus-within:relative focus-within:z-20',
         day_button: cn(
           buttonVariants({ variant: 'ghost' }),
-          'h-9 w-9 p-0 font-normal aria-selected:opacity-100',
+          'stay-calendar__day-button h-9 w-9 p-0 font-normal aria-selected:opacity-100',
         ),
         selected: 'bg-primary text-primary-foreground',
         range_start: 'stay-calendar__range-start rounded-l-md bg-primary text-primary-foreground',

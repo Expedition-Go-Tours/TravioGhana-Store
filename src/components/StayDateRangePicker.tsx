@@ -27,6 +27,8 @@ interface StayDateRangePickerProps {
   range: DateRange | undefined
   onChange: (range: DateRange | undefined) => void
   minDate: Date
+  /** Search-bar field (default) or a compact booking-card trigger. */
+  variant?: 'search' | 'booking'
 }
 
 /**
@@ -37,6 +39,7 @@ export default function StayDateRangePicker({
   range,
   onChange,
   minDate,
+  variant = 'search',
 }: StayDateRangePickerProps) {
   const [open, setOpen] = useState(false)
   const isMobile = useMediaQuery('(max-width: 768px)')
@@ -114,28 +117,44 @@ export default function StayDateRangePicker({
       }}
     >
       <PopoverTrigger asChild>
-        <button
-          type="button"
-          className="stays-search__field stays-search__field--dates"
-          aria-label="Select dates"
-        >
-          <CalendarDays
-            size={20}
-            strokeWidth={1.9}
-            className="stays-search__icon"
-            aria-hidden="true"
-          />
-          <span className="stays-search__copy">
-            <span className="stays-search__label">Select dates</span>
-            <span className="stays-search__value">{rangeLabel(range)}</span>
-          </span>
-        </button>
+        {variant === 'booking' ? (
+          <button
+            type="button"
+            className="td-book-input td-book-picker-trigger"
+            aria-label="Select dates"
+          >
+            <CalendarDays size={16} strokeWidth={2} aria-hidden="true" />
+            <span>{rangeLabel(range)}</span>
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="stays-search__field stays-search__field--dates"
+            aria-label="Select dates"
+          >
+            <CalendarDays
+              size={20}
+              strokeWidth={1.9}
+              className="stays-search__icon"
+              aria-hidden="true"
+            />
+            <span className="stays-search__copy">
+              <span className="stays-search__label">Select dates</span>
+              <span className="stays-search__value">{rangeLabel(range)}</span>
+            </span>
+          </button>
+        )}
       </PopoverTrigger>
 
       <PopoverContent
-        className="stay-range-picker w-auto max-w-[calc(100vw-32px)] p-0"
-        align="start"
+        className={`stay-range-picker p-0 ${
+          isMobile
+            ? 'w-[calc(100vw-32px)] max-w-[380px]'
+            : 'w-auto max-w-[calc(100vw-32px)]'
+        }`}
+        align={isMobile ? 'center' : variant === 'booking' ? 'end' : 'start'}
         sideOffset={10}
+        collisionPadding={16}
       >
         <div
           className="stay-range-picker__calendar"

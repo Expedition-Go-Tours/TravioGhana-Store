@@ -1,6 +1,6 @@
 .sticky-nav-header {
   position: fixed;
-  top: var(--navbar-offset, 64px);
+  top: calc(var(--navbar-offset, 64px) + var(--preview-banner-height, 0px));
   left: 0;
   right: 0;
   z-index: 40;

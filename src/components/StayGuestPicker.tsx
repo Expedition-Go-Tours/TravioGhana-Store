@@ -1,7 +1,8 @@
 import { useState } from 'react'
-import { Minus, Plus, Users } from 'lucide-react'
+import { ChevronDown, Minus, Plus, Users } from 'lucide-react'
 
 import { Button } from './ui/button'
+import useMediaQuery from '../hooks/useMediaQuery'
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover'
 import './StayGuestPicker.css'
 
@@ -65,36 +66,57 @@ interface StayGuestPickerProps {
   value: GuestSelection
   onChange: (value: GuestSelection) => void
   summary: string
+  /** Search-bar field (default) or a compact booking-card trigger. */
+  variant?: 'search' | 'booking'
 }
 
 /**
  * Stays passenger picker: Adults, Children and Rooms steppers in the Radix
  * popover shell.
  */
-export default function StayGuestPicker({ value, onChange, summary }: StayGuestPickerProps) {
+export default function StayGuestPicker({
+  value,
+  onChange,
+  summary,
+  variant = 'search',
+}: StayGuestPickerProps) {
   const [open, setOpen] = useState(false)
+  const isMobile = useMediaQuery('(max-width: 768px)')
   const update = (patch: Partial<GuestSelection>) => onChange({ ...value, ...patch })
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <button
-          type="button"
-          className="stays-search__field stays-search__field--guests"
-          aria-label="Rooms & guests"
-        >
-          <Users size={20} strokeWidth={1.9} className="stays-search__icon" aria-hidden="true" />
-          <span className="stays-search__copy">
-            <span className="stays-search__label">Rooms &amp; guests</span>
-            <span className="stays-search__value">{summary}</span>
-          </span>
-        </button>
+        {variant === 'booking' ? (
+          <button
+            type="button"
+            className="td-book-input td-book-picker-trigger td-book-guest-trigger"
+            aria-label="Rooms & guests"
+          >
+            <Users size={16} strokeWidth={2} aria-hidden="true" />
+            <span>{summary}</span>
+            <ChevronDown size={16} strokeWidth={2} aria-hidden="true" />
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="stays-search__field stays-search__field--guests"
+            aria-label="Rooms & guests"
+          >
+            <Users size={20} strokeWidth={1.9} className="stays-search__icon" aria-hidden="true" />
+            <span className="stays-search__copy">
+              <span className="stays-search__label">Rooms &amp; guests</span>
+              <span className="stays-search__value">{summary}</span>
+            </span>
+          </button>
+        )}
       </PopoverTrigger>
 
       <PopoverContent
         className="stay-guest-picker w-[380px] max-w-[calc(100vw-32px)] p-0"
-        align="end"
+        align={isMobile ? 'center' : variant === 'booking' ? 'end' : 'center'}
         sideOffset={10}
+        collisionPadding={16}
       >
         <div className="stay-guest-picker__inner">
           <Stepper
