@@ -85,14 +85,15 @@ beforeEach(() => {
   wishlistState.ids.clear()
   wishlistState.addToWishlist.mockClear()
   wishlistState.removeFromWishlist.mockClear()
-  setCompactViewport(false)
 })
 
 describe('RestaurantCard', () => {
-  it('uses the TourCard structure with a crawlable restaurant link', () => {
+  it('uses the stays-card surface with a crawlable restaurant link', () => {
     const { container } = renderCard()
 
-    expect(container.querySelector('.tour-card.restaurant-card')).toBeTruthy()
+    expect(container.querySelector('.tour-card.stay-card.restaurant-card')).toBeTruthy()
+    expect(container.querySelector('.stay-card__features')).toBeTruthy()
+    expect(container.querySelector('.stay-card__footer')).toBeTruthy()
     expect(screen.getByRole('link', { name: 'The Place' })).toHaveAttribute(
       'href',
       '/restaurants/the-place',
@@ -122,8 +123,9 @@ describe('RestaurantCard', () => {
   it('prioritises a live offer over the demand badge', () => {
     renderCard()
 
-    expect(screen.getByText('Special Offer')).toBeTruthy()
-    expect(screen.getByText('20% off lunch')).toBeTruthy()
+    const badge = screen.getByText('Special Offer')
+    expect(badge).toBeTruthy()
+    expect(badge).toHaveAttribute('title', '20% off lunch')
     expect(screen.queryByText('Likely to book out')).toBeNull()
   })
 
@@ -187,65 +189,38 @@ describe('RestaurantCard', () => {
   })
 })
 
-function setCompactViewport(matches: boolean) {
-  Object.defineProperty(window, 'matchMedia', {
-    writable: true,
-    value: vi.fn().mockImplementation((query: string) => ({
-      matches: query.includes('max-width: 640px') ? matches : false,
-      media: query,
-      onchange: null,
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-      addListener: vi.fn(),
-      removeListener: vi.fn(),
-      dispatchEvent: vi.fn(),
-    })),
-  })
-}
-
-describe('RestaurantCard (compact mobile)', () => {
-  beforeEach(() => {
-    setCompactViewport(true)
-    wishlistState.ids.clear()
-    wishlistState.addToWishlist.mockClear()
-    wishlistState.removeFromWishlist.mockClear()
-  })
-
-  it('caps tags at 3 and moves the external rating into the bottom row', () => {
-    const manyTagVenue: RestaurantVenue = {
+describe('RestaurantCard (stays surface)', () => {
+  it('caps the highlight pills at three', () => {
+    const manyHighlights: RestaurantVenue = {
       ...venue,
+      offers: [],
       dietary: ['vegetarian', 'vegan'],
       amenities: ['Outdoor seating', 'Reservations', 'Live music'],
     }
     const { container } = render(
       <MemoryRouter>
-        <RestaurantCard venue={manyTagVenue} />
+        <RestaurantCard venue={manyHighlights} />
       </MemoryRouter>,
     )
-    const metaBadges = container.querySelectorAll('.tour-card-meta .tour-card-badge:not(.restaurant-card__verified-badge)')
-    expect(metaBadges).toHaveLength(3)
-    expect(screen.queryByText('Google 4.4 · 80 external reviews')).toBeNull()
-    expect(container.querySelector('.restaurant-card__external--inline')?.textContent).toContain('Google 4.4')
-  })
-})
 
-describe('RestaurantCard (desktop)', () => {
-  beforeEach(() => {
-    setCompactViewport(false)
-    wishlistState.ids.clear()
-    wishlistState.addToWishlist.mockClear()
-    wishlistState.removeFromWishlist.mockClear()
-  })
-
-  it('renders TourCard-style tags and rating without price text', () => {
-    const { container } = renderCard()
-    expect(container.querySelector('.restaurant-card__price-badge')).toBeNull()
-    expect(container.querySelector('.tour-card-price')).toBeNull()
-    expect(container.textContent).not.toContain('Avg spend')
-    expect(container.textContent).not.toContain('Mid-range')
+    expect(container.querySelectorAll('.stay-card__feature')).toHaveLength(3)
     expect(screen.getByText('Vegetarian')).toBeTruthy()
-    expect(screen.getByText('3 verified')).toBeTruthy()
+  })
+
+  it('shows the rating and price band in the stays footer', () => {
+    const { container } = renderCard()
+
     expect(container.querySelector('.tour-card-rating-value')?.textContent).toBe('4.6')
-    expect(screen.getByText('Google 4.4 · 80 external reviews')).toBeTruthy()
+    expect(screen.getByText('(42)')).toBeTruthy()
+    const price = container.querySelector('.restaurant-card__price-value')
+    expect(price?.textContent).toBe('$$')
+    expect(price?.parentElement).toHaveAttribute('title', 'Mid-range')
+  })
+
+  it('keeps the external review feed on the detail page, not the card', () => {
+    const { container } = renderCard()
+
+    expect(container.textContent).not.toContain('Google 4.4')
+    expect(container.textContent).not.toContain('3 verified')
   })
 })

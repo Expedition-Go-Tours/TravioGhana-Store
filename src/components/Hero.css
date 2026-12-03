@@ -4,10 +4,9 @@
      button, so it reads like native UI on every device. */
   --hero-font: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, 'Helvetica Neue',
     Arial, sans-serif;
-  /* One shared width for every vertical's search panel. The four-field stays
-     search is the widest layout, so it sets the size that Tours and
-     Restaurants adopt too — switching tabs must not move or resize the panel. */
-  --hero-search-width: 1120px;
+  /* One panel width for every vertical — the original 820px. Stays keeps the
+     same width instead of stretching its four fields across the hero. */
+  --hero-search-width: 820px;
   position: relative;
   min-height: 33vh;
   /* Reserve space for the fixed navbar (64px) so the headline/tagline can

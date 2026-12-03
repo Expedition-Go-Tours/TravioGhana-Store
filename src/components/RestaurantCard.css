@@ -1,30 +1,6 @@
-/* Restaurant cards deliberately reuse the TourCard structure and classes.
-   This file only carries restaurant-specific surfaces and badge colours. */
-
-/* Match the restaurant prototype card: a 250px photo and a 520px card on
-   desktop. Below the desktop breakpoint the shared tour-card scaling is kept,
-   so the card stays proportionate on tablet and mobile. */
-.restaurant-card .tour-card-image {
-  height: 250px;
-}
-
-@media (min-width: 1025px) {
-  .restaurant-card {
-    min-height: 420px;
-  }
-}
-
-@media (max-width: 1024px) {
-  .restaurant-card .tour-card-image {
-    height: 160px;
-  }
-}
-
-@media (max-width: 768px) {
-  .restaurant-card .tour-card-image {
-    height: 175px;
-  }
-}
+/* Restaurant cards use the stays-card surface (border, 205px photo, feature
+   pills, rating/price footer). This file only carries restaurant-specific
+   accents: the cuisine badge, the rank chip and the price-band footer. */
 
 .restaurant-card:focus-visible {
   outline: 2px solid var(--bv-accent, #b45309);
@@ -88,6 +64,12 @@
   white-space: nowrap;
   text-overflow: ellipsis;
   text-align: right;
+}
+
+/* The price band sits in the stays card's price slot: "Price $$". */
+.restaurant-card__price-value {
+  font-size: 15px;
+  letter-spacing: 0.5px;
 }
 
 @media (max-width: 640px) {
