@@ -22,6 +22,8 @@ import { shouldIdlePrefetch } from '../lib/perfProfile'
 // JS/CSS in the browser HTTP cache (`/assets/*` is immutable per vercel.json),
 // so the new tab renders without flashing the Suspense fallback. Runs once
 // per session, at idle or on first hover/focus/touch.
+const MAX_PHOTO_DOTS = 5
+
 let tourRouteWarmed = false
 function warmTourRouteChunk() {
   if (tourRouteWarmed) return
@@ -183,6 +185,19 @@ export default function TourCard({ id, title, duration, features, price, rating,
     setPrevSlidesKey(slidesKey)
     setCurrent(0)
   }
+
+  // Keep the indicator to five dots; the window slides with the active photo
+  // so a gallery of twenty photos never crowds the card.
+  const dotStart = Math.max(
+    0,
+    Math.min(
+      current - Math.floor(MAX_PHOTO_DOTS / 2),
+      slides.length - MAX_PHOTO_DOTS,
+    ),
+  )
+  const visibleDots = slides
+    .slice(dotStart, dotStart + MAX_PHOTO_DOTS)
+    .map((_, index) => dotStart + index)
 
   const goPrev = useCallback(() => {
     setCurrent((c) => (c - 1 + slides.length) % slides.length)
@@ -397,7 +412,7 @@ export default function TourCard({ id, title, duration, features, price, rating,
               </svg>
             </button>
             <div className="tour-card-dots">
-              {slides.map((_, i) => (
+              {visibleDots.map((i) => (
                 <button
                   key={i}
                   type="button"

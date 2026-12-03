@@ -84,6 +84,20 @@ describe('TourCard navigation', () => {
     expect(window.open).not.toHaveBeenCalled()
   })
 
+  it('caps the photo dots at five and slides the window with the active photo', () => {
+    const photos = Array.from({ length: 11 }, (_, index) => `https://example.com/photo-${index}.jpg`)
+    const { container } = renderCard({ photos })
+
+    expect(container.querySelectorAll('.tour-card-dot')).toHaveLength(5)
+
+    const next = container.querySelector('.tour-card-arrow-next') as HTMLElement
+    for (let index = 0; index < 7; index += 1) fireEvent.click(next)
+
+    const active = container.querySelector('.tour-card-dot-active')
+    expect(active?.getAttribute('aria-label')).toBe('Go to photo 8')
+    expect(container.querySelectorAll('.tour-card-dot')).toHaveLength(5)
+  })
+
   it('keeps modifier-click opening a new tab on same-tab cards', () => {
     const { container } = renderCard({ openInNewTab: false })
     fireEvent.click(container.querySelector('.tour-card')!, { ctrlKey: true })
