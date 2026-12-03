@@ -10,6 +10,8 @@ import { useWishlist, toRestaurantWishlistItem } from '../context/WishlistContex
 import './TourCard.css'
 import './RestaurantCard.css'
 
+const MAX_PHOTO_DOTS = 5
+
 const EXTERNAL_LABELS: Record<string, string> = {
   GOOGLE: 'Google',
   TRIPADVISOR: 'Tripadvisor',
@@ -60,6 +62,17 @@ export default function RestaurantCard({ venue, section, position }: RestaurantC
 
   const photos = [...new Set([venue.coverPhoto, ...venue.photos].filter(Boolean))] as string[]
   const isCarousel = photos.length > 1
+  // Keep the indicator to five dots and slide the window with the active photo.
+  const dotStart = Math.max(
+    0,
+    Math.min(
+      current - Math.floor(MAX_PHOTO_DOTS / 2),
+      photos.length - MAX_PHOTO_DOTS,
+    ),
+  )
+  const visibleDots = photos
+    .slice(dotStart, dotStart + MAX_PHOTO_DOTS)
+    .map((_, index) => dotStart + index)
   const offers = venue.offers ?? []
   const activeOffer = offers[0]
   const cuisines = venue.cuisines.map(displayLabel)
@@ -217,7 +230,7 @@ export default function RestaurantCard({ venue, section, position }: RestaurantC
               </svg>
             </button>
             <div className="tour-card-dots">
-              {photos.map((_, index) => (
+              {visibleDots.map((index) => (
                 <button
                   key={index}
                   type="button"

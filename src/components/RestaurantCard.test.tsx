@@ -100,6 +100,25 @@ describe('RestaurantCard', () => {
     expect(container.querySelector('.tour-card-image-type-badge')?.textContent).toContain('Ghanaian')
   })
 
+  it('caps the photo dots at five and slides the window with the active image', () => {
+    const photos = Array.from({ length: 11 }, (_, index) => `https://images.example.com/${index}.jpg`)
+    const { container } = render(
+      <MemoryRouter>
+        <RestaurantCard venue={{ ...venue, offers: [], photos, featured: false, highDemand: false }} />
+      </MemoryRouter>,
+    )
+
+    expect(container.querySelectorAll('.tour-card-dot')).toHaveLength(5)
+
+    const next = screen.getByRole('button', { name: 'Next photo' })
+    for (let index = 0; index < 7; index += 1) fireEvent.click(next)
+
+    const active = container.querySelector('.tour-card-dot-active')
+    expect(active).toBeTruthy()
+    expect(active?.getAttribute('aria-label')).toBe('Go to photo 8')
+    expect(container.querySelectorAll('.tour-card-dot')).toHaveLength(5)
+  })
+
   it('prioritises a live offer over the demand badge', () => {
     renderCard()
 
