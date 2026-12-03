@@ -1,5 +1,12 @@
 /* Stays passenger picker (Radix popover + steppers). */
 
+/* Booking-card variant: match the trigger's exact width so the dropdown lines
+   up with the "Rooms & guests" field on both sides. Radix exposes the trigger
+   width as a CSS variable on the content element. */
+.stay-guest-picker--booking {
+  width: var(--radix-popover-trigger-width);
+}
+
 .stay-guest-picker__inner {
   padding: 20px;
   font-family: var(--font-body, 'DM Sans', sans-serif);

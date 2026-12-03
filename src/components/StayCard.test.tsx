@@ -1,5 +1,5 @@
-import { describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { createMemoryRouter, MemoryRouter, RouterProvider } from 'react-router-dom'
 import StayCard from './StayCard'
 import { STAYS } from '../data/stays'
@@ -32,6 +32,10 @@ function renderCardRoute() {
 }
 
 describe('StayCard', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
   it('renders the stay, location, highlights, rating and per-night price', () => {
     renderCard('urgent')
 
@@ -44,24 +48,24 @@ describe('StayCard', () => {
     expect(screen.getByTestId('stay-price')).toHaveTextContent(String(Math.round(stay.priceGhs / 15.5)))
     expect(screen.getByText('/ night')).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'View stay' })).not.toBeInTheDocument()
-    expect(screen.getByRole('link', { name: stay.name })).toHaveAttribute(
-      'href',
-      `/stays/${stay.slug}`,
-    )
+    const titleLink = screen.getByRole('link', { name: stay.name })
+    expect(titleLink).toHaveAttribute('href', `/stays/${stay.slug}`)
+    expect(titleLink).toHaveAttribute('target', '_blank')
+    expect(titleLink).toHaveAttribute('rel', 'noopener')
   })
 
-  it('opens the property detail when the card is clicked', async () => {
+  it('opens the property detail in a new tab when the card is clicked', () => {
+    const open = vi.spyOn(window, 'open').mockImplementation(() => null)
     const router = renderCardRoute()
 
     fireEvent.click(screen.getByRole('link', { name: `View ${stay.name}` }))
 
-    await waitFor(() => {
-      expect(router.state.location.pathname).toBe(`/stays/${stay.slug}`)
-    })
-    expect(screen.getByText('STAY_DETAIL')).toBeInTheDocument()
+    expect(open).toHaveBeenCalledWith(`/stays/${stay.slug}`, '_blank', 'noopener')
+    expect(router.state.location.pathname).toBe('/stays')
   })
 
-  it('toggles the local saved state without navigating', () => {
+  it('toggles the local saved state without opening a new tab', () => {
+    const open = vi.spyOn(window, 'open').mockImplementation(() => null)
     const router = renderCardRoute()
     const heart = screen.getByRole('button', { name: `Save ${stay.name}` })
     expect(heart).toHaveAttribute('aria-pressed', 'false')
@@ -73,5 +77,6 @@ describe('StayCard', () => {
       'true',
     )
     expect(router.state.location.pathname).toBe('/stays')
+    expect(open).not.toHaveBeenCalled()
   })
 })

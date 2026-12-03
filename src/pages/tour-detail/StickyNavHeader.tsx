@@ -8,13 +8,25 @@ interface StickyNavHeaderProps {
   /** History-aware back handler (see hooks/useBackNavigation). */
   onBack: () => void
   onWriteReview?: () => void
+  /** Page modifier, e.g. an opaque mobile surface for pages with media behind. */
+  className?: string
 }
 
-export default function StickyNavHeader({ show, title, onBack, onWriteReview }: StickyNavHeaderProps) {
+export default function StickyNavHeader({
+  show,
+  title,
+  onBack,
+  onWriteReview,
+  className,
+}: StickyNavHeaderProps) {
   const { t } = useTranslation()
 
   return (
-    <div className={`sticky-nav-header ${show ? 'visible' : ''}`}>
+    <div
+      className={['sticky-nav-header', show && 'visible', className]
+        .filter(Boolean)
+        .join(' ')}
+    >
       <div className="sticky-nav-header-inner">
         <button
           type="button"

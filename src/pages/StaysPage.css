@@ -22,9 +22,30 @@
   font-family: var(--font-heading, 'Manrope', sans-serif);
 }
 
+/* The shared "Continue where you left off" rail sits inside the main rails
+   column, so it uses the column's gutters instead of the tours container's. */
+.stays-main > .continue-planning-section {
+  padding: 0;
+}
+
+.stays-main > .continue-planning-section .continue-planning-container {
+  padding: 0;
+}
+
 @media (max-width: 768px) {
+  /* Phones drop the main column's top padding so the Continue rail can hug
+     the hero like the tours homepage instead of leaving a blank band. */
   .stays-main {
-    padding: 30px 16px 60px;
+    padding: 0 16px 60px;
+  }
+
+  .stays-main > .continue-planning-section {
+    padding-top: 8px;
+  }
+
+  /* No viewed stays: the first rail keeps the previous 30px gap. */
+  .stays-main > .stay-home-section:first-child {
+    padding-top: 30px;
   }
 }
 
@@ -100,10 +121,6 @@
 }
 
 /* ── Category cards ────────────────────────────────────────────────────── */
-
-.stay-home-section--categories {
-  padding-top: 0;
-}
 
 .stay-category-card {
   position: relative;

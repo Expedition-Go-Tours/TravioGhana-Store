@@ -197,6 +197,14 @@ export const COOKIE_INVENTORY: readonly CookieEntry[] = [
     kind: 'storage',
   },
   {
+    name: 'expedition_go_viewed_stays',
+    provider: US,
+    purposeKey: 'continuePlanning',
+    category: 'functional',
+    durationKey: 'persistent',
+    kind: 'storage',
+  },
+  {
     name: 'eg_user_location',
     provider: US,
     purposeKey: 'approximateLocation',
@@ -291,6 +299,7 @@ export const FUNCTIONAL_STORAGE_KEYS: readonly string[] = [
   'expedition_go_wishlist',
   'expedition_go_wishlist_pending',
   'expedition_go_continue_planning',
+  'expedition_go_viewed_stays',
   'eg_user_location',
   'eg_location_sharing',
   'expedition.googleOnetap.dismissedSession',

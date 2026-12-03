@@ -108,6 +108,12 @@
   background: #f2f4f5;
 }
 
+/* Phones get the Tour detail gallery carousel; the five-tile grid below is
+   shown from tablet up. */
+.stay-detail-page .td-gallery-mobile {
+  display: none;
+}
+
 .stay-detail-page .td-gallery figure {
   position: relative;
   margin: 0;
@@ -210,14 +216,34 @@
 }
 
 .stay-detail-page .td-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 390px;
-  gap: 48px;
   margin-top: 38px;
-  align-items: start;
 }
 
+/* Desktop: gallery + stat cards + sections in the main column, booking card
+   in a sticky right column. The card's grid area spans all three rows so it
+   can stay stuck through the whole article. */
 .stay-detail-page .td-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 390px;
+  column-gap: 48px;
+  align-items: start;
+  min-width: 0;
+}
+
+.stay-detail-page .td-gallery,
+.stay-detail-page .td-gallery-mobile {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.stay-detail-page .td-quick-grid {
+  grid-column: 1;
+  grid-row: 2;
+}
+
+.stay-detail-page .td-sections {
+  grid-column: 1;
+  grid-row: 3;
   min-width: 0;
 }
 
@@ -304,9 +330,14 @@
 }
 
 .stay-detail-page .td-book-card {
+  /* One constant offset that always clears the sticky title bar. Changing this
+     value when the bar appears made the card snap 25px while scrolling. */
+  --td-book-card-top: calc(132px + var(--preview-banner-height, 0px));
+  grid-column: 2;
+  grid-row: 1 / span 3;
   position: sticky;
-  top: calc(96px + var(--preview-banner-height, 0px));
-  max-height: calc(100vh - 112px);
+  top: var(--td-book-card-top);
+  max-height: calc(100vh - 148px - var(--preview-banner-height, 0px));
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
@@ -315,12 +346,6 @@
   background: #fff;
   padding: 22px;
   box-shadow: 0 10px 30px rgba(17, 24, 39, 0.08);
-}
-
-/* The sticky title bar occupies the space below the navbar; keep the booking
-   card below it so the two never overlap while scrolling. */
-.stay-detail-page--sticky-title .td-book-card {
-  top: calc(132px + var(--preview-banner-height, 0px));
 }
 
 .stay-detail-page .td-price-label {
@@ -518,8 +543,11 @@
 }
 
 @media (max-width: 1050px) {
-  .stay-detail-page .td-layout {
-    grid-template-columns: 1fr;
+  /* Single column in DOM order: gallery → stat cards → booking → sections. */
+  .stay-detail-page .td-main {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
   }
 
   .stay-detail-page .td-book-card {
@@ -529,6 +557,7 @@
     max-height: none;
     overflow-y: visible;
     overscroll-behavior: auto;
+    margin: 0 0 34px;
   }
 
   .stay-detail-page .td-gallery {
@@ -565,39 +594,15 @@
   }
 
   .stay-detail-page .td-gallery {
+    display: none;
+  }
+
+  .stay-detail-page .td-gallery-mobile {
     display: block;
-    height: 300px;
-  }
-
-  .stay-detail-page .td-gallery figure {
-    display: none !important;
-  }
-
-  .stay-detail-page .td-gallery figure:first-of-type {
-    display: block !important;
-    height: 100%;
-  }
-
-  .stay-detail-page .td-gallery-back {
-    top: 16px;
-    left: 20px;
-    width: 44px;
-    height: 44px;
-  }
-
-  .stay-detail-page .td-gallery-show-all {
-    right: 12px;
-    bottom: 12px;
-    min-height: 36px;
-    padding: 7px 10px;
-    font-size: 12.5px;
   }
 
   .stay-detail-page .td-quick-grid {
     grid-template-columns: 1fr 1fr;
   }
 
-  .stay-detail-page .td-layout {
-    gap: 25px;
-  }
 }

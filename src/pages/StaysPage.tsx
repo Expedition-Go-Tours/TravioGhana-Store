@@ -7,6 +7,7 @@ import Hero from '../components/Hero'
 import VerticalPageTransition from '../components/VerticalPageTransition'
 import SectionHeading from '../components/SectionHeading'
 import StayCard, { type StayCardBadge } from '../components/StayCard'
+import StayContinuePlanningSection from '../components/StayContinuePlanningSection'
 import {
   STAYS,
   STAYS_BY_ID,
@@ -243,6 +244,7 @@ function StayHome() {
       <Hero />
       <VerticalPageTransition className="vertical-page-content">
         <main className="stays-main">
+          <StayContinuePlanningSection />
           <StayCategoryRail />
 
           <StayRail

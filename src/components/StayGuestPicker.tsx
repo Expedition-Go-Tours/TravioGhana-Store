@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { ChevronDown, Minus, Plus, Users } from 'lucide-react'
 
 import { Button } from './ui/button'
-import useMediaQuery from '../hooks/useMediaQuery'
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover'
 import './StayGuestPicker.css'
 
@@ -81,7 +80,6 @@ export default function StayGuestPicker({
   variant = 'search',
 }: StayGuestPickerProps) {
   const [open, setOpen] = useState(false)
-  const isMobile = useMediaQuery('(max-width: 768px)')
   const update = (patch: Partial<GuestSelection>) => onChange({ ...value, ...patch })
 
   return (
@@ -113,8 +111,10 @@ export default function StayGuestPicker({
       </PopoverTrigger>
 
       <PopoverContent
-        className="stay-guest-picker w-[380px] max-w-[calc(100vw-32px)] p-0"
-        align={isMobile ? 'center' : variant === 'booking' ? 'end' : 'center'}
+        className={`stay-guest-picker max-w-[calc(100vw-32px)] p-0 ${
+          variant === 'booking' ? 'stay-guest-picker--booking' : 'w-[380px]'
+        }`}
+        align={variant === 'booking' ? 'start' : 'center'}
         sideOffset={10}
         collisionPadding={16}
       >
