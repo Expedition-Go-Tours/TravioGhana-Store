@@ -259,6 +259,7 @@ function marketingLastmod(route, sources, catalogueDate) {
 // exactly the soft-duplicate problem this sitemap must avoid.
 const STATIC_PAGES = [
   { path: '/tours', priority: 0.9, changefreq: 'daily' },
+  { path: '/places', priority: 0.9, changefreq: 'weekly' },
   { path: '/about-us', priority: 0.6, changefreq: 'monthly' },
   { path: '/blog', priority: 0.6, changefreq: 'weekly' },
   { path: '/reviews', priority: 0.6, changefreq: 'weekly' },
@@ -331,6 +332,20 @@ async function main() {
     }
   } catch (err) {
     console.error(`WARN: could not fetch blog articles: ${err.message}`);
+  }
+
+  // Curated place pages — the Places detail routes. Read from the same
+  // catalogue the SPA uses; a failure must not drop the rest of the sitemap.
+  let curatedPlaces = [];
+  try {
+    // Every active place, not a capped page of them: /places/search tops out at
+    // 100 rows, which used to drop most of the catalogue from the sitemap.
+    const data = await fetchJson(`${API_URL}/places/sitemap`);
+    curatedPlaces = (data?.data?.places || [])
+      .filter((p) => p?.slug)
+      .map((p) => ({ slug: p.slug, lastmod: isoDate(p.updatedAt) }));
+  } catch (err) {
+    console.error(`WARN: could not fetch places: ${err.message}`);
   }
 
   // Tours + destinations from the API (canonical /tour/{id}/{slug} URLs).
@@ -442,6 +457,15 @@ async function main() {
     urls.push(urlEntry(t.url, { priority: 0.8, changefreq: 'weekly', lastmod: t.lastmod }));
   }
 
+  // Place detail pages — prerendered by the backend's /places/<slug> branch.
+  for (const p of curatedPlaces) {
+    urls.push(urlEntry(`${SITE_URL}/places/${encodeURIComponent(p.slug)}`, {
+      priority: 0.8,
+      changefreq: 'weekly',
+      lastmod: p.lastmod,
+    }));
+  }
+
   // Destination listings mirror the (self-canonical) /tours?place= pages, so
   // they carry the newest tour date.
   for (const place of places) {
@@ -464,7 +488,7 @@ ${urls.join('\n')}
 
   fs.mkdirSync(path.dirname(OUTPUT), { recursive: true });
   fs.writeFileSync(OUTPUT, xml, 'utf8');
-  console.log(`Sitemap written: ${urls.length} URLs (${tourEntries.length} tours, ${places.length} destinations, ${STATIC_PAGES.length} static, ${blogArticles.length} blog articles) — ${entriesWithLastmod}/${urls.length} with lastmod — ${(Buffer.byteLength(xml) / 1024).toFixed(1)} KB`);
+  console.log(`Sitemap written: ${urls.length} URLs (${tourEntries.length} tours, ${places.length} destinations, ${curatedPlaces.length} places, ${STATIC_PAGES.length} static, ${blogArticles.length} blog articles) — ${entriesWithLastmod}/${urls.length} with lastmod — ${(Buffer.byteLength(xml) / 1024).toFixed(1)} KB`);
 
   // robots.txt — generated so the Sitemap directive always uses the canonical
   // host (a hardcoded file drifts whenever the host changes).

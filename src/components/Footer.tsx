@@ -215,6 +215,7 @@ export default function Footer() {
       links: [
         { to: '/', label: t('footer.home') },
         { to: '/tours', label: t('footer.exploreTours') },
+        { to: '/places', label: t('footer.explorePlaces', { defaultValue: 'Places & attractions' }) },
         { to: '/blog', label: t('footer.travelInspiration') },
       ],
     },

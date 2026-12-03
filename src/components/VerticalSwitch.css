@@ -52,13 +52,13 @@
   min-width: 0;
 }
 
-/* ── Hero variant — a full-width 3-column tab bar inside the search card ──
+/* ── Hero variant — a full-width tab bar inside the search card ──
    The tabs span exactly the same width as the search field and the button
-   below (the card's inner width), split into three equal columns. */
+   below (the card's inner width), split into equal columns. */
 
 .vertical-switch--hero {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   align-items: stretch;
   gap: 0;
   width: 100%;
@@ -152,11 +152,11 @@
   flex-shrink: 0;
 }
 
-.vertical-switch--hero .vertical-switch__label {
-  /* "Hotels & Accommodations" is longer than a third of the card: let it
-     wrap inside its column instead of overflowing into the next one. */
-  white-space: normal;
-  text-wrap: balance;
+@media (min-width: 901px) {
+  .vertical-switch--hero .vertical-switch__label {
+    white-space: nowrap;
+    text-wrap: nowrap;
+  }
 }
 
 .vertical-switch__option--soon {
@@ -192,7 +192,7 @@
     gap: 7px;
     min-height: 0;
     padding: 12px 4px 10px;
-    font-size: clamp(11.5px, 2.4vw, 12.5px);
+    font-size: clamp(12px, 2.6vw, 13px);
     line-height: 1.15;
   }
 
@@ -220,15 +220,15 @@
      must not inherit the pill's max-width or top margin. */
   .vertical-switch:not(.vertical-switch--hero) {
     width: 100%;
-    max-width: 320px;
+    max-width: 360px;
     margin-top: 14px;
   }
 
   .vertical-switch:not(.vertical-switch--hero) .vertical-switch__option {
     flex: 1;
     min-width: 0;
-    padding: 8px 10px;
-    font-size: 13px;
+    padding: 8px 6px;
+    font-size: 12px;
   }
 
   .vertical-switch--hero {

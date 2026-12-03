@@ -1,0 +1,652 @@
+.place-detail {
+  padding-top: 84px;
+  background: #fff;
+}
+
+.place-detail__inner {
+  width: 100%;
+  margin: 0 auto;
+  padding: 0 max(32px, calc((100% - (295px * 5 + 16px * 4)) / 2)) 16px;
+}
+
+/* ── Breadcrumb / back link ───────────────────────────────────────────── */
+
+.place-detail__crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  color: #667085;
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+
+.place-detail__crumbs a {
+  color: #667085;
+  text-decoration: none;
+}
+
+.place-detail__crumbs a:hover {
+  color: #15803d;
+  text-decoration: underline;
+}
+
+.place-detail__crumbs span[aria-current] {
+  color: #344054;
+  font-weight: 600;
+}
+
+.place-detail__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 14px;
+  color: #344054;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.place-detail__back:hover {
+  color: #15803d;
+  text-decoration: underline;
+}
+
+/* ── Title row ────────────────────────────────────────────────────────── */
+
+.place-detail__title-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+  margin-top: 14px;
+}
+
+.place-detail__title-row h1 {
+  margin: 0;
+  max-width: 820px;
+  color: #0b1f16;
+  font-size: clamp(30px, 4.2vw, 46px);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.08;
+}
+
+.place-detail__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  margin-top: 10px;
+  color: #475467;
+  font-size: 13.5px;
+  font-weight: 500;
+}
+
+.place-detail__rating {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #0b1f16;
+  font-weight: 800;
+}
+
+.place-detail__rating svg {
+  fill: #16a34a;
+  color: #16a34a;
+}
+
+.place-detail__place-pin {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.place-detail__action {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 15px;
+  border: 1px solid #d0d7d2;
+  border-radius: 999px;
+  background: #fff;
+  color: #1d2939;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  transition: border-color 0.16s ease, color 0.16s ease;
+}
+
+.place-detail__action:hover {
+  border-color: #15803d;
+  color: #15803d;
+}
+
+.place-detail__actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 0 0 auto;
+}
+
+.place-detail__action--saved {
+  border-color: #15803d;
+  color: #15803d;
+}
+
+/* ── Gallery ──────────────────────────────────────────────────────────── */
+
+/* Bento mosaic — adapts to 1–5 photos instead of always forcing a 3-up. */
+.place-gallery {
+  display: grid;
+  gap: 12px;
+  height: clamp(320px, 42vw, 500px);
+  margin-top: 18px;
+}
+
+.place-gallery--one {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.place-gallery--two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.place-gallery--three,
+.place-gallery--many {
+  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+}
+
+/* Four photos: one hero + a wide tile + two squares, so the hierarchy stays
+   one large tile with three subordinate ones instead of four equal panes. */
+.place-gallery--four {
+  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+}
+
+.place-gallery--four .place-gallery__tile--1 {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+}
+
+.place-gallery--four .place-gallery__tile--2 { grid-column: 2 / span 2; grid-row: 1; }
+.place-gallery--four .place-gallery__tile--3 { grid-column: 2; grid-row: 2; }
+.place-gallery--four .place-gallery__tile--4 { grid-column: 3; grid-row: 2; }
+
+.place-gallery--three .place-gallery__tile--1,
+.place-gallery--many .place-gallery__tile--1 {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+}
+
+.place-gallery--three .place-gallery__tile--2 { grid-column: 2 / span 2; grid-row: 1; }
+.place-gallery--three .place-gallery__tile--3 { grid-column: 2 / span 2; grid-row: 2; }
+
+.place-gallery--many .place-gallery__tile--2 { grid-column: 2; grid-row: 1; }
+.place-gallery--many .place-gallery__tile--3 { grid-column: 3; grid-row: 1; }
+.place-gallery--many .place-gallery__tile--4 { grid-column: 2; grid-row: 2; }
+.place-gallery--many .place-gallery__tile--5 { grid-column: 3; grid-row: 2; }
+
+.place-gallery--two .place-gallery__tile {
+  grid-row: 1;
+}
+
+.place-gallery__tile {
+  position: relative;
+  display: block;
+  min-width: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 16px;
+  background: #eef1f4;
+  cursor: zoom-in;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.06);
+}
+
+.place-gallery__tile img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.45s ease;
+}
+
+.place-gallery__tile:hover img {
+  transform: scale(1.04);
+}
+
+.place-gallery__tile:focus-visible {
+  outline: 2px solid #15803d;
+  outline-offset: 2px;
+}
+
+/* Gradient only on hover, so the photo is never muddied at rest. */
+.place-gallery__shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 55%, rgba(0, 0, 0, 0.32));
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+
+.place-gallery__tile:hover .place-gallery__shade {
+  opacity: 1;
+}
+
+.place-gallery__count {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: rgba(11, 31, 22, 0.74);
+  color: #fff;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1;
+  backdrop-filter: blur(6px);
+}
+
+/* ── Body columns ─────────────────────────────────────────────────────── */
+
+.place-detail__body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 370px;
+  gap: 34px;
+  margin-top: 34px;
+}
+
+.place-detail__main {
+  min-width: 0;
+}
+
+.place-detail__section {
+  padding-bottom: 28px;
+  border-bottom: 1px solid #eaeeeb;
+  margin-bottom: 28px;
+}
+
+.place-detail__section:last-child {
+  border-bottom: 0;
+}
+
+.place-detail__section h2 {
+  margin: 0 0 8px;
+  color: #0b1f16;
+  font-size: clamp(20px, 2.2vw, 25px);
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.place-detail__section p {
+  margin: 0;
+  max-width: 680px;
+  color: #475467;
+  font-size: 15.5px;
+  line-height: 1.65;
+}
+
+.place-detail__section-sub {
+  margin-bottom: 14px !important;
+  color: #667085 !important;
+  font-size: 14px !important;
+}
+
+.place-detail__section-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 14px;
+}
+
+.place-detail__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.place-detail__tags span {
+  padding: 5px 11px;
+  border: 1px solid #e2e8e4;
+  border-radius: 999px;
+  background: #f8faf9;
+  color: #344054;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.place-detail__tour-grid {
+  display: grid;
+  /* Exactly the homepage card width — no stretching to fill the wider main
+     column, so a tour card is 295px here too. */
+  grid-template-columns: repeat(auto-fill, 295px);
+  gap: 16px;
+  justify-content: start;
+}
+
+.place-detail__empty-tours {
+  padding: 22px;
+  border: 1px dashed #d7ded9;
+  border-radius: 14px;
+  background: #fbfcfb;
+  color: #64748b;
+  font-size: 14px;
+}
+
+.place-detail__empty-tours p {
+  margin: 0 0 8px;
+}
+
+.place-detail__empty-tours a {
+  color: #15803d;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.place-detail__empty-tours a:hover {
+  text-decoration: underline;
+}
+
+/* ── Sidebar ──────────────────────────────────────────────────────────── */
+
+.place-detail__aside {
+  position: sticky;
+  top: 84px;
+  display: flex;
+  flex-direction: column;
+  align-self: start;
+  gap: 16px;
+}
+
+.place-detail__card {
+  padding: 22px;
+  border: 1px solid #e3e8e4;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.03);
+}
+
+.place-detail__card h2 {
+  margin: 0 0 8px;
+  color: #0b1f16;
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.place-detail__card p {
+  margin: 0;
+  color: #475467;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.place-detail__cta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  margin-top: 16px;
+  border-radius: 999px;
+  background: var(--bv-accent-strong, #15803d);
+  color: #fff;
+  font-size: 14.5px;
+  font-weight: 800;
+  text-decoration: none;
+  transition: background-color 0.16s ease;
+}
+
+.place-detail__cta:hover {
+  background: #166534;
+}
+
+.place-detail__facts {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.place-detail__facts li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.place-detail__facts li > svg {
+  flex: 0 0 auto;
+  margin-top: 1px;
+  color: #15803d;
+}
+
+.place-detail__fact-label {
+  display: block;
+  color: #667085;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  line-height: 1.3;
+  text-transform: uppercase;
+}
+
+.place-detail__fact-value {
+  display: block;
+  margin-top: 1px;
+  color: #1d2939;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.place-detail__price {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid #eef2ef;
+}
+
+.place-detail__price-label {
+  color: #475467;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.place-detail__price-value {
+  color: #0b1f16;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.place-detail__map-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 42px;
+  margin-top: 12px;
+  border: 1px solid #d7e3db;
+  border-radius: 999px;
+  background: #fff;
+  color: #15803d;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 13.5px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background-color 0.18s ease, border-color 0.18s ease;
+}
+
+.place-detail__map-btn:hover {
+  border-color: #bfe0cb;
+  background: #f2faf5;
+}
+
+.place-detail__map-btn:focus-visible {
+  outline: 2px solid rgba(21, 128, 61, 0.35);
+  outline-offset: 2px;
+}
+
+/* ── Loading ──────────────────────────────────────────────────────────── */
+
+.place-detail__skeleton {
+  border-radius: 12px;
+  background: linear-gradient(100deg, #eef2ef 20%, #f7faf8 40%, #eef2ef 60%);
+  background-size: 200% 100%;
+  animation: place-detail-shimmer 1.4s ease-in-out infinite;
+}
+
+.place-detail__skeleton--crumb {
+  width: 260px;
+  height: 14px;
+  margin-top: 8px;
+}
+
+.place-detail__skeleton--title {
+  width: min(620px, 80%);
+  height: 46px;
+  margin-top: 18px;
+}
+
+.place-detail__skeleton--gallery {
+  height: clamp(280px, 40vw, 430px);
+  margin-top: 20px;
+  border-radius: 16px;
+}
+
+@keyframes place-detail-shimmer {
+  from { background-position: 160% 0; }
+  to { background-position: -40% 0; }
+}
+
+/* ── Responsive ───────────────────────────────────────────────────────── */
+
+@media (max-width: 1024px) {
+  .place-detail__body {
+    grid-template-columns: minmax(0, 1fr) 320px;
+    gap: 24px;
+  }
+
+  .place-detail__tour-grid {
+    grid-template-columns: repeat(auto-fill, 295px);
+  }
+}
+
+@media (max-width: 860px) {
+  .place-detail__body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .place-detail__aside {
+    position: static;
+    order: -1;
+  }
+
+  .place-gallery,
+  .place-gallery--three,
+  .place-gallery--four,
+  .place-gallery--many,
+  .place-gallery--two {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto;
+    height: auto;
+  }
+
+  .place-gallery__tile,
+  .place-gallery--three .place-gallery__tile--1,
+  .place-gallery--four .place-gallery__tile--1,
+  .place-gallery--many .place-gallery__tile--1,
+  .place-gallery--three .place-gallery__tile--2,
+  .place-gallery--three .place-gallery__tile--3,
+  .place-gallery--four .place-gallery__tile--2,
+  .place-gallery--four .place-gallery__tile--3,
+  .place-gallery--four .place-gallery__tile--4,
+  .place-gallery--many .place-gallery__tile--2,
+  .place-gallery--many .place-gallery__tile--3,
+  .place-gallery--many .place-gallery__tile--4,
+  .place-gallery--many .place-gallery__tile--5 {
+    grid-column: auto;
+    grid-row: auto;
+    aspect-ratio: 1;
+  }
+
+  .place-gallery__tile--1 {
+    grid-column: 1 / -1;
+    aspect-ratio: 16 / 10;
+  }
+}
+
+@media (max-width: 600px) {
+  .place-detail {
+    padding-top: 76px;
+  }
+
+  .place-detail__crumbs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    white-space: nowrap;
+    scrollbar-width: none;
+  }
+
+  .place-detail__crumbs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .place-detail__crumbs > * {
+    flex: 0 0 auto;
+  }
+
+  .place-detail__inner {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .place-detail__title-row {
+    flex-direction: column;
+  }
+
+  /* Match the home rails on phones: a swipeable 280px card rail instead of
+     full-width stacked cards. The negative gutter lets the rail run edge to
+     edge while the first card still lines up with the page padding. */
+  .place-detail__tour-grid {
+    display: flex;
+    gap: 12px;
+    margin-inline: -16px;
+    padding: 2px 16px 12px;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    scroll-padding-inline: 16px;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+
+  .place-detail__tour-grid::-webkit-scrollbar {
+    display: none;
+  }
+
+  .place-detail__tour-grid > * {
+    flex: 0 0 min(78vw, 280px);
+    width: min(78vw, 280px);
+    scroll-snap-align: start;
+  }
+}

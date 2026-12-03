@@ -53,6 +53,8 @@ const RestaurantInvitePage = lazy(() => import('./pages/restaurants/dashboard/Re
 const StaysPage = lazy(() => import('./pages/StaysPage'))
 const StayDetailPage = lazy(() => import('./pages/StayDetailPage'))
 const SearchResultsPage = lazy(() => import('./pages/SearchResultsPage'))
+const PlacesPage = lazy(() => import('./pages/places/PlacesPage'))
+const PlaceDetailPage = lazy(() => import('./pages/places/PlaceDetailPage'))
 const SharedWishlistPage = lazy(() => import('./pages/SharedWishlistPage'))
 const AllReviewsPage = lazy(() => import('./pages/AllReviewsPage'))
 const ReviewExperiencePage = lazy(() => import('./pages/ReviewExperiencePage'))
@@ -206,6 +208,7 @@ function AppContent() {
       ['/refund-policy', 'page-support page-support-1200'],
       ['/cookies-policy', 'page-support page-support-1200'],
       ['/tours', 'page-all-tours'],
+      ['/places', 'page-places'],
       ['/search', 'page-search'],
       ['/booking/confirmation', 'page-confirmation'],
     ]
@@ -286,6 +289,8 @@ function AppContent() {
           } />
           {/* Placeholder until the restaurant catalogue ships. */}
           <Route path="/restaurants" element={<RestaurantsPage />} />
+          <Route path="/places" element={<PlacesPage />} />
+          <Route path="/places/:slug" element={<PlaceDetailPage />} />
           <Route path="/restaurants/manage/invite" element={<RestaurantInvitePage />} />
           <Route path="/restaurants/manage" element={<RestaurantManagePage />} />
           <Route path="/restaurants/:slug/review" element={<RestaurantReviewFormPage />} />

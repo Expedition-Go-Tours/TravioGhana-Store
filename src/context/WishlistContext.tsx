@@ -5,6 +5,7 @@ import { getStoredAuthUser, getAuthUserId, subscribeToAuthState } from '../lib/a
 import { fetchWithAuth } from '../lib/api'
 import { mapRawTourToListing, type SpecialOfferData } from '../hooks/useExpeditionTours'
 import type { RestaurantVenue } from '../hooks/useRestaurantVenues'
+import type { PlaceSummary } from '../hooks/usePlaces'
 import { readGated, writeGated } from '../lib/consentGatedStorage'
 
 export interface WishlistItem {
@@ -73,10 +74,34 @@ export interface RestaurantWishlistItem {
   addedDate: string
 }
 
-export type AnyWishlistItem = WishlistItem | RestaurantWishlistItem
+export interface PlaceWishlistItem {
+  kind: 'place'
+  id: string
+  placeId: string
+  place: PlaceSummary
+  addedDate: string
+}
+
+export type AnyWishlistItem = WishlistItem | RestaurantWishlistItem | PlaceWishlistItem
 
 export function isRestaurantWishlistItem(item: AnyWishlistItem): item is RestaurantWishlistItem {
   return (item as RestaurantWishlistItem).kind === 'restaurant'
+}
+
+export function isPlaceWishlistItem(item: AnyWishlistItem): item is PlaceWishlistItem {
+  return (item as PlaceWishlistItem).kind === 'place'
+}
+
+/** Snapshot a place the moment it is saved, so its card never drifts. */
+export function toPlaceWishlistItem(place: PlaceSummary): PlaceWishlistItem {
+  const id = place.id || place.slug || place.name
+  return {
+    kind: 'place',
+    id,
+    placeId: id,
+    place,
+    addedDate: new Date().toISOString(),
+  }
 }
 
 /** Snapshot a venue the moment it is saved, so the card never drifts. */
@@ -97,6 +122,8 @@ interface WishlistContextValue {
   tourItems: WishlistItem[]
   /** Restaurant half only — what the restaurants tab renders. */
   restaurantItems: RestaurantWishlistItem[]
+  /** Place half only — what the places tab renders. */
+  placeItems: PlaceWishlistItem[]
   addToWishlist: (item: AnyWishlistItem) => void
   removeFromWishlist: (id: string) => void
   isInWishlist: (id: string) => boolean
@@ -105,6 +132,7 @@ interface WishlistContextValue {
   /** Per-vertical counts — the navbar badge is contextual to its storefront. */
   tourWishlistCount: number
   restaurantWishlistCount: number
+  placeWishlistCount: number
   /** True while merging a guest wishlist into the account after login. */
   isSyncing: boolean
 }
@@ -193,15 +221,19 @@ function saveLocalWishlist(items: AnyWishlistItem[]) {
   }
 }
 
-type WishlistKind = 'tour' | 'restaurant'
+type WishlistKind = 'tour' | 'restaurant' | 'place'
 
 /** The backend id an item syncs under: the tour id, or the venue id. */
 function backendIdOf(item: AnyWishlistItem): string | undefined {
-  return isRestaurantWishlistItem(item) ? item.venueId : item.tourId
+  if (isRestaurantWishlistItem(item)) return item.venueId
+  if (isPlaceWishlistItem(item)) return item.placeId
+  return item.tourId
 }
 
 function kindOf(item: AnyWishlistItem): WishlistKind {
-  return isRestaurantWishlistItem(item) ? 'restaurant' : 'tour'
+  if (isRestaurantWishlistItem(item)) return 'restaurant'
+  if (isPlaceWishlistItem(item)) return 'place'
+  return 'tour'
 }
 
 interface PendingOp {
@@ -271,18 +303,22 @@ async function fetchBackendWishlistItems(): Promise<AnyWishlistItem[]> {
   const payload = await res.json().catch(() => ({}))
   const tours: any[] = payload.data?.tours ?? []
   const restaurants: any[] = payload.data?.restaurants ?? []
+  const places: any[] = payload.data?.places ?? []
   return [
     ...tours.map(mapBackendTourToItem),
     // Restaurant rows arrive as /restaurant-venues-shaped DTOs (plus addedAt),
     // so the snapshot is stored as-is and the card renders from it directly.
     ...restaurants.map(mapBackendVenueToItem),
+    ...places.map(mapBackendPlaceToItem),
   ]
 }
 
 async function pushWishlistOp(id: string, kind: WishlistKind, action: 'add' | 'remove'): Promise<void> {
   const path = kind === 'restaurant'
     ? `/users/wishlist/restaurants/${encodeURIComponent(id)}`
-    : `/users/wishlist/${encodeURIComponent(id)}`
+    : kind === 'place'
+      ? `/users/wishlist/places/${encodeURIComponent(id)}`
+      : `/users/wishlist/${encodeURIComponent(id)}`
   const res = await fetchWithAuth(path, {
     method: action === 'add' ? 'POST' : 'DELETE',
   })
@@ -291,6 +327,33 @@ async function pushWishlistOp(id: string, kind: WishlistKind, action: 'add' | 'r
     const err = new Error(payload.message || `Request failed (${res.status})`) as Error & { status?: number }
     err.status = res.status
     throw err
+  }
+}
+
+function mapBackendPlaceToItem(p: any): PlaceWishlistItem {
+  const place: PlaceSummary = {
+    id: p.id,
+    name: p.name,
+    slug: p.slug,
+    type: p.placeType === 'Major City' ? 'city' : p.placeType === 'Town' ? 'town' : 'attraction',
+    city: p.category === 'City / Town' ? p.name : p.town,
+    region: p.region ?? null,
+    lat: p.latitude ?? null,
+    lng: p.longitude ?? null,
+    image: p.heroImage ?? null,
+    about: p.about ?? null,
+    category: p.category ?? null,
+    tourCount: p.tourCount ?? 0,
+    avgRating: p.avgRating ?? null,
+    startingPrice: p.startingPrice ?? null,
+    tags: p.tags ?? [],
+  }
+  return {
+    kind: 'place',
+    id: p.id,
+    placeId: p.id,
+    place,
+    addedDate: p.addedAt || new Date().toISOString(),
   }
 }
 
@@ -472,7 +535,7 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
       // Restaurant rows are pure server DTOs, so there is nothing local to
       // preserve for them.
       const localOnlyItems = wishlistRef.current.filter(
-        (i) => !isRestaurantWishlistItem(i) && !i.tourId,
+        (i) => !isRestaurantWishlistItem(i) && !isPlaceWishlistItem(i) && !i.tourId,
       )
       // The server item is authoritative, but its endpoint may not project
       // every card field (features, photos, badges, captured offers). Merge
@@ -480,13 +543,13 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
       // before login doesn't lose half its card after the sync.
       const localByTourId = new Map(
         wishlistRef.current
-          .filter((i) => !isRestaurantWishlistItem(i) && i.tourId)
+          .filter((i) => !isRestaurantWishlistItem(i) && !isPlaceWishlistItem(i) && i.tourId)
           .map((i) => [(i as WishlistItem).tourId as string, i as WishlistItem]),
       )
       setWishlist([
         ...localOnlyItems,
         ...finalItems.map((item) =>
-          isRestaurantWishlistItem(item)
+          isRestaurantWishlistItem(item) || isPlaceWishlistItem(item)
             ? item
             : mergeWishlistItem(item, item.tourId ? localByTourId.get(item.tourId) : undefined),
         ),
@@ -564,7 +627,9 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
           setWishlist((prev) => prev.filter((i) => i.id !== item.id))
           toast.error(isRestaurantWishlistItem(item)
             ? 'This restaurant is no longer available.'
-            : 'This tour is no longer available.')
+            : isPlaceWishlistItem(item)
+              ? 'This place is no longer available.'
+              : 'This tour is no longer available.')
           return
         }
         // No rollback: keep the optimistic item and queue the op so it
@@ -600,14 +665,16 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
   // The two halves of the one wishlist, split once per change. The navbar
   // badge is contextual (tours on the tours storefront, restaurants on the
   // restaurants one), so the counts ride along.
-  const { tourItems, restaurantItems } = useMemo(() => {
+  const { tourItems, restaurantItems, placeItems } = useMemo(() => {
     const tours: WishlistItem[] = []
     const restaurants: RestaurantWishlistItem[] = []
+    const places: PlaceWishlistItem[] = []
     for (const item of wishlist) {
       if (isRestaurantWishlistItem(item)) restaurants.push(item)
+      else if (isPlaceWishlistItem(item)) places.push(item)
       else tours.push(item)
     }
-    return { tourItems: tours, restaurantItems: restaurants }
+    return { tourItems: tours, restaurantItems: restaurants, placeItems: places }
   }, [wishlist])
 
   const value = useMemo(
@@ -615,15 +682,17 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
       wishlist,
       tourItems,
       restaurantItems,
+      placeItems,
       addToWishlist,
       removeFromWishlist,
       isInWishlist,
       wishlistCount: wishlist.length,
       tourWishlistCount: tourItems.length,
       restaurantWishlistCount: restaurantItems.length,
+      placeWishlistCount: placeItems.length,
       isSyncing,
     }),
-    [wishlist, tourItems, restaurantItems, addToWishlist, removeFromWishlist, isInWishlist, isSyncing],
+    [wishlist, tourItems, restaurantItems, placeItems, addToWishlist, removeFromWishlist, isInWishlist, isSyncing],
   )
 
   return (
@@ -637,4 +706,9 @@ export function useWishlist(): WishlistContextValue {
   const ctx = useContext(WishlistContext)
   if (!ctx) throw new Error('useWishlist must be used within a WishlistProvider')
   return ctx
+}
+
+/** For shared cards that render outside the provider (tests, previews). */
+export function useOptionalWishlist(): WishlistContextValue | null {
+  return useContext(WishlistContext)
 }

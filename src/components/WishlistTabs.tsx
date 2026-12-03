@@ -1,14 +1,15 @@
 import { useTranslation } from 'react-i18next'
-import { Map, UtensilsCrossed } from 'lucide-react'
+import { Landmark, Map, UtensilsCrossed } from 'lucide-react'
 import './VerticalSwitch.css'
 import './WishlistTabs.css'
 
-export type WishlistTab = 'tours' | 'restaurants'
+export type WishlistTab = 'tours' | 'restaurants' | 'places'
 
 interface WishlistTabsProps {
   active: WishlistTab
   tourCount: number
   restaurantCount: number
+  placeCount: number
   onChange: (tab: WishlistTab) => void
 }
 
@@ -19,7 +20,7 @@ interface WishlistTabsProps {
  * vertical selectors read as one family. The count lives inside each label, so
  * the tab itself says what it holds before you tap it.
  */
-export default function WishlistTabs({ active, tourCount, restaurantCount, onChange }: WishlistTabsProps) {
+export default function WishlistTabs({ active, tourCount, restaurantCount, placeCount, onChange }: WishlistTabsProps) {
   const { t } = useTranslation()
   const options: { id: WishlistTab; label: string; count: number; Icon: typeof Map }[] = [
     {
@@ -33,6 +34,12 @@ export default function WishlistTabs({ active, tourCount, restaurantCount, onCha
       label: t('wishlist.tabRestaurants', { defaultValue: 'Restaurants' }),
       count: restaurantCount,
       Icon: UtensilsCrossed,
+    },
+    {
+      id: 'places',
+      label: t('wishlist.tabPlaces', { defaultValue: 'Places' }),
+      count: placeCount,
+      Icon: Landmark,
     },
   ]
 

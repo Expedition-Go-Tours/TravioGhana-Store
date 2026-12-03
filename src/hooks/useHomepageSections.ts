@@ -106,6 +106,7 @@ export interface PopularDestination {
 
 export interface HomepageAttraction {
   name: string
+  slug?: string | null
   tourCount: number
   heroImage: string | null
   avgRating: number | null

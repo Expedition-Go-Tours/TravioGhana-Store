@@ -32,6 +32,7 @@ import {
   restaurantPlaceHref,
   restaurantSearchHref,
 } from '../lib/restaurantScope'
+import { placeSuggestionHref, resolvePlaceSearch } from '../lib/placeSearch'
 import { useRecentSearches, type RecentSearch } from '../hooks/useRecentSearches'
 import BookingsIcon from './shared/BookingsIcon'
 import SearchSuggestionIcon from './shared/SearchSuggestionIcon'
@@ -136,8 +137,10 @@ export default function Navbar({ onOpenAuth }: NavbarProps) {
   // translucent and flipping to white once their content mounts.
   const isRestaurantsHome = location.pathname === '/restaurants' && !location.search
   const isStaysHome = location.pathname === '/stays' && !location.search
+  const isPlacesHome = location.pathname === '/places' && !location.search
   const isOverHero =
-    (location.pathname === '/' || isRestaurantsHome || isStaysHome) && !searchBarSticky
+    (location.pathname === '/' || isRestaurantsHome || isPlacesHome || isStaysHome) &&
+    !searchBarSticky
   const [dropdownOpen, setDropdownOpen] = useState(false)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [subDrawerTab, setSubDrawerTab] = useState<SubDrawerTab | null>(null)
@@ -165,7 +168,7 @@ export default function Navbar({ onOpenAuth }: NavbarProps) {
   const dropdownRef = useRef<HTMLDivElement>(null)
   const { t } = useTranslation()
   const { currency } = useCurrency()
-  const { tourWishlistCount, restaurantWishlistCount } = useWishlist()
+  const { tourWishlistCount, restaurantWishlistCount, placeWishlistCount } = useWishlist()
   const { searchValue: navSearchValue, setSearchValue: setNavSearchValue } = useSearchInput()
   const [showNavDropdown, setShowNavDropdown] = useState(false)
   const [navHighlightedIndex, setNavHighlightedIndex] = useState(-1)
@@ -180,7 +183,7 @@ export default function Navbar({ onOpenAuth }: NavbarProps) {
   // Stays searches the Ghana place index, not the tour catalogue. Only its
   // city/area/region rows are useful: picking one lands on /stays.
   const isStaysPath = location.pathname === '/stays' || location.pathname.startsWith('/stays/')
-  const { suggestions: navSuggestions, isSearching: navIsSearching } = useSearchAutocomplete(
+  const { suggestions: navAllSuggestions, isSearching: navIsSearching } = useSearchAutocomplete(
     navSearchValue,
     { enabled: !isStaysPath },
   )
@@ -188,11 +191,18 @@ export default function Navbar({ onOpenAuth }: NavbarProps) {
   // whole suggestion budget with tours. The stays navbar searches the local
   // stays place index instead, which always returns the city/region rows.
   const navStayPlaces = useMemo(() => searchStayPlaces(navSearchValue, 8), [navSearchValue])
+  // Places searches destinations and attractions only.
+  const isPlacesPath =
+    location.pathname === '/places' || location.pathname.startsWith('/places/')
+  const navSuggestions = useMemo(
+    () => (isPlacesPath ? navAllSuggestions.filter((s) => s.kind !== 'tour') : navAllSuggestions),
+    [isPlacesPath, navAllSuggestions],
+  )
   // The wishlist entry point is contextual to the storefront the traveller is
   // browsing: on the tours side it opens (and counts) saved tours, on the
   // restaurant side saved restaurants. The page's toggle can still switch.
-  const wishlistBadgeCount = isRestaurantsPath ? restaurantWishlistCount : tourWishlistCount
-  const wishlistHref = `/dashboard/wishlist?tab=${isRestaurantsPath ? 'restaurants' : 'tours'}`
+  const wishlistBadgeCount = isPlacesPath ? placeWishlistCount : isRestaurantsPath ? restaurantWishlistCount : tourWishlistCount
+  const wishlistHref = `/dashboard/wishlist?tab=${isPlacesPath ? 'places' : isRestaurantsPath ? 'restaurants' : 'tours'}`
   const restaurantSearch = useRestaurantSearch(isRestaurantsPath ? navSearchValue : '')
   const navRestaurantRows = useMemo<NavRestaurantRow[]>(() => {
     if (!isRestaurantsPath) return []
@@ -320,6 +330,19 @@ export default function Navbar({ onOpenAuth }: NavbarProps) {
     setNavHighlightedIndex(-1)
     setNavIsFocused(false)
     navInputRef.current?.blur()
+    if (isPlacesPath) {
+      const href = placeSuggestionHref(suggestion)
+      addSearch({
+        slug: suggestion.slug || suggestion.name,
+        title: suggestion.name,
+        type: 'destination',
+        region: suggestion.region,
+        href,
+      })
+      if (suggestion.region) setLocation(suggestion.region)
+      navigate(href)
+      return
+    }
     if (suggestion.kind === 'place') {
       addSearch({ slug: suggestion.name, title: suggestion.name, type: 'destination', region: suggestion.region })
       if (suggestion.region) setLocation(suggestion.region)
@@ -341,7 +364,7 @@ export default function Navbar({ onOpenAuth }: NavbarProps) {
       if (suggestion.region) setLocation(suggestion.region)
       navigate(tourPath(suggestion.tourId, suggestion.slug))
     }
-  }, [navigate, addSearch, setLocation, setNavSearchValue])
+  }, [navigate, addSearch, setLocation, setNavSearchValue, isPlacesPath])
 
   const navigateToRecent = useCallback((item: RecentSearch) => {
     setShowNavDropdown(false)
@@ -354,14 +377,18 @@ export default function Navbar({ onOpenAuth }: NavbarProps) {
     const region = item.region || item.city
     if (region) setLocation(region)
     if (item.type === 'destination') {
-      // Land on the place-scoped All Tours page — NOT the homepage — so clicking
-      // a recent search behaves exactly like searching it (the hero does the
-      // same). Navigating to '/' threw the user out of the listing they were on.
-      navigate(`/tours?place=${encodeURIComponent(item.title)}`)
+      if (isPlacesPath) {
+        navigate(item.href || `/places?q=${encodeURIComponent(item.title)}`)
+      } else {
+        // Land on the place-scoped All Tours page — NOT the homepage — so clicking
+        // a recent search behaves exactly like searching it (the hero does the
+        // same). Navigating to '/' threw the user out of the listing they were on.
+        navigate(`/tours?place=${encodeURIComponent(item.title)}`)
+      }
     } else if (item.type === 'tour' && item.slug) {
       navigate(tourPath(item.id, item.slug))
     }
-  }, [navigate, setLocation, setNavSearchValue])
+  }, [navigate, setLocation, setNavSearchValue, isPlacesPath])
 
   const navigateToRestaurantRow = useCallback((row: NavRestaurantRow) => {
     setShowNavDropdown(false)
@@ -424,6 +451,18 @@ export default function Navbar({ onOpenAuth }: NavbarProps) {
       }
       return
     }
+    if (isPlacesPath) {
+      const resolution = resolvePlaceSearch(q, navSuggestions)
+      if (resolution.kind === 'place') {
+        navigate(`/places/${resolution.slug}`)
+      } else if (resolution.kind === 'region') {
+        const region = resolution.region || resolution.name.replace(/\s*Region$/i, '')
+        navigate(`/places?region=${encodeURIComponent(region)}`)
+      } else {
+        navigate(`/places?q=${encodeURIComponent(q)}`)
+      }
+      return
+    }
     if (navSuggestions.length > 0) {
       const top = navSuggestions[0]
       // Find a place/region that actually matches the query (not a random substring match)
@@ -456,6 +495,7 @@ export default function Navbar({ onOpenAuth }: NavbarProps) {
     navSuggestions,
     navStayPlaces,
     isRestaurantsPath,
+    isPlacesPath,
     isStaysPath,
     restaurantSearch.places,
     setNavSearchValue,
@@ -714,9 +754,11 @@ export default function Navbar({ onOpenAuth }: NavbarProps) {
                   placeholder={
                     isRestaurantsPath
                       ? 'Search restaurants, cities or cuisines'
-                      : isStaysPath
-                        ? 'Search stays, cities or regions'
-                        : t('hero.destinationPlaceholder')
+                      : isPlacesPath
+                        ? 'Search places, towns or attractions'
+                        : isStaysPath
+                          ? 'Search stays, cities or regions'
+                          : t('hero.destinationPlaceholder')
                   }
                   autoComplete="off"
                   value={navSearchValue}
@@ -914,7 +956,7 @@ export default function Navbar({ onOpenAuth }: NavbarProps) {
                             navigateToSuggestion(suggestion)
                           }}
                         >
-                          {suggestion.kind === 'tour' && suggestion.image ? (
+                          {(suggestion.kind === 'tour' || isPlacesPath) && suggestion.image ? (
                             <div className="search-suggestion-thumb">
                               {/* The search payload carries the full-size photo. Without
                                   a CDN transform a 40px thumb downloads the whole

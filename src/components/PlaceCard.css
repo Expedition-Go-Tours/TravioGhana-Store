@@ -1,0 +1,59 @@
+/* Place cards reuse the TourCard shell; only the small differences live here. */
+
+.place-card-shell {
+  position: relative;
+  height: 100%;
+}
+
+.place-card {
+  height: 100%;
+  text-decoration: none;
+}
+
+.place-card .tour-card-image {
+  height: 190px;
+}
+
+/* Place tags — same badge shell as the tour card badges, with an accent per
+   tag so a place reads at a glance like a tour does. */
+.place-card__tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.place-card__tag--featured {
+  background: #fff4e5;
+  color: #b54708;
+}
+
+.place-card__tag--popular {
+  background: #eef4ff;
+  color: #175cd3;
+}
+
+.place-card__tag--hidden-gem {
+  background: #f0fdf4;
+  color: #15803d;
+}
+
+.place-card__tag--top-rated {
+  background: #fffbe8;
+  color: #a15c07;
+}
+
+.place-card__tag--family {
+  background: #f5f3ff;
+  color: #6941c6;
+}
+
+.place-card__tag--scenic {
+  background: #ecfdf3;
+  color: #027a48;
+}
+
+.place-card__new {
+  font-size: 12px;
+  font-weight: 600;
+  color: #667085;
+}

@@ -1,5 +1,6 @@
 export interface Attraction {
   name: string
+  slug?: string | null
   tourCount: number
   heroImage: string | null
   avgRating: number | null

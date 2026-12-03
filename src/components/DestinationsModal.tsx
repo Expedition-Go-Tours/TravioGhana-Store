@@ -130,7 +130,7 @@ export default function DestinationsModal({ isOpen, onClose }: DestinationsModal
   const handleNavigate = useCallback(
     (title: string) => {
       onClose()
-      navigate(`/tours?place=${encodeURIComponent(title)}`)
+      navigate(`/places?q=${encodeURIComponent(title)}`)
     },
     [navigate, onClose]
   )
@@ -138,7 +138,7 @@ export default function DestinationsModal({ isOpen, onClose }: DestinationsModal
   const handleExploreRegion = useCallback(
     (region: string) => {
       onClose()
-      navigate(`/tours?place=${encodeURIComponent(region)}`)
+      navigate(`/places?region=${encodeURIComponent(region)}`)
     },
     [navigate, onClose]
   )

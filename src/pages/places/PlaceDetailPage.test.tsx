@@ -1,0 +1,138 @@
+import { describe, expect, it, vi } from 'vitest'
+import { MemoryRouter } from 'react-router-dom'
+import { render, screen } from '@testing-library/react'
+import PlaceDetailPage from './PlaceDetailPage'
+import type { PlaceDetail } from '../../hooks/usePlaces'
+
+const detail: PlaceDetail = {
+  place: {
+    id: 'p1',
+    name: 'Kakum National Park',
+    slug: 'kakum-national-park',
+    town: 'Cape Coast',
+    region: 'Central',
+    category: 'Nature & Wildlife',
+    placeType: 'Attraction',
+    about: 'A coastal rainforest reserve known for its canopy walkway.',
+    aliases: null,
+    latitude: 5.35,
+    longitude: -1.38,
+    heroImage: null,
+    tourCount: 2,
+    avgRating: 4.9,
+    totalBookings: 10,
+    startingPrice: 110,
+  },
+  nearby: [
+    {
+      name: 'Cape Coast Castle', slug: 'cape-coast-castle', town: 'Cape Coast', region: 'Central',
+      category: 'Heritage & History', placeType: 'Attraction', heroImage: null,
+      tourCount: 3, avgRating: 4.8, startingPrice: 120,
+    },
+  ],
+}
+
+let mockDetail: PlaceDetail | null = detail
+
+vi.mock('../../components/SEO', () => ({
+  default: () => null,
+  SITE_URL: 'https://www.travioghana.com',
+  buildBreadcrumbSchema: () => ({}),
+}))
+vi.mock('../../components/Footer', () => ({ default: () => <footer /> }))
+vi.mock('../tour-detail/GalleryDialog', () => ({
+  default: ({ open, initialIndex }: { open: boolean; initialIndex: number }) =>
+    open ? <div data-testid="gallery-dialog">photo {initialIndex}</div> : null,
+}))
+vi.mock('../../components/TourCard', () => ({ default: ({ title }: { title: string }) => <div data-testid="tour-card">{title}</div> }))
+
+vi.mock('../../hooks/usePlaces', () => ({
+  usePlaceDetail: () => ({ data: mockDetail, isLoading: false, isError: false }),
+}))
+
+vi.mock('../../hooks/useHomepageSections', () => ({
+  useAttractionTours: () => ({
+    data: [{
+      id: 't1', title: 'Kakum Canopy Walk Adventure', slug: 'kakum-canopy',
+      durationMinutes: 420, startingPrice: 110, averageRating: 4.9, reviewCount: 88,
+      coverPhoto: null, photos: [], city: 'Cape Coast', country: 'Ghana',
+      category: 'Adventure', tags: [], supplier: { name: 'Local guide' },
+    }],
+  }),
+  mapToTourCard: (tour: Record<string, unknown>) => ({
+    id: tour.id,
+    title: tour.title,
+    slug: tour.slug,
+    category: tour.category ?? '',
+    duration: '7 hours',
+    features: '',
+    price: '$110',
+    priceValue: 110,
+    rating: '4.9',
+    ratingValue: 4.9,
+    reviews: 88,
+    location: 'Cape Coast, Ghana',
+    image: '',
+    photos: [],
+    source: 'expedition-go',
+  }),
+}))
+
+vi.mock('../../lib/placeHistory', () => ({
+  useRecentPlaces: () => [{
+    slug: 'cape-coast-castle', name: 'Cape Coast Castle', image: null,
+    town: 'Cape Coast', region: 'Central', category: 'Heritage & History', viewedAt: 1,
+  }],
+  recordRecentPlace: () => [{
+    slug: 'cape-coast-castle', name: 'Cape Coast Castle', image: null,
+    town: 'Cape Coast', region: 'Central', category: 'Heritage & History', viewedAt: 1,
+  }],
+}))
+
+vi.mock('../../hooks/useExpeditionTours', () => ({
+  useAllExpeditionTours: () => ({ data: { tours: [], placeScope: null } }),
+}))
+
+function renderPage() {
+  return render(
+    <MemoryRouter initialEntries={['/places/kakum-national-park']}>
+      <PlaceDetailPage />
+    </MemoryRouter>,
+  )
+}
+
+describe('PlaceDetailPage', () => {
+  it('renders the place, its tours and the plan-your-visit sidebar', () => {
+    mockDetail = detail
+    renderPage()
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Kakum National Park' })).toBeInTheDocument()
+    expect(screen.getAllByText('A coastal rainforest reserve known for its canopy walkway.').length).toBeGreaterThan(0)
+    expect(screen.getByRole('heading', { name: 'Tours that include Kakum National Park' })).toBeInTheDocument()
+    expect(screen.getAllByTestId('tour-card').length).toBeGreaterThan(0)
+    expect(screen.getByRole('heading', { name: 'Tours & experiences' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'See options' })).toHaveAttribute('href', '#place-tours')
+    expect(screen.getByRole('heading', { name: 'Good to know' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Frequently asked questions' })).toBeNull()
+    expect(screen.getByRole('heading', { name: 'Recently viewed' })).toBeInTheDocument()
+  })
+
+  it('renders the city variant with things to do instead of including tours', () => {
+    mockDetail = {
+      ...detail,
+      place: { ...detail.place, name: 'Accra', slug: 'accra', town: 'Accra', region: 'Greater Accra', placeType: 'Major City', category: 'City / Town' },
+      nearby: [],
+    }
+    renderPage()
+
+    expect(screen.getByRole('heading', { name: 'Nearby tours' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: /Tours that include/ })).not.toBeInTheDocument()
+  })
+
+  it('shows the not-found page when the slug has no place', () => {
+    mockDetail = null
+    renderPage()
+
+    expect(screen.queryByRole('heading', { level: 1, name: 'Kakum National Park' })).not.toBeInTheDocument()
+  })
+})

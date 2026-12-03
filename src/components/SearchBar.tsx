@@ -17,6 +17,7 @@ import {
   restaurantPlaceHref,
   restaurantSearchHref,
 } from '../lib/restaurantScope'
+import { placeSuggestionHref, resolvePlaceSearch } from '../lib/placeSearch'
 import { useSearchInput } from '../context/SearchInputContext'
 import { trackSearch } from '../lib/analytics'
 import type { HeroVariant } from '../lib/heroVertical'
@@ -125,6 +126,7 @@ export default function SearchBar({ variant = 'tours' }: SearchBarProps) {
   const { setLocation } = useLocationSearch()
   const { searchValue, setSearchValue } = useSearchInput()
   const isRestaurants = variant === 'restaurants'
+  const isPlaces = variant === 'places'
   const [restaurantValue, setRestaurantValue] = useState('')
   const activeValue = isRestaurants ? restaurantValue : searchValue
   const [showDropdown, setShowDropdown] = useState(false)
@@ -153,6 +155,12 @@ export default function SearchBar({ variant = 'tours' }: SearchBarProps) {
     () => isRestaurants ? toRestaurantSuggestions(restaurants, places) : [],
     [isRestaurants, restaurants, places],
   )
+  // Places searches destinations and attractions only — a tour title is a
+  // booking result, not a place, so it stays on the tours vertical.
+  const visibleSuggestions = useMemo(
+    () => isPlaces ? suggestions.filter((s) => s.kind !== 'tour') : suggestions,
+    [isPlaces, suggestions],
+  )
   const setActiveValue = useCallback((next: string) => {
     if (isRestaurants) setRestaurantValue(next)
     else setSearchValue(next)
@@ -164,6 +172,22 @@ export default function SearchBar({ variant = 'tours' }: SearchBarProps) {
     setHighlightedIndex(-1)
     setIsFocused(false)
     inputRef.current?.blur()
+
+    // Places: open the place's own page (or the region's filtered list) —
+    // exactly what the recent-search entry will reopen later.
+    if (isPlaces) {
+      const href = placeSuggestionHref(suggestion)
+      addSearch({
+        slug: suggestion.slug || suggestion.name,
+        title: suggestion.name,
+        type: 'destination',
+        region: suggestion.region,
+        href,
+      })
+      if (suggestion.region) setLocation(suggestion.region)
+      navigate(href)
+      return
+    }
 
     // Tour: go to product page, set region for homepage personalization
     if (suggestion.kind === 'tour' && suggestion.slug) {
@@ -206,7 +230,7 @@ export default function SearchBar({ variant = 'tours' }: SearchBarProps) {
     addSearch({ slug: suggestion.name, title: suggestion.name, type: 'destination' })
     setIsPersonalizing(true)
     navigate(`/tours?place=${encodeURIComponent(suggestion.name)}`)
-  }, [navigate, addSearch, setLocation, setActiveValue])
+  }, [navigate, addSearch, setLocation, setActiveValue, isPlaces])
 
   const navigateToRestaurantSuggestion = useCallback((item: RestaurantSuggestion) => {
     setShowDropdown(false)
@@ -240,12 +264,19 @@ export default function SearchBar({ variant = 'tours' }: SearchBarProps) {
     const region = item.region || item.city
     if (region) setLocation(region)
     if (item.type === 'destination') {
-      setIsPersonalizing(true)
-      navigate(`/tours?place=${encodeURIComponent(item.title)}`)
+      if (isPlaces) {
+        // Reopen exactly where the suggestion first landed (place page or
+        // region filter); entries saved before hrefs existed fall back to a
+        // text search on the index.
+        navigate(item.href || `/places?q=${encodeURIComponent(item.title)}`)
+      } else {
+        setIsPersonalizing(true)
+        navigate(`/tours?place=${encodeURIComponent(item.title)}`)
+      }
     } else if (item.type === 'tour' && item.slug) {
       navigate(tourPath(item.id, item.slug))
     }
-  }, [navigate, setLocation, setActiveValue])
+  }, [navigate, setLocation, setActiveValue, isPlaces])
 
   const navigateToSearchPage = useCallback(() => {
     setShowDropdown(false)
@@ -259,6 +290,22 @@ export default function SearchBar({ variant = 'tours' }: SearchBarProps) {
       const resolution = resolveRestaurantSearch(q, places)
       if (resolution.kind === 'place') setLocation(resolution.place.name)
       navigate(restaurantSearchHref(q, places))
+      return
+    }
+    // Places: a typed place resolves to its own page and a region to its
+    // filtered list, exactly like the tours and restaurants searches. Only an
+    // unmatched keyword becomes a text search on the index.
+    if (isPlaces) {
+      trackSearch(q)
+      const resolution = resolvePlaceSearch(q, suggestions)
+      if (resolution.kind === 'place') {
+        navigate(`/places/${resolution.slug}`)
+      } else if (resolution.kind === 'region') {
+        const region = resolution.region || resolution.name.replace(/\s*Region$/i, '')
+        navigate(`/places?region=${encodeURIComponent(region)}`)
+      } else {
+        navigate(`/places?q=${encodeURIComponent(q)}`)
+      }
       return
     }
     trackSearch(q)
@@ -290,10 +337,10 @@ export default function SearchBar({ variant = 'tours' }: SearchBarProps) {
     } else {
       navigate(`/tours?place=${encodeURIComponent(q)}`)
     }
-  }, [activeValue, isRestaurants, navigate, setLocation, suggestions, places])
+  }, [activeValue, isRestaurants, isPlaces, navigate, setLocation, suggestions, places])
 
   useEffect(() => {
-    if (suggestions.length > 0 && activeValue.trim().length >= 2) {
+    if (visibleSuggestions.length > 0 && activeValue.trim().length >= 2) {
       window.setTimeout(() => setShowDropdown(true), 0)
       window.setTimeout(() => setHighlightedIndex(-1), 0)
     } else if (!isSearching && activeValue.trim().length >= 2) {
@@ -304,7 +351,7 @@ export default function SearchBar({ variant = 'tours' }: SearchBarProps) {
       window.setTimeout(() => setShowDropdown(false), 0)
       window.setTimeout(() => setHighlightedIndex(-1), 0)
     }
-  }, [suggestions, activeValue, isSearching])
+  }, [visibleSuggestions, activeValue, isSearching])
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -321,12 +368,12 @@ export default function SearchBar({ variant = 'tours' }: SearchBarProps) {
   const dropdownOpen = isRestaurants
     ? isFocused && activeValue.trim().length >= 2
     : (isFocused && recentSearches.length > 0) ||
-      (showDropdown && (suggestions.length > 0 || activeValue.trim().length >= 2)) ||
+      (showDropdown && (visibleSuggestions.length > 0 || activeValue.trim().length >= 2)) ||
       (isSearching && isFocused)
 
   const showSkeleton = isRestaurants
     ? isSearching && restaurantSuggestions.length === 0 && activeValue.trim().length >= 2
-    : isSearching && isFocused && suggestions.length === 0 && activeValue.trim().length < 2
+    : isSearching && isFocused && visibleSuggestions.length === 0 && activeValue.trim().length < 2
 
   useEffect(() => {
     if (!dropdownOpen) return
@@ -353,7 +400,7 @@ export default function SearchBar({ variant = 'tours' }: SearchBarProps) {
   }, [])
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
-    const itemCount = isRestaurants ? restaurantSuggestions.length : suggestions.length
+    const itemCount = isRestaurants ? restaurantSuggestions.length : visibleSuggestions.length
     if (!dropdownOpen) {
       if (e.key === 'ArrowDown' && itemCount > 0) {
         e.preventDefault()
@@ -376,7 +423,7 @@ export default function SearchBar({ variant = 'tours' }: SearchBarProps) {
         e.preventDefault()
         if (highlightedIndex >= 0 && highlightedIndex < itemCount) {
           if (isRestaurants) navigateToRestaurantSuggestion(restaurantSuggestions[highlightedIndex])
-          else navigateToSuggestion(suggestions[highlightedIndex])
+          else navigateToSuggestion(visibleSuggestions[highlightedIndex])
         } else {
           navigateToSearchPage()
         }
@@ -385,7 +432,7 @@ export default function SearchBar({ variant = 'tours' }: SearchBarProps) {
         if (highlightedIndex >= 0 && highlightedIndex < itemCount) {
           e.preventDefault()
           if (isRestaurants) navigateToRestaurantSuggestion(restaurantSuggestions[highlightedIndex])
-          else navigateToSuggestion(suggestions[highlightedIndex])
+          else navigateToSuggestion(visibleSuggestions[highlightedIndex])
         } else {
           setShowDropdown(false)
         }
@@ -427,7 +474,9 @@ export default function SearchBar({ variant = 'tours' }: SearchBarProps) {
               <label className="hero-search-label" htmlFor="hero-search-input">
                 {isRestaurants
                   ? t('hero.restaurantDestinationLabel', { defaultValue: 'Where do you want to eat?' })
-                  : t('hero.destinationLabel', { defaultValue: 'Where do you want to go?' })}
+                  : isPlaces
+                    ? t('hero.placesLabel', { defaultValue: 'Where do you want to explore?' })
+                    : t('hero.destinationLabel', { defaultValue: 'Where do you want to go?' })}
               </label>
               <input
                 ref={inputRef}
@@ -436,9 +485,11 @@ export default function SearchBar({ variant = 'tours' }: SearchBarProps) {
                 className="hero-search-input"
                 placeholder={isRestaurants
                   ? 'Search restaurants, cities or cuisines'
-                  : isPersonalizing
-                    ? `${t('hero.search')}...`
-                    : t('hero.destinationPlaceholder')}
+                  : isPlaces
+                    ? t('hero.placesPlaceholder', { defaultValue: 'Search a place or attraction' })
+                    : isPersonalizing
+                      ? `${t('hero.search')}...`
+                      : t('hero.destinationPlaceholder')}
                 autoComplete="off"
                 role={isRestaurants ? 'combobox' : undefined}
                 aria-label={isRestaurants ? 'Search restaurants by name or place' : undefined}
@@ -450,7 +501,7 @@ export default function SearchBar({ variant = 'tours' }: SearchBarProps) {
                 onKeyDown={handleKeyDown}
                 onFocus={() => {
                   setIsFocused(true)
-                  if (suggestions.length > 0 && activeValue.trim().length >= 2) {
+                  if (visibleSuggestions.length > 0 && activeValue.trim().length >= 2) {
                     setShowDropdown(true)
                   }
                 }}
@@ -467,7 +518,7 @@ export default function SearchBar({ variant = 'tours' }: SearchBarProps) {
           <div className="hero-search-btn-wrap">
             <button type="submit" className="hero-search-submit">
               <Search size={18} className="hero-search-submit-icon" aria-hidden="true" />
-              <span>{isRestaurants ? 'Find a table' : t('hero.search')}</span>
+              <span>{isRestaurants ? 'Find a table' : isPlaces ? 'Find places' : t('hero.search')}</span>
             </button>
           </div>
         </div>
@@ -607,12 +658,12 @@ export default function SearchBar({ variant = 'tours' }: SearchBarProps) {
                             {t('search.clearRecent')}
                           </div>
                         </div>
-                        {showDropdown && suggestions.length > 0 && <div className="search-recent-divider" />}
+                        {showDropdown && visibleSuggestions.length > 0 && <div className="search-recent-divider" />}
                       </>
                     )}
 
                     {/* Best matches header */}
-                    {showDropdown && suggestions.length > 0 && (
+                    {showDropdown && visibleSuggestions.length > 0 && (
                       <div className="search-smart-header">
                         <strong>Best matches</strong>
                         <span>Matching &ldquo;{activeValue.trim()}&rdquo;</span>
@@ -620,9 +671,9 @@ export default function SearchBar({ variant = 'tours' }: SearchBarProps) {
                     )}
 
                     {/* Suggestion items */}
-                    {showDropdown && suggestions.length > 0 && (
+                    {showDropdown && visibleSuggestions.length > 0 && (
                       <>
-                        {suggestions.map((suggestion, idx) => {
+                        {visibleSuggestions.map((suggestion, idx) => {
                           const isHighlighted = idx === highlightedIndex
                           return (
                             <motion.div
@@ -640,7 +691,7 @@ export default function SearchBar({ variant = 'tours' }: SearchBarProps) {
                                   navigateToSuggestion(suggestion)
                                 }}
                               >
-                                {suggestion.kind === 'tour' && suggestion.image ? (
+                                {(suggestion.kind === 'tour' || isPlaces) && suggestion.image ? (
                                   <div className="search-suggestion-thumb">
                                     {/* The payload's photo is full size; transform it to
                                         the 42px thumbnail box instead of downloading the
@@ -681,7 +732,7 @@ export default function SearchBar({ variant = 'tours' }: SearchBarProps) {
                     )}
 
                     {/* No matches state */}
-                    {showDropdown && suggestions.length === 0 && !isSearching && hasQuery && (
+                    {showDropdown && visibleSuggestions.length === 0 && !isSearching && hasQuery && (
                       <div className="search-suggestion-empty">
                         <b>No matching place or attraction found</b>
                         Try another Ghana city, town, region or attraction name.
@@ -689,10 +740,14 @@ export default function SearchBar({ variant = 'tours' }: SearchBarProps) {
                     )}
 
                     {/* Stats footer */}
-                    {showDropdown && suggestions.length > 0 && (
+                    {showDropdown && visibleSuggestions.length > 0 && (
                       <div className="search-smart-footer">
-                        <span>{stats.places} destinations · {stats.attractions} attractions · {stats.tours} tours · {stats.regions} regions</span>
-                        <span>Ghana search database</span>
+                        <span>
+                          {isPlaces
+                            ? `${stats.places} destinations · ${stats.attractions} attractions · ${stats.regions} regions`
+                            : `${stats.places} destinations · ${stats.attractions} attractions · ${stats.tours} tours · ${stats.regions} regions`}
+                        </span>
+                        <span>{isPlaces ? 'Ghana place guide' : 'Ghana search database'}</span>
                       </div>
                     )}
                   </>

@@ -80,6 +80,7 @@ const ROUTES = [
   '/help-centre',
   '/contact-us',
   '/payments-and-security',
+  '/places',
   '/transport',
   '/content-creators',
   '/hotels',

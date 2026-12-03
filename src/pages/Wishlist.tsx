@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import TourCard from '../components/TourCard'
 import RestaurantCard from '../components/RestaurantCard'
+import PlaceCard from '../components/PlaceCard'
 import RestaurantContinuePlanningCard from '../components/RestaurantContinuePlanningCard'
 import WishlistTabs, { type WishlistTab } from '../components/WishlistTabs'
 import ContinuePlanningCard, { type ContinuePlanningCardItem } from '../components/ContinuePlanningCard'
@@ -133,9 +134,10 @@ export default function Wishlist() {
   // One wishlist, two halves. The page shows one half at a time behind the
   // Tours/Restaurants toggle; `?tab=` drives which, so the navbar can open the
   // wishlist on the vertical the traveller is browsing.
-  const { wishlist: allItems, tourItems, restaurantItems } = useWishlist()
+  const { wishlist: allItems, tourItems, restaurantItems, placeItems } = useWishlist()
   const [searchParams, setSearchParams] = useSearchParams()
-  const activeTab: WishlistTab = searchParams.get('tab') === 'restaurants' ? 'restaurants' : 'tours'
+  const tabParam = searchParams.get('tab')
+  const activeTab: WishlistTab = tabParam === 'restaurants' ? 'restaurants' : tabParam === 'places' ? 'places' : 'tours'
   const setTab = (tab: WishlistTab) => setSearchParams({ tab }, { replace: true })
   const { isLikelyToSellOut } = useSellOutContext()
   const authUser = useAuthUser()
@@ -264,7 +266,9 @@ export default function Wishlist() {
               <span>
                 {activeTab === 'tours'
                   ? `${tourItems.length} ${tourItems.length === 1 ? t('wishlist.tourSaved', { defaultValue: 'tour saved' }) : t('wishlist.toursSaved', { defaultValue: 'tours saved' })}`
-                  : `${restaurantItems.length} ${restaurantItems.length === 1 ? t('wishlist.restaurantSaved', { defaultValue: 'restaurant saved' }) : t('wishlist.restaurantsSaved', { defaultValue: 'restaurants saved' })}`}
+                  : activeTab === 'places'
+                    ? `${placeItems.length} ${placeItems.length === 1 ? t('wishlist.placeSaved', { defaultValue: 'place saved' }) : t('wishlist.placesSaved', { defaultValue: 'places saved' })}`
+                    : `${restaurantItems.length} ${restaurantItems.length === 1 ? t('wishlist.restaurantSaved', { defaultValue: 'restaurant saved' }) : t('wishlist.restaurantsSaved', { defaultValue: 'restaurants saved' })}`}
               </span>
             </div>
             {/* Removal is the heart on each card — say so, because the heart
@@ -283,6 +287,7 @@ export default function Wishlist() {
             active={activeTab}
             tourCount={tourItems.length}
             restaurantCount={restaurantItems.length}
+            placeCount={placeItems.length}
             onChange={setTab}
           />
 
@@ -323,6 +328,32 @@ export default function Wishlist() {
                       </motion.div>
                     )
                   })}
+                </AnimatePresence>
+              </div>
+            )
+          ) : activeTab === 'places' ? (
+            placeItems.length === 0 ? (
+              <TabEmpty
+                title={t('wishlist.emptyPlaces', { defaultValue: 'No saved places yet' })}
+                body={t('wishlist.emptyPlacesDesc', { defaultValue: 'Tap the heart on any place to keep it here.' })}
+                cta={t('wishlist.explorePlaces', { defaultValue: 'Browse places' })}
+                onCta={() => navigate('/places')}
+              />
+            ) : (
+              <div className="wishlist-grid">
+                <AnimatePresence>
+                  {placeItems.map((saved) => (
+                    <motion.div
+                      key={saved.id}
+                      layout
+                      initial={{ opacity: 0, scale: 0.96 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      exit={{ opacity: 0, scale: 0.96, transition: { duration: 0.2 } }}
+                      transition={{ duration: 0.3 }}
+                    >
+                      <PlaceCard place={saved.place} />
+                    </motion.div>
+                  ))}
                 </AnimatePresence>
               </div>
             )

@@ -110,6 +110,7 @@ export default function SharedWishlistPage() {
               active={activeTab}
               tourCount={tours.length}
               restaurantCount={restaurants.length}
+              placeCount={0}
               onChange={setTab}
             />
             {activeTab === 'tours' ? (

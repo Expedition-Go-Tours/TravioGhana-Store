@@ -297,6 +297,51 @@ export function trackMoodClick(keyword: string, position: number): void {
 }
 
 /**
+ * Track a place card click from a rail, grid or results page.
+ */
+export function trackPlaceClick(
+  placeId: string,
+  section: string,
+  position: number,
+  category?: string | null,
+  region?: string | null,
+): void {
+  enqueue({
+    name: 'place_card_clicked',
+    properties: {
+      section,
+      position,
+      category: category ?? null,
+      region: region ?? null,
+    },
+    resourceId: placeId,
+    resource: 'Attraction',
+  })
+}
+
+/**
+ * Track a place saved to / removed from the wishlist.
+ */
+export function trackPlaceSaved(placeId: string, action: 'add' | 'remove'): void {
+  enqueue({
+    name: action === 'add' ? 'place_saved' : 'place_removed',
+    properties: {},
+    resourceId: placeId,
+    resource: 'Attraction',
+  })
+}
+
+/**
+ * Track a place filter/section selection on the index or results page.
+ */
+export function trackPlaceFilter(filter: Record<string, string | null>): void {
+  enqueue({
+    name: 'place_filter_used',
+    properties: { ...filter },
+  })
+}
+
+/**
  * Track a section impression (when it becomes visible).
  */
 export function trackSectionImpression(section: string, itemCount: number): void {

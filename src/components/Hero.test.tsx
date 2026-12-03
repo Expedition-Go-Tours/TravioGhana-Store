@@ -6,6 +6,44 @@ import { LocationSearchProvider } from '../context/LocationSearchContext'
 import { SearchInputProvider } from '../context/SearchInputContext'
 import Hero from './Hero'
 
+vi.mock('../hooks/useSearchAutocomplete', () => ({
+  useSearchAutocomplete: (value: string) => {
+    const needle = value.trim().toLowerCase()
+    const suggestions = needle.startsWith('kak')
+      ? [{
+          id: 'attraction-Kakum National Park',
+          kind: 'attraction',
+          name: 'Kakum National Park',
+          subtitle: 'Central Region, Ghana',
+          meta: '1 tour',
+          icon: '',
+          badge: 'Attraction',
+          score: 10,
+          slug: 'kakum-national-park',
+          region: 'Central',
+          image: 'https://images.example.com/kakum.jpg',
+        }]
+      : needle.startsWith('ash')
+        ? [{
+            id: 'region-Ashanti Region',
+            kind: 'region',
+            name: 'Ashanti Region',
+            subtitle: 'Ghana',
+            meta: '',
+            icon: '',
+            badge: 'Region',
+            score: 8,
+            region: 'Ashanti',
+          }]
+        : []
+    return {
+      suggestions,
+      isSearching: false,
+      stats: { places: 0, attractions: 0, regions: 0, tours: 0 },
+    }
+  },
+}))
+
 vi.mock('../hooks/useRestaurantSearch', () => ({
   useRestaurantSearch: (value: string) => ({
     restaurants: value.trim().length >= 2
@@ -87,6 +125,80 @@ describe('shared Hero', () => {
     expect(screen.getByRole('button', { name: 'Find a table' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Restaurants' })).toHaveAttribute('aria-current', 'page')
     expect(screen.getByRole('link', { name: 'Tours & Activities' })).not.toHaveAttribute('aria-current')
+  })
+
+  it('changes only the copy, search text and active switch for places', () => {
+    renderHero('/places')
+
+    expect(headingText()).toBe('Find Your Next Unforgettable Place')
+    expect(screen.getByText('Check out the places that make Ghana worth the journey.')).toBeInTheDocument()
+    expect(screen.getByPlaceholderText('Search a place or attraction')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Find places' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Places' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByRole('link', { name: 'Tours & Activities' })).not.toHaveAttribute('aria-current')
+  })
+
+  it('opens a place detail page from a places suggestion and shows its thumbnail', async () => {
+    renderHero('/places')
+    const input = screen.getByRole('textbox', { name: 'Where do you want to explore?' })
+
+    fireEvent.focus(input)
+    fireEvent.change(input, { target: { value: 'Kakum' } })
+    const option = await screen.findByRole('option', { name: /Kakum National Park/ })
+    expect(option.querySelector('img')).toHaveAttribute('src', 'https://images.example.com/kakum.jpg')
+
+    fireEvent.mouseDown(option)
+    expect(screen.getByTestId('location')).toHaveTextContent('/places/kakum-national-park')
+  })
+
+  it('opens the place page when Enter names an exact place', () => {
+    renderHero('/places')
+    const input = screen.getByRole('textbox', { name: 'Where do you want to explore?' })
+
+    fireEvent.focus(input)
+    fireEvent.change(input, { target: { value: 'Kakum National Park' } })
+    fireEvent.submit(input.closest('form')!)
+
+    expect(screen.getByTestId('location')).toHaveTextContent('/places/kakum-national-park')
+  })
+
+  it('opens the region filter when Enter names a region', () => {
+    renderHero('/places')
+    const input = screen.getByRole('textbox', { name: 'Where do you want to explore?' })
+
+    fireEvent.focus(input)
+    fireEvent.change(input, { target: { value: 'Ashanti Region' } })
+    fireEvent.submit(input.closest('form')!)
+
+    expect(screen.getByTestId('location')).toHaveTextContent('/places?region=Ashanti')
+  })
+
+  it('falls back to a text search when Enter matches nothing', () => {
+    renderHero('/places')
+    const input = screen.getByRole('textbox', { name: 'Where do you want to explore?' })
+
+    fireEvent.focus(input)
+    fireEvent.change(input, { target: { value: 'waterfalls' } })
+    fireEvent.submit(input.closest('form')!)
+
+    expect(screen.getByTestId('location')).toHaveTextContent('/places?q=waterfalls')
+  })
+
+  it('reopens a saved place from the recent searches panel', async () => {
+    renderHero('/places')
+    const input = screen.getByRole('textbox', { name: 'Where do you want to explore?' })
+
+    fireEvent.focus(input)
+    fireEvent.change(input, { target: { value: 'Kakum' } })
+    fireEvent.mouseDown(await screen.findByRole('option', { name: /Kakum National Park/ }))
+    expect(screen.getByTestId('location')).toHaveTextContent('/places/kakum-national-park')
+
+    // Back on the index, open the recent panel and pick the saved place.
+    fireEvent.change(input, { target: { value: '' } })
+    fireEvent.focus(input)
+    fireEvent.mouseDown(screen.getByText('Kakum National Park'))
+
+    expect(screen.getByTestId('location')).toHaveTextContent('/places/kakum-national-park')
   })
 
   it('routes restaurant suggestions and the submit button to restaurant URLs', () => {

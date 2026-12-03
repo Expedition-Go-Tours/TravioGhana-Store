@@ -1,0 +1,50 @@
+.card-rail {
+  width: 100%;
+  margin: 0 auto;
+  /* Same vertical rhythm as the tour rails: 45px desktop / 30px mobile. */
+  padding: 45px 0;
+}
+
+.card-rail__viewport {
+  position: relative;
+}
+
+.card-rail__track {
+  display: flex;
+  gap: 16px;
+  overflow-x: auto;
+  padding: 4px 0 8px;
+  scroll-behavior: smooth;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.card-rail__track::-webkit-scrollbar {
+  display: none;
+}
+
+.card-rail__item {
+  flex: 0 0 var(--card-rail-width, 295px);
+  width: var(--card-rail-width, 295px);
+}
+
+/* Tour cards inside a rail own their own radius and shadow; the wrapper only
+   fixes the width so every card lines up with the place cards. */
+.card-rail__item > * {
+  height: 100%;
+}
+
+@media (max-width: 640px) {
+  .card-rail {
+    padding: 30px 0;
+  }
+
+  .card-rail__track {
+    gap: 16px;
+  }
+
+  .card-rail__item {
+    flex-basis: min(84vw, 300px);
+    width: min(84vw, 300px);
+  }
+}

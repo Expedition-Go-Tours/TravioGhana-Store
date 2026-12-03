@@ -1,0 +1,217 @@
+import { useQuery } from '@tanstack/react-query'
+import { fetchWithAuth } from '../lib/api'
+import { getStoredLocation } from '../lib/analytics'
+
+export type PlaceTag = 'featured' | 'popular' | 'hidden-gem' | 'top-rated' | 'family' | 'scenic'
+
+export interface PlaceSummary {
+  id?: string
+  name: string
+  type: string
+  city: string | null
+  region: string | null
+  lat: number | null
+  lng: number | null
+  slug: string | null
+  image: string | null
+  about: string | null
+  category: string | null
+  tourCount: number
+  avgRating: number | null
+  startingPrice: number | null
+  tags?: PlaceTag[]
+}
+
+export interface PlaceDetailRecord {
+  id: string
+  name: string
+  slug: string
+  town: string | null
+  region: string | null
+  category: string | null
+  placeType: string | null
+  about: string | null
+  aliases: string | null
+  latitude: number | null
+  longitude: number | null
+  heroImage: string | null
+  tourCount: number
+  avgRating: number | null
+  totalBookings: number
+  startingPrice: number | null
+  tags?: PlaceTag[]
+}
+
+export interface NearbyPlace {
+  name: string
+  slug: string | null
+  town: string | null
+  region: string | null
+  category: string | null
+  placeType: string | null
+  heroImage: string | null
+  tourCount: number
+  avgRating: number | null
+  startingPrice: number | null
+}
+
+export interface PlaceDetail {
+  place: PlaceDetailRecord
+  nearby: NearbyPlace[]
+}
+
+export interface PlaceHomeCard extends PlaceSummary {
+  distanceKm?: number | null
+}
+
+export interface PlaceRegionSummary {
+  name: string
+  count: number
+  tourCount: number
+  image: string | null
+  slug: string | null
+  topPlace: string | null
+  /** Two highest-ranked places, used as the tile's context line. */
+  topPlaces?: string[]
+}
+
+export interface PlaceMood {
+  key: string
+  label: string
+  count: number
+  image: string | null
+}
+
+export interface PlacesHomeData {
+  moods: PlaceMood[]
+  recommended: PlaceHomeCard[]
+  popular: PlaceHomeCard[]
+  hiddenGems: PlaceHomeCard[]
+  family: PlaceHomeCard[]
+  scenic: PlaceHomeCard[]
+  nearby: PlaceHomeCard[]
+  cities: PlaceHomeCard[]
+  regions: PlaceRegionSummary[]
+}
+
+async function fetchPlacesHome(lat: number | null, lng: number | null): Promise<PlacesHomeData> {
+  const params = new URLSearchParams()
+  if (lat != null && lng != null) {
+    params.set('lat', String(lat))
+    params.set('lng', String(lng))
+  }
+  const qs = params.toString()
+  const res = await fetchWithAuth(`/places/home${qs ? `?${qs}` : ''}`)
+  if (!res.ok) throw new Error(`Places home request failed (${res.status})`)
+  const payload = await res.json().catch(() => ({}))
+  return payload.data ?? {
+    moods: [], recommended: [], popular: [], hiddenGems: [], family: [], scenic: [],
+    nearby: [], cities: [], regions: [],
+  }
+}
+
+/**
+ * The eight scored rails behind the Places index. The stored location (when
+ * the traveller has opted in) feeds the Nearby rail; without it the rest of
+ * the catalogue is unaffected.
+ */
+export function usePlacesHome(enabled = true) {
+  const location = getStoredLocation()
+  const lat = location?.lat ?? null
+  const lng = location?.lng ?? null
+  return useQuery({
+    queryKey: ['places', 'home', lat, lng],
+    queryFn: () => fetchPlacesHome(lat, lng),
+    staleTime: 10 * 60_000,
+    enabled,
+  })
+}
+
+export interface PlacesDirectoryPage {
+  rows: PlaceSummary[]
+  total: number
+  page: number
+  pages: number
+}
+
+async function fetchDirectory(
+  limit: number,
+  q: string,
+  region: string,
+  category: string,
+  sort: string,
+  minRating: number,
+  page: number,
+  lat: number | null,
+  lng: number | null,
+): Promise<PlacesDirectoryPage> {
+  const params = new URLSearchParams({ limit: String(limit), page: String(page) })
+  if (q) params.set('q', q)
+  if (region) params.set('region', region)
+  if (category) params.set('category', category)
+  if (sort) params.set('sort', sort)
+  if (minRating > 0) params.set('minRating', String(minRating))
+  if (lat != null && lng != null) {
+    params.set('lat', String(lat))
+    params.set('lng', String(lng))
+  }
+  const res = await fetchWithAuth(`/places/search?${params.toString()}`)
+  if (!res.ok) return { rows: [], total: 0, page: 1, pages: 1 }
+  const payload = await res.json().catch(() => ({}))
+  const data = payload.data ?? {}
+  return {
+    rows: (data.places ?? []).filter((row: PlaceSummary) => !!row.slug),
+    total: data.total ?? (data.places ?? []).length,
+    page: data.page ?? page,
+    pages: data.pages ?? 1,
+  }
+}
+
+/** The full Places directory (cities, towns and attractions) for the index. */
+export function usePlacesDirectory({
+  limit = 100,
+  q = '',
+  region = '',
+  category = '',
+  sort = '',
+  minRating = 0,
+  page = 1,
+  enabled = true,
+}: {
+  limit?: number
+  q?: string
+  region?: string
+  category?: string
+  sort?: string
+  minRating?: number
+  page?: number
+  enabled?: boolean
+} = {}) {
+  const location = getStoredLocation()
+  return useQuery({
+    queryKey: ['places', 'directory', limit, q, region, category, sort, minRating, page, location?.lat, location?.lng],
+    queryFn: () => fetchDirectory(limit, q, region, category, sort, minRating, page, location?.lat ?? null, location?.lng ?? null),
+    staleTime: 10 * 60_000,
+    enabled,
+  })
+}
+
+async function fetchPlaceDetail(slug: string): Promise<PlaceDetail | null> {
+  const res = await fetchWithAuth(`/places/${encodeURIComponent(slug)}`)
+  if (res.status === 404) return null
+  if (!res.ok) throw new Error(`Place request failed (${res.status})`)
+  const payload = await res.json().catch(() => ({}))
+  const data = payload.data
+  if (!data?.place) return null
+  return data as PlaceDetail
+}
+
+/** One place plus the nearby places rail. */
+export function usePlaceDetail(slug: string | undefined) {
+  return useQuery({
+    queryKey: ['places', 'detail', slug],
+    queryFn: () => fetchPlaceDetail(slug as string),
+    staleTime: 10 * 60_000,
+    enabled: !!slug,
+  })
+}

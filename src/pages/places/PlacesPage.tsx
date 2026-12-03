@@ -1,0 +1,373 @@
+import { Link, useSearchParams } from 'react-router-dom'
+import { Search, Sparkles } from 'lucide-react'
+import { trackPlaceFilter } from '../../lib/analytics'
+import Hero from '../../components/Hero'
+import VerticalPageTransition from '../../components/VerticalPageTransition'
+import PlaceCard from '../../components/PlaceCard'
+import CardRail from '../../components/places/CardRail'
+import PlaceHistorySection from '../../components/places/PlaceHistorySection'
+import { AttractionCard } from '../../components/TopAttractionsNearbySection'
+import Footer from '../../components/Footer'
+import SEO, { SITE_URL, buildBreadcrumbSchema } from '../../components/SEO'
+import NotFoundPage from '../NotFoundPage'
+import {
+  usePlacesDirectory,
+  usePlacesHome,
+  type PlaceHomeCard,
+  type PlaceRegionSummary,
+} from '../../hooks/usePlaces'
+import type { Attraction } from '../../components/attractionsData'
+import './PlacesPage.css'
+
+function placeBadge(place: PlaceHomeCard): string {
+  if (place.type === 'city') return 'City'
+  if (place.type === 'town') return 'Town'
+  return 'Place'
+}
+
+function toAttraction(place: PlaceHomeCard): Attraction {
+  return {
+    name: place.name,
+    slug: place.slug,
+    tourCount: place.tourCount,
+    heroImage: place.image,
+    avgRating: place.avgRating,
+    totalBookings: 0,
+    startingPrice: place.startingPrice,
+    lat: place.lat,
+    lng: place.lng,
+    _distance: place.distanceKm ?? null,
+  }
+}
+
+const SECTION_TITLES: Record<string, string> = {
+  recommended: 'Recommended places',
+  popular: 'Popular places',
+  'hidden-gems': 'Hidden gems',
+  nearby: 'Nearby places',
+}
+
+function PlaceRail({
+  title,
+  places,
+  variant = 'tour',
+  viewAllLink,
+}: {
+  title: string
+  places: PlaceHomeCard[]
+  /** `nearby` keeps the Top Attractions overlay card; everything else uses
+      the same card shell as the tour rails. */
+  variant?: 'tour' | 'nearby'
+  viewAllLink?: string
+}) {
+  if (places.length === 0) return null
+  return (
+    <CardRail title={title} viewAllLink={viewAllLink}>
+      {places.map((place, index) => (
+        <div className="card-rail__item" key={place.slug || place.name}>
+          {variant === 'nearby' ? (
+            <AttractionCard
+              attraction={toAttraction(place)}
+              showPrice={false}
+              badgeLabel={placeBadge(place)}
+              href={place.slug ? `/places/${place.slug}` : `/places?q=${encodeURIComponent(place.name)}`}
+            />
+          ) : (
+            <PlaceCard place={place} section={title} position={index} />
+          )}
+        </div>
+      ))}
+    </CardRail>
+  )
+}
+
+function RegionTile({ region }: { region: PlaceRegionSummary }) {
+  const places = `${region.count} ${region.count === 1 ? 'place' : 'places'}`
+  const context = (region.topPlaces?.length ? region.topPlaces : region.topPlace ? [region.topPlace] : [])
+    .slice(0, 2)
+    .join(' · ')
+
+  return (
+    <Link
+      to={`/places?region=${encodeURIComponent(region.name)}`}
+      className="places-region-card"
+      aria-label={`Explore the ${region.name} Region — ${places}`}
+      onClick={() => trackPlaceFilter({ region: region.name })}
+    >
+      <div className="places-region-card__media">
+        {region.image ? (
+          <img src={region.image} alt="" loading="lazy" decoding="async" />
+        ) : (
+          <span className="places-region-card__fallback" aria-hidden="true" />
+        )}
+      </div>
+      <span className="places-region-card__gradient" aria-hidden="true" />
+      <span className="places-region-card__count">{places}</span>
+      <div className="places-region-card__footer">
+        <div className="places-region-card__copy">
+          <h3 className="places-region-card__title">{region.name}</h3>
+          {context && <p className="places-region-card__context">{context}</p>}
+        </div>
+        <span className="places-region-card__arrow" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+            <polyline points="9 18 15 12 9 6" />
+          </svg>
+        </span>
+      </div>
+    </Link>
+  )
+}
+
+export default function PlacesPage() {
+  const [params, setParams] = useSearchParams()
+  const q = (params.get('q') || '').trim()
+  const region = params.get('region') || ''
+  const category = params.get('category') || ''
+  const section = params.get('section') || ''
+  const minRating = Number(params.get('minRating')) || 0
+  const page = Math.max(1, Number(params.get('page')) || 1)
+  const hasFilter = q.length > 0 || region.length > 0 || category.length > 0 || section.length > 0 || minRating > 0
+
+  const { data: home, isLoading, isError } = usePlacesHome()
+  const { data: directoryPage, isLoading: isDirectoryLoading } = usePlacesDirectory({
+    limit: 24,
+    q,
+    region,
+    category,
+    sort: section,
+    minRating,
+    page,
+    enabled: hasFilter,
+  })
+
+  const sections = home ?? null
+  const results = directoryPage?.rows ?? []
+  const total = directoryPage?.total ?? 0
+  const pages = directoryPage?.pages ?? 1
+
+  const updateParam = (key: string, value: string, resetPage = true) => {
+    const next = new URLSearchParams(params)
+    if (value) next.set(key, value)
+    else next.delete(key)
+    if (resetPage) next.delete('page')
+    setParams(next, { replace: true })
+  }
+
+  const clearFilters = () => {
+    const next = new URLSearchParams(params)
+    for (const key of ['q', 'region', 'category', 'section', 'minRating', 'page']) next.delete(key)
+    setParams(next, { replace: true })
+  }
+
+  const moodLabel = category
+    ? sections?.moods.find((mood) => mood.key === category)?.label ?? null
+    : null
+  const sectionLabel = section ? SECTION_TITLES[section] ?? null : null
+
+  if (isError) return <NotFoundPage />
+
+  return (
+    <>
+      <SEO
+        title="Places to Visit in Ghana | Attractions, Towns & Hidden Gems"
+        description="Explore Ghana's places and attractions: cities, heritage sites, national parks and beaches — then book the tours that take you there."
+        keywords="places to visit in Ghana, Ghana attractions, Ghana landmarks, things to see in Ghana, Accra attractions, Cape Coast Castle, Kakum National Park, Mole National Park"
+        jsonLd={(() => {
+          const list = (sections?.recommended ?? []).slice(0, 10)
+          return [
+            buildBreadcrumbSchema([
+              { name: 'Home', url: `${SITE_URL}/` },
+              { name: 'Places', url: `${SITE_URL}/places` },
+            ]),
+            {
+              '@context': 'https://schema.org',
+              '@type': 'TouristDestination',
+              name: 'Ghana',
+              description: "Ghana's cities, towns, national parks, castles and coastlines, with the tours that visit them.",
+              url: `${SITE_URL}/places`,
+              includesAttraction: list.map((place) => ({
+                '@type': 'TouristAttraction',
+                name: place.name,
+                url: `${SITE_URL}/places/${place.slug}`,
+              })),
+            },
+            {
+              '@context': 'https://schema.org',
+              '@type': 'ItemList',
+              name: 'Places to visit in Ghana',
+              itemListElement: list.map((place, index) => ({
+                '@type': 'ListItem',
+                position: index + 1,
+                name: place.name,
+                url: `${SITE_URL}/places/${place.slug}`,
+              })),
+            },
+          ]
+        })()}
+      />
+      <Hero />
+      <VerticalPageTransition className="vertical-page-content places-page">
+        <div className="places-page__inner">
+          {isLoading && !hasFilter ? (
+            <div className="places-page__loading" aria-label="Loading places">
+              {Array.from({ length: 8 }).map((_, i) => (
+                <div className="places-page__skeleton" key={i} />
+              ))}
+            </div>
+          ) : hasFilter ? (
+            <section className="places-results" aria-live="polite">
+              <div className="places-results__head">
+                <div>
+                  <h2>
+                    {q
+                      ? `Places matching “${q}”`
+                      : moodLabel
+                        ? `${moodLabel} places`
+                        : sectionLabel
+                          ? sectionLabel
+                          : `Places in ${region}`}
+                  </h2>
+                  <p>
+                    {isDirectoryLoading
+                      ? 'Searching…'
+                      : `${total} ${total === 1 ? 'place' : 'places'} found`}
+                  </p>
+                </div>
+                <button type="button" className="places-results__clear" onClick={clearFilters}>
+                  Clear filters
+                </button>
+              </div>
+
+              <div className="places-filters">
+                <label className="places-filter">
+                  <span>Region</span>
+                  <select value={region} onChange={(e) => updateParam('region', e.target.value)}>
+                    <option value="">All regions</option>
+                    {(sections?.regions ?? []).map((entry) => (
+                      <option key={entry.name} value={entry.name}>{entry.name}</option>
+                    ))}
+                  </select>
+                </label>
+                <label className="places-filter">
+                  <span>Type</span>
+                  <select value={category} onChange={(e) => updateParam('category', e.target.value)}>
+                    <option value="">All types</option>
+                    {(sections?.moods ?? []).map((mood) => (
+                      <option key={mood.key} value={mood.key}>{mood.label}</option>
+                    ))}
+                  </select>
+                </label>
+                <label className="places-filter">
+                  <span>Sort</span>
+                  <select value={section} onChange={(e) => updateParam('section', e.target.value)}>
+                    <option value="">Recommended</option>
+                    <option value="popular">Popular</option>
+                    <option value="hidden-gems">Hidden gems</option>
+                    <option value="nearby">Nearby</option>
+                  </select>
+                </label>
+                <label className="places-filter">
+                  <span>Rating</span>
+                  <select
+                    value={String(minRating)}
+                    onChange={(e) => updateParam('minRating', e.target.value)}
+                  >
+                    <option value="0">Any</option>
+                    <option value="4">4.0+</option>
+                    <option value="4.5">4.5+</option>
+                    <option value="4.8">4.8+</option>
+                  </select>
+                </label>
+              </div>
+
+              {results.length > 0 ? (
+                <>
+                  <div className="places-grid">
+                    {results.map((place, index) => (
+                      <PlaceCard
+                        key={`${place.slug}-${index}`}
+                        place={place}
+                        priority={index < 4}
+                        section="places-results"
+                        position={index}
+                        clean
+                      />
+                    ))}
+                  </div>
+                  {pages > 1 && (
+                    <nav className="places-pagination" aria-label="Places pages">
+                      <button
+                        type="button"
+                        disabled={page <= 1}
+                        onClick={() => updateParam('page', String(page - 1), false)}
+                      >
+                        Previous
+                      </button>
+                      <span>Page {page} of {pages}</span>
+                      <button
+                        type="button"
+                        disabled={page >= pages}
+                        onClick={() => updateParam('page', String(page + 1), false)}
+                      >
+                        Next
+                      </button>
+                    </nav>
+                  )}
+                </>
+              ) : !isDirectoryLoading ? (
+                <div className="places-empty">
+                  <Search size={22} aria-hidden="true" />
+                  <h3>No places match that search yet</h3>
+                  <p>Try a city, region or attraction name — or browse every place below.</p>
+                  <button type="button" onClick={clearFilters}>Show all places</button>
+                </div>
+              ) : null}
+            </section>
+          ) : sections ? (
+            <>
+              {/* Recently Explored leads the page, like the restaurants home:
+                  a returning visitor resumes where they left off. It renders
+                  nothing on a first visit, so the region rail then leads. */}
+              <PlaceHistorySection />
+
+              {/* Region tiles replace the old mood cards but keep the section
+                  title travellers already know. */}
+              <CardRail title="What do you want to explore?">
+                {sections.regions.map((entry) => (
+                  <div className="card-rail__item" key={entry.name}>
+                    <RegionTile region={entry} />
+                  </div>
+                ))}
+              </CardRail>
+
+              <PlaceRail title="Recommended Places to Visit" places={sections.recommended} viewAllLink="/places?section=recommended" />
+              <PlaceRail title="Popular Places in Ghana" places={sections.popular} viewAllLink="/places?section=popular" />
+              <PlaceRail title="Hidden Gems Across Ghana" places={sections.hiddenGems} viewAllLink="/places?section=hidden-gems" />
+              <PlaceRail title="Family-Friendly Places" places={sections.family} viewAllLink="/places?category=family" />
+              <PlaceRail title="Scenic Places in Ghana" places={sections.scenic} viewAllLink="/places?category=scenic" />
+
+              <CardRail title="Explore by City or Town" viewAllLink="/places?category=cities">
+                {sections.cities.map((place, index) => (
+                  <div className="card-rail__item" key={`city-${place.slug}`}>
+                    <PlaceCard place={place} section="explore-by-city" position={index} />
+                  </div>
+                ))}
+              </CardRail>
+
+              <PlaceRail title="Places Nearby" places={sections.nearby} variant="nearby" viewAllLink="/places?section=nearby" />
+
+            </>
+          ) : (
+            <div className="places-empty">
+              <Sparkles size={22} aria-hidden="true" />
+              <h3>The place guide is being prepared</h3>
+              <p>Check back shortly — curated places are on their way.</p>
+              <Link to="/tours">Browse tours instead</Link>
+            </div>
+          )}
+        </div>
+        <Footer />
+      </VerticalPageTransition>
+    </>
+  )
+}

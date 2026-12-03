@@ -1,4 +1,4 @@
-export type HeroVariant = 'tours' | 'restaurants' | 'stays'
+export type HeroVariant = 'tours' | 'places' | 'restaurants' | 'stays'
 
 /**
  * The storefront shares one hero shell across verticals. The route decides
@@ -6,6 +6,7 @@ export type HeroVariant = 'tours' | 'restaurants' | 'stays'
  * switch never needs local state to remember the active vertical.
  */
 export function heroVariantFromPath(pathname: string): HeroVariant {
+  if (pathname === '/places' || pathname.startsWith('/places/')) return 'places'
   if (pathname === '/restaurants' || pathname.startsWith('/restaurants/')) return 'restaurants'
   if (pathname === '/stays' || pathname.startsWith('/stays/')) return 'stays'
   return 'tours'

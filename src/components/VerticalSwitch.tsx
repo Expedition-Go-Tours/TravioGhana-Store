@@ -1,6 +1,6 @@
 import { Link, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { BedDouble, Map, UtensilsCrossed, type LucideIcon } from 'lucide-react'
+import { BedDouble, Landmark, Map, UtensilsCrossed, type LucideIcon } from 'lucide-react'
 import { heroVariantFromPath } from '../lib/heroVertical'
 import { prepareVerticalSwitch } from '../lib/useVerticalScrollReset'
 import { prefetchRestaurantHome, prefetchStaysHome } from '../lib/prefetchVertical'
@@ -20,6 +20,7 @@ interface VerticalOption {
  */
 const OPTIONS: VerticalOption[] = [
   { id: 'tours', to: '/', labelKey: 'hero.verticalTours', label: 'Tours & Activities', icon: Map },
+  { id: 'places', to: '/places', labelKey: 'hero.verticalPlaces', label: 'Places', icon: Landmark },
   { id: 'restaurants', to: '/restaurants', labelKey: 'hero.verticalRestaurants', label: 'Restaurants', icon: UtensilsCrossed },
   { id: 'stays', to: '/stays', labelKey: 'hero.verticalHotels', label: 'Hotels & Stays', icon: BedDouble },
 ]

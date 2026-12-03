@@ -1,6 +1,6 @@
 import { useRef, useState, useEffect, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { MapPin } from 'lucide-react'
 import SectionHeading from './SectionHeading'
 import TourCardSkeleton from './TourCardSkeleton'
@@ -12,12 +12,21 @@ import './TopAttractionsNearbySection.css'
 const CARD_WIDTH = 295
 const GAP = 16
 
-function AttractionCard({
+export function AttractionCard({
   attraction,
   onClick,
+  href,
+  showPrice = true,
+  badgeLabel,
 }: {
   attraction: Attraction
-  onClick: () => void
+  onClick?: () => void
+  /** Real link target — crawlers follow it. Without one the card is a button. */
+  href?: string
+  /** Places have no product price — the Nearby rail hides it. */
+  showPrice?: boolean
+  /** Override the top-left badge (places show their category). */
+  badgeLabel?: string
 }) {
   const { t } = useTranslation()
   const priceStr = attraction.startingPrice != null ? `$${attraction.startingPrice}` : ''
@@ -27,8 +36,8 @@ function AttractionCard({
       : `${attraction._distance.toFixed(1)} km`
     : null
 
-  return (
-    <button type="button" className="attraction-card" onClick={onClick}>
+  const content = (
+    <>
       {attraction.heroImage && (
         <img
           src={transformImage(attraction.heroImage, { width: 590, height: 672, quality: 'auto:best', format: 'auto', fit: 'fill' }) ?? attraction.heroImage}
@@ -48,7 +57,7 @@ function AttractionCard({
       <div className="attraction-card-overlay" />
       <div className="attraction-card-badges">
         <span className="attraction-card-badge">
-          {t('sections.attractionsBadge', { defaultValue: 'Attraction' })}
+          {badgeLabel || t('sections.attractionsBadge', { defaultValue: 'Attraction' })}
         </span>
         {distanceStr && (
           <span className="attraction-card-distance">
@@ -63,7 +72,7 @@ function AttractionCard({
         </div>
         <div className="attraction-card-title-row">
           <h3 className="attraction-card-title" title={attraction.name}>{attraction.name}</h3>
-          {priceStr && (
+          {showPrice && priceStr && (
             <div className="attraction-card-price">
               <p className="attraction-card-from">{t('common.from')}</p>
               <p className="attraction-card-amount">{priceStr}</p>
@@ -71,6 +80,16 @@ function AttractionCard({
           )}
         </div>
       </div>
+    </>
+  )
+
+  return href ? (
+    <Link className="attraction-card" to={href} onClick={onClick}>
+      {content}
+    </Link>
+  ) : (
+    <button type="button" className="attraction-card" onClick={onClick}>
+      {content}
     </button>
   )
 }
@@ -155,7 +174,11 @@ export default function TopAttractionsNearbySection({ preloaded, title, location
                   <div key={`${attraction.name}-${i}`} className="attractions-card-wrap">
                     <AttractionCard
                       attraction={attraction}
-                      onClick={() => navigate(`/tours?attraction=${encodeURIComponent(attraction.name)}`)}
+                      onClick={() => navigate(
+                        attraction.slug
+                          ? `/places/${attraction.slug}`
+                          : `/places?q=${encodeURIComponent(attraction.name)}`,
+                      )}
                     />
                   </div>
                 ))}

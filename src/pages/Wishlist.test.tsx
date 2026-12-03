@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, beforeAll, afterEach } from 'vitest'
 import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/react'
 import type { WishlistItem } from '../context/WishlistContext'
+import type { PlaceSummary } from '../hooks/usePlaces'
 import type { SpecialOfferData } from '../hooks/useExpeditionTours'
 
 /**
@@ -13,6 +14,7 @@ import type { SpecialOfferData } from '../hooks/useExpeditionTours'
 const state = vi.hoisted(() => ({
   items: [] as WishlistItem[],
   restaurantItems: [] as any[],
+  placeItems: [] as any[],
   tab: '' as string,
   liveOffers: [] as { id: string; specialOffers: SpecialOfferData[] }[],
   catalogue: [] as Array<{
@@ -51,15 +53,27 @@ vi.mock('react-router-dom', async () => {
 
 vi.mock('../context/WishlistContext', () => ({
   useWishlist: () => ({
-    wishlist: [...state.items, ...state.restaurantItems],
+    wishlist: [...state.items, ...state.restaurantItems, ...state.placeItems],
     tourItems: state.items,
     restaurantItems: state.restaurantItems,
+    placeItems: state.placeItems,
     addToWishlist: state.addToWishlist,
     removeFromWishlist: state.removeFromWishlist,
     isInWishlist: (id: string) => [...state.items, ...state.restaurantItems].some((i: { id: string }) => i.id === id),
-    wishlistCount: state.items.length + state.restaurantItems.length,
+    wishlistCount: state.items.length + state.restaurantItems.length + state.placeItems.length,
     tourWishlistCount: state.items.length,
     restaurantWishlistCount: state.restaurantItems.length,
+    placeWishlistCount: state.placeItems.length,
+    isSyncing: false,
+  }),
+  useOptionalWishlist: () => ({
+    wishlist: [...state.items, ...state.restaurantItems, ...state.placeItems],
+    tourItems: state.items,
+    restaurantItems: state.restaurantItems,
+    placeItems: state.placeItems,
+    addToWishlist: state.addToWishlist,
+    removeFromWishlist: state.removeFromWishlist,
+    isInWishlist: (id: string) => [...state.items, ...state.restaurantItems, ...state.placeItems].some((i: { id: string }) => i.id === id),
     isSyncing: false,
   }),
   toWishlistItem: () => ({ id: 'wishlist-test' }),
@@ -71,6 +85,14 @@ vi.mock('../context/WishlistContext', () => ({
     addedDate: '2026-01-01T00:00:00.000Z',
   }),
   isRestaurantWishlistItem: (item: { kind?: string }) => item?.kind === 'restaurant',
+  isPlaceWishlistItem: (item: { kind?: string }) => item?.kind === 'place',
+  toPlaceWishlistItem: (place: { id?: string; slug?: string; name: string }) => ({
+    kind: 'place',
+    id: place.id || place.slug || place.name,
+    placeId: place.id || place.slug || place.name,
+    place,
+    addedDate: '2026-01-01T00:00:00.000Z',
+  }),
 }))
 
 vi.mock('../context/SellOutContext', () => ({
@@ -115,6 +137,32 @@ vi.mock('@lottiefiles/dotlottie-react', () => ({
 }))
 
 import Wishlist from './Wishlist'
+
+function savedPlace(): { kind: 'place'; id: string; placeId: string; addedDate: string; place: PlaceSummary } {
+  return {
+    kind: 'place',
+    id: 'p1',
+    placeId: 'p1',
+    addedDate: '2026-01-01T00:00:00.000Z',
+    place: {
+      id: 'p1',
+      name: 'Kakum National Park',
+      slug: 'kakum-national-park',
+      type: 'attraction',
+      city: 'Cape Coast',
+      region: 'Central',
+      lat: 5.35,
+      lng: -1.38,
+      image: null,
+      about: 'A coastal rainforest reserve.',
+      category: 'Nature & Wildlife',
+      tourCount: 2,
+      avgRating: 4.8,
+      startingPrice: 110,
+      tags: ['hidden-gem'] as const,
+    },
+  }
+}
 
 const offer = (over: Partial<SpecialOfferData> = {}): SpecialOfferData => ({
   id: 'offer-1',
@@ -448,6 +496,7 @@ describe('Wishlist page — tours/restaurants toggle', () => {
     setMobileViewport(false)
     state.items = []
     state.restaurantItems = []
+    state.placeItems = []
     state.tab = ''
     state.liveOffers = []
     state.catalogue = []
@@ -504,6 +553,58 @@ describe('Wishlist page — tours/restaurants toggle', () => {
 })
 
 /**
+ * Places are the third half of the one wishlist: their tab renders the very
+ * same place card the Places rails use, heart included as the removal control.
+ */
+describe('Wishlist page — places tab', () => {
+  beforeEach(() => {
+    cleanup()
+    setMobileViewport(false)
+    state.items = []
+    state.restaurantItems = []
+    state.placeItems = []
+    state.tab = ''
+    state.liveOffers = []
+    state.catalogue = []
+    state.removeFromWishlist.mockReset()
+    state.addToWishlist.mockReset()
+  })
+
+  it('renders the places tab with its count and the saved place card', async () => {
+    state.placeItems = [savedPlace()]
+
+    render(<Wishlist />)
+
+    expect(screen.getByRole('button', { name: /Places/ }).textContent).toContain('1')
+    fireEvent.click(screen.getByRole('button', { name: /Places/ }))
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: 'Kakum National Park' })).toBeInTheDocument()
+    })
+  })
+
+  it('opens the places half when ?tab=places deep-links it', () => {
+    state.tab = 'places'
+    state.placeItems = [savedPlace()]
+    state.items = [savedTour()]
+    const { container } = render(<Wishlist />)
+
+    expect(screen.getByRole('heading', { name: 'Kakum National Park' })).toBeInTheDocument()
+    expect(container.querySelectorAll('.tour-card:not(.place-card)').length).toBe(0)
+  })
+
+  it('keeps the heart as the removal control on a saved place', () => {
+    state.tab = 'places'
+    state.placeItems = [savedPlace()]
+
+    render(<Wishlist />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Remove from wishlist' }))
+    expect(state.removeFromWishlist).toHaveBeenCalledWith('p1')
+    expect(state.addToWishlist).not.toHaveBeenCalled()
+  })
+})
+
+/**
  * On mobile a saved restaurant gets the very treatment a saved tour gets: the
  * horizontal .cp-card Continue Planning card — not the vertical grid card —
  * with the wishlist heart as the removal control.
@@ -513,6 +614,7 @@ describe('Wishlist page — mobile restaurant cards', () => {
     cleanup()
     setMobileViewport(true)
     state.items = []
+    state.placeItems = []
     state.restaurantItems = [savedRestaurant()]
     state.tab = 'restaurants'
     state.liveOffers = []

@@ -12,6 +12,8 @@ const RESTAURANT_SUBTITLE =
   'Reserve restaurants, rooftop spots and authentic local dining experiences.'
 const STAYS_TITLE = 'Find Your Perfect Stay in Ghana'
 const STAYS_SUBTITLE = 'Compare hotels, apartments and unique stays from trusted local hosts.'
+const PLACES_TITLE = 'Find Your Next Unforgettable Place'
+const PLACES_SUBTITLE = 'Check out the places that make Ghana worth the journey.'
 
 export default function Hero() {
   const { t } = useTranslation()
@@ -19,26 +21,31 @@ export default function Hero() {
   const variant = heroVariantFromPath(pathname)
   const isRestaurants = variant === 'restaurants'
   const isStays = variant === 'stays'
+  const isPlaces = variant === 'places'
   const title = isStays
     ? t('hero.staysTitle', { defaultValue: STAYS_TITLE })
     : isRestaurants
       ? t('hero.restaurantTitle', { defaultValue: RESTAURANT_TITLE })
-      : t('hero.title')
+      : isPlaces
+        ? t('hero.placesTitle', { defaultValue: PLACES_TITLE })
+        : t('hero.title')
   const subtitle = isStays
     ? t('hero.staysSubtitle', { defaultValue: STAYS_SUBTITLE })
     : isRestaurants
       ? t('hero.restaurantSubtitle', { defaultValue: RESTAURANT_SUBTITLE })
-      : t('hero.subtitle')
+      : isPlaces
+        ? t('hero.placesSubtitle', { defaultValue: PLACES_SUBTITLE })
+        : t('hero.subtitle')
   const heroRef = useRef<HTMLElement>(null)
 
   return (
     <section
-      className={`hero${isRestaurants ? ' hero--restaurants' : ''}${isStays ? ' hero--stays' : ''}`}
+      className={`hero${isRestaurants ? ' hero--restaurants' : ''}${isPlaces ? ' hero--places' : ''}${isStays ? ' hero--stays' : ''}`}
       ref={heroRef}
     >
       <div className="hero-content">
         <h1 className="hero-headline">
-          {!isRestaurants && !isStays && title === 'Book Unforgettable Experiences in Ghana' ? (
+          {!isRestaurants && !isPlaces && !isStays && title === 'Book Unforgettable Experiences in Ghana' ? (
             <><span className="hero-headline-line">Book Unforgettable</span>{' '}<span className="hero-headline-line">Experiences in Ghana</span></>
           ) : title}
         </h1>
@@ -49,7 +56,9 @@ export default function Hero() {
           {isStays ? (
             <StaysSearchBar />
           ) : (
-            <SearchBar variant={isRestaurants ? 'restaurants' : 'tours'} />
+            <SearchBar
+              variant={isRestaurants ? 'restaurants' : isPlaces ? 'places' : 'tours'}
+            />
           )}
         </div>
       </div>

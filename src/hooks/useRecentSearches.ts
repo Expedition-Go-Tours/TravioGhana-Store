@@ -15,6 +15,11 @@ export interface RecentSearch {
   region?: string
   /** Legacy: canonical city, kept so entries already in localStorage still work. */
   city?: string
+  /**
+   * Exact URL the entry should reopen — the places vertical stores a place
+   * page or region filter here so a recent search lands where it first went.
+   */
+  href?: string
 }
 
 const STORAGE_KEY = 'recent-searches'
