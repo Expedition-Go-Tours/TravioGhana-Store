@@ -80,7 +80,8 @@ const ROUTES = [
   '/help-centre',
   '/contact-us',
   '/payments-and-security',
-  '/places',
+  // '/places' rejoins once the places API is live: before that the page is the
+  // empty state (~106 words) and the inventory gate fails the build.
   '/transport',
   '/content-creators',
   '/hotels',
