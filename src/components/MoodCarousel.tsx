@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { transformImage } from '@/lib/image'
 import './MoodSection.css'
@@ -12,6 +13,72 @@ export interface MoodCarouselItem {
   image: string | null
   count: number
   href: string
+}
+
+/**
+ * One mood card. With an `href` it is a real anchor (crawlers can follow the
+ * category link); without one it stays a button for same-page behaviour.
+ */
+function MoodCard({
+  item,
+  index,
+  onSelect,
+  countLabel,
+  fallbackImage,
+}: {
+  item: MoodCarouselItem
+  index: number
+  onSelect: (item: MoodCarouselItem, index: number) => void
+  countLabel: (count: number) => string
+  fallbackImage: (label: string) => string
+}) {
+  const content = (
+    <>
+      <img
+        src={
+          transformImage(item.image || fallbackImage(item.label), {
+            width: 400,
+            quality: 'auto:good',
+            format: 'auto',
+          }) ?? item.image ?? fallbackImage(item.label)
+        }
+        alt={item.label}
+        loading={index < 4 ? 'eager' : 'lazy'}
+        fetchPriority={index === 0 ? 'high' : undefined}
+        decoding="async"
+        width={400}
+        height={300}
+        className="mood-card-img"
+        onError={(e) => {
+          const fallback = fallbackImage(item.label)
+          if (e.currentTarget.src !== fallback) {
+            e.currentTarget.src = fallback
+          }
+        }}
+      />
+      <span className="mood-tag">{item.label}</span>
+      <span className="mood-count">{countLabel(item.count)}</span>
+      <div className="mood-gradient" />
+      <div className="mood-footer">
+        <h3 className="mood-card-title">{item.label}</h3>
+        <div className="mood-arrow-btn">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <polyline points="9 18 15 12 9 6" />
+          </svg>
+        </div>
+      </div>
+    </>
+  )
+
+  return item.href ? (
+    <Link className="mood-card" to={item.href} onClick={() => onSelect(item, index)}>
+      {content}
+    </Link>
+  ) : (
+    <button className="mood-card" onClick={() => onSelect(item, index)}>
+      {content}
+    </button>
+  )
 }
 
 /**
@@ -118,41 +185,13 @@ export default function MoodCarousel({
                   ))
                 : items?.map((item, i) => (
                     <div key={`${item.key}-${i}`} className="mood-card-wrap">
-                      <button className="mood-card" onClick={() => onSelect(item, i)}>
-                        <img
-                          src={
-                            transformImage(item.image || fallbackImage(item.label), {
-                              width: 400,
-                              quality: 'auto:good',
-                              format: 'auto',
-                            }) ?? item.image ?? fallbackImage(item.label)
-                          }
-                          alt={item.label}
-                          loading={i < 4 ? 'eager' : 'lazy'}
-                          fetchPriority={i === 0 ? 'high' : undefined}
-                          decoding="async"
-                          width={400}
-                          height={300}
-                          className="mood-card-img"
-                          onError={(e) => {
-                            const fallback = fallbackImage(item.label)
-                            if (e.currentTarget.src !== fallback) {
-                              e.currentTarget.src = fallback
-                            }
-                          }}
-                        />
-                        <span className="mood-tag">{item.label}</span>
-                        <span className="mood-count">{countLabel(item.count)}</span>
-                        <div className="mood-gradient" />
-                        <div className="mood-footer">
-                          <h3 className="mood-card-title">{item.label}</h3>
-                          <div className="mood-arrow-btn">
-                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                              <polyline points="9 18 15 12 9 6" />
-                            </svg>
-                          </div>
-                        </div>
-                      </button>
+                      <MoodCard
+                        item={item}
+                        index={i}
+                        onSelect={onSelect}
+                        countLabel={countLabel}
+                        fallbackImage={fallbackImage}
+                      />
                     </div>
                   ))}
             </div>
