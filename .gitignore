@@ -86,3 +86,6 @@ coverage/
 # Generated translation review packs (large; regenerate with npm run translate:validate)
 scripts/i18n/reports/
 scripts/i18n/.cache/
+
+# Playwright MCP session artefacts (screenshots, traces, console logs)
+.playwright-mcp/
