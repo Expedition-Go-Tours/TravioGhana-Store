@@ -40,6 +40,8 @@ export interface PlaceDetailRecord {
   totalBookings: number
   startingPrice: number | null
   tags?: PlaceTag[]
+  /** Attributed gallery media, rights-cleared for public display. */
+  gallery?: { url: string; credit: string | null; license: string | null }[]
 }
 
 export interface NearbyPlace {

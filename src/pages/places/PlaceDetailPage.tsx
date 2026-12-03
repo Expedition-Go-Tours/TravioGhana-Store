@@ -86,16 +86,39 @@ function PlaceBentoGallery({
   place,
   photos,
   fallbackPhotos = [],
+  gallery = [],
 }: {
   place: PlaceDetail['place']
   photos: string[]
   fallbackPhotos?: string[]
+  gallery?: { url: string; credit: string | null; license: string | null }[]
 }) {
   const images = useMemo(() => {
-    const all = [place.heroImage || FALLBACK_IMAGE, ...photos, ...fallbackPhotos]
+    // Rights-cleared gallery media lead; tour photos only backfill places that
+    // have no gallery of their own, so a tour cover never stands in for a place.
+    const galleryUrls = gallery
+      .map((item) => item.url)
+      .filter((url): url is string => typeof url === 'string' && url.length > 0)
+    const primary = galleryUrls.length > 0 ? galleryUrls : photos
+    const all = [place.heroImage || FALLBACK_IMAGE, ...primary, ...fallbackPhotos]
       .filter((value): value is string => typeof value === 'string' && value.length > 0)
     return [...new Set(all)].slice(0, 6)
-  }, [fallbackPhotos, photos, place.heroImage])
+  }, [gallery, photos, fallbackPhotos, place.heroImage])
+
+  const credits = useMemo(() => {
+    const seen = new Set<string>()
+    const lines: string[] = []
+    for (const item of gallery) {
+      const credit = item.credit?.trim()
+      const license = item.license?.trim()
+      const label = credit && license ? `${credit} — ${license}` : credit || license
+      if (label && !seen.has(label)) {
+        seen.add(label)
+        lines.push(label)
+      }
+    }
+    return lines
+  }, [gallery])
 
   const [lightbox, setLightbox] = useState<number | null>(null)
   const visible = images.slice(0, 5)
@@ -140,6 +163,10 @@ function PlaceBentoGallery({
           </button>
         ))}
       </div>
+
+      {credits.length > 0 && (
+        <p className="place-gallery__credits">Photos: {credits.join(' · ')}</p>
+      )}
 
       {lightbox != null && (
         <GalleryDialog
@@ -399,7 +426,12 @@ export default function PlaceDetailPage() {
             </div>
           </div>
 
-          <PlaceBentoGallery place={place} photos={galleryPhotos} fallbackPhotos={nearbyPhotos} />
+          <PlaceBentoGallery
+            place={place}
+            photos={galleryPhotos}
+            fallbackPhotos={nearbyPhotos}
+            gallery={place.gallery ?? []}
+          />
 
           <div className="place-detail__body">
             <div className="place-detail__main">
