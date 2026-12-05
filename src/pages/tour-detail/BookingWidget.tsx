@@ -778,9 +778,26 @@ export default function BookingWidget({ tour, getAvailability: propGetAvailabili
   })()
   const quoteMatchesSelection = currentQuoteKey != null && lastQuoteKey === currentQuoteKey && pricingResult != null
 
+  // Special offers a supplier applied to this tour on the supplier platform.
+  // The backend projection (GET /tours/:id) already filters to ACTIVE offers
+  // whose date window includes today. Re-check against their window locally
+  // (same helper as the tour cards) so a stale cached payload can neither
+  // discount the headline nor raise the "Best price" pill.
+  const activeOffers: SpecialOfferData[] = filterActiveOffers(tour.specialOffers)
+  // Hold the discounted client estimate at the same supplier-offer rate as the
+  // eventual quote. Without this, touching the traveler picker dropped the
+  // offer (Cape Coast: 2 adults displayed a discounted $79.20/Adult headline
+  // but a $180 estimate, and 1 adult estimated $90 instead of the API's
+  // $79.20). The server quote stays authoritative when one matches.
+  const clientOfferDiscount =
+    activeOffers.length > 0
+      ? bestOfferDiscountAmount(activeOffers, clientSubtotal)
+      : 0
+  const clientEstimateTotal = Math.max(0, clientSubtotal - clientOfferDiscount)
+
   // Authoritative figure from the API when it matches the selection; live
   // client-side estimate otherwise.
-  const displayTotal = quoteMatchesSelection && pricingResult ? pricingResult.total : clientSubtotal
+  const displayTotal = quoteMatchesSelection && pricingResult ? pricingResult.total : clientEstimateTotal
   // Server-side offer/promo figures only apply alongside a matching quote.
   const savedAmount = quoteMatchesSelection && pricingResult ? pricingResult.discounts : 0
   const subtotalAmount = quoteMatchesSelection && pricingResult ? pricingResult.subtotal : clientSubtotal
@@ -798,12 +815,6 @@ export default function BookingWidget({ tour, getAvailability: propGetAvailabili
     setLastLiveShown(displayTotal)
   }
 
-  // Special offers a supplier applied to this tour on the supplier platform.
-  // The backend projection (GET /tours/:id) already filters to ACTIVE offers
-  // whose date window includes today. Re-check against their window locally
-  // (same helper as the tour cards) so a stale cached payload can neither
-  // discount the headline nor raise the "Best price" pill.
-  const activeOffers: SpecialOfferData[] = filterActiveOffers(tour.specialOffers)
   // A live supplier offer — the gate for the "Best price" pill at the top of
   // the card. Any active offer qualifies, mirroring the "Special Offer" tag on
   // the tour cards.
@@ -845,13 +856,14 @@ export default function BookingWidget({ tour, getAvailability: propGetAvailabili
   const showPromoPrice =
     promoUnitPrice != null && promoUnitPrice > 0 && promoUnitPrice < originalUnitPrice
 
-  // Once the traveler picker has been touched, the headline switches from the
-  // static "From $X per person/group" unit to the LIVE total for the selected
-  // travelers (same figure the summary shows: server-confirmed total when a
-  // matching date quote exists, the client-side estimate otherwise). This is
-  // what makes the first price move with every +/- tap.
+  // Once the traveler picker has been touched — or a live date quote confirms
+  // the selected party — the headline switches from the static "From $X per
+  // person/group" unit to the LIVE total for the selected travelers. Showing
+  // the total as soon as a quote exists prevents a 2-traveler selection from
+  // continuing to advertise the per-person rate while the summary shows the
+  // group total. This is what makes the price move with every +/- tap.
   const showLiveTotal =
-    travelerTouched &&
+    (travelerTouched || quoteMatchesSelection) &&
     totalTravelers > 0 &&
     (isPerGroup ? matchingGroupBand != null : tour.price > 0)
 

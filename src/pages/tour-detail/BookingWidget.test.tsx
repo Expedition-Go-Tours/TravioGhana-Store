@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, cleanup } from '@testing-library/react'
+import { fireEvent, render, screen, cleanup } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { TourDetailData, SpecialOfferData } from '../../hooks/useExpeditionTours'
@@ -97,5 +97,30 @@ describe('BookingWidget "Best price" pill', () => {
     renderWidget(makeTour())
 
     expect(screen.queryByText('Best price')).toBeNull()
+  })
+})
+
+/**
+ * The pre-quote estimate must include the same supplier offer the API applies.
+ * Cape Coast regression: two adults showed a $79.20/Adult headline but a raw
+ * $180 estimate, and dropping to one adult estimated $90 instead of $79.20.
+ */
+describe('BookingWidget live estimate with a supplier offer', () => {
+  beforeEach(() => {
+    cleanup()
+  })
+
+  it('keeps the offer applied when the party drops from two adults to one', () => {
+    const { container } = renderWidget(makeTour({ specialOffers: [liveOffer] }))
+    const total = () => container.querySelector('.booking-total-amount')?.textContent
+
+    // 2 × $90 less the 10% offer.
+    expect(total()).toBe('$162')
+
+    fireEvent.click(container.querySelector('.booking-inline-traveler .booking-inline-trigger')!)
+    fireEvent.click(screen.getByRole('button', { name: 'Remove one Adult' }))
+
+    // 1 × $90 less the 10% offer — not the undiscounted $90.
+    expect(total()).toBe('$81')
   })
 })
