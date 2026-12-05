@@ -122,5 +122,8 @@ describe('BookingWidget live estimate with a supplier offer', () => {
 
     // 1 × $90 less the 10% offer — not the undiscounted $90.
     expect(total()).toBe('$81')
+    // The headline keeps the original price crossed out next to the discount.
+    expect(container.querySelector('.booking-price-amount--strike')).toHaveTextContent('$90')
+    expect(container.querySelector('.booking-price-amount--live')).toHaveTextContent('$81')
   })
 })
