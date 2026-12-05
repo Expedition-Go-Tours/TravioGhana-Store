@@ -76,6 +76,30 @@
 
 /* Feature pills: text on a soft green background only — no border, no shadow.
    One non-wrapping row keeps the card inside the tour-card height. */
+.stay-card__booking-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex: none;
+  color: #0e8f3e;
+  font-family: var(--font-body, 'DM Sans', sans-serif);
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1.2;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.stay-card__booking-link:hover {
+  text-decoration: underline;
+}
+
+.stay-card__booking-link:focus-visible {
+  outline: 2px solid var(--bv-accent, #16a34a);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+
 .stay-card__features {
   display: flex;
   flex-wrap: nowrap;

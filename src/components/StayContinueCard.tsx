@@ -60,7 +60,7 @@ export default function StayContinueCard({ stay }: { stay: Stay }) {
     >
       <div className="cp-card-media">
         <OptimizedImage
-          src={stay.photos[0]}
+          src={stay.coverPhoto ?? stay.photos[0]}
           alt={stay.name}
           width={400}
           height={300}

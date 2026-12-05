@@ -52,6 +52,11 @@ const DashboardSettingsPage = lazy(() => import('./pages/restaurants/dashboard/D
 const RestaurantInvitePage = lazy(() => import('./pages/restaurants/dashboard/RestaurantInvitePage'))
 const StaysPage = lazy(() => import('./pages/StaysPage'))
 const StayDetailPage = lazy(() => import('./pages/StayDetailPage'))
+const StayCheckoutPage = lazy(() => import('./pages/StayCheckoutPage'))
+const StayBookingsPage = lazy(() => import('./pages/StayBookingsPage'))
+const StayBookingPage = lazy(() => import('./pages/StayBookingPage'))
+const StayPaymentLinkPage = lazy(() => import('./pages/StayPaymentLinkPage'))
+const StayPaypalReturnPage = lazy(() => import('./pages/StayPaypalReturnPage'))
 const SearchResultsPage = lazy(() => import('./pages/SearchResultsPage'))
 const PlacesPage = lazy(() => import('./pages/places/PlacesPage'))
 const PlaceDetailPage = lazy(() => import('./pages/places/PlaceDetailPage'))
@@ -313,6 +318,12 @@ function AppContent() {
           </Route>
           <Route path="/restaurants/:slug" element={<RestaurantDetailPage />} />
           <Route path="/stays" element={<StaysPage />} />
+          <Route path="/stays/bookings" element={<StayBookingsPage />} />
+          <Route path="/stays/bookings/:id" element={<StayBookingPage />} />
+          {/* PayPal appends its own token/PayerID to the backend return URL. */}
+          <Route path="/stays/payment/paypal/return" element={<StayPaypalReturnPage />} />
+          <Route path="/stays/payment/:token" element={<StayPaymentLinkPage />} />
+          <Route path="/stays/:slug/book" element={<StayCheckoutPage />} />
           <Route path="/stays/:slug" element={<StayDetailPage />} />
           {/* The old dedicated view-all page: the top recommendations are now
               a section filter on All Tours, so deep links forward there. */}

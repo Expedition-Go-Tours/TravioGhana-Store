@@ -16,6 +16,7 @@
     "preview": "vite preview",
     "vercel:dev": "vercel dev",
     "perf:mobile": "node scripts/perf/audit-mobile.mjs",
+    "stays:match": "node --env-file-if-exists=.env scripts/match-stays-booking.mjs",
     "generate-favicons": "node generate-favicons.js",
     "extract": "i18next-parser",
     "translate:locales": "node scripts/i18n/translate-locales.mjs",

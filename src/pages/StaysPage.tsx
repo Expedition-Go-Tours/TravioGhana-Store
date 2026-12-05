@@ -204,7 +204,7 @@ function StayReviewsRail() {
               {'★'.repeat(review.rating)}
             </p>
             <div className="stay-review-card__reviewer">
-              <img src={stay.photos[0]} alt="" loading="lazy" decoding="async" />
+              <img src={stay.coverPhoto ?? stay.photos[0]} alt="" loading="lazy" decoding="async" />
               <div>
                 <b>{review.author}</b>
                 <span>{review.date}</span>
@@ -399,9 +399,14 @@ function StayResults() {
                 {place ? ` · ${place}` : ''}
               </p>
             </div>
-            <button className="stays-results__clear" type="button" onClick={clearAll}>
-              Clear all filters
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <Link className="stays-results__clear" to="/stays/bookings">
+                My stay bookings
+              </Link>
+              <button className="stays-results__clear" type="button" onClick={clearAll}>
+                Clear all filters
+              </button>
+            </div>
           </header>
 
           {(place || q || dateLabel || guests || filters.category || filters.priceBand || filters.minRating) && (

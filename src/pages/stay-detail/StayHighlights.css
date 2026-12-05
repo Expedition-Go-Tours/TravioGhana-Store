@@ -1,0 +1,86 @@
+/* Booking.com-style property highlight tiles, in Travio's green system. */
+
+.sd-highlights {
+  margin-bottom: 26px;
+}
+
+.sd-highlights h2 {
+  margin: 0 0 14px;
+  color: #151a23;
+  font-family: var(--font-heading, 'Manrope', sans-serif);
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.3px;
+}
+
+.sd-highlights-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 11px;
+}
+
+.sd-highlight {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+  border: 1px solid #e3e8ec;
+  border-radius: 13px;
+  background: #fff;
+  padding: 13px 14px;
+}
+
+.sd-highlight-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: #edf8f1;
+  color: #129f45;
+}
+
+.sd-highlight-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.sd-highlight-title {
+  color: #172033;
+  font-family: var(--font-body, 'DM Sans', sans-serif);
+  font-size: 13.5px;
+  font-weight: 800;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.sd-highlight-subtitle {
+  color: #697586;
+  font-size: 12px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 900px) {
+  .sd-highlights-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .sd-highlights h2 {
+    font-size: 19px;
+  }
+
+  .sd-highlights-grid {
+    grid-template-columns: 1fr;
+    gap: 9px;
+  }
+
+  .sd-highlight {
+    padding: 11px 12px;
+  }
+}

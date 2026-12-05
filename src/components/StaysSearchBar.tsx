@@ -50,6 +50,7 @@ export default function StaysSearchBar() {
   const [guestSelection, setGuestSelection] = useState<GuestSelection>({
     adults: 2,
     children: 0,
+    childAges: [],
     rooms: 1,
   })
   const [open, setOpen] = useState(false)

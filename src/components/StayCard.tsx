@@ -1,11 +1,12 @@
 import { Link } from 'react-router-dom'
-import { BedDouble, Heart, MapPin, Star } from 'lucide-react'
+import { BedDouble, ExternalLink, Heart, MapPin, Star } from 'lucide-react'
 import { toast } from 'sonner'
 import FormattedPrice from './FormattedPrice'
 import OptimizedImage from './shared/OptimizedImage'
 import { stayPriceUsd } from '../data/stays'
 import type { Stay } from '../data/stays'
 import { stayCardLocation } from '../lib/staysScope'
+import { lookupStayBookingMatch } from '../lib/stayBookingMatch'
 import { useSavedStays } from '../hooks/useSavedStays'
 import './TourCard.css'
 import './StayCard.css'
@@ -62,6 +63,8 @@ export default function StayCard({ stay, badge, priority = false }: StayCardProp
   const saved = isSaved(stay.id)
   const to = `/stays/${stay.slug}`
   const features = stay.features.slice(0, 3)
+  const bookingMatch = lookupStayBookingMatch(stay)
+  const bookingUrl = bookingMatch?.status === 'matched' ? bookingMatch.bookingUrl : null
 
   // Property cards open in a new tab, matching the tours & attractions cards.
   // The title keeps a real <a href> so crawlers and native new-tab gestures
@@ -110,7 +113,7 @@ export default function StayCard({ stay, badge, priority = false }: StayCardProp
         )}
 
         <OptimizedImage
-          src={stay.photos[0]}
+          src={stay.coverPhoto ?? stay.photos[0]}
           alt={stay.name}
           width={600}
           height={400}
@@ -149,6 +152,19 @@ export default function StayCard({ stay, badge, priority = false }: StayCardProp
             <MapPin size={13} strokeWidth={2} aria-hidden="true" />
             {stayCardLocation(stay)}
           </span>
+          {bookingUrl && (
+            <a
+              className="stay-card__booking-link"
+              href={bookingUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`View ${stay.name} on Booking.com`}
+              onClick={(event) => event.stopPropagation()}
+            >
+              Booking.com
+              <ExternalLink size={10} strokeWidth={2.2} aria-hidden="true" />
+            </a>
+          )}
         </div>
 
         <h3 className="tour-card-title">
@@ -167,16 +183,22 @@ export default function StayCard({ stay, badge, priority = false }: StayCardProp
 
         <div className="stay-card__footer">
           <div className="tour-card-rating">
-            <Star
-              size={15}
-              className="stay-card__star"
-              fill="currentColor"
-              stroke="currentColor"
-              strokeWidth={1}
-              aria-hidden="true"
-            />
-            <span className="tour-card-rating-value">{stay.rating.toFixed(1)}</span>
-            <span className="tour-card-rating-reviews">({stay.reviewCount})</span>
+            {stay.reviewCount > 0 ? (
+              <>
+                <Star
+                  size={15}
+                  className="stay-card__star"
+                  fill="currentColor"
+                  stroke="currentColor"
+                  strokeWidth={1}
+                  aria-hidden="true"
+                />
+                <span className="tour-card-rating-value">{stay.rating.toFixed(1)}</span>
+                <span className="tour-card-rating-reviews">({stay.reviewCount})</span>
+              </>
+            ) : (
+              <span className="tour-card-rating-value">New listing</span>
+            )}
           </div>
           <div className="stay-card__price">
             <span className="stay-card__price-prefix">From</span>

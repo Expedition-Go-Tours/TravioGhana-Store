@@ -6,7 +6,7 @@ import path from 'path'
 import { copyFileSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { resolve } from 'node:path'
-import { searchGhanaPlaces } from './middleware.ts'
+import { parseBookingSearchParams, searchBookingProperty, searchGhanaPlaces } from './middleware.ts'
 import { noClientSerpKeyPlugin } from './server/noClientSerpKey.ts'
 
 // Read the catalogue as data rather than importing the TS module: the Node
@@ -167,6 +167,44 @@ function serpApiMapsDevRoute(): Plugin {
   }
 }
 
+// Serves the same-origin Booking.com search route that production's Vercel
+// middleware owns. The SerpApi key must stay server-side; the browser only
+// sees this proxy's normalized property response.
+function serpApiBookingDevRoute(): Plugin {
+  let apiKey = ''
+  return {
+    name: 'serpapi-booking-dev-route',
+    configResolved(config) {
+      const env = loadEnv(config.mode, config.envDir, '')
+      apiKey =
+        env.VITE_SERP_API_KEY ||
+        env.SERPAPI_API_KEY ||
+        process.env.VITE_SERP_API_KEY ||
+        process.env.SERPAPI_API_KEY ||
+        ''
+    },
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const url = new URL(req.url || '/', 'http://localhost')
+        if (url.pathname !== '/api/booking-search') {
+          next()
+          return
+        }
+        void (async () => {
+          const parsed = parseBookingSearchParams(url)
+          const result = parsed.ok
+            ? await searchBookingProperty(parsed.params, apiKey)
+            : { ok: false, reason: parsed.reason }
+          res.statusCode = parsed.ok ? 200 : 400
+          res.setHeader('Content-Type', 'application/json; charset=utf-8')
+          res.setHeader('Cache-Control', parsed.ok ? 'public, max-age=300, s-maxage=3600' : 'no-store')
+          res.end(JSON.stringify(result))
+        })()
+      })
+    },
+  }
+}
+
 // Progressive Web App support: a service worker that precaches the built
 // assets and serves the SPA shell offline.
 //
@@ -213,9 +251,9 @@ function devApiProxy(mode: string): Record<string, ProxyOptions> | undefined {
   }
 
   return {
-    // Leave /api/maps-search to serpApiMapsDevRoute(): that plugin serves the
-    // local Google Maps search itself and must not be forwarded upstream.
-    '^/api/(?!maps-search(?:[/?]|$))': { target, changeOrigin: true, secure },
+    // Leave the SerpApi routes to their dev plugins: they serve the searches
+    // themselves and must not be forwarded to the platform API.
+    '^/api/(?!(?:maps-search|booking-search)(?:[/?]|$))': { target, changeOrigin: true, secure },
     // Chat connects to the realtime API. Route its WebSocket through the same
     // target so local dev does not depend on cross-origin socket rules.
     '^/socket\\.io': { target, changeOrigin: true, secure, ws: true, rewriteWsOrigin: true },
@@ -230,6 +268,7 @@ export default defineConfig(({ mode }) => ({
     copyMapboxWorker(),
     copyMaplibreWorker(),
     serpApiMapsDevRoute(),
+    serpApiBookingDevRoute(),
     noClientSerpKeyPlugin(),
     VitePWA({
       // The hand-written site.webmanifest is the single source of truth for

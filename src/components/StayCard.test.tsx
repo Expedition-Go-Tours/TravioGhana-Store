@@ -54,6 +54,33 @@ describe('StayCard', () => {
     expect(titleLink).toHaveAttribute('rel', 'noopener')
   })
 
+  it('shows a Booking.com source link without opening the Travio detail page', () => {
+    const open = vi.spyOn(window, 'open').mockImplementation(() => null)
+    const router = renderCardRoute()
+    const bookingLink = screen.getByRole('link', {
+      name: `View ${stay.name} on Booking.com`,
+    })
+
+    expect(bookingLink).toHaveAttribute('target', '_blank')
+    expect(bookingLink.getAttribute('href')).toMatch(/^https:\/\/www\.booking\.com\//)
+
+    fireEvent.click(bookingLink)
+    expect(open).not.toHaveBeenCalled()
+    expect(router.state.location.pathname).toBe('/stays')
+  })
+
+  it('uses the Booking.com thumbnail for replaced cards', () => {
+    const replaced = STAYS.find((entry) => entry.id === 'accra-luxury-apartments-gallery')
+    expect(replaced?.coverPhoto).toBeTruthy()
+    render(
+      <MemoryRouter>
+        <StayCard stay={replaced!} />
+      </MemoryRouter>,
+    )
+    const image = screen.getByRole('img', { name: replaced!.name })
+    expect(image.getAttribute('src')).toContain('bstatic.com')
+  })
+
   it('opens the property detail in a new tab when the card is clicked', () => {
     const open = vi.spyOn(window, 'open').mockImplementation(() => null)
     const router = renderCardRoute()

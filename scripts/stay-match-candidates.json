@@ -1,0 +1,386 @@
+[
+  {
+    "id": "kempinski-accra",
+    "slug": "kempinski-hotel-gold-coast-city",
+    "name": "Kempinski Hotel Gold Coast City",
+    "city": "Accra",
+    "area": "Ridge",
+    "region": "Greater Accra",
+    "type": "Luxury Hotel",
+    "categories": [
+      "hotels"
+    ],
+    "existingBookingPropertyId": 1584216
+  },
+  {
+    "id": "labadi-beach-hotel",
+    "slug": "labadi-beach-hotel",
+    "name": "Labadi Beach Hotel",
+    "city": "Accra",
+    "area": "La",
+    "region": "Greater Accra",
+    "type": "Beach Hotel",
+    "categories": [
+      "hotels",
+      "beach-resorts"
+    ],
+    "existingBookingPropertyId": 548232
+  },
+  {
+    "id": "movenpick-accra",
+    "slug": "movenpick-ambassador-hotel-accra",
+    "name": "Mövenpick Ambassador Hotel Accra",
+    "city": "Accra",
+    "area": "Central Business District",
+    "region": "Greater Accra",
+    "type": "Luxury Hotel",
+    "categories": [
+      "hotels"
+    ],
+    "existingBookingPropertyId": 724161
+  },
+  {
+    "id": "accra-marriott",
+    "slug": "accra-marriott-hotel",
+    "name": "Accra Marriott Hotel",
+    "city": "Accra",
+    "area": "Airport City",
+    "region": "Greater Accra",
+    "type": "Airport Hotel",
+    "categories": [
+      "hotels"
+    ],
+    "existingBookingPropertyId": 3426771
+  },
+  {
+    "id": "kwarleyz-residence",
+    "slug": "kwarleyz-residence",
+    "name": "Kwarleyz Residence",
+    "city": "Accra",
+    "area": "Airport Residential",
+    "region": "Greater Accra",
+    "type": "Serviced Apartment",
+    "categories": [
+      "apartments"
+    ],
+    "existingBookingPropertyId": 3972545
+  },
+  {
+    "id": "roots-hotel-apartment",
+    "slug": "roots-hotel-apartment",
+    "name": "Roots Hotel Apartment",
+    "city": "Accra",
+    "area": "Osu",
+    "region": "Greater Accra",
+    "type": "Condo Hotel",
+    "categories": [
+      "apartments",
+      "hotels"
+    ],
+    "existingBookingPropertyId": 548083
+  },
+  {
+    "id": "alisa-north-ridge",
+    "slug": "alisa-hotel-north-ridge",
+    "name": "Alisa Hotel North Ridge",
+    "city": "Accra",
+    "area": "North Ridge",
+    "region": "Greater Accra",
+    "type": "City Hotel",
+    "categories": [
+      "hotels"
+    ],
+    "existingBookingPropertyId": 548075
+  },
+  {
+    "id": "peace-holiday-resort",
+    "slug": "peace-holiday-resort",
+    "name": "Peace Holiday Resort",
+    "city": "Ada",
+    "area": "Big Ada",
+    "region": "Greater Accra",
+    "type": "River Resort",
+    "categories": [
+      "beach-resorts",
+      "hotels"
+    ],
+    "existingBookingPropertyId": 17612135
+  },
+  {
+    "id": "lemon-beach",
+    "slug": "lemon-beach-resort",
+    "name": "Lemon Beach Resort",
+    "city": "Elmina",
+    "area": "Elmina",
+    "region": "Central",
+    "type": "Beach Resort",
+    "categories": [
+      "beach-resorts"
+    ],
+    "existingBookingPropertyId": 3517748
+  },
+  {
+    "id": "oak-plaza-kumasi",
+    "slug": "oak-plaza-suites",
+    "name": "Oak Plaza Suites",
+    "city": "Kumasi",
+    "area": "Danyame",
+    "region": "Ashanti",
+    "type": "Hotel & Suites",
+    "categories": [
+      "apartments"
+    ],
+    "existingBookingPropertyId": 2681280
+  },
+  {
+    "id": "zaina-lodge",
+    "slug": "zaina-lodge",
+    "name": "Zaina Lodge",
+    "city": "Mole",
+    "area": "Mole National Park",
+    "region": "Savannah",
+    "type": "Safari Lodge",
+    "categories": [
+      "boutique-stays"
+    ],
+    "existingBookingPropertyId": 1534692
+  },
+  {
+    "id": "maaha-beach",
+    "slug": "maaha-beach-resort",
+    "name": "Maaha Beach Resort",
+    "city": "Ellembelle",
+    "area": "Ellembelle",
+    "region": "Western",
+    "type": "Beach Resort",
+    "categories": [
+      "beach-resorts"
+    ],
+    "existingBookingPropertyId": 16553427
+  },
+  {
+    "id": "volta-serene",
+    "slug": "volta-serene-hotel",
+    "name": "Volta Serene Hotel",
+    "city": "Ho",
+    "area": "Ho",
+    "region": "Volta",
+    "type": "Hotel",
+    "categories": [
+      "hotels"
+    ],
+    "existingBookingPropertyId": 15239826
+  },
+  {
+    "id": "brymac-hotel",
+    "slug": "brymac-hotel",
+    "name": "BryMac Hotel",
+    "city": "Koforidua",
+    "area": "Koforidua",
+    "region": "Eastern",
+    "type": "Hotel",
+    "categories": [
+      "hotels"
+    ],
+    "existingBookingPropertyId": 11205579
+  },
+  {
+    "id": "mvh-apartment-sunyani",
+    "slug": "mvh-apartment-sunyani",
+    "name": "MVH Apartment - 2 Bedroom Unit",
+    "city": "Sunyani",
+    "area": "Sunyani",
+    "region": "Bono",
+    "type": "Apartment",
+    "categories": [
+      "apartments"
+    ],
+    "existingBookingPropertyId": 9099542
+  },
+  {
+    "id": "jeyads-lodge",
+    "slug": "jeyads-lodge",
+    "name": "Jeyads Lodge",
+    "city": "Tamale",
+    "area": "Tamale",
+    "region": "Northern",
+    "type": "Hotel",
+    "categories": [
+      "hotels"
+    ],
+    "existingBookingPropertyId": 3738889
+  },
+  {
+    "id": "keloma-homes",
+    "slug": "keloma-homes",
+    "name": "Keloma Homes",
+    "city": "Bolgatanga",
+    "area": "Bolgatanga",
+    "region": "Upper East",
+    "type": "Apartment",
+    "categories": [
+      "apartments"
+    ],
+    "existingBookingPropertyId": 14937784
+  },
+  {
+    "id": "the-ritzz-exclusive-guest-house",
+    "slug": "the-ritzz-exclusive-guest-house",
+    "name": "The Ritzz Exclusive Guest House",
+    "city": "Accra",
+    "area": "Osu",
+    "region": "Greater Accra",
+    "type": "Guest House",
+    "categories": [
+      "guest-houses"
+    ],
+    "existingBookingPropertyId": 2733319
+  },
+  {
+    "id": "cape-coast-travellers-inn",
+    "slug": "cape-coast-travellers-inn",
+    "name": "Cape Coast Travellers' Inn",
+    "city": "Cape Coast",
+    "area": "Cape Coast",
+    "region": "Central",
+    "type": "Guest House",
+    "categories": [
+      "guest-houses"
+    ],
+    "existingBookingPropertyId": 12784844
+  },
+  {
+    "id": "aburi-emerald-garden-retreat",
+    "slug": "aburi-emerald-garden-retreat",
+    "name": "Aburi Emerald Garden Retreat",
+    "city": "Aburi",
+    "area": "Aburi",
+    "region": "Eastern",
+    "type": "Garden Retreat",
+    "categories": [
+      "apartments",
+      "boutique-stays"
+    ],
+    "existingBookingPropertyId": 15912052
+  },
+  {
+    "id": "anomansa-beach-resort-elmina",
+    "slug": "anomansa-beach-resort-at-elmina-bay",
+    "name": "AnoMansa Beach Resort at Elmina Bay",
+    "city": "Elmina",
+    "area": "Elmina",
+    "region": "Central",
+    "type": "Beach Resort",
+    "categories": [
+      "beach-resorts",
+      "hotels"
+    ],
+    "existingBookingPropertyId": 14919373
+  },
+  {
+    "id": "maatambaba-homes",
+    "slug": "maatambaba-homes",
+    "name": "Maatambaba Homes",
+    "city": "Tamale",
+    "area": "Tamale",
+    "region": "Northern",
+    "type": "Apartment",
+    "categories": [
+      "apartments"
+    ],
+    "existingBookingPropertyId": 16629012
+  },
+  {
+    "id": "kumasi-luxury-apartments-fairview",
+    "slug": "kumasi-luxury-apartments-the-fairview",
+    "name": "Kumasi Luxury Apartments @ The Fairview",
+    "city": "Kumasi",
+    "area": "Kumasi",
+    "region": "Ashanti",
+    "type": "Apartment",
+    "categories": [
+      "apartments"
+    ],
+    "existingBookingPropertyId": 10652866
+  },
+  {
+    "id": "villa-fafa",
+    "slug": "villa-fafa",
+    "name": "Villa Fafa",
+    "city": "Ho",
+    "area": "Ho",
+    "region": "Volta",
+    "type": "Apartment",
+    "categories": [
+      "apartments",
+      "villas"
+    ],
+    "existingBookingPropertyId": 13301313
+  },
+  {
+    "id": "the-cabin-hotel",
+    "slug": "the-cabin-hotel",
+    "name": "The Cabin Hotel",
+    "city": "Accra",
+    "area": "Airport Residential",
+    "region": "Greater Accra",
+    "type": "Hotel",
+    "categories": [
+      "hotels"
+    ],
+    "existingBookingPropertyId": 4195780
+  },
+  {
+    "id": "accra-luxury-apartments-gallery",
+    "slug": "accra-luxury-apartments-at-the-gallery",
+    "name": "Accra Luxury Apartments at The Gallery",
+    "city": "Accra",
+    "area": "East Legon",
+    "region": "Greater Accra",
+    "type": "Apartment",
+    "categories": [
+      "apartments"
+    ],
+    "existingBookingPropertyId": 1686974
+  },
+  {
+    "id": "fiesta-residences-boutique-hotel",
+    "slug": "fiesta-residences-boutique-hotel-and-serviced-apartments",
+    "name": "Fiesta Residences Boutique Hotel and Serviced Apartments",
+    "city": "Accra",
+    "area": "Cantonments",
+    "region": "Greater Accra",
+    "type": "Boutique Hotel",
+    "categories": [
+      "hotels",
+      "boutique-stays"
+    ],
+    "existingBookingPropertyId": 1232720
+  },
+  {
+    "id": "accra-luxury-apartments-the-edge",
+    "slug": "accra-luxury-apartments-at-the-edge",
+    "name": "Accra Luxury Apartments at The Edge",
+    "city": "Accra",
+    "area": "Labone",
+    "region": "Greater Accra",
+    "type": "Apartment",
+    "categories": [
+      "apartments"
+    ],
+    "existingBookingPropertyId": 13465367
+  },
+  {
+    "id": "signature-hotel-apartment",
+    "slug": "the-signature-apartment-accra-ghana",
+    "name": "The Signature Hotel Apartment Accra Ghana",
+    "city": "Accra",
+    "area": "East Legon",
+    "region": "Greater Accra",
+    "type": "Aparthotel",
+    "categories": [
+      "apartments"
+    ],
+    "existingBookingPropertyId": 11780306
+  }
+]

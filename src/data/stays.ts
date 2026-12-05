@@ -20,7 +20,10 @@ export const STAY_PHOTOS = [stay1, stay2, stay3, stay4, stay5, stay6]
 /** Reference prices are quoted in GHS; the storefront displays its own currency. */
 export const STAY_GHS_PER_USD = 15.5
 
-export function stayPriceUsd(stay: Pick<Stay, 'priceGhs'>): number {
+export function stayPriceUsd(stay: Pick<Stay, 'priceGhs' | 'priceUsd'>): number {
+  if (typeof stay.priceUsd === 'number' && Number.isFinite(stay.priceUsd) && stay.priceUsd > 0) {
+    return Math.round(stay.priceUsd)
+  }
   return Math.round(stay.priceGhs / STAY_GHS_PER_USD)
 }
 
@@ -47,6 +50,17 @@ export const STAY_CATEGORIES: StayCategory[] = [
   { id: 'villas', label: 'Villas', image: stay6 },
 ]
 
+/**
+ * Where this property lives on Booking.com. The detail page uses this to ask
+ * the server-side SerpApi route for live rates; the property id makes the
+ * match reliable, while `query` is the fallback used by the city-first search.
+ */
+export interface StayBookingSource {
+  propertyId?: number
+  slug?: string
+  query?: string
+}
+
 export interface Stay {
   id: string
   slug: string
@@ -58,10 +72,24 @@ export interface Stay {
   categories: StayCategoryId[]
   features: string[]
   priceGhs: number
+  /** Live USD price for a Stays API listing; mock stays only carry GHS. */
+  priceUsd?: number
   rating: number
   reviewCount: number
   description: string
   photos: string[]
+  /** Booking.com thumbnail used as the card image for replaced match entries. */
+  coverPhoto?: string
+  /** Reference catalogue entries are not Travio live inventory. */
+  source?: 'reference' | 'live-api'
+  /** Optional street address; the Booking.com API provides the live one. */
+  address?: string
+  /** Local fallback policies until the partner confirms them. */
+  checkInTime?: string
+  checkOutTime?: string
+  /** City/area-level fallback pin; live coordinates override it. */
+  coordinates?: { lat: number; lng: number }
+  booking?: StayBookingSource
 }
 
 /** Every stay carries a five-photo gallery, cycling through the reference set. */
@@ -87,6 +115,11 @@ const STAY_SEEDS: StaySeed[] = [
     reviewCount: 298,
     description:
       "A five-star city hotel in Accra's central business district, close to major cultural and government landmarks.",
+    booking: {
+      propertyId: 1584216,
+      slug: 'kempinski-gold-coast-city',
+      query: 'Kempinski Hotel Gold Coast City',
+    },
   },
   {
     id: 'labadi-beach-hotel',
@@ -103,6 +136,11 @@ const STAY_SEEDS: StaySeed[] = [
     reviewCount: 426,
     description:
       'A landmark beachfront hotel in La with landscaped gardens, leisure facilities and convenient access to central Accra.',
+    booking: {
+      propertyId: 548232,
+      slug: 'labadi-beach',
+      query: 'Labadi Beach Hotel',
+    },
   },
   {
     id: 'movenpick-accra',
@@ -119,6 +157,11 @@ const STAY_SEEDS: StaySeed[] = [
     reviewCount: 351,
     description:
       "A five-star city-centre stay set among gardens, within easy reach of Makola Market and Accra's business district.",
+    booking: {
+      propertyId: 724161,
+      slug: 'mapvenpick-ambassador-accra-accra',
+      query: 'Mövenpick Ambassador Hotel Accra',
+    },
   },
   {
     id: 'accra-marriott',
@@ -135,6 +178,11 @@ const STAY_SEEDS: StaySeed[] = [
     reviewCount: 214,
     description:
       'A modern hotel in Airport City, convenient for Kotoka International Airport and business travel.',
+    booking: {
+      propertyId: 3426771,
+      slug: 'accra-marriott',
+      query: 'Accra Marriott Hotel',
+    },
   },
   {
     id: 'kwarleyz-residence',
@@ -151,22 +199,39 @@ const STAY_SEEDS: StaySeed[] = [
     reviewCount: 166,
     description:
       'Upscale serviced apartments in Airport Residential Area with hotel-style facilities for short and extended stays.',
+    booking: {
+      propertyId: 3972545,
+      slug: 'kwarleyz-residence',
+      query: 'Kwarleyz Residence',
+    },
   },
   {
-    id: 'number-one-oxford',
-    slug: 'number-one-oxford-street-hotel-suites',
-    name: 'Number One Oxford Street Hotel & Suites',
+    id: 'roots-hotel-apartment',
+    slug: 'roots-hotel-apartment',
+    name: 'Roots Hotel Apartment',
     city: 'Accra',
     area: 'Osu',
     region: 'Greater Accra',
-    type: 'Hotel & Suites',
-    categories: ['hotels', 'apartments', 'boutique-stays'],
-    features: ['Central location', 'Pool', 'Suite options'],
-    priceGhs: 2450,
-    rating: 4.6,
-    reviewCount: 138,
-    description:
-      'Contemporary suites on Oxford Street in Osu, close to restaurants, nightlife and central Accra attractions.',
+    type: 'Condo Hotel',
+    categories: ['apartments', 'hotels'],
+    features: [
+      'Entire apartment',
+      'Kitchenette',
+      'Free Wi-Fi',
+    ],
+    priceGhs: 1076,
+    priceUsd: 69.45,
+    rating: 4.4,
+    reviewCount: 78,
+    description: 'A condo hotel off Oxford Street in Osu, Accra.',
+    address: 'Osu, Off Oxford street',
+    coordinates: { lat: 5.56417315156175, lng: -0.180011570955685 },
+    booking: {
+      propertyId: 548083,
+      slug: 'roots-apartment',
+      query: 'Roots Hotel Apartment',
+    },
+    coverPhoto: 'https://cf.bstatic.com/xdata/images/hotel/square600/16859659.jpg?k=08afa078c49b9b2783bb1f529a5488e63047acb362d440e5cecc85b07bb5978b&o=',
   },
   {
     id: 'alisa-north-ridge',
@@ -183,22 +248,39 @@ const STAY_SEEDS: StaySeed[] = [
     reviewCount: 242,
     description:
       'A well-known North Ridge hotel serving leisure, conference and business travellers in Accra.',
+    booking: {
+      propertyId: 548075,
+      slug: 'alisa',
+      query: 'Alisa Hotel North Ridge',
+    },
   },
   {
-    id: 'aqua-safari',
-    slug: 'aqua-safari-resort',
-    name: 'Aqua Safari Resort',
+    id: 'peace-holiday-resort',
+    slug: 'peace-holiday-resort',
+    name: 'Peace Holiday Resort',
     city: 'Ada',
     area: 'Big Ada',
     region: 'Greater Accra',
     type: 'River Resort',
-    categories: ['hotels', 'beach-resorts'],
-    features: ['Riverfront', 'Pool', 'Water activities'],
-    priceGhs: 2300,
-    rating: 4.7,
-    reviewCount: 319,
-    description:
-      'A riverfront leisure resort in Ada offering waterside rooms, activities and a relaxed weekend setting.',
+    categories: ['beach-resorts', 'hotels'],
+    features: [
+      'Pool',
+      'Free Wi-Fi',
+      'Breakfast available',
+    ],
+    priceGhs: 1334,
+    priceUsd: 86.09,
+    rating: 0,
+    reviewCount: 0,
+    description: 'A river resort in Ada, Greater Accra.',
+    address: 'Soli Korpe/ Ada Foah 147',
+    coordinates: { lat: 5.7827261, lng: 0.6271722 },
+    booking: {
+      propertyId: 17612135,
+      slug: 'peace-holiday-resort-ada-accra',
+      query: 'Peace Holiday Resort',
+    },
+    coverPhoto: 'https://cf.bstatic.com/xdata/images/hotel/square600/936688548.jpg?k=f82d93dffd950a27da403f4246a76d1198916506140ab7388fa9e691e3c85a6d&o=',
   },
   {
     id: 'lemon-beach',
@@ -215,6 +297,11 @@ const STAY_SEEDS: StaySeed[] = [
     reviewCount: 187,
     description:
       'An oceanfront resort near Elmina, suited to Central Region heritage trips and relaxed coastal stays.',
+    booking: {
+      propertyId: 3517748,
+      slug: 'lemon-beach-resort-elmina',
+      query: 'Lemon Beach Resort',
+    },
   },
   {
     id: 'oak-plaza-kumasi',
@@ -231,6 +318,11 @@ const STAY_SEEDS: StaySeed[] = [
     reviewCount: 94,
     description:
       "A suite-style stay in Kumasi with access to the city's business, cultural and dining areas.",
+    booking: {
+      propertyId: 2681280,
+      slug: 'oak-plaza-suites',
+      query: 'Oak Plaza Suites',
+    },
   },
   {
     id: 'zaina-lodge',
@@ -247,22 +339,39 @@ const STAY_SEEDS: StaySeed[] = [
     reviewCount: 173,
     description:
       'A safari lodge overlooking the landscape of Mole National Park, designed for wildlife and nature stays.',
+    booking: {
+      propertyId: 1534692,
+      slug: 'zaina-lodge',
+      query: 'Zaina Lodge',
+    },
   },
   {
     id: 'maaha-beach',
     slug: 'maaha-beach-resort',
     name: 'Maaha Beach Resort',
-    city: 'Beyin',
-    area: 'Western Region coast',
+    city: 'Ellembelle',
+    area: 'Ellembelle',
     region: 'Western',
     type: 'Beach Resort',
     categories: ['beach-resorts'],
-    features: ['Beach access', 'Pool', 'Spa'],
-    priceGhs: 1950,
-    rating: 4.6,
-    reviewCount: 129,
-    description:
-      "A coastal resort in Ghana's Western Region, convenient for beach holidays and Nzulezu-area excursions.",
+    features: [
+      'Beach access',
+      'Free Wi-Fi',
+      'Restaurant',
+    ],
+    priceGhs: 2018,
+    priceUsd: 130.21,
+    rating: 3.5,
+    reviewCount: 1,
+    description: 'A beach resort on the Western Region coast near Beyin and Nzulezu.',
+    address: 'Wasoi',
+    coordinates: { lat: 5.0969934, lng: -2.4208713 },
+    booking: {
+      propertyId: 16553427,
+      slug: 'maaha-beach-resort-anokyi',
+      query: 'Maaha Beach Resort',
+    },
+    coverPhoto: 'https://cf.bstatic.com/xdata/images/hotel/square600/875006254.jpg?k=706e3b7cb72011e131daa70860f9d809f619145c9c4dabbeaa47ce9929951ffd&o=',
   },
   {
     id: 'volta-serene',
@@ -279,246 +388,468 @@ const STAY_SEEDS: StaySeed[] = [
     reviewCount: 151,
     description:
       'A hotel in Ho offering leisure and business stays with views across the Volta Region landscape.',
+    booking: {
+      propertyId: 15239826,
+      slug: 'volta-serene-ho',
+      query: 'Volta Serene Hotel',
+    },
   },
   {
-    id: 'mac-dic-royal',
-    slug: 'mac-dic-royal-plaza-hotel',
-    name: 'Mac-Dic Royal Plaza Hotel',
+    id: 'brymac-hotel',
+    slug: 'brymac-hotel',
+    name: 'BryMac Hotel',
     city: 'Koforidua',
     area: 'Koforidua',
     region: 'Eastern',
     type: 'Hotel',
     categories: ['hotels'],
-    features: ['Pool', 'Restaurant', 'Conference facilities'],
-    priceGhs: 1180,
+    features: [
+      'Free Wi-Fi',
+      'Breakfast available',
+      'Free parking',
+    ],
+    priceGhs: 532,
+    priceUsd: 34.31,
     rating: 4.5,
-    reviewCount: 104,
-    description:
-      'A full-service hotel in Koforidua serving visitors to the Eastern Region capital.',
+    reviewCount: 48,
+    description: 'A hotel in Koforidua, Eastern Region.',
+    address: 'WAEC, Old Estate',
+    coordinates: { lat: 6.09306683989, lng: -0.271352543978 },
+    booking: {
+      propertyId: 11205579,
+      slug: 'brymac',
+      query: 'BryMac Hotel',
+    },
+    coverPhoto: 'https://cf.bstatic.com/xdata/images/hotel/square600/512284973.jpg?k=7b7a19effceb2e5b67f8c72588979957b88ed2219bfaf5f949e8fff107834904&o=',
   },
   {
-    id: 'eusbett-sunyani',
-    slug: 'eusbett-hotel',
-    name: 'Eusbett Hotel',
+    id: 'mvh-apartment-sunyani',
+    slug: 'mvh-apartment-sunyani',
+    name: 'MVH Apartment - 2 Bedroom Unit',
     city: 'Sunyani',
     area: 'Sunyani',
     region: 'Bono',
-    type: 'Hotel',
-    categories: ['hotels'],
-    features: ['Pool', 'Restaurant', 'Event facilities'],
-    priceGhs: 1220,
-    rating: 4.5,
-    reviewCount: 138,
-    description:
-      'A well-known hotel in Sunyani with accommodation, dining and event facilities.',
+    type: 'Apartment',
+    categories: ['apartments'],
+    features: [
+      'Entire apartment',
+      'Kitchenette',
+      'Free Wi-Fi',
+    ],
+    priceGhs: 447,
+    priceUsd: 28.82,
+    rating: 4.9,
+    reviewCount: 33,
+    description: 'A two-bedroom apartment in Sunyani, Bono Region.',
+    address: 'Baaniaba Rd, near Veterinary Office',
+    coordinates: { lat: 7.330665542562, lng: -2.331867132555 },
+    booking: {
+      propertyId: 9099542,
+      slug: '2-bedroom-vacation-home-with-free-parking-space',
+      query: 'MVH Apartment - 2 Bedroom Unit',
+    },
+    coverPhoto: 'https://cf.bstatic.com/xdata/images/hotel/square600/645764344.jpg?k=f97705ba96589f3171d205765d8a2e213caa1ff07a95507b5f3bc9ec2836d31e&o=',
   },
   {
-    id: 'mariam-tamale',
-    slug: 'mariam-hotel',
-    name: 'Mariam Hotel',
+    id: 'jeyads-lodge',
+    slug: 'jeyads-lodge',
+    name: 'Jeyads Lodge',
     city: 'Tamale',
     area: 'Tamale',
     region: 'Northern',
     type: 'Hotel',
     categories: ['hotels'],
-    features: ['Pool', 'Restaurant', 'Central location'],
-    priceGhs: 980,
-    rating: 4.4,
-    reviewCount: 92,
-    description:
-      'A hotel in Tamale providing a convenient base for city stays and travel across northern Ghana.',
+    features: [
+      'Free Wi-Fi',
+      'Breakfast available',
+      'Free parking',
+    ],
+    priceGhs: 790,
+    priceUsd: 50.94,
+    rating: 4.0,
+    reviewCount: 44,
+    description: 'A hotel in Tamale, Northern Region.',
+    address: 'Salaga Road about 200 metres from the Vittin Police Barrier and behind Naagamni (Legacy Service Station), Tamale',
+    coordinates: { lat: 9.390712, lng: -0.816132 },
+    booking: {
+      propertyId: 3738889,
+      slug: 'jeyads-lodge',
+      query: 'Jeyads Lodge',
+    },
+    coverPhoto: 'https://cf.bstatic.com/xdata/images/hotel/square600/186055007.jpg?k=7302430dfd107236cf71d5b44e99b008733c204fbc5b273471a77233641d5df8&o=',
   },
   {
-    id: 'akayet-bolgatanga',
-    slug: 'akayet-hotel',
-    name: 'Akayet Hotel',
+    id: 'keloma-homes',
+    slug: 'keloma-homes',
+    name: 'Keloma Homes',
     city: 'Bolgatanga',
     area: 'Bolgatanga',
     region: 'Upper East',
-    type: 'Hotel',
-    categories: ['hotels'],
-    features: ['Pool', 'Restaurant', 'Conference facilities'],
-    priceGhs: 1020,
-    rating: 4.5,
-    reviewCount: 88,
-    description:
-      'A hotel in Bolgatanga serving leisure and business travellers visiting the Upper East Region.',
+    type: 'Apartment',
+    categories: ['apartments'],
+    features: [
+      'Entire apartment',
+      'Kitchenette',
+      'Free Wi-Fi',
+    ],
+    priceGhs: 1781,
+    priceUsd: 114.89,
+    rating: 4.3,
+    reviewCount: 3,
+    description: 'A Booking.com-listed apartment in Bolgatanga, Upper East Region.',
+    address: 'R434+VXQ Keloma Guesthouse, Bolgatanga Keloma Guesthouse, Yikene',
+    coordinates: { lat: 10.8047175, lng: -0.8935867 },
+    booking: {
+      propertyId: 14937784,
+      slug: 'keloma-homes',
+      query: 'Keloma Homes',
+    },
+    coverPhoto: 'https://cf.bstatic.com/xdata/images/hotel/square600/747274552.jpg?k=50a9cdde32985c2c4a52fb9e21e9a960efe8d3ffba69ebaf65091576f7084562&o=',
   },
   {
-    id: 'osu-garden-guest-house',
-    slug: 'osu-garden-guest-house',
-    name: 'Osu Garden Guest House',
+    id: 'the-ritzz-exclusive-guest-house',
+    slug: 'the-ritzz-exclusive-guest-house',
+    name: 'The Ritzz Exclusive Guest House',
     city: 'Accra',
     area: 'Osu',
     region: 'Greater Accra',
     type: 'Guest House',
     categories: ['guest-houses'],
-    features: ['Garden', 'Breakfast available', 'Free Wi-Fi'],
-    priceGhs: 850,
-    rating: 4.5,
-    reviewCount: 76,
-    description:
-      'A quiet garden guest house in Osu, walking distance from restaurants, nightlife and the Oxford Street shops.',
+    features: [
+      'Free Wi-Fi',
+      'Breakfast available',
+      'Free parking',
+    ],
+    priceGhs: 1046,
+    priceUsd: 67.51,
+    rating: 4.2,
+    reviewCount: 81,
+    description: 'A guest house in Osu, Accra, just off Oxford Street.',
+    address: 'F530/1 Dr Ester Ocloo St, Osu, Off Oxford Street, Ghana',
+    coordinates: { lat: 5.56245847962327, lng: -0.184644633868402 },
+    booking: {
+      propertyId: 2733319,
+      slug: 'the-ritzz-exclusive-guest-house',
+      query: 'The Ritzz Exclusive Guest House',
+    },
+    coverPhoto: 'https://cf.bstatic.com/xdata/images/hotel/square600/853890180.jpg?k=310233ba1fac2d286dcfebc2c14ee577d4cf6f708b683699895269b2a382e000&o=',
   },
   {
-    id: 'cape-coast-heritage-inn',
-    slug: 'cape-coast-heritage-inn',
-    name: 'Cape Coast Heritage Inn',
+    id: 'cape-coast-travellers-inn',
+    slug: 'cape-coast-travellers-inn',
+    name: 'Cape Coast Travellers\' Inn',
     city: 'Cape Coast',
     area: 'Cape Coast',
     region: 'Central',
     type: 'Guest House',
     categories: ['guest-houses'],
-    features: ['Breakfast available', 'Free Wi-Fi', 'Free parking'],
-    priceGhs: 720,
-    rating: 4.6,
-    reviewCount: 88,
-    description:
-      'A welcoming guest house in Cape Coast, well placed for the castle, Elmina and the town centre.',
+    features: [
+      'Free Wi-Fi',
+      'Breakfast available',
+      'Free parking',
+    ],
+    priceGhs: 1009,
+    priceUsd: 65.11,
+    rating: 4.2,
+    reviewCount: 39,
+    description: 'A guest house in Cape Coast, Central Region.',
+    address: 'Third Ridge Cape Coast',
+    coordinates: { lat: 5.13534335923406, lng: -1.24456286184167 },
+    booking: {
+      propertyId: 12784844,
+      slug: 'cape-coast-travellers-inn',
+      query: 'Cape Coast Travellers\' Inn',
+    },
+    coverPhoto: 'https://cf.bstatic.com/xdata/images/hotel/square600/596241124.jpg?k=084dfa9476bc9588bb4840d17bfd23e34421838dc498e428d4da5a23e9ea081d&o=',
   },
   {
-    id: 'aburi-hills-retreat',
-    slug: 'aburi-hills-retreat',
-    name: 'Aburi Hills Retreat',
+    id: 'aburi-emerald-garden-retreat',
+    slug: 'aburi-emerald-garden-retreat',
+    name: 'Aburi Emerald Garden Retreat',
     city: 'Aburi',
     area: 'Aburi',
     region: 'Eastern',
-    type: 'Villa',
-    categories: ['villas', 'boutique-stays'],
-    features: ['Mountain views', 'Private garden', 'Breakfast available'],
-    priceGhs: 1650,
-    rating: 4.8,
-    reviewCount: 64,
-    description:
-      'A private hillside retreat in Aburi with garden views, cool mountain air and easy access to the botanical gardens.',
+    type: 'Garden Retreat',
+    categories: ['apartments', 'boutique-stays'],
+    features: [
+      'Free Wi-Fi',
+      'Garden',
+      'Free parking',
+    ],
+    priceGhs: 1128,
+    priceUsd: 72.77,
+    rating: 4.4,
+    reviewCount: 4,
+    description: 'A garden retreat in Aburi, Eastern Region.',
+    address: 'Q99 Quaynor Road',
+    coordinates: { lat: 5.8511836, lng: -0.1729106 },
+    booking: {
+      propertyId: 15912052,
+      slug: 'aburi-emerald-garden-retreat',
+      query: 'Aburi Emerald Garden Retreat',
+    },
+    coverPhoto: 'https://cf.bstatic.com/xdata/images/hotel/square600/830885406.jpg?k=d6ed0cf0352c28412af0797c7d1ab150ffa9951a254feaefdd4250c2a5b59712&o=',
   },
   {
-    id: 'elmina-ocean-view',
-    slug: 'elmina-ocean-view-hotel',
-    name: 'Elmina Ocean View Hotel',
+    id: 'anomansa-beach-resort-elmina',
+    slug: 'anomansa-beach-resort-at-elmina-bay',
+    name: 'AnoMansa Beach Resort at Elmina Bay',
     city: 'Elmina',
     area: 'Elmina',
     region: 'Central',
-    type: 'Beach Hotel',
-    categories: ['hotels', 'beach-resorts'],
-    features: ['Ocean views', 'Pool', 'Near Elmina Castle'],
-    priceGhs: 1450,
-    rating: 4.6,
-    reviewCount: 112,
-    description:
-      'A relaxed coastal hotel in Elmina with ocean-facing rooms and a pool, close to the castle and harbour.',
+    type: 'Beach Resort',
+    categories: ['beach-resorts', 'hotels'],
+    features: [
+      'Beach access',
+      'Pool',
+      'Free Wi-Fi',
+    ],
+    priceGhs: 2836,
+    priceUsd: 182.98,
+    rating: 4.4,
+    reviewCount: 25,
+    description: 'A beach resort at Elmina Bay, Central Region.',
+    address: 'AnoMansa Beach Resort at Elmina Bay',
+    coordinates: { lat: 5.0751899, lng: -1.3783505 },
+    booking: {
+      propertyId: 14919373,
+      slug: 'anomansa-beach-resort-at-elmina-bay',
+      query: 'AnoMansa Beach Resort at Elmina Bay',
+    },
+    coverPhoto: 'https://cf.bstatic.com/xdata/images/hotel/square600/748477546.jpg?k=80882191ecf5df24f06aab11f95d4e39609564012b911b850927e5be1cd7423a&o=',
   },
   {
-    id: 'tamale-savannah-suites',
-    slug: 'tamale-savannah-suites',
-    name: 'Tamale Savannah Suites',
+    id: 'maatambaba-homes',
+    slug: 'maatambaba-homes',
+    name: 'Maatambaba Homes',
     city: 'Tamale',
     area: 'Tamale',
     region: 'Northern',
-    type: 'Serviced Apartment',
+    type: 'Apartment',
     categories: ['apartments'],
-    features: ['Kitchenette', 'Free Wi-Fi', 'Free parking'],
-    priceGhs: 780,
-    rating: 4.4,
-    reviewCount: 57,
-    description:
-      'Comfortable serviced apartment suites in Tamale for longer stays and northern Ghana itineraries.',
+    features: [
+      'Entire apartment',
+      'Kitchenette',
+      'Free Wi-Fi',
+    ],
+    priceGhs: 1794,
+    priceUsd: 115.74,
+    rating: 4.0,
+    reviewCount: 4,
+    description: 'An apartment in Tamale, Northern Region.',
+    address: 'Education Ridge Road',
+    coordinates: { lat: 9.44904244329559, lng: -0.865409327616753 },
+    booking: {
+      propertyId: 16629012,
+      slug: 'maatambaba-homes',
+      query: 'Maatambaba Homes',
+    },
+    coverPhoto: 'https://cf.bstatic.com/xdata/images/hotel/square600/889114082.jpg?k=e21cb6da63553dffbf476518b4579e248fe5bc04efcde1dbbf5055a4d786b193&o=',
   },
   {
-    id: 'kumasi-royal-apartments',
-    slug: 'kumasi-royal-apartments',
-    name: 'Kumasi Royal Apartments',
+    id: 'kumasi-luxury-apartments-fairview',
+    slug: 'kumasi-luxury-apartments-the-fairview',
+    name: 'Kumasi Luxury Apartments @ The Fairview',
     city: 'Kumasi',
-    area: 'Danyame',
+    area: 'Kumasi',
     region: 'Ashanti',
     type: 'Apartment',
     categories: ['apartments'],
-    features: ['Entire apartment', 'Kitchenette', 'Free parking'],
-    priceGhs: 920,
-    rating: 4.5,
-    reviewCount: 71,
-    description:
-      'Spacious self-contained apartments in a quiet Kumasi neighbourhood, ideal for families and longer visits.',
+    features: [
+      'Entire apartment',
+      'Kitchenette',
+      'Free Wi-Fi',
+    ],
+    priceGhs: 3300,
+    priceUsd: 212.92,
+    rating: 4.8,
+    reviewCount: 199,
+    description: 'Luxury apartments in Kumasi, Ashanti Region.',
+    address: 'Samuel Kofi Asiedu Road',
+    coordinates: { lat: 6.665118479146, lng: -1.620907321724 },
+    booking: {
+      propertyId: 10652866,
+      slug: 'kumasi-luxury-apartments-the-fairview',
+      query: 'Kumasi Luxury Apartments @ The Fairview',
+    },
+    coverPhoto: 'https://cf.bstatic.com/xdata/images/hotel/square600/486832785.jpg?k=2194ab21b8aba5e39b455761655cf50eeab92e7e2a63a19d89790ebcf17b79f4&o=',
   },
   {
-    id: 'volta-riverside-lodge',
-    slug: 'volta-riverside-lodge',
-    name: 'Volta Riverside Lodge',
+    id: 'villa-fafa',
+    slug: 'villa-fafa',
+    name: 'Villa Fafa',
     city: 'Ho',
     area: 'Ho',
     region: 'Volta',
-    type: 'Lodge',
-    categories: ['boutique-stays', 'villas'],
-    features: ['River views', 'Private terrace', 'Breakfast available'],
-    priceGhs: 1100,
-    rating: 4.7,
-    reviewCount: 83,
-    description:
-      'A small riverside lodge near Ho with private terraces and a quiet base for exploring the Volta Region.',
+    type: 'Apartment',
+    categories: ['apartments', 'villas'],
+    features: [
+      'Entire apartment',
+      'Kitchenette',
+      'Free Wi-Fi',
+    ],
+    priceGhs: 1353,
+    priceUsd: 87.32,
+    rating: 4.2,
+    reviewCount: 14,
+    description: 'A Booking.com-listed apartment in Ho, Volta Region.',
+    address: '6 Allaye street',
+    coordinates: { lat: 6.59164700142523, lng: 0.486602057594285 },
+    booking: {
+      propertyId: 13301313,
+      slug: 'villa-fafa-ho',
+      query: 'Villa Fafa',
+    },
+    coverPhoto: 'https://cf.bstatic.com/xdata/images/hotel/square600/783013853.jpg?k=3456f73137f386da0de822916fece255ef312276eabea3d8e77f411ecd55dece&o=',
   },
   {
-    id: 'airport-residential-hotel',
-    slug: 'airport-residential-hotel',
-    name: 'Airport Residential Hotel',
+    id: 'the-cabin-hotel',
+    slug: 'the-cabin-hotel',
+    name: 'The Cabin Hotel',
     city: 'Accra',
     area: 'Airport Residential',
     region: 'Greater Accra',
     type: 'Hotel',
     categories: ['hotels'],
-    features: ['Airport shuttle', 'Pool', 'Free Wi-Fi'],
-    priceGhs: 1750,
-    rating: 4.5,
-    reviewCount: 94,
-    description:
-      'A convenient Airport Residential hotel with shuttle access, a pool and easy connections across Accra.',
+    features: [
+      'Free Wi-Fi',
+      'Breakfast available',
+      'Free parking',
+    ],
+    priceGhs: 1582,
+    priceUsd: 102.07,
+    rating: 4.0,
+    reviewCount: 230,
+    description: 'A Booking.com-listed hotel in the Airport Residential Area of Accra.',
+    address: '83 Akosombo Street Airport Residential Area',
+    coordinates: { lat: 5.611484, lng: -0.180471 },
+    booking: {
+      propertyId: 4195780,
+      slug: 'the-cabin',
+      query: 'The Cabin Hotel',
+    },
+    coverPhoto: 'https://cf.bstatic.com/xdata/images/hotel/square600/482606216.jpg?k=a8b2aaccb4f28998ac190e66d8839ceff73978b31550e7ad9a4c1094b4f4623d&o=',
   },
   {
-    id: 'east-legon-serviced-apartments',
-    slug: 'east-legon-serviced-apartments',
-    name: 'East Legon Serviced Apartments',
+    id: 'accra-luxury-apartments-gallery',
+    slug: 'accra-luxury-apartments-at-the-gallery',
+    name: 'Accra Luxury Apartments at The Gallery',
     city: 'Accra',
     area: 'East Legon',
     region: 'Greater Accra',
-    type: 'Serviced Apartment',
+    type: 'Apartment',
     categories: ['apartments'],
-    features: ['Entire apartment', 'Pool', 'Kitchenette'],
-    priceGhs: 1250,
-    rating: 4.6,
-    reviewCount: 68,
-    description:
-      'Modern serviced apartments in East Legon with a shared pool and easy access to restaurants and shops.',
+    features: [
+      'Entire apartment',
+      'Kitchenette',
+      'Free Wi-Fi',
+    ],
+    priceGhs: 1517,
+    priceUsd: 97.88,
+    rating: 4.2,
+    reviewCount: 988,
+    description: 'A Booking.com-listed apartment in East Legon, Accra, opposite Accra Mall.',
+    address: 'Tettey Quarshie ( Opposite Accra Mall), East Legon',
+    coordinates: { lat: 5.62560444775348, lng: -0.171464067484521 },
+    booking: {
+      propertyId: 1686974,
+      slug: 'clifton-place-luxury-apartment',
+      query: 'Accra Luxury Apartments at The Gallery',
+    },
+    coverPhoto: 'https://cf.bstatic.com/xdata/images/hotel/square600/92263621.jpg?k=a04db7d77cade5e9ab8ee4b6339efe9e749f7d75087306713a1ca7133fb2877d&o=',
   },
   {
-    id: 'cantonments-boutique-hotel',
-    slug: 'cantonments-boutique-hotel',
-    name: 'Cantonments Boutique Hotel',
+    id: 'fiesta-residences-boutique-hotel',
+    slug: 'fiesta-residences-boutique-hotel-and-serviced-apartments',
+    name: 'Fiesta Residences Boutique Hotel and Serviced Apartments',
     city: 'Accra',
     area: 'Cantonments',
     region: 'Greater Accra',
     type: 'Boutique Hotel',
     categories: ['hotels', 'boutique-stays'],
-    features: ['Boutique rooms', 'Breakfast available', 'Free Wi-Fi'],
-    priceGhs: 1950,
-    rating: 4.7,
-    reviewCount: 102,
-    description:
-      'An intimate boutique hotel in Cantonments with individually styled rooms and a quiet garden setting.',
+    features: [
+      'Free Wi-Fi',
+      'Breakfast available',
+      'Pool',
+    ],
+    priceGhs: 2511,
+    priceUsd: 162.03,
+    rating: 4.3,
+    reviewCount: 150,
+    description: 'A boutique hotel and serviced apartments in West Cantonments, Accra.',
+    address: 'Fifth Avenue, West Cantonments',
+    coordinates: { lat: 5.57607113782489, lng: -0.185040235519409 },
+    booking: {
+      propertyId: 1232720,
+      slug: 'fiesta-residences',
+      query: 'Fiesta Residences Boutique Hotel and Serviced Apartments',
+    },
+    coverPhoto: 'https://cf.bstatic.com/xdata/images/hotel/square600/54491174.jpg?k=bd6e916fe5b9e4a8fe8cc25b8cbe96e80b71e2ab05c757cbd47d8300b026391e&o=',
   },
   {
-    id: 'labone-villas',
-    slug: 'labone-villas',
-    name: 'Labone Villas',
+    id: 'accra-luxury-apartments-the-edge',
+    slug: 'accra-luxury-apartments-at-the-edge',
+    name: 'Accra Luxury Apartments at The Edge',
     city: 'Accra',
     area: 'Labone',
     region: 'Greater Accra',
-    type: 'Villa',
-    categories: ['villas'],
-    features: ['Entire villa', 'Private pool', 'Free parking'],
-    priceGhs: 2200,
-    rating: 4.9,
-    reviewCount: 45,
+    type: 'Apartment',
+    categories: ['apartments'],
+    features: [
+      'Entire apartment',
+      'Kitchenette',
+      'Free Wi-Fi',
+    ],
+    priceGhs: 1725,
+    priceUsd: 111.27,
+    rating: 4.5,
+    reviewCount: 47,
+    description: 'A Booking.com-listed apartment in Labone, Accra.',
+    address: '100 Ndabaningi Sithole Road',
+    coordinates: { lat: 5.5710429, lng: -0.1763166 },
+    booking: {
+      propertyId: 13465367,
+      slug: 'accra-luxury-apartments-at-the-edge',
+      query: 'Accra Luxury Apartments at The Edge',
+    },
+    coverPhoto: 'https://cf.bstatic.com/xdata/images/hotel/square600/641407454.jpg?k=af4fd35aba425fed194e5b9089b98f2154591eea9648254d51e1fbd2b134c8e7&o=',
+  },
+  {
+    id: 'signature-hotel-apartment',
+    slug: 'the-signature-apartment-accra-ghana',
+    name: 'The Signature Hotel Apartment Accra Ghana',
+    city: 'Accra',
+    area: 'East Legon',
+    region: 'Greater Accra',
+    type: 'Aparthotel',
+    categories: ['apartments'],
+    features: [
+      'Private kitchen',
+      'Kitchenette',
+      'Breakfast available',
+      '2 swimming pools',
+      'Free parking',
+      'Free Wi-Fi',
+      'Fitness centre',
+      'Airport shuttle',
+      'Family rooms',
+      'Bar',
+      'Restaurant',
+      'City views',
+    ],
+    priceGhs: 1300,
+    rating: 4.1,
+    reviewCount: 512,
     description:
-      'A private villa in Labone with its own pool and outdoor living space, suited to families and small groups.',
+      'A four-star aparthotel in East Legon with self-contained studios and apartments, two outdoor pools, a fitness centre, restaurant and easy access to Kotoka International Airport.',
+    address: '10 Boundary Road',
+    checkInTime: '15:00',
+    checkOutTime: '11:00',
+    coordinates: { lat: 5.626349993811, lng: -0.17446982617 },
+    booking: {
+      propertyId: 11780306,
+      slug: 'the-signature-apartment-accra-ghana',
+    },
   },
 ]
 
@@ -608,6 +939,8 @@ export interface StayReview {
   body: string
   rating: number
   source: 'TripAdvisor' | 'Booking.com' | 'Google'
+  /** Topic tags used by the review filter chips. */
+  topics?: string[]
 }
 
 export const STAY_REVIEWS: StayReview[] = [
@@ -620,6 +953,7 @@ export const STAY_REVIEWS: StayReview[] = [
     body: 'The property was comfortable, well located and exactly what we needed for our stay in Ghana.',
     rating: 5,
     source: 'TripAdvisor',
+    topics: ['Location', 'Facilities', 'Staff'],
   },
   {
     id: 'review-labadi',
@@ -630,6 +964,7 @@ export const STAY_REVIEWS: StayReview[] = [
     body: 'From check-in to departure, the team was warm, organised and helpful throughout.',
     rating: 5,
     source: 'Booking.com',
+    topics: ['Staff', 'Breakfast', 'Location'],
   },
   {
     id: 'review-zaina',
@@ -640,6 +975,7 @@ export const STAY_REVIEWS: StayReview[] = [
     body: 'The room, facilities and location made it very easy to explore the area.',
     rating: 5,
     source: 'TripAdvisor',
+    topics: ['Location', 'Cleanliness', 'Facilities'],
   },
   {
     id: 'review-kwarleyz',
@@ -650,6 +986,7 @@ export const STAY_REVIEWS: StayReview[] = [
     body: 'A welcoming stay with thoughtful service and comfortable spaces.',
     rating: 5,
     source: 'Google',
+    topics: ['Staff', 'Comfort', 'Cleanliness'],
   },
   {
     id: 'review-lemon',
@@ -660,6 +997,7 @@ export const STAY_REVIEWS: StayReview[] = [
     body: 'Everything was smooth and the property matched the description. We would book again.',
     rating: 5,
     source: 'Booking.com',
+    topics: ['Cleanliness', 'Value', 'Location'],
   },
 ]
 

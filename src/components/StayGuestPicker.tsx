@@ -8,6 +8,8 @@ import './StayGuestPicker.css'
 export interface GuestSelection {
   adults: number
   children: number
+  /** Ages at check-out. Required by Booking.com when children are present. */
+  childAges: number[]
   rooms: number
 }
 
@@ -17,6 +19,8 @@ export function guestSummaryLabel({ adults, children, rooms }: GuestSelection): 
     guests === 1 ? 'guest' : 'guests'
   }`
 }
+
+const CHILD_AGES = Array.from({ length: 18 }, (_, age) => age)
 
 function Stepper({
   label,
@@ -73,6 +77,34 @@ interface StayGuestPickerProps {
  * Stays passenger picker: Adults, Children and Rooms steppers in the Radix
  * popover shell.
  */
+function ChildAgeSelect({
+  index,
+  value,
+  onChange,
+}: {
+  index: number
+  value: number
+  onChange: (age: number) => void
+}) {
+  return (
+    <label className="stay-guest-picker__age">
+      <span className="stay-guest-picker__age-label">Child {index + 1}</span>
+      <select
+        className="stay-guest-picker__age-select"
+        value={value}
+        onChange={(event) => onChange(Number(event.target.value))}
+        aria-label={`Age of child ${index + 1} at check-out`}
+      >
+        {CHILD_AGES.map((age) => (
+          <option key={age} value={age}>
+            {age === 0 ? 'Under 1' : `${age} years`}
+          </option>
+        ))}
+      </select>
+    </label>
+  )
+}
+
 export default function StayGuestPicker({
   value,
   onChange,
@@ -80,7 +112,26 @@ export default function StayGuestPicker({
   variant = 'search',
 }: StayGuestPickerProps) {
   const [open, setOpen] = useState(false)
-  const update = (patch: Partial<GuestSelection>) => onChange({ ...value, ...patch })
+
+  const update = (patch: Partial<GuestSelection>) => {
+    const next: GuestSelection = { ...value, ...patch }
+
+    if (patch.children !== undefined) {
+      if (patch.children > value.children) {
+        next.childAges = [
+          ...value.childAges,
+          ...Array.from({ length: patch.children - value.children }, () => 8),
+        ]
+      } else {
+        next.childAges = value.childAges.slice(0, patch.children)
+      }
+    }
+
+    // Booking.com requires one room per adult at minimum (rooms <= adults).
+    if (next.rooms > next.adults) next.rooms = next.adults
+
+    onChange(next)
+  }
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -133,11 +184,30 @@ export default function StayGuestPicker({
             max={8}
             onChange={(children) => update({ children })}
           />
+          {value.children > 0 && (
+            <div className="stay-guest-picker__ages">
+              <span className="stay-guest-picker__ages-title">Child ages at check-out</span>
+              <div className="stay-guest-picker__age-list">
+                {value.childAges.map((age, index) => (
+                  <ChildAgeSelect
+                    key={`child-${index}`}
+                    index={index}
+                    value={age}
+                    onChange={(nextAge) => {
+                      const childAges = [...value.childAges]
+                      childAges[index] = nextAge
+                      update({ childAges })
+                    }}
+                  />
+                ))}
+              </div>
+            </div>
+          )}
           <Stepper
             label="Rooms"
             value={value.rooms}
             min={1}
-            max={8}
+            max={Math.min(8, value.adults)}
             onChange={(rooms) => update({ rooms })}
           />
 

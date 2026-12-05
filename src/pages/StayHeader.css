@@ -1,0 +1,136 @@
+/* Property header additions on top of the shared tour-header surface. */
+
+.stay-header-address {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 9px 0 0;
+  color: #667085;
+  font-family: var(--font-body, 'DM Sans', sans-serif);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.stay-header-address svg {
+  flex: none;
+  color: #129f45;
+}
+
+.stay-header-map-link {
+  border: 0;
+  background: transparent;
+  color: #0e8f3e;
+  padding: 0;
+  font-family: var(--font-body, 'DM Sans', sans-serif);
+  font-size: 12.5px;
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.stay-header-map-link:hover {
+  color: #065f46;
+}
+
+.stay-header-map-link:focus-visible {
+  outline: 2px solid #16a34a;
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+
+.stay-header-rating-source {
+  margin-top: 1px;
+  color: #98a2b3;
+  font-family: var(--font-body, 'DM Sans', sans-serif);
+  font-size: 9.5px;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+}
+
+.stay-header-info-icon-type {
+  color: #129f45;
+}
+
+.stay-header-reviews-btn {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.stay-header-reviews-btn:hover {
+  text-decoration: underline;
+}
+
+.stay-header-reviews-btn:focus-visible {
+  outline: 2px solid #16a34a;
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+
+.stay-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.stay-header-action {
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid #d1d5db;
+  background: #fff;
+  color: #334155;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, transform 0.1s;
+}
+
+.stay-header-action:hover {
+  background: #f8fafc;
+  color: #166534;
+}
+
+.stay-header-action:active {
+  transform: scale(0.95);
+}
+
+.stay-header-action:focus-visible {
+  outline: 2px solid #16a34a;
+  outline-offset: 2px;
+}
+
+.stay-header-wishlist.is-saved {
+  color: #166534;
+}
+
+.stay-header-wishlist:hover {
+  background: #179237;
+  color: #fff;
+  border-color: #179237;
+}
+
+.stay-header-wishlist.is-saved:hover {
+  color: #fff;
+}
+
+@media (max-width: 767.98px) {
+  .stay-header-address {
+    justify-content: center;
+    text-align: center;
+  }
+}
+
+@media (min-width: 1024px) {
+  .stay-header-actions {
+    margin-top: 0;
+    justify-content: flex-end;
+  }
+}

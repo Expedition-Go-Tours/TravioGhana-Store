@@ -1,26 +1,56 @@
-import { useEffect, useRef, useState } from 'react'
-import { Link, useParams, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, BedDouble, CalendarDays, Check, Heart, Images, MapPin, ShieldCheck } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { ArrowLeft, Check, ExternalLink, Images, ShieldCheck } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import type { DateRange } from 'react-day-picker'
 import { toast } from 'sonner'
-import SEO from '../components/SEO'
+import SEO, { buildBreadcrumbSchema } from '../components/SEO'
 import Footer from '../components/Footer'
 import FormattedPrice from '../components/FormattedPrice'
 import OptimizedImage from '../components/shared/OptimizedImage'
 import GalleryDialog from './tour-detail/GalleryDialog'
 import StickyNavHeader from './tour-detail/StickyNavHeader'
 import TourImageGallery from './tour-detail/TourImageGallery'
+import TourDetailTabs from './tour-detail/TourDetailTabs'
+import StayHeader from './StayHeader'
+import StayFacilities from '../components/StayFacilities'
 import StayDateRangePicker from '../components/StayDateRangePicker'
 import StayGuestPicker, { guestSummaryLabel, type GuestSelection } from '../components/StayGuestPicker'
+import StayHighlights from './stay-detail/StayHighlights'
+import StayAbout from './stay-detail/StayAbout'
+import StayAvailability from './stay-detail/StayAvailability'
+import StayFacilitiesSection from './stay-detail/StayFacilitiesSection'
+import StayHouseRules from './stay-detail/StayHouseRules'
+import StayReviewsSection from './stay-detail/StayReviewsSection'
+import StayLocation from './stay-detail/StayLocation'
+import StayFaqSection from './stay-detail/StayFaqSection'
 import { useStay } from '../hooks/useStays'
+import { useStayBooking } from '../hooks/useStayBooking'
 import { useSavedStays } from '../hooks/useSavedStays'
 import { useBackNavigation } from '../hooks/useBackNavigation'
+import useDebouncedValue from '../hooks/useDebouncedValue'
 import useMediaQuery from '../hooks/useMediaQuery'
 import { addViewedStay } from '../hooks/useViewedStays'
-import { stayPriceUsd, type Stay } from '../data/stays'
-import { addDaysIso, stayLocationLabel, todayIsoDate } from '../lib/staysScope'
+import { STAY_REVIEWS, stayPriceUsd, type Stay } from '../data/stays'
+import { addDaysIso, todayIsoDate } from '../lib/staysScope'
+import {
+  getStayCategoryScores,
+  getStayCoordinates,
+  getStayFaqs,
+  getStayFacilityGroups,
+  getStayHighlights,
+  getStayHouseRules,
+  getStayNearby,
+} from '../lib/stayDetail'
+import { buildStayDetailView } from '../lib/stayDetailView'
 import './StayDetailPage.css'
+
+const STAY_TABS = [
+  { key: 'overview', label: 'Overview' },
+  { key: 'key-info', label: 'Key Info' },
+  { key: 'reviews', label: 'Reviews' },
+  { key: 'supplier', label: 'Supplier' },
+]
 
 function StayNotFound() {
   return (
@@ -146,27 +176,43 @@ function detailDateFromIso(value: string | null): Date | undefined {
   return Number.isNaN(date.getTime()) ? undefined : date
 }
 
+function isoFromDate(date: Date): string {
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
+
 function initialGuestSelection(value: string | null): GuestSelection {
   const rooms = Number(/(\d+)\s+rooms?/i.exec(value ?? '')?.[1])
   const guests = Number(/(\d+)\s+guests?/i.exec(value ?? '')?.[1])
+  const adults = Number.isFinite(guests) && guests > 0 ? guests : 2
   return {
-    adults: Number.isFinite(guests) && guests > 0 ? guests : 2,
+    adults,
     children: 0,
-    rooms: Number.isFinite(rooms) && rooms > 0 ? rooms : 1,
+    childAges: [],
+    rooms: Number.isFinite(rooms) && rooms > 0 ? Math.min(rooms, adults) : 1,
   }
 }
 
 export default function StayDetailPage() {
   const { slug } = useParams<{ slug: string }>()
-  const stay = useStay(slug)
+  const { stay, loading: stayLoading } = useStay(slug)
+  const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const { isSaved, toggle } = useSavedStays()
   const handleBack = useBackNavigation('/stays')
   // The booking card only needs its Lenis opt-out while it is the scrollable
-  // sticky sidebar. Below 1051px it is relative and overflow-visible.
-  const isStickyBookingCard = useMediaQuery('(min-width: 1051px)')
+  // sticky sidebar. Below 1024px it is relative and overflow-visible.
+  const isStickyBookingCard = useMediaQuery('(min-width: 1024px)')
+  const isMobileLayout = useMediaQuery('(max-width: 1023px)')
   const titleRowRef = useRef<HTMLDivElement>(null)
+  const bookingCardRef = useRef<HTMLElement>(null)
   const [showStickyTitle, setShowStickyTitle] = useState(false)
+  const [tabsStuck, setTabsStuck] = useState(false)
+  const [activeTab, setActiveTab] = useState('overview')
+  const [requested, setRequested] = useState(false)
+  const [selectedRoomName, setSelectedRoomName] = useState<string | null>(null)
   const today = todayIsoDate()
   const [dateRange, setDateRange] = useState<DateRange | undefined>(() => ({
     from: detailDateFromIso(searchParams.get('checkIn')) ?? detailDateFromIso(addDaysIso(today, 1)),
@@ -175,8 +221,43 @@ export default function StayDetailPage() {
   const [guestSelection, setGuestSelection] = useState<GuestSelection>(() =>
     initialGuestSelection(searchParams.get('guests')),
   )
-  const [requested, setRequested] = useState(false)
   const viewedStayId = stay?.id
+
+  useEffect(() => {
+    if (searchParams.get('payment') === 'cancelled') {
+      toast.error('PayPal payment was cancelled. Your room hold may still be active — open your booking to retry.')
+    }
+  }, [searchParams])
+
+  const checkInIso = dateRange?.from ? isoFromDate(dateRange.from) : ''
+  const checkOutIso = dateRange?.to ? isoFromDate(dateRange.to) : ''
+  const bookingQuery = useMemo(() => ({
+    checkIn: checkInIso,
+    checkOut: checkOutIso,
+    adults: guestSelection.adults,
+    children: guestSelection.children,
+    childAges: guestSelection.childAges,
+    rooms: guestSelection.rooms,
+  }), [
+    checkInIso,
+    checkOutIso,
+    guestSelection.adults,
+    guestSelection.children,
+    guestSelection.childAges,
+    guestSelection.rooms,
+  ])
+  const debouncedBookingQuery = useDebouncedValue(bookingQuery, 450)
+  const {
+    view,
+    isFetching: isRateFetching,
+    refetch: refetchRate,
+  } = useStayBooking(stay, debouncedBookingQuery)
+  const liveRoomName = view?.rate.room?.name ?? null
+  // The live room is selected by default. A user-selected name only sticks
+  // while it still matches the room the latest live query returned.
+  const activeSelectedRoom = selectedRoomName && selectedRoomName === liveRoomName
+    ? selectedRoomName
+    : liveRoomName
 
   // Feed the stays home's "Continue where you left off" rail, matching how
   // viewing a tour records it for the tours homepage.
@@ -186,6 +267,7 @@ export default function StayDetailPage() {
 
   useEffect(() => {
     let shown = false
+    let lastStuck = false
     let frame = 0
     // The navbar is static for the life of the page; query it once instead of
     // on every scroll event.
@@ -193,16 +275,35 @@ export default function StayDetailPage() {
 
     const computeStickyState = () => {
       frame = 0
-      const row = titleRowRef.current
-      if (!row) return
       const navbarBottom = navbar ? navbar.getBoundingClientRect().bottom : 64
-      const titleBottom = row.getBoundingClientRect().bottom
-      // Hysteresis: after the bar is visible, wait until the title is back
-      // below the navbar before hiding it. Without the 8px dead zone a
-      // fractional scroll position at the threshold can flicker the bar (and
-      // the gallery back button) on and off while scrolling slowly.
-      const threshold = shown ? navbarBottom + 8 : navbarBottom
-      const next = titleBottom <= threshold
+      const tabs = document.querySelector<HTMLElement>('.tour-detail-tabs')
+      const tabsReached = tabs ? tabs.getBoundingClientRect().top <= navbarBottom + 1 : false
+      if (tabsReached !== lastStuck) {
+        lastStuck = tabsReached
+        setTabsStuck(tabsReached)
+      }
+
+      // Like the tour page, the sticky title bar is a phone/tablet affordance:
+      // on desktop the title header is already above the gallery, so showing a
+      // second fixed title would overlap the sticky booking card.
+      let next = false
+      if (window.innerWidth < 1024) {
+        const row = titleRowRef.current
+        if (row) {
+          // Trigger on the property name itself, not the whole header block:
+          // the facts card and save/share actions sit below the H1, and using
+          // their bottom delayed the sticky bar until well after the title had
+          // disappeared.
+          const titleEl = row.querySelector<HTMLElement>('.tour-header-title')
+          const titleBottom = (titleEl ?? row).getBoundingClientRect().bottom
+          // Hysteresis: after the bar is visible, wait until the title is back
+          // below the navbar before hiding it. Without the 8px dead zone a
+          // fractional scroll position at the threshold can flicker the bar
+          // (and the gallery back button) on and off while scrolling slowly.
+          const threshold = shown ? navbarBottom + 8 : navbarBottom
+          next = titleBottom <= threshold
+        }
+      }
       if (next === shown) return
       shown = next
       setShowStickyTitle(next)
@@ -226,14 +327,52 @@ export default function StayDetailPage() {
     }
   }, [stay?.id])
 
-  if (!stay) return <StayNotFound />
+  if (!stay) {
+    if (stayLoading) {
+      return (
+        <div className="flex min-h-[60vh] items-center justify-center">
+          <div className="spinner" />
+        </div>
+      )
+    }
+    return <StayNotFound />
+  }
 
+  const detail = view ?? buildStayDetailView({
+    stay,
+    booking: null,
+    status: 'fallback',
+    checkIn: checkInIso,
+    checkOut: checkOutIso,
+    rooms: guestSelection.rooms,
+  })
+  // The detail page presents the Booking.com live rate. A live Travio
+  // supplier listing keeps its own rate on the card and confirms it on the
+  // checkout page; TravioCheckout remains the source of record.
+  const travioLive = stay.source === 'live-api'
+  const displayNightlyUsd = detail.rate.nightlyUsd ?? stayPriceUsd(stay)
   const saved = isSaved(stay.id)
-  const location = stayLocationLabel(stay)
+  const stayReviews = STAY_REVIEWS.filter((review) => review.stayId === stay.id)
   const todayDate = detailDateFromIso(today) ?? new Date()
   const guests = guestSummaryLabel(guestSelection)
   const shortLocation =
     stay.area && stay.area !== stay.city ? `${stay.area}, ${stay.city}` : stay.city
+  const highlights = getStayHighlights(stay, detail.booking)
+  const facilityGroups = getStayFacilityGroups(stay)
+  const houseRules = getStayHouseRules(stay, detail.booking)
+  const categoryScores = getStayCategoryScores(
+    detail.rating.value,
+    detail.rating.scale,
+    detail.location.locationRating,
+  )
+  const faqs = getStayFaqs(stay, detail.booking, detail.rating.value, detail.rating.scale)
+  const nearby = getStayNearby(stay)
+  const facilityScore = categoryScores.find((category) => category.label === 'Facilities')?.score
+    ?? detail.rating.value
+  const coordinates = detail.location.lat !== null && detail.location.lng !== null
+    ? { lat: detail.location.lat, lng: detail.location.lng }
+    : getStayCoordinates(stay)
+  const schemaFaqs = getStayFaqs(stay, null, stay.rating, 5)
 
   const handleSave = () => {
     const nowSaved = toggle(stay.id)
@@ -256,10 +395,115 @@ export default function StayDetailPage() {
     }
   }
 
+  const scrollToTabContent = (tab: string, targetId?: string) => {
+    setActiveTab(tab)
+    // Two frames: the first commits the tab, the second lets the browser lay
+    // out the newly mounted section before we measure its offset.
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        const tabsEl = document.querySelector<HTMLElement>('.tour-detail-tabs')
+        const targetEl = targetId
+          ? document.getElementById(targetId)
+          : document.querySelector<HTMLElement>('.td-tab-content')
+        if (!tabsEl || !targetEl) return
+        const tabsHeight = tabsEl.offsetHeight
+        const targetTop = targetEl.getBoundingClientRect().top + window.scrollY
+        window.scrollTo({ top: targetTop - tabsHeight - 64, behavior: 'smooth' })
+      })
+    })
+  }
+
+  const handleTabChange = (tab: string) => scrollToTabContent(tab)
+  const handleSeeAllFacilities = () => scrollToTabContent('key-info', 'stay-facilities')
+  const handleShowMap = () => scrollToTabContent('key-info', 'stay-location')
+  const handleReviewsClick = () => scrollToTabContent('reviews')
+
+  const handleSelectRoom = (roomName: string) => {
+    setSelectedRoomName(roomName)
+    setRequested(false)
+    toast.success('Room selected — check your dates and request the stay.')
+    if (isMobileLayout) {
+      window.requestAnimationFrame(() => {
+        bookingCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      })
+    }
+  }
+
+  const handleDatesChange = (range: DateRange | undefined) => {
+    setDateRange(range)
+    setSelectedRoomName(null)
+    setRequested(false)
+  }
+
+  const handleGuestsChange = (value: GuestSelection) => {
+    setGuestSelection(value)
+    setSelectedRoomName(null)
+    setRequested(false)
+  }
+
+  const jsonLd = [
+    {
+      '@context': 'https://schema.org',
+      '@type': stay.categories.includes('apartments') ? 'Apartment' : 'Hotel',
+      name: stay.name,
+      description: stay.description,
+      image: stay.photos.map((photo) =>
+        photo.startsWith('http') ? photo : `https://www.travioghana.com${photo}`,
+      ),
+      address: {
+        '@type': 'PostalAddress',
+        streetAddress: stay.address,
+        addressLocality: stay.city,
+        addressRegion: stay.region,
+        addressCountry: 'GH',
+      },
+      geo: coordinates
+        ? {
+            '@type': 'GeoCoordinates',
+            latitude: coordinates.lat,
+            longitude: coordinates.lng,
+          }
+        : undefined,
+      aggregateRating: detail.rating.count > 0 && detail.rating.value > 0
+        ? {
+            '@type': 'AggregateRating',
+            ratingValue: detail.rating.value,
+            bestRating: detail.rating.scale,
+            reviewCount: detail.rating.count,
+          }
+        : undefined,
+      amenityFeature: stay.features.map((feature) => ({
+        '@type': 'LocationFeatureSpecification',
+        name: feature,
+      })),
+      checkinTime: stay.checkInTime ?? '14:00',
+      checkoutTime: stay.checkOutTime ?? '12:00',
+      priceRange: `$${stayPriceUsd(stay)} per night`,
+      sameAs: detail.bookingUrl ?? undefined,
+    },
+    buildBreadcrumbSchema([
+      { name: 'Home', url: 'https://www.travioghana.com/' },
+      { name: 'Stays', url: 'https://www.travioghana.com/stays' },
+      { name: stay.name, url: `https://www.travioghana.com/stays/${stay.slug}` },
+    ]),
+    {
+      '@context': 'https://schema.org',
+      '@type': 'FAQPage',
+      mainEntity: schemaFaqs.map((faq) => ({
+        '@type': 'Question',
+        name: faq.question,
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: faq.answer,
+        },
+      })),
+    },
+  ]
+
   return (
     <>
       <StickyNavHeader
-        show={showStickyTitle}
+        show={showStickyTitle && !tabsStuck}
         title={stay.name}
         onBack={handleBack}
         className="sticky-nav-header--stay"
@@ -268,24 +512,12 @@ export default function StayDetailPage() {
       <SEO
         title={`${stay.name} | Stays in Ghana`}
         description={stay.description}
+        image={stay.photos[0]}
+        preloadImage={stay.photos[0]}
         canonical={`https://www.travioghana.com/stays/${stay.slug}`}
-        jsonLd={[
-          {
-            '@context': 'https://schema.org',
-            '@type': 'Hotel',
-            name: stay.name,
-            description: stay.description,
-            image: stay.photos.map((photo) =>
-              photo.startsWith('http') ? photo : `https://www.travioghana.com${photo}`,
-            ),
-            address: {
-              '@type': 'PostalAddress',
-              addressLocality: stay.city,
-              addressRegion: stay.region,
-              addressCountry: 'GH',
-            },
-          },
-        ]}
+        type="product"
+        price={{ amount: String(displayNightlyUsd), currency: 'USD' }}
+        jsonLd={jsonLd}
       />
 
       <main className="td-shell">
@@ -293,156 +525,347 @@ export default function StayDetailPage() {
           Ghana &nbsp;›&nbsp; {stay.region} &nbsp;›&nbsp; <b>{shortLocation}</b>
         </div>
 
-        <div className="td-title-row" ref={titleRowRef}>
-          <div className="td-title-wrap">
-            <div className="vertical-detail-kicker">Hotels &amp; Stays</div>
-            <h1 className="td-title">{stay.name}</h1>
-            <div className="td-subline">
-              <span className="td-rating"><span className="star">★</span> {stay.rating.toFixed(1)}</span>
-              <span>({stay.reviewCount} reviews)</span>
-              <span className="td-dot">•</span>
-              <span>{stay.type}</span>
-              <span className="td-dot">•</span>
-              <span>{shortLocation}, Ghana</span>
-            </div>
-          </div>
-          <button
-            className={`td-save${saved ? ' saved' : ''}`}
-            type="button"
-            onClick={handleSave}
-            aria-pressed={saved}
-          >
-            <Heart size={15} fill={saved ? 'currentColor' : 'none'} aria-hidden="true" />
-            {saved ? 'Saved' : 'Save'}
-          </button>
-        </div>
-
-        <div className="td-layout">
-          <div className="td-main">
+        <div className="td-content">
+          <div className="td-gallery-col">
             <StayGallery
               stay={stay}
               onBack={handleBack}
-              hideBack={showStickyTitle}
+              hideBack={showStickyTitle || tabsStuck}
               isSaved={saved}
               onToggleSave={handleSave}
               onShare={handleShare}
             />
+          </div>
 
-            <div className="td-quick-grid">
-              <div className="td-quick">
-                <BedDouble className="td-quick-icon" size={20} aria-hidden="true" />
-                <div className="td-quick-label">Stay type</div>
-                <div className="td-quick-value">{stay.type}</div>
-              </div>
-              <div className="td-quick">
-                <MapPin className="td-quick-icon" size={20} aria-hidden="true" />
-                <div className="td-quick-label">Location</div>
-                <div className="td-quick-value">{location}</div>
-              </div>
-              <div className="td-quick">
-                <CalendarDays className="td-quick-icon" size={20} aria-hidden="true" />
-                <div className="td-quick-label">Booking</div>
-                <div className="td-quick-value">Request confirmation</div>
-              </div>
-              <div className="td-quick">
-                <ShieldCheck className="td-quick-icon" size={20} aria-hidden="true" />
-                <div className="td-quick-label">Partner</div>
-                <div className="td-quick-value">Ghana listing</div>
-              </div>
+          <div className="td-header-row" ref={titleRowRef}>
+            <StayHeader
+              stay={stay}
+              isSaved={saved}
+              onToggleSave={handleSave}
+              onShare={handleShare}
+              onReviewsClick={handleReviewsClick}
+              rating={detail.rating}
+              address={detail.location.address}
+              onShowMap={handleShowMap}
+            />
+          </div>
+
+          <aside
+            className={`td-book-card td-book-card--${detail.rate.status}`}
+            ref={bookingCardRef}
+            data-lenis-prevent={isStickyBookingCard ? '' : undefined}
+          >
+            <div className="td-book-source-row">
+              <span className={`td-rate-source td-rate-source--${detail.rate.source}`}>
+                {detail.rate.source === 'booking' && <span className="td-live-dot" aria-hidden="true" />}
+                {detail.rate.sourceLabel}
+              </span>
+              {detail.rate.bookingUrl && (
+                <a
+                  className="td-source-link"
+                  href={detail.rate.bookingUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Booking.com
+                  <ExternalLink size={12} aria-hidden="true" />
+                </a>
+              )}
             </div>
 
-            <aside
-              className="td-book-card"
-              data-lenis-prevent={isStickyBookingCard ? '' : undefined}
-            >
-              <div className="td-price-label">From</div>
-              <div className="td-price">
-                <FormattedPrice usdPrice={stayPriceUsd(stay)} /> <small>per night</small>
+            {detail.rate.soldOut ? (
+              <div className="td-sold-out">
+                <b>No Booking.com rate for these dates</b>
+                <span>Check Travio live availability on the next step, or try different dates.</span>
               </div>
-              <div className="vertical-book-context">
-                Your dates and guest details are carried into this request. The property confirms
-                rooms and the final rate before payment.
-              </div>
+            ) : (
+              <>
+                <div className="td-price-label">
+                  {detail.rate.room ? 'Selected room' : 'From'}
+                </div>
+                {detail.rate.room && (
+                  <div className="td-selected-room">
+                    <b>{detail.rate.room.name}</b>
+                    <span>
+                      {detail.rate.room.type
+                        ? `${detail.rate.room.type} · `
+                        : ''}
+                      {detail.rate.room.bedOptions.join(' · ') || stay.type}
+                    </span>
+                  </div>
+                )}
+                <div className="td-price">
+                  <FormattedPrice usdPrice={displayNightlyUsd} />
+                  <small>per night</small>
+                </div>
+                {detail.rate.oldPriceUsd !== null && (
+                  <div className="td-book-old-price">
+                    <s><FormattedPrice usdPrice={detail.rate.oldPriceUsd} /></s>
+                  </div>
+                )}
+                {detail.rate.totalUsd !== null && detail.rate.nights > 0 && (
+                  <div className="td-book-total">
+                    <span>
+                      {detail.rate.nights} {detail.rate.nights === 1 ? 'night' : 'nights'}
+                      {detail.rate.rooms > 1 ? ` · ${detail.rate.rooms} rooms` : ''}
+                    </span>
+                    <b><FormattedPrice usdPrice={detail.rate.totalUsd} /></b>
+                  </div>
+                )}
+                {detail.rate.taxesUsd !== null && (
+                  <div className="td-book-taxes">
+                    + <FormattedPrice usdPrice={detail.rate.taxesUsd} /> taxes and fees
+                  </div>
+                )}
+                {detail.rate.totalUsd !== null && detail.rate.taxesUsd !== null && (
+                  <div className="td-book-grand-total">
+                    <span>Total incl. taxes</span>
+                    <b>
+                      <FormattedPrice usdPrice={detail.rate.totalUsd + detail.rate.taxesUsd} />
+                    </b>
+                  </div>
+                )}
+              </>
+            )}
 
-              <form
-                onSubmit={(event) => {
-                  event.preventDefault()
+            {isRateFetching && (
+              <div className="td-rate-loading" role="status">
+                <span aria-hidden="true" /> Checking live rates…
+              </div>
+            )}
+            {detail.rate.status === 'fallback' && (
+              <div className="td-rate-fallback">
+                Live Booking.com rates are unavailable for these dates. Showing an indicative
+                Travio rate.
+              </div>
+            )}
+
+            <div className="td-live-perks">
+              {detail.rate.mealPlan && (
+                <span><Check size={13} aria-hidden="true" /> {detail.rate.mealPlan}</span>
+              )}
+              {detail.rate.freeCancellation && (
+                <span><Check size={13} aria-hidden="true" /> Free cancellation</span>
+              )}
+              {detail.rate.noPrepayment && (
+                <span><Check size={13} aria-hidden="true" /> No prepayment needed</span>
+              )}
+              {detail.rate.availability && (
+                <span className="td-live-perks-warn">{detail.rate.availability}</span>
+              )}
+            </div>
+
+            <div className="vertical-book-context">
+              {travioLive
+                ? 'Live Booking.com rate shown for comparison. Continue to the Travio checkout to confirm the supplier rate and payment.'
+                : detail.rate.source === 'booking'
+                  ? 'Live Booking.com rate for your dates. The property confirms rooms and the final rate before payment.'
+                  : 'Your dates and guest details are carried into this request. The property confirms rooms and the final rate before payment.'}
+            </div>
+
+            <form
+              onSubmit={(event) => {
+                event.preventDefault()
+                if (!dateRange?.from || !dateRange?.to) {
+                  toast.error('Choose your check-in and check-out dates first.')
+                  return
+                }
+                const params = new URLSearchParams({
+                  checkIn: isoFromDate(dateRange.from),
+                  checkOut: isoFromDate(dateRange.to),
+                  adults: String(guestSelection.adults),
+                  children: String(guestSelection.children),
+                  rooms: String(guestSelection.rooms),
+                })
+                if (guestSelection.childAges.length) {
+                  params.set('childAges', guestSelection.childAges.join(','))
+                }
+                if (!travioLive) {
                   setRequested(true)
-                }}
-              >
-                <div className="td-book-field">
-                  <label>Select dates</label>
-                  <StayDateRangePicker
-                    variant="booking"
-                    range={dateRange}
-                    onChange={(range) => {
-                      setDateRange(range)
-                      setRequested(false)
-                    }}
-                    minDate={todayDate}
-                  />
-                </div>
-                <div className="td-book-field">
-                  <label>Rooms &amp; guests</label>
-                  <StayGuestPicker
-                    variant="booking"
-                    value={guestSelection}
-                    onChange={(value) => {
-                      setGuestSelection(value)
-                      setRequested(false)
-                    }}
-                    summary={guests}
-                  />
-                </div>
-                <button className="td-check" type="submit">
-                  Request this stay
-                </button>
-              </form>
-
-              <div className={`td-book-toast${requested ? ' show' : ''}`} role="status">
-                Stay request ready — the property will confirm rooms and the final rate.
+                  return
+                }
+                if (selectedRoomName) params.set('room', selectedRoomName)
+                navigate(`/stays/${stay.slug}/book?${params.toString()}`)
+              }}
+            >
+              <div className="td-book-field">
+                <label>Select dates</label>
+                <StayDateRangePicker
+                  variant="booking"
+                  range={dateRange}
+                  onChange={handleDatesChange}
+                  minDate={todayDate}
+                />
               </div>
-
-              <div className="td-reserve-points">
-                <div><Check size={14} aria-hidden="true" /> Secure booking request</div>
-                <div><Check size={14} aria-hidden="true" /> Local support from Travio Ghana</div>
-                <div><Check size={14} aria-hidden="true" /> Final availability confirmed before payment</div>
+              <div className="td-book-field">
+                <label>Rooms &amp; guests</label>
+                <StayGuestPicker
+                  variant="booking"
+                  value={guestSelection}
+                  onChange={handleGuestsChange}
+                  summary={guests}
+                />
               </div>
-            </aside>
+              <button className="td-check" type="submit">
+                {travioLive ? 'Check live availability & book' : 'Request this stay'}
+              </button>
+            </form>
 
-            <div className="td-sections">
-              <section className="td-section">
-                <h2>About this stay</h2>
-                <p>{stay.description}</p>
-              </section>
-
-              <section className="td-section">
-                <h2>Highlights</h2>
-                <ul className="td-list">
-                  {stay.features.map((feature) => (
-                    <li key={feature}>{feature}</li>
-                  ))}
-                  <li>Book through Travio Ghana&apos;s Ghana-focused marketplace experience</li>
-                </ul>
-              </section>
-
-              <section className="td-section">
-                <h2>Location</h2>
-                <p>
-                  {location}, {stay.region} Region, Ghana. Exact check-in and reservation
-                  instructions are confirmed with the property.
-                </p>
-              </section>
-
-              <section className="td-section">
-                <h2>Before you book</h2>
-                <p>
-                  This page uses prototype inventory while stays partner feeds are being connected.
-                  The property name and Ghana location are real; photos, displayed price, rating and
-                  availability are illustrative until live inventory is available.
-                </p>
-              </section>
+            <div className={`td-book-toast${requested ? ' show' : ''}`} role="status">
+              {travioLive
+                ? 'Live rooms, prices and secure payment are confirmed on the next step.'
+                : 'Stay request ready — the property will confirm rooms and the final rate.'}
             </div>
+
+            <Link to="/stays/bookings" className="td-book-booking-link">
+              Already booked? Manage your stay
+            </Link>
+
+            {detail.rate.bookingUrl && (
+              <a
+                className="td-book-booking-link"
+                href={detail.rate.bookingUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                View all rooms on Booking.com
+                <ExternalLink size={13} aria-hidden="true" />
+              </a>
+            )}
+
+            <div className="td-reserve-points">
+              <div><Check size={14} aria-hidden="true" /> {travioLive ? 'Secure Stripe / PayPal payment' : 'Secure booking request'}</div>
+              <div><Check size={14} aria-hidden="true" /> Local support from Travio Ghana</div>
+              <div><Check size={14} aria-hidden="true" /> {travioLive ? 'Instant confirmation when paid' : 'Final availability confirmed before payment'}</div>
+            </div>
+          </aside>
+
+          <div className="td-bottom">
+            <TourDetailTabs
+              tabs={STAY_TABS}
+              activeTab={activeTab}
+              onTabChange={handleTabChange}
+              onBack={handleBack}
+              showBack={tabsStuck}
+            />
+
+            {activeTab === 'overview' && (
+              <div className="td-tab-content stay-tab-panel">
+                <StayHighlights highlights={highlights} />
+                <StayAbout view={detail} />
+                <StayFacilities
+                  features={stay.features}
+                  maxItems={6}
+                  onSeeAll={handleSeeAllFacilities}
+                />
+                <StayAvailability
+                  view={detail}
+                  dateRange={dateRange}
+                  onDateChange={handleDatesChange}
+                  guestSelection={guestSelection}
+                  onGuestChange={handleGuestsChange}
+                  minDate={todayDate}
+                  guestSummary={guests}
+                  selectedRoomName={activeSelectedRoom}
+                  onSelectRoom={handleSelectRoom}
+                  isFetching={isRateFetching}
+                  onRefresh={() => { void refetchRate() }}
+                />
+              </div>
+            )}
+
+            {activeTab === 'key-info' && (
+              <div className="td-tab-content stay-tab-panel">
+                <StayFacilitiesSection
+                  groups={facilityGroups}
+                  stayName={stay.name}
+                  score={facilityScore}
+                  scoreScale={detail.rating.scale}
+                />
+                <StayHouseRules rules={houseRules} stayName={stay.name} />
+                <StayLocation view={detail} nearby={nearby} />
+                <section className="td-section">
+                  <h2>Booking through Travio</h2>
+                  <p>
+                    Book through Travio Ghana&apos;s Ghana-focused marketplace experience. Add any
+                    special requests in the next step; the property confirms rooms, policies and the
+                    final rate before payment.
+                  </p>
+                </section>
+              </div>
+            )}
+
+            {activeTab === 'reviews' && (
+              <div className="td-tab-content stay-tab-panel">
+                <StayReviewsSection
+                  view={detail}
+                  reviews={stayReviews}
+                  categoryScores={categoryScores}
+                />
+                <StayFaqSection faqs={faqs} />
+              </div>
+            )}
+
+            {activeTab === 'supplier' && (
+              <div className="td-tab-content stay-tab-panel">
+                <section className="td-section">
+                  <h2>Supplier</h2>
+                  <div className="td-supplier-card">
+                    <span className="td-supplier-icon" aria-hidden="true">
+                      <ShieldCheck size={22} />
+                    </span>
+                    <div>
+                      <h3>Travio Ghana</h3>
+                      <p>Verified Ghana marketplace partner</p>
+                    </div>
+                  </div>
+                  <p>
+                    This property is listed through Travio Ghana&apos;s Ghana-focused marketplace.
+                    Partner inventory feeds are being connected; the property confirms rooms and the
+                    final rate before payment.
+                  </p>
+                </section>
+
+                <section className="td-section">
+                  <h2>Live data source</h2>
+                  <div className="sd-source-card">
+                    <div className="sd-source-card-head">
+                      <span className="sd-source-card-icon" aria-hidden="true">
+                        <ExternalLink size={18} />
+                      </span>
+                      <div>
+                        <h3>
+                          {detail.booking
+                            ? 'Rates and availability from Booking.com'
+                            : 'Indicative Travio rate'}
+                        </h3>
+                        <p>
+                          {detail.booking
+                            ? `Live property data for your selected dates${detail.booking.propertyId ? ` · Booking.com ID ${detail.booking.propertyId}` : ''}.`
+                            : 'Live Booking.com data is unavailable for these dates. The page is showing the curated Travio rate as a fallback.'}
+                        </p>
+                      </div>
+                    </div>
+                    {detail.bookingUrl && (
+                      <a
+                        className="sd-source-link"
+                        href={detail.bookingUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        Open this property on Booking.com
+                        <ExternalLink size={13} aria-hidden="true" />
+                      </a>
+                    )}
+                    <p className="sd-source-note">
+                      Booking.com is the temporary live-rate source. Where a collected Travio
+                      inventory feed is available it takes priority, and this Booking.com lookup
+                      remains the fallback.
+                    </p>
+                  </div>
+                </section>
+              </div>
+            )}
           </div>
         </div>
       </main>

@@ -328,10 +328,538 @@ export async function handleMapsSearch(request: Request): Promise<Response> {
   return jsonResponse(result)
 }
 
+/* --------------------------------------------------------------------------
+ * SerpApi Booking.com search (inlined — see the self-contained note above).
+ *
+ * This is the storefront's temporary live-inventory source. The Booking.com
+ * engine is a *search* API: for a city/date/guest query it returns one
+ * recommended room and price per property. It does not expose the full room
+ * inventory, gallery or review text, so the page keeps its curated content
+ * and uses this route for live rates, availability, policies, rating and
+ * location. When collected inventory lands this response becomes the fallback.
+ * ------------------------------------------------------------------------ */
+
+const BOOKING_SEARCH_PATH = '/api/booking-search'
+const BOOKING_TIMEOUT_MS = 10_000
+const BOOKING_CITY_RESULT_LIMIT = 100
+const BOOKING_NAME_RESULT_LIMIT = 25
+const MAX_BOOKING_QUERY_LENGTH = 120
+const MAX_BOOKING_CITY_LENGTH = 80
+const MAX_BOOKING_STAY_NIGHTS = 90
+
+export interface BookingRoom {
+  name: string
+  type: string | null
+  beds: number | null
+  bedOptions: string[]
+  bedrooms: number | null
+  bathrooms: number | null
+  kitchens: number | null
+  livingRooms: number | null
+  size: string | null
+}
+
+export interface BookingProperty {
+  propertyId: number | null
+  name: string
+  type: string | null
+  hotelClass: number | null
+  preferredPartner: boolean
+  link: string | null
+  location: string | null
+  address: string | null
+  distance: string | null
+  publicTransport: string | null
+  lat: number | null
+  lng: number | null
+  rating: number | null
+  ratingText: string | null
+  reviews: number | null
+  locationRating: number | null
+  externalRating: number | null
+  externalReviews: number | null
+  price: number | null
+  pricePerNight: number | null
+  oldPrice: number | null
+  taxesAndFees: number | null
+  currency: string | null
+  rooms: BookingRoom[]
+  mealPlan: string | null
+  freeCancellation: boolean
+  freeCancellationUntil: string | null
+  noPrepayment: boolean
+  availability: string | null
+  soldOut: boolean
+  deals: string[]
+  thumbnail: string | null
+}
+
+export type BookingSearchFailure =
+  | 'invalid'
+  | 'not_configured'
+  | 'quota'
+  | 'upstream'
+  | 'not_found'
+
+export type BookingSearchResult =
+  | { ok: true; property: BookingProperty }
+  | { ok: false; reason: BookingSearchFailure }
+
+export interface BookingSearchParams {
+  query: string
+  city: string
+  propertyId: number | null
+  checkIn: string
+  checkOut: string
+  adults: number
+  children: number
+  childAges: number[]
+  rooms: number
+}
+
+interface SerpApiBookingRoomRaw {
+  name?: string
+  type?: string
+  beds?: number
+  bed_options?: Array<Record<string, number>>
+  bedrooms?: number
+  bathrooms?: number
+  kitchens?: number
+  living_rooms?: number
+  size?: string
+}
+
+interface SerpApiBookingPropertyRaw {
+  property_id?: number
+  name?: string
+  type?: string
+  hotel_class?: number
+  preferred_partner?: boolean
+  link?: string
+  location?: string
+  address?: string
+  distance?: string
+  public_transport?: string
+  gps_coordinates?: { latitude?: number; longitude?: number }
+  rating?: number
+  rating_text?: string
+  reviews?: number
+  location_rating?: number
+  external_rating?: number
+  external_reviews?: number
+  price?: string
+  extracted_price?: number
+  currency?: string
+  old_price?: string
+  extracted_old_price?: number
+  price_per_night?: string
+  extracted_price_per_night?: number
+  taxes_and_fees?: string
+  extracted_taxes_and_fees?: number
+  deals?: string[]
+  rooms?: SerpApiBookingRoomRaw[]
+  meal_plan?: string
+  free_cancellation?: boolean
+  free_cancellation_until?: string
+  no_prepayment?: boolean
+  availability?: string
+  sold_out?: boolean
+  thumbnail?: string
+}
+
+interface SerpApiBookingResponse {
+  error?: string
+  properties?: SerpApiBookingPropertyRaw[]
+  search_metadata?: { status?: string }
+}
+
+function finiteNumber(value: unknown): number | null {
+  return typeof value === 'number' && Number.isFinite(value) ? value : null
+}
+
+function stringValue(value: unknown): string | null {
+  return typeof value === 'string' && value.trim() ? value.trim() : null
+}
+
+function parseIsoDate(value: string): Date | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value)
+  if (!match) return null
+  const year = Number(match[1])
+  const month = Number(match[2])
+  const day = Number(match[3])
+  const date = new Date(Date.UTC(year, month - 1, day))
+  if (
+    date.getUTCFullYear() !== year
+    || date.getUTCMonth() !== month - 1
+    || date.getUTCDate() !== day
+  ) {
+    return null
+  }
+  return date
+}
+
+function normaliseBookingName(value: string): string {
+  return value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/&/g, ' and ')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+function bookingPhraseIncludes(haystack: string, needle: string): boolean {
+  const phrase = normaliseBookingName(needle)
+  if (!phrase) return false
+  return ` ${normaliseBookingName(haystack)} `.includes(` ${phrase} `)
+}
+
+function bookingNameScore(query: string, candidate: string): number {
+  const a = normaliseBookingName(query)
+  const b = normaliseBookingName(candidate)
+  if (!a || !b) return 0
+  if (a === b) return 100
+  // Accept only when the candidate extends the complete query with generic
+  // wording. The reverse direction is unsafe: "East Legon Serviced
+  // Apartments" must not match a location-only listing called "East legon".
+  if (bookingPhraseIncludes(candidate, query)) return 80
+  return 0
+}
+
+function bookingLocationScore(city: string, property: SerpApiBookingPropertyRaw): number {
+  const needle = normaliseBookingName(city)
+  if (!needle) return 0
+  return bookingPhraseIncludes(
+    [property.location, property.address].filter(Boolean).join(' '),
+    needle,
+  ) ? 20 : 0
+}
+
+const BED_LABELS: Record<string, string> = {
+  king_bed: 'king bed',
+  queen_bed: 'queen bed',
+  double_bed: 'double bed',
+  large_double_bed: 'large double bed',
+  twin_bed: 'twin bed',
+  single_bed: 'single bed',
+  sofa_bed: 'sofa bed',
+  bunk_bed: 'bunk bed',
+  futon: 'futon',
+}
+
+function normaliseBedOptions(options: Array<Record<string, number>> | undefined): string[] {
+  if (!Array.isArray(options)) return []
+  const beds: string[] = []
+  for (const option of options) {
+    if (!option || typeof option !== 'object') continue
+    for (const [key, count] of Object.entries(option)) {
+      if (!Number.isFinite(count) || count <= 0) continue
+      const label = BED_LABELS[key] ?? key.replace(/_/g, ' ')
+      beds.push(`${count} ${label}${count === 1 ? '' : 's'}`)
+    }
+  }
+  return beds
+}
+
+function normaliseBookingRoom(raw: SerpApiBookingRoomRaw): BookingRoom | null {
+  const name = stringValue(raw.name)
+  if (!name) return null
+  return {
+    name,
+    type: stringValue(raw.type),
+    beds: finiteNumber(raw.beds),
+    bedOptions: normaliseBedOptions(raw.bed_options),
+    bedrooms: finiteNumber(raw.bedrooms),
+    bathrooms: finiteNumber(raw.bathrooms),
+    kitchens: finiteNumber(raw.kitchens),
+    livingRooms: finiteNumber(raw.living_rooms),
+    size: stringValue(raw.size),
+  }
+}
+
+function normaliseBookingProperty(raw: SerpApiBookingPropertyRaw): BookingProperty | null {
+  const name = stringValue(raw.name)
+  if (!name) return null
+  const lat = finiteNumber(raw.gps_coordinates?.latitude)
+  const lng = finiteNumber(raw.gps_coordinates?.longitude)
+  return {
+    propertyId: finiteNumber(raw.property_id),
+    name,
+    type: stringValue(raw.type),
+    hotelClass: finiteNumber(raw.hotel_class),
+    preferredPartner: raw.preferred_partner === true,
+    link: stringValue(raw.link),
+    location: stringValue(raw.location),
+    address: stringValue(raw.address),
+    distance: stringValue(raw.distance),
+    publicTransport: stringValue(raw.public_transport),
+    lat,
+    lng,
+    rating: finiteNumber(raw.rating),
+    ratingText: stringValue(raw.rating_text),
+    reviews: finiteNumber(raw.reviews),
+    locationRating: finiteNumber(raw.location_rating),
+    externalRating: finiteNumber(raw.external_rating),
+    externalReviews: finiteNumber(raw.external_reviews),
+    price: finiteNumber(raw.extracted_price),
+    pricePerNight: finiteNumber(raw.extracted_price_per_night),
+    oldPrice: finiteNumber(raw.extracted_old_price),
+    taxesAndFees: finiteNumber(raw.extracted_taxes_and_fees),
+    currency: stringValue(raw.currency),
+    rooms: (Array.isArray(raw.rooms) ? raw.rooms : [])
+      .map(normaliseBookingRoom)
+      .filter((room): room is BookingRoom => room !== null),
+    mealPlan: stringValue(raw.meal_plan),
+    freeCancellation: raw.free_cancellation === true,
+    freeCancellationUntil: stringValue(raw.free_cancellation_until),
+    noPrepayment: raw.no_prepayment === true,
+    availability: stringValue(raw.availability),
+    soldOut: raw.sold_out === true,
+    deals: Array.isArray(raw.deals)
+      ? raw.deals.filter((deal): deal is string => typeof deal === 'string' && deal.trim().length > 0)
+      : [],
+    thumbnail: stringValue(raw.thumbnail),
+  }
+}
+
+function pickBookingMatch(
+  properties: SerpApiBookingPropertyRaw[] | undefined,
+  params: BookingSearchParams,
+): BookingProperty | null {
+  if (!Array.isArray(properties) || properties.length === 0) return null
+
+  const scored = properties
+    .map((property) => {
+      const idMatch = params.propertyId !== null && property.property_id === params.propertyId
+      const nameScore = bookingNameScore(params.query, property.name || '')
+      const locationScore = bookingLocationScore(params.city, property)
+      const safeNameMatch = nameScore > 0 && locationScore > 0
+      const score = idMatch ? 200 : safeNameMatch ? nameScore + locationScore : 0
+      return { property, score, hasPrice: finiteNumber(property.extracted_price_per_night) !== null }
+    })
+    .filter((entry) => entry.score >= 100)
+    .sort((a, b) => {
+      if (b.score !== a.score) return b.score - a.score
+      if (a.hasPrice !== b.hasPrice) return a.hasPrice ? -1 : 1
+      return (a.property.property_id ?? 0) - (b.property.property_id ?? 0)
+    })
+
+  if (scored.length === 0) return null
+  return normaliseBookingProperty(scored[0].property)
+}
+
+function bookingQueryString(
+  query: string,
+  params: BookingSearchParams,
+  apiKey: string,
+  limit: number,
+): string {
+  const search = new URLSearchParams({
+    engine: 'booking',
+    q: query,
+    check_in_date: params.checkIn,
+    check_out_date: params.checkOut,
+    adults: String(params.adults),
+    children: String(params.children),
+    rooms: String(params.rooms),
+    currency: 'USD',
+    hl: 'en-us',
+    device: 'desktop',
+    limit: String(limit),
+    api_key: apiKey,
+  })
+  if (params.children > 0) {
+    search.set('children_ages', params.childAges.join(','))
+  }
+  return `${SERPAPI_SEARCH_ENDPOINT}?${search.toString()}`
+}
+
+async function fetchBookingSearch(
+  url: string,
+): Promise<{ ok: true; body: SerpApiBookingResponse } | { ok: false; reason: BookingSearchFailure }> {
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), BOOKING_TIMEOUT_MS)
+  let response: Response
+  try {
+    response = await fetch(url, { signal: controller.signal })
+  } catch {
+    return { ok: false, reason: 'upstream' }
+  } finally {
+    clearTimeout(timer)
+  }
+
+  if (!response.ok) {
+    if (response.status === 429) return { ok: false, reason: 'quota' }
+    if (response.status === 401 || response.status === 403) {
+      return { ok: false, reason: 'not_configured' }
+    }
+    return { ok: false, reason: 'upstream' }
+  }
+
+  const body = (await response.json().catch(() => null)) as SerpApiBookingResponse | null
+  if (!body || body.search_metadata?.status === 'Error') {
+    return { ok: false, reason: 'upstream' }
+  }
+  return { ok: true, body }
+}
+
+function prefersSecondMatch(
+  first: BookingProperty | null,
+  second: BookingProperty | null,
+): boolean {
+  if (!second) return false
+  if (!first) return true
+  if (second.pricePerNight !== null && first.pricePerNight === null) return true
+  if (second.rooms.length > 0 && first.rooms.length === 0) return true
+  return false
+}
+
+/**
+ * Looks up a property's live Booking.com rate. City-first because the exact-name
+ * query can return a curated/sold-out card without a price while the city
+ * result carries the live quote (observed with The Signature in Accra).
+ */
+export async function searchBookingProperty(
+  params: BookingSearchParams,
+  apiKey: string,
+): Promise<BookingSearchResult> {
+  if (!apiKey) return { ok: false, reason: 'not_configured' }
+
+  let cityMatch: BookingProperty | null = null
+  if (params.city) {
+    const cityResult = await fetchBookingSearch(
+      bookingQueryString(params.city, params, apiKey, BOOKING_CITY_RESULT_LIMIT),
+    )
+    if (cityResult.ok) {
+      cityMatch = pickBookingMatch(cityResult.body.properties, params)
+    } else if (cityResult.reason === 'not_configured' || cityResult.reason === 'quota') {
+      return { ok: false, reason: cityResult.reason }
+    }
+  }
+
+  if (cityMatch && cityMatch.pricePerNight !== null) {
+    return { ok: true, property: cityMatch }
+  }
+
+  const nameResult = await fetchBookingSearch(
+    bookingQueryString(params.query, params, apiKey, BOOKING_NAME_RESULT_LIMIT),
+  )
+  const nameMatch = nameResult.ok ? pickBookingMatch(nameResult.body.properties, params) : null
+
+  if (prefersSecondMatch(cityMatch, nameMatch)) {
+    return { ok: true, property: nameMatch as BookingProperty }
+  }
+  if (cityMatch) return { ok: true, property: cityMatch }
+  if (nameMatch) return { ok: true, property: nameMatch }
+  if (!nameResult.ok && nameResult.reason !== 'upstream') {
+    return { ok: false, reason: nameResult.reason }
+  }
+  return { ok: false, reason: 'not_found' }
+}
+
+function bookingJsonResponse(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: {
+      'Content-Type': 'application/json; charset=utf-8',
+      // Live rates are a shared, non-personalised quote. Cache them at the CDN
+      // for an hour (matching SerpApi's own cache window) so repeat views of a
+      // city/date combination never spend another SerpApi credit.
+      'Cache-Control': status >= 400
+        ? 'no-store'
+        : 'public, max-age=300, s-maxage=3600',
+    },
+  })
+}
+
+export function parseBookingSearchParams(
+  url: URL,
+): { ok: true; params: BookingSearchParams } | { ok: false; reason: 'invalid' } {
+  const query = (url.searchParams.get('q') || '').trim()
+  const city = (url.searchParams.get('city') || '').trim()
+  const checkIn = (url.searchParams.get('checkIn') || '').trim()
+  const checkOut = (url.searchParams.get('checkOut') || '').trim()
+  const propertyIdRaw = (url.searchParams.get('propertyId') || '').trim()
+  const adultsRaw = (url.searchParams.get('adults') || '').trim()
+  const childrenRaw = (url.searchParams.get('children') || '0').trim()
+  const roomsRaw = (url.searchParams.get('rooms') || '').trim()
+  const childAgesRaw = (url.searchParams.get('childAges') || '').trim()
+
+  if (
+    query.length < 3
+    || query.length > MAX_BOOKING_QUERY_LENGTH
+    || city.length > MAX_BOOKING_CITY_LENGTH
+  ) {
+    return { ok: false, reason: 'invalid' }
+  }
+
+  const checkInDate = parseIsoDate(checkIn)
+  const checkOutDate = parseIsoDate(checkOut)
+  if (!checkInDate || !checkOutDate) return { ok: false, reason: 'invalid' }
+  const nights = Math.round((checkOutDate.getTime() - checkInDate.getTime()) / 86_400_000)
+  if (nights < 1 || nights > MAX_BOOKING_STAY_NIGHTS) return { ok: false, reason: 'invalid' }
+
+  const adults = Number(adultsRaw)
+  const children = Number(childrenRaw)
+  const rooms = Number(roomsRaw)
+  const propertyId = propertyIdRaw ? Number(propertyIdRaw) : null
+  if (
+    !Number.isInteger(adults) || adults < 1 || adults > 30
+    || !Number.isInteger(children) || children < 0 || children > 10
+    || !Number.isInteger(rooms) || rooms < 1 || rooms > 30
+    || rooms > adults
+    || (propertyId !== null && (!Number.isInteger(propertyId) || propertyId <= 0))
+  ) {
+    return { ok: false, reason: 'invalid' }
+  }
+
+  const childAges = childAgesRaw
+    ? childAgesRaw.split(',').map((value) => Number(value.trim()))
+    : []
+  if (children === 0) {
+    childAges.length = 0
+  } else if (
+    childAges.length !== children
+    || childAges.some((age) => !Number.isInteger(age) || age < 0 || age > 17)
+  ) {
+    return { ok: false, reason: 'invalid' }
+  }
+
+  return {
+    ok: true,
+    params: {
+      query,
+      city,
+      propertyId,
+      checkIn,
+      checkOut,
+      adults,
+      children,
+      childAges,
+      rooms,
+    },
+  }
+}
+
+export async function handleBookingSearch(request: Request): Promise<Response> {
+  if (request.method !== 'GET') return bookingJsonResponse({ ok: false, reason: 'method' }, 405)
+
+  const parsed = parseBookingSearchParams(new URL(request.url))
+  if (!parsed.ok) return bookingJsonResponse({ ok: false, reason: parsed.reason }, 400)
+
+  const result = await searchBookingProperty(parsed.params, getSerpApiKey())
+  return bookingJsonResponse(result)
+}
+
 export default async function middleware(request: Request) {
   const url = new URL(request.url)
   const pathname = url.pathname
   const ua = request.headers.get('user-agent') || ''
+
+  // SerpApi-backed Booking.com search proxy — handled before every rewrite so
+  // it can never be SPA-rewritten or served the bot prerender.
+  if (pathname === BOOKING_SEARCH_PATH) return handleBookingSearch(request)
 
   // SerpApi-backed Google Maps search proxy — handled before every rewrite so
   // it can never be SPA-rewritten or served the bot prerender.

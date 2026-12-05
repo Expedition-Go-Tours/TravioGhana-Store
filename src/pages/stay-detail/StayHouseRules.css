@@ -1,0 +1,139 @@
+.sd-house-rules {
+  margin: 26px 0 30px;
+  border-top: 1px solid #eaedf0;
+  padding-top: 28px;
+}
+
+.sd-house-rules-heading h2 {
+  margin: 0;
+  color: #151a23;
+  font-family: var(--font-heading, 'Manrope', sans-serif);
+  font-size: 25px;
+  letter-spacing: -0.35px;
+}
+
+.sd-house-rules-heading p {
+  max-width: 680px;
+  margin: 5px 0 16px;
+  color: #6b7280;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.sd-house-rules-card {
+  overflow: hidden;
+  border: 1px solid #e3e8ec;
+  border-radius: 15px;
+  background: #fff;
+}
+
+.sd-house-rule {
+  display: grid;
+  grid-template-columns: minmax(180px, 0.9fr) minmax(0, 2fr);
+  gap: 22px;
+  border-top: 1px solid #eef1f3;
+  padding: 15px 18px;
+}
+
+.sd-house-rule:first-child {
+  border-top: 0;
+}
+
+.sd-house-rule-label {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  color: #172033;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.45;
+}
+
+.sd-house-rule-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: #f3f7f4;
+  color: #129f45;
+}
+
+.sd-house-rule-value p {
+  margin: 0;
+  color: #4f5b6b;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.sd-house-rule-value span {
+  display: block;
+  margin-top: 3px;
+  color: #8a93a0;
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+.sd-fine-print {
+  margin-top: 14px;
+  border: 1px solid #e3e8ec;
+  border-radius: 12px;
+  background: #fbfcfb;
+}
+
+.sd-fine-print summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 13px 15px;
+  color: #172033;
+  font-size: 13px;
+  font-weight: 800;
+  list-style: none;
+  cursor: pointer;
+}
+
+.sd-fine-print summary::-webkit-details-marker {
+  display: none;
+}
+
+.sd-fine-print summary svg:first-child {
+  color: #129f45;
+}
+
+.sd-fine-print-chevron {
+  margin-left: auto;
+  color: #8a93a0;
+  transition: transform 0.18s ease;
+}
+
+.sd-fine-print[open] .sd-fine-print-chevron {
+  transform: rotate(180deg);
+}
+
+.sd-fine-print-body {
+  display: grid;
+  gap: 9px;
+  border-top: 1px solid #eef1f3;
+  padding: 13px 15px 16px;
+}
+
+.sd-fine-print-body p {
+  margin: 0;
+  color: #697586;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+@media (max-width: 700px) {
+  .sd-house-rules-heading h2 {
+    font-size: 21px;
+  }
+
+  .sd-house-rule {
+    grid-template-columns: 1fr;
+    gap: 5px;
+    padding: 13px 14px;
+  }
+}

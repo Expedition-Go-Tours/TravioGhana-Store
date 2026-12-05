@@ -1,21 +1,213 @@
-import { useMemo } from 'react'
-import { STAYS, STAYS_BY_SLUG, type Stay } from '../data/stays'
-import { filterStays, type StayFilters } from '../lib/staysScope'
+import { useEffect, useState } from 'react'
+import { io, type Socket } from 'socket.io-client'
+import { STAYS, STAYS_BY_SLUG, type Stay, type StayCategoryId } from '../data/stays'
+import { filterStays, isStayCategoryId, type StayFilters } from '../lib/staysScope'
+import { getApiBaseUrl, getAuthToken, subscribeToAuthState } from '../lib/auth'
+import { ApiError } from '../lib/api'
+import { listStays, getStay, type ApiStay } from '../lib/staysApi'
+import { lookupStayBookingMatch, stayBookingSourceFromMatch } from '../lib/stayBookingMatch'
 
 /**
- * Catalogue hook for the Stays vertical.
+ * Live Stays catalogue for the customer storefront.
  *
- * The reference ships a fixed catalogue, so this resolves synchronously. The
- * signature (filters in, stays out) is deliberately the same shape a live
- * catalogue query will have, keeping the page and cards independent of where
- * the inventory comes from.
+ * The reference dataset remains as an instant first paint / offline fallback,
+ * but once the Stays API answers, the live ACTIVE properties replace it. Socket
+ * events from /stays-socket trigger a refetch so supplier availability and rate
+ * edits appear without a manual reload.
  */
-export function useStays(filters: StayFilters = {}): Stay[] {
-  return useMemo(() => filterStays(filters), [filters])
+let cached: Stay[] | null = null
+let cacheLoaded = false
+const bySlug = new Map<string, Stay>()
+const listeners = new Set<() => void>()
+let staysSocket: Socket | null = null
+let socketTimer: ReturnType<typeof setTimeout> | null = null
+let authHooked = false
+
+function normalizedCategories(api: ApiStay): StayCategoryId[] {
+  const categories = (api.categories || []).filter(isStayCategoryId)
+  if (categories.length) return categories
+  const type = String(api.type || '').toLowerCase()
+  if (type.includes('hotel')) return ['hotels']
+  if (type.includes('apartment')) return ['apartments']
+  if (type.includes('villa')) return ['villas']
+  if (type.includes('beach')) return ['beach-resorts']
+  if (type.includes('guest')) return ['guest-houses']
+  return ['boutique-stays']
 }
 
-export function useStay(slug: string | undefined): Stay | undefined {
-  return slug ? STAYS_BY_SLUG.get(slug) : undefined
+export function mapApiStay(api: ApiStay): Stay {
+  const bookingMatch = lookupStayBookingMatch({
+    name: api.name,
+    city: api.city || '',
+    id: api.id,
+  })
+  return {
+    id: api.id,
+    slug: api.slug || api.id,
+    name: api.name,
+    city: api.city || '',
+    area: api.area || '',
+    region: api.region || '',
+    type: api.type || 'Stay',
+    categories: normalizedCategories(api),
+    features: Array.isArray(api.features)
+      ? api.features.map((feature) => String(feature)).filter(Boolean)
+      : [],
+    priceGhs: Number(api.priceGhs || 0),
+    priceUsd: Number(api.priceUsd || 0) || undefined,
+    rating: Number((api as unknown as { rating?: number }).rating || 0),
+    reviewCount: Number((api as unknown as { reviewCount?: number }).reviewCount || 0),
+    description: api.description || '',
+    photos: Array.isArray(api.photos) ? api.photos : [],
+    coverPhoto: api.coverPhoto || undefined,
+    source: 'live-api',
+    address: api.address || undefined,
+    booking: stayBookingSourceFromMatch(bookingMatch) ?? undefined,
+  }
+}
+
+function notify() {
+  listeners.forEach((listener) => listener())
+}
+
+function ensureStaysSocket() {
+  if (staysSocket || typeof window === 'undefined') return
+  try {
+    const configured = String(import.meta.env.VITE_STAYS_SOCKET_URL || '').trim()
+    const base = getApiBaseUrl()
+    const url = configured || new URL(base, window.location.origin).origin
+    staysSocket = io(url, {
+      path: '/stays-socket',
+      transports: ['websocket', 'polling'],
+      reconnection: true,
+      reconnectionDelayMax: 10_000,
+      // Called on every connect/reconnect, so a refreshed token is used
+      // without tearing the socket down.
+      auth: (done) => {
+        getAuthToken()
+          .then((token) => done(token ? { token } : {}))
+          .catch(() => done({}))
+      },
+    })
+    const bump = () => {
+      if (socketTimer) clearTimeout(socketTimer)
+      // Listeners own their refetch; this only coalesces bursts of edits.
+      socketTimer = setTimeout(notify, 150)
+    }
+    for (const event of [
+      'stays.changed',
+      'stays.booking.created',
+      'stays.booking.paid',
+      'stays.booking.updated',
+      'stays.booking.cancelled',
+    ]) {
+      staysSocket.on(event, bump)
+    }
+
+    if (!authHooked) {
+      authHooked = true
+      let first = true
+      subscribeToAuthState(() => {
+        if (first) {
+          first = false
+          return
+        }
+        // Login/logout changes which private rooms this connection may join.
+        staysSocket?.disconnect()
+        staysSocket?.connect()
+      }).catch(() => {})
+    }
+  } catch {
+    staysSocket = null
+  }
+}
+
+async function fetchLiveCatalogue(): Promise<Stay[]> {
+  const rows = await listStays({})
+  cached = rows.map(mapApiStay)
+  cacheLoaded = true
+  bySlug.clear()
+  for (const stay of cached) bySlug.set(stay.slug, stay)
+  return cached
+}
+
+export function useStaysVersion(): number {
+  const [version, setVersion] = useState(0)
+  useEffect(() => {
+    const listener = () => setVersion((value) => value + 1)
+    listeners.add(listener)
+    ensureStaysSocket()
+    return () => {
+      listeners.delete(listener)
+    }
+  }, [])
+  return version
+}
+
+export function useStays(filters: StayFilters = {}): Stay[] {
+  const version = useStaysVersion()
+  const [live, setLive] = useState<Stay[] | null>(cached)
+  const [loaded, setLoaded] = useState(cacheLoaded)
+
+  useEffect(() => {
+    let active = true
+    fetchLiveCatalogue()
+      .then((rows) => {
+        if (!active) return
+        setLive(rows)
+        setLoaded(true)
+      })
+      .catch(() => {
+        // Keep the reference catalogue if the API is unreachable; the booking
+        // action still reports its own error.
+      })
+    return () => { active = false }
+  }, [version])
+
+  const catalogue = loaded && live ? live : STAYS
+  return filterStays(filters, catalogue)
+}
+
+export function useStay(slug: string | undefined): { stay: Stay | undefined; loading: boolean } {
+  const version = useStaysVersion()
+  const fallback = slug ? STAYS_BY_SLUG.get(slug) : undefined
+  const initial = slug ? bySlug.get(slug) || fallback : undefined
+  const [stay, setStay] = useState<Stay | undefined>(initial)
+  // A live-only property has no mock fallback, so the page must distinguish
+  // "still loading" from "not found" instead of flashing a 404.
+  const [loadedSlug, setLoadedSlug] = useState<string | null>(initial && slug ? slug : null)
+  const loading = Boolean(slug) && loadedSlug !== slug
+
+  useEffect(() => {
+    if (!slug) return
+    let active = true
+    getStay(slug)
+      .then((api) => {
+        if (!active) return
+        const mapped = mapApiStay(api)
+        bySlug.set(mapped.slug, mapped)
+        setStay(mapped)
+        setLoadedSlug(slug)
+      })
+      .catch((err) => {
+        if (!active) return
+        // A live 404 means the supplier unpublished a property that this
+        // session has seen from the API. Reference-only catalogue entries
+        // (including the matched Booking.com demo cards) still fall back, so
+        // local development and the curated reference catalogue keep working
+        // when the Stays service does not list a slug.
+        if (err instanceof ApiError && err.status === 404) {
+          setStay(fallback && !bySlug.has(slug) ? fallback : undefined)
+        } else {
+          setStay((current) => current ?? fallback)
+        }
+        setLoadedSlug(slug)
+      })
+    return () => { active = false }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [slug, version])
+
+  return { stay: loadedSlug === slug ? stay : undefined, loading }
 }
 
 export { STAYS }

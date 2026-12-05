@@ -8,6 +8,8 @@
 }
 
 .stay-guest-picker__inner {
+  max-height: calc(100vh - 140px);
+  overflow-y: auto;
   padding: 20px;
   font-family: var(--font-body, 'DM Sans', sans-serif);
 }
@@ -78,6 +80,59 @@
   font-weight: 600;
   line-height: 1;
   text-align: center;
+}
+
+.stay-guest-picker__ages {
+  margin: 4px 0 8px;
+  border-top: 1px solid #eef1f4;
+  padding-top: 12px;
+}
+
+.stay-guest-picker__ages-title {
+  display: block;
+  margin-bottom: 9px;
+  color: #6b7280;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.stay-guest-picker__age-list {
+  display: grid;
+  gap: 8px;
+}
+
+.stay-guest-picker__age {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.stay-guest-picker__age-label {
+  color: #374151;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.stay-guest-picker__age-select {
+  height: 36px;
+  min-width: 112px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  background: #fff;
+  color: #111827;
+  padding: 0 9px;
+  font-family: var(--font-body, 'DM Sans', sans-serif);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.stay-guest-picker__age-select:focus-visible {
+  outline: 2px solid var(--bv-accent, #16a34a);
+  outline-offset: 1px;
 }
 
 .stay-guest-picker__done {
