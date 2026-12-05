@@ -174,11 +174,6 @@ export default function BookingWidget({ tour, getAvailability: propGetAvailabili
   // "price updated" note); reset when a new refresh starts.
   const [priceUpdated, setPriceUpdated] = useState(false)
   const [pricingLoading, setPricingLoading] = useState(false)
-  // Live-headline strike-through: the previously displayed live total (kept
-  // across traveler changes) so the widget can show "old price struck
-  // through next to the new price" while the picker is being adjusted.
-  const [previousLiveTotal, setPreviousLiveTotal] = useState<number | null>(null)
-  const [lastLiveShown, setLastLiveShown] = useState<number | null>(null)
   const guestRef = useRef<HTMLDivElement>(null)
   const calendarRef = useRef<HTMLDivElement>(null)
 
@@ -801,19 +796,13 @@ export default function BookingWidget({ tour, getAvailability: propGetAvailabili
   // Server-side offer/promo figures only apply alongside a matching quote.
   const savedAmount = quoteMatchesSelection && pricingResult ? pricingResult.discounts : 0
   const subtotalAmount = quoteMatchesSelection && pricingResult ? pricingResult.subtotal : clientSubtotal
-
-  // Keep the previously displayed live total so the headline can strike it
-  // through next to the new price whenever the traveler selection changes the
-  // figure. React-recommended "adjust state during render" pattern — both
-  // branches settle after one pass (the conditions they flip become false).
-  const liveTracked = travelerTouched && !pricingLoading && totalTravelers > 0 && displayTotal > 0
-  if (!travelerTouched && lastLiveShown != null) {
-    setLastLiveShown(null)
-    setPreviousLiveTotal(null)
-  } else if (liveTracked && lastLiveShown !== displayTotal) {
-    setPreviousLiveTotal(lastLiveShown)
-    setLastLiveShown(displayTotal)
-  }
+  // Keep the original selection subtotal struck through next to the live
+  // total. This is what preserves the "was $90, now $79" headline when the
+  // party drops to one traveler, instead of dropping the crossed-out price as
+  // soon as the picker is touched.
+  const liveSubtotal = subtotalAmount
+  const liveDiscount = quoteMatchesSelection ? savedAmount : clientOfferDiscount
+  const showLiveStrike = !pricingLoading && liveDiscount > 0 && liveSubtotal > displayTotal
 
   // A live supplier offer — the gate for the "Best price" pill at the top of
   // the card. Any active offer qualifies, mirroring the "Special Offer" tag on
@@ -898,9 +887,9 @@ export default function BookingWidget({ tour, getAvailability: propGetAvailabili
             {showLiveTotal ? (
               <>
                 <span className="booking-price-from">{t('common.from')}</span>
-                {!pricingLoading && previousLiveTotal != null && previousLiveTotal !== displayTotal && showPromoPrice && (
+                {showLiveStrike && (
                   <span className="booking-price-amount booking-price-amount--strike">
-                    {formatMoney(previousLiveTotal)}
+                    {formatMoney(liveSubtotal)}
                   </span>
                 )}
                 <span className="booking-price-amount booking-price-amount--live">
