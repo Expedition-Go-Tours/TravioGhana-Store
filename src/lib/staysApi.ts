@@ -54,6 +54,8 @@ export type ApiStay = {
   cancellationPolicy?: Record<string, unknown>
   rooms?: ApiRoom[]
   revision?: number
+  createdAt?: string | null
+  updatedAt?: string | null
 }
 
 export type ApiRatePlan = {

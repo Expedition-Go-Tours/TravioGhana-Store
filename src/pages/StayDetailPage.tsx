@@ -52,6 +52,13 @@ const STAY_TABS = [
   { key: 'supplier', label: 'Supplier' },
 ]
 
+/**
+ * The public Stays checkout ships separately from the read-only catalogue.
+ * Until `VITE_STAYS_CHECKOUT_ENABLED=true`, live cards keep the request flow
+ * instead of linking to a `/book` page whose API routes are not deployed yet.
+ */
+const STAYS_CHECKOUT_ENABLED = import.meta.env.VITE_STAYS_CHECKOUT_ENABLED === 'true'
+
 function StayNotFound() {
   return (
     <div className="stay-detail-page">
@@ -349,7 +356,9 @@ export default function StayDetailPage() {
   // The detail page presents the Booking.com live rate. A live Travio
   // supplier listing keeps its own rate on the card and confirms it on the
   // checkout page; TravioCheckout remains the source of record.
-  const travioLive = stay.source === 'live-api'
+  const liveApiStay = stay.source === 'live-api'
+  const travioLive = liveApiStay && STAYS_CHECKOUT_ENABLED
+  const checkoutOpeningSoon = liveApiStay && !STAYS_CHECKOUT_ENABLED
   const displayNightlyUsd = detail.rate.nightlyUsd ?? stayPriceUsd(stay)
   const saved = isSaved(stay.id)
   const stayReviews = STAY_REVIEWS.filter((review) => review.stayId === stay.id)
@@ -656,11 +665,13 @@ export default function StayDetailPage() {
             </div>
 
             <div className="vertical-book-context">
-              {travioLive
-                ? 'Live Booking.com rate shown for comparison. Continue to the Travio checkout to confirm the supplier rate and payment.'
-                : detail.rate.source === 'booking'
-                  ? 'Live Booking.com rate for your dates. The property confirms rooms and the final rate before payment.'
-                  : 'Your dates and guest details are carried into this request. The property confirms rooms and the final rate before payment.'}
+              {checkoutOpeningSoon
+                ? 'Live Travio inventory. Online booking for this property opens soon — contact us to reserve your stay.'
+                : travioLive
+                  ? 'Live Booking.com rate shown for comparison. Continue to the Travio checkout to confirm the supplier rate and payment.'
+                  : detail.rate.source === 'booking'
+                    ? 'Live Booking.com rate for your dates. The property confirms rooms and the final rate before payment.'
+                    : 'Your dates and guest details are carried into this request. The property confirms rooms and the final rate before payment.'}
             </div>
 
             <form
@@ -712,9 +723,11 @@ export default function StayDetailPage() {
             </form>
 
             <div className={`td-book-toast${requested ? ' show' : ''}`} role="status">
-              {travioLive
-                ? 'Live rooms, prices and secure payment are confirmed on the next step.'
-                : 'Stay request ready — the property will confirm rooms and the final rate.'}
+              {checkoutOpeningSoon
+                ? 'Online booking for this property opens soon. Contact us to reserve your stay.'
+                : travioLive
+                  ? 'Live rooms, prices and secure payment are confirmed on the next step.'
+                  : 'Stay request ready — the property will confirm rooms and the final rate.'}
             </div>
 
             <Link to="/stays/bookings" className="td-book-booking-link">

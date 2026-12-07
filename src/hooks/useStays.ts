@@ -63,6 +63,8 @@ export function mapApiStay(api: ApiStay): Stay {
     source: 'live-api',
     address: api.address || undefined,
     booking: stayBookingSourceFromMatch(bookingMatch) ?? undefined,
+    createdAt: api.createdAt || undefined,
+    updatedAt: api.updatedAt || undefined,
   }
 }
 

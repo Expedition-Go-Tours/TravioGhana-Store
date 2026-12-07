@@ -26,6 +26,7 @@ import {
   buildStaySearchHref,
   formatStayDate,
   hasStaySearchParams,
+  newestStaysFirst,
   parseStayFilters,
 } from '../lib/staysScope'
 import { scrollToPosition } from '../lib/scrollToTop'
@@ -230,7 +231,7 @@ function StayHome() {
   const topRated = [...allStays].sort((a, b) => b.rating - a.rating).slice(0, MAX_RAIL_ITEMS)
   const urgent = rotate(allStays, 4).slice(0, MAX_RAIL_ITEMS)
   const offers = rotate(allStays, 6).slice(0, MAX_RAIL_ITEMS)
-  const newest = [...allStays].reverse().slice(0, MAX_RAIL_ITEMS)
+  const newest = newestStaysFirst(allStays).slice(0, MAX_RAIL_ITEMS)
   const nearby = allStays.filter((stay) => stay.city === 'Accra').slice(0, MAX_RAIL_ITEMS)
 
   return (

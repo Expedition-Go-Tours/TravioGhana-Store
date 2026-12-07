@@ -4,10 +4,11 @@ import {
   filterStays,
   formatStayDate,
   hasStaySearchParams,
+  newestStaysFirst,
   parseStayFilters,
   stayPlaceScore,
 } from './staysScope'
-import { searchStayPlaces, STAYS } from '../data/stays'
+import { searchStayPlaces, STAYS, type Stay } from '../data/stays'
 
 describe('stays catalogue filters', () => {
   it('filters by category', () => {
@@ -59,6 +60,37 @@ describe('stays catalogue filters', () => {
     const stays = filterStays({})
     expect(stays).toHaveLength(STAYS.length)
     expect(stays[0].id).toBe(STAYS[0].id)
+  })
+
+  it('sorts a live API catalogue by updatedAt, newest first', () => {
+    const liveStay = (id: string, updatedAt: string): Stay => ({
+      ...STAYS[0],
+      id,
+      slug: id,
+      name: id,
+      source: 'live-api',
+      updatedAt,
+    })
+    const catalogue = [
+      liveStay('old', '2026-11-01T10:00:00.000Z'),
+      liveStay('fresh', '2026-12-07T10:00:00.000Z'),
+      liveStay('middle', '2026-11-20T10:00:00.000Z'),
+    ]
+
+    expect(newestStaysFirst(catalogue).map((stay) => stay.id)).toEqual([
+      'fresh',
+      'middle',
+      'old',
+    ])
+    expect(
+      filterStays({ sort: 'newest' }, catalogue).map((stay) => stay.id),
+    ).toEqual(['fresh', 'middle', 'old'])
+  })
+
+  it('keeps the reference catalogue reverse order when timestamps are absent', () => {
+    const ordered = newestStaysFirst(STAYS)
+    expect(ordered[0].id).toBe(STAYS[STAYS.length - 1].id)
+    expect(ordered[ordered.length - 1].id).toBe(STAYS[0].id)
   })
 })
 

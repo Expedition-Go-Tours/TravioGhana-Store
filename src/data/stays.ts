@@ -90,6 +90,9 @@ export interface Stay {
   /** City/area-level fallback pin; live coordinates override it. */
   coordinates?: { lat: number; lng: number }
   booking?: StayBookingSource
+  /** Live API timestamps; reference catalogue entries leave these unset. */
+  createdAt?: string | null
+  updatedAt?: string | null
 }
 
 /** Every stay carries a five-photo gallery, cycling through the reference set. */

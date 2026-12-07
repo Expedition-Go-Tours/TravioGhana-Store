@@ -103,11 +103,44 @@ function matchesPriceBand(stay: Stay, band: StayPriceBand): boolean {
   return stay.priceGhs > 3500
 }
 
+function stayTimestamp(stay: Stay): number | null {
+  const value = stay.updatedAt || stay.createdAt
+  if (!value) return null
+  const timestamp = Date.parse(value)
+  return Number.isFinite(timestamp) ? timestamp : null
+}
+
+/**
+ * Newest-first ordering for the Stays catalogue.
+ *
+ * The public Stays API returns live properties ordered by `updatedAt` desc.
+ * Using the timestamps makes that explicit and keeps a newly published
+ * property at the front of the home rail. The reference catalogue has no
+ * timestamps, so it keeps its existing "last seeded is newest" behavior.
+ */
+export function newestStaysFirst(stays: Stay[]): Stay[] {
+  const hasTimestamps = stays.some((stay) => stayTimestamp(stay) != null)
+  if (!hasTimestamps) return [...stays].reverse()
+
+  return [...stays].sort((a, b) => {
+    const aTime = stayTimestamp(a)
+    const bTime = stayTimestamp(b)
+    if (aTime != null && bTime != null && aTime !== bTime) return bTime - aTime
+    if (aTime != null && bTime == null) return -1
+    if (aTime == null && bTime != null) return 1
+    return 0
+  })
+}
+
 /** Filters and sorts the catalogue. The reference keeps the base order. */
 export function filterStays(filters: StayFilters, catalogue: Stay[] = STAYS): Stay[] {
   const place = filters.place?.trim()
   const keyword = filters.q?.trim()
   const amenities = filters.amenities ?? []
+  const sort = filters.sort ?? 'recommended'
+  const newestOrder = sort === 'newest'
+    ? new Map(newestStaysFirst(catalogue).map((stay, index) => [stay.id, index]))
+    : null
 
   const rows = catalogue.map((stay, index) => ({
     stay,
@@ -125,7 +158,6 @@ export function filterStays(filters: StayFilters, catalogue: Stay[] = STAYS): St
     return true
   })
 
-  const sort = filters.sort ?? 'recommended'
   filtered.sort((a, b) => {
     // A place search leads with exact city/area matches, then the region.
     if (place && b.placeScore !== a.placeScore) return b.placeScore - a.placeScore
@@ -137,7 +169,7 @@ export function filterStays(filters: StayFilters, catalogue: Stay[] = STAYS): St
       case 'price-desc':
         return b.stay.priceGhs - a.stay.priceGhs
       case 'newest':
-        return b.index - a.index
+        return (newestOrder?.get(a.stay.id) ?? 0) - (newestOrder?.get(b.stay.id) ?? 0)
       default:
         return a.index - b.index
     }
