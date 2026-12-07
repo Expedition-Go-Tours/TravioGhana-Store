@@ -155,7 +155,7 @@ function AppContent() {
       prefetchRestaurantHome()
       prefetchStaysHome()
     }
-    if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
+    if (typeof window.requestIdleCallback === 'function') {
       const id = window.requestIdleCallback(warm, { timeout: 4000 })
       return () => window.cancelIdleCallback(id)
     }
