@@ -459,15 +459,15 @@ export default function PlaceDetailPage() {
             </div>
           </div>
 
-          <PlaceGallery
-            place={place}
-            photos={galleryPhotos}
-            fallbackPhotos={nearbyPhotos}
-            gallery={place.gallery ?? []}
-          />
-
           <div className="place-detail__body">
             <div className="place-detail__main">
+              <PlaceGallery
+                place={place}
+                photos={galleryPhotos}
+                fallbackPhotos={nearbyPhotos}
+                gallery={place.gallery ?? []}
+              />
+
               <section className="place-detail__section" aria-labelledby="place-about">
                 <h2 id="place-about">About</h2>
                 <p>{place.about || fallbackAbout(place)}</p>

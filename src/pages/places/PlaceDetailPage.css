@@ -145,7 +145,7 @@
   width: 100%;
   grid-template-columns: minmax(0, 68fr) minmax(0, 32fr);
   gap: 4px;
-  margin-top: 18px;
+  margin: 0 0 34px;
   border-radius: 12px;
   overflow: hidden;
 }
@@ -162,7 +162,7 @@
 
 @media (min-width: 901px) {
   .rd-gallery:not(.rd-gallery--single) {
-    aspect-ratio: 1.9 / 1;
+    aspect-ratio: 2.2 / 1;
   }
 
   .rd-gallery:not(.rd-gallery--single) .rd-gallery__main {

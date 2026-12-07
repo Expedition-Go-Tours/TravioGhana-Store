@@ -1,6 +1,6 @@
-/* Place cards reuse the TourCard shell and badge system exactly; only the
-   tag colours live here, in the same tinted-bg + tinted-border style as the
-   tour badge variants (pickup / meeting / accommodation / …). */
+/* Place cards reuse the TourCard shell and badge system exactly. The tag
+   colours use the shared --bv-* semantic tokens (warn/success/info), not
+   ad-hoc pastels: amber = accolades, green = positive/nature, blue = discovery. */
 
 /* The wishlist heart sits on the card, not inside the link, so the shell is
    the positioning context (same visual spot as the tour card's heart). */
@@ -9,38 +9,23 @@
   height: 100%;
 }
 
-.place-card__tag--featured {
-  color: #9a3412;
-  background: rgba(234, 88, 12, 0.09);
-  border-color: rgba(234, 88, 12, 0.2);
-}
-
-.place-card__tag--popular {
-  color: #b45309;
-  background: rgba(217, 119, 6, 0.09);
-  border-color: rgba(217, 119, 6, 0.2);
-}
-
-.place-card__tag--hidden-gem {
-  color: #6d28d9;
-  background: rgba(124, 58, 237, 0.09);
-  border-color: rgba(124, 58, 237, 0.2);
-}
-
+.place-card__tag--featured,
 .place-card__tag--top-rated {
-  color: #15803d;
-  background: rgba(22, 163, 74, 0.09);
-  border-color: rgba(22, 163, 74, 0.2);
+  color: var(--bv-warn-text, #b54708);
+  background: var(--bv-warn-bg, #fff4e5);
+  border-color: rgba(183, 71, 8, 0.2);
 }
 
-.place-card__tag--family {
-  color: #1d4ed8;
-  background: rgba(59, 130, 246, 0.09);
-  border-color: rgba(59, 130, 246, 0.2);
-}
-
+.place-card__tag--popular,
 .place-card__tag--scenic {
-  color: #0e7490;
-  background: rgba(8, 145, 178, 0.09);
-  border-color: rgba(8, 145, 178, 0.2);
+  color: var(--bv-success-text, #067647);
+  background: var(--bv-success-bg, #ecfdf3);
+  border-color: rgba(6, 118, 71, 0.18);
+}
+
+.place-card__tag--hidden-gem,
+.place-card__tag--family {
+  color: var(--bv-info-text, #175cd3);
+  background: var(--bv-info-bg, #eff8ff);
+  border-color: rgba(23, 92, 211, 0.18);
 }

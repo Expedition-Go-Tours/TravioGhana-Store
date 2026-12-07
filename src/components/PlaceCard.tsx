@@ -20,7 +20,7 @@ const PLACE_TAGS: Record<PlaceTag, { label: string; Icon: LucideIcon }> = {
   scenic: { label: 'Scenic', Icon: Mountain },
 }
 
-export function PlaceTagChips({ tags }: { tags?: PlaceTag[] }) {
+export function PlaceTagChips({ tags, showIcon = true }: { tags?: PlaceTag[]; showIcon?: boolean }) {
   if (!tags?.length) return null
   return (
     <>
@@ -29,7 +29,7 @@ export function PlaceTagChips({ tags }: { tags?: PlaceTag[] }) {
         if (!meta) return null
         return (
           <span key={tag} className={`tour-card-badge place-card__tag place-card__tag--${tag}`}>
-            <meta.Icon size={12} strokeWidth={2.2} aria-hidden="true" />
+            {showIcon && <meta.Icon size={12} strokeWidth={2.2} aria-hidden="true" />}
             {meta.label}
           </span>
         )
@@ -126,7 +126,7 @@ export default function PlaceCard({ place, priority = false, section = 'places',
           <h3 className="tour-card-title" title={place.name}>{place.name}</h3>
 
           <div className="tour-card-meta">
-            <PlaceTagChips tags={place.tags} />
+            <PlaceTagChips tags={place.tags} showIcon={false} />
           </div>
 
           <div className="tour-card-bottom">
