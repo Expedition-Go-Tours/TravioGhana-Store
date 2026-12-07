@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import {
   ArrowLeft,
-  ArrowUpRight,
   Camera,
   ChevronRight,
   Check,
@@ -12,8 +11,10 @@ import {
   Heart,
   Info,
   MapPin,
+  Navigation,
   Phone,
   Share2,
+  ShieldCheck,
   Star,
   Tag,
   Ticket,
@@ -62,6 +63,50 @@ function websiteLabel(url: string) {
 function hoursCaveat(status: string | null) {
   if (!status) return null
   return /^Published/i.test(status) ? null : 'Hours can change — confirm before you travel.'
+}
+
+/**
+ * Keyless OpenStreetMap preview centred on the place — the same embed the
+ * restaurant detail page uses, so the two verticals share one map treatment.
+ * Without coordinates the page falls back to the address instead of guessing.
+ */
+function mapPreviewUrl(lat: number, lng: number): string {
+  const latSpan = 0.0042
+  const lngSpan = latSpan * 1.55
+  const bbox = [lng - lngSpan, lat - latSpan, lng + lngSpan, lat + latSpan]
+    .map((value) => value.toFixed(5))
+    .join('%2C')
+  return `https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${lat.toFixed(
+    5,
+  )}%2C${lng.toFixed(5)}`
+}
+
+const SECTION_LABELS: Record<string, string> = {
+  'place-overview': 'Overview',
+  'place-plan': 'Plan your visit',
+  'place-tours': 'Tours',
+  'place-location': 'Location',
+}
+
+/** Matches the section scroll-margin so a heading becomes active under the sticky nav. */
+function sectionTriggerOffset(): number {
+  const rootStyle = getComputedStyle(document.documentElement)
+  const banner = Number.parseFloat(rootStyle.getPropertyValue('--preview-banner-height')) || 0
+  return 150 + banner
+}
+
+function activeSectionFor(ids: string[]): string | null {
+  const ranked = ids.filter((id) => document.getElementById(id))
+  if (ranked.length === 0) return null
+  const trigger = window.scrollY + sectionTriggerOffset()
+  let active = ranked[0]
+  for (const id of ranked) {
+    const element = document.getElementById(id)
+    if (!element) continue
+    if (element.getBoundingClientRect().top + window.scrollY > trigger) break
+    active = id
+  }
+  return active
 }
 
 function isCityPlace(place: PlaceDetail['place']) {
@@ -297,6 +342,52 @@ export default function PlaceDetailPage() {
   const cityPlace = place ? isCityPlace(place) : false
   const recentPlaces = useRecentPlaces()
 
+  // Sticky anchor-nav tabs. Only the sections that render are listed, so the
+  // bar never shows a tab with nothing behind it.
+  const sectionIds = useMemo(() => {
+    const visit = place?.visit
+    const hasLocation =
+      (place?.latitude != null && place?.longitude != null) ||
+      Boolean(visit?.address) ||
+      Boolean(visit?.mapsUrl)
+    const ids = ['place-overview']
+    if (
+      visit &&
+      (visit.hours ||
+        visit.address ||
+        visit.phone ||
+        visit.website ||
+        visit.email ||
+        visit.visitorNotes ||
+        visit.accessNote ||
+        visit.bookingNotes)
+    ) {
+      ids.push('place-plan')
+    }
+    ids.push('place-tours')
+    if (hasLocation) ids.push('place-location')
+    return ids
+  }, [place])
+
+  const [activeSection, setActiveSection] = useState(sectionIds[0] ?? 'place-overview')
+
+  useEffect(() => {
+    let frame = 0
+    const sync = () => {
+      frame = 0
+      setActiveSection(activeSectionFor(sectionIds) ?? sectionIds[0])
+    }
+    const onScroll = () => {
+      if (!frame) frame = window.requestAnimationFrame(sync)
+    }
+    sync()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => {
+      if (frame) window.cancelAnimationFrame(frame)
+      window.removeEventListener('scroll', onScroll)
+    }
+  }, [sectionIds])
+
   useEffect(() => {
     if (!place) return
     recordRecentPlace({
@@ -452,14 +543,17 @@ export default function PlaceDetailPage() {
             <ArrowLeft size={15} aria-hidden="true" /> See all places
           </Link>
 
-          <div className="place-detail__title-row">
-            <div>
-              <h1>{place.name}</h1>
+          <header className="place-detail__header">
+            <div className="place-detail__header__main">
+              <div className="place-detail__title-row">
+                <h1>{place.name}</h1>
+                {place.category && <span className="place-detail__badge">{place.category}</span>}
+              </div>
               <div className="place-detail__meta">
                 {place.avgRating != null && place.avgRating > 0 && (
                   <span className="place-detail__rating">
                     <Star size={15} aria-hidden="true" />
-                    {place.avgRating.toFixed(1)}
+                    <strong>{place.avgRating.toFixed(1)}</strong>
                     {place.visit?.tripadvisor?.reviews != null && (
                       <span className="place-detail__rating-count">
                         ({place.visit.tripadvisor.reviews.toLocaleString()})
@@ -477,11 +571,35 @@ export default function PlaceDetailPage() {
                 )}
               </div>
             </div>
+
             <div className="place-detail__actions">
               <SaveButton place={place} />
               <ShareButton title={place.name} />
+              {mapHref && (
+                <a
+                  className="place-detail__action place-detail__action--primary"
+                  href={mapHref}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  <Navigation size={16} aria-hidden="true" /> Directions
+                </a>
+              )}
             </div>
-          </div>
+          </header>
+
+          <nav className="place-detail__anchor-nav" aria-label="Place sections">
+            {sectionIds.map((id) => (
+              <a
+                key={id}
+                href={`#${id}`}
+                className={activeSection === id ? 'is-active' : undefined}
+                aria-current={activeSection === id ? 'location' : undefined}
+              >
+                {SECTION_LABELS[id]}
+              </a>
+            ))}
+          </nav>
 
           <div className="place-detail__body">
             <div className="place-detail__main">
@@ -490,8 +608,13 @@ export default function PlaceDetailPage() {
                 gallery={place.gallery ?? []}
               />
 
-              <section className="place-detail__section" aria-labelledby="place-about">
-                <h2 id="place-about">About</h2>
+              <section className="place-detail__section" id="place-overview" aria-labelledby="place-about">
+                <div className="place-detail__section-head">
+                  <div>
+                    <span className="place-detail__eyebrow">The essentials</span>
+                    <h2 id="place-about">About {place.name}</h2>
+                  </div>
+                </div>
                 <p>{place.about || place.visit?.background || fallbackAbout(place)}</p>
                 {place.category && (
                   <div className="place-detail__tags">
@@ -502,40 +625,73 @@ export default function PlaceDetailPage() {
                 )}
               </section>
 
-              {(place.visit?.visitorNotes ||
-                place.visit?.accessNote ||
-                place.visit?.bookingNotes) && (
-                <section className="place-detail__section" aria-labelledby="place-plan">
-                  <h2 id="place-plan">Plan your visit</h2>
-                  <div className="place-detail__visit">
-                    {place.visit.visitorNotes && (
-                      <div className="place-detail__visit-item">
-                        <Info size={17} aria-hidden="true" />
-                        <div>
-                          <h3>What to expect</h3>
-                          <p>{place.visit.visitorNotes}</p>
-                        </div>
-                      </div>
-                    )}
-                    {place.visit.accessNote && (
-                      <div className="place-detail__visit-item">
-                        <MapPin size={17} aria-hidden="true" />
-                        <div>
-                          <h3>Getting there</h3>
-                          <p>{place.visit.accessNote}</p>
-                        </div>
-                      </div>
-                    )}
-                    {place.visit.bookingNotes && (
-                      <div className="place-detail__visit-item">
-                        <Ticket size={17} aria-hidden="true" />
-                        <div>
-                          <h3>Booking &amp; tickets</h3>
-                          <p>{place.visit.bookingNotes}</p>
-                        </div>
-                      </div>
-                    )}
+              {(visit?.hours || visit?.address || visit?.phone || visit?.website || visit?.email ||
+                visit?.visitorNotes || visit?.accessNote || visit?.bookingNotes) && (
+                <section className="place-detail__section place-detail__at-glance" id="place-plan" aria-labelledby="place-plan-title">
+                  <div className="place-detail__section-head">
+                    <div>
+                      <span className="place-detail__eyebrow">Before you go</span>
+                      <h2 id="place-plan-title">Plan your visit</h2>
+                    </div>
                   </div>
+
+                  {(visit.hours || visit.address || location) && (
+                    <div className="place-detail__glance">
+                      {visit.hours && (
+                        <p className="place-detail__glance-hours">
+                          <Clock size={15} aria-hidden="true" />
+                          <span>{visit.hours}</span>
+                          {hoursCaveat(visit.hoursStatus) && (
+                            <small>{hoursCaveat(visit.hoursStatus)}</small>
+                          )}
+                        </p>
+                      )}
+
+                      {(visit.address || location) && (
+                        <a
+                          className="place-detail__glance-address"
+                          href={mapHref ?? undefined}
+                          target={mapHref ? '_blank' : undefined}
+                          rel="noreferrer"
+                        >
+                          <MapPin size={16} aria-hidden="true" />
+                          {visit.address || location}
+                        </a>
+                      )}
+                    </div>
+                  )}
+
+                  {(visit.visitorNotes || visit.accessNote || visit.bookingNotes) && (
+                    <div className="place-detail__visit">
+                      {visit.visitorNotes && (
+                        <div className="place-detail__visit-item">
+                          <Info size={17} aria-hidden="true" />
+                          <div>
+                            <h3>What to expect</h3>
+                            <p>{visit.visitorNotes}</p>
+                          </div>
+                        </div>
+                      )}
+                      {visit.accessNote && (
+                        <div className="place-detail__visit-item">
+                          <MapPin size={17} aria-hidden="true" />
+                          <div>
+                            <h3>Getting there</h3>
+                            <p>{visit.accessNote}</p>
+                          </div>
+                        </div>
+                      )}
+                      {visit.bookingNotes && (
+                        <div className="place-detail__visit-item">
+                          <Ticket size={17} aria-hidden="true" />
+                          <div>
+                            <h3>Booking & tickets</h3>
+                            <p>{visit.bookingNotes}</p>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </section>
               )}
 
@@ -566,106 +722,101 @@ export default function PlaceDetailPage() {
                 </section>
               )}
 
-            </div>
 
+              {(mapHref || visit?.address) && (
+                <section className="place-detail__section place-detail__location" id="place-location" aria-labelledby="place-location-title">
+                  <div className="place-detail__section-head">
+                    <div>
+                      <span className="place-detail__eyebrow">Getting there</span>
+                      <h2 id="place-location-title">Location</h2>
+                    </div>
+                  </div>
+                  <div className="place-detail__location-grid">
+                    <div className="place-detail__map">
+                      {place.latitude != null && place.longitude != null ? (
+                        <iframe
+                          title={`Map showing ${place.name}`}
+                          src={mapPreviewUrl(place.latitude, place.longitude)}
+                          loading="lazy"
+                          referrerPolicy="no-referrer-when-downgrade"
+                        />
+                      ) : (
+                        <div className="place-detail__map-empty">
+                          <MapPin size={24} aria-hidden="true" />
+                          <strong>Map pin coming soon</strong>
+                          <span>{visit?.address || location}</span>
+                        </div>
+                      )}
+                    </div>
+                    <div className="place-detail__location-copy">
+                      <span className="place-detail__eyebrow">Find your way</span>
+                      <strong>{visit?.address || place.name}</strong>
+                      <p>{location}</p>
+                      {mapHref && (
+                        <div className="place-detail__location-actions">
+                          <a
+                            className="place-detail__side-button place-detail__side-button--small"
+                            href={mapHref}
+                            target="_blank"
+                            rel="noreferrer"
+                          >
+                            <Navigation size={14} aria-hidden="true" /> Open in Google Maps
+                          </a>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </section>
+              )}
+
+            </div>
             <aside className="place-detail__aside" aria-label="Plan your visit">
-              <div className="place-detail__card">
-                <h2>Tours &amp; experiences</h2>
-                <p>Find a guided tour that includes this place.</p>
-                <a href="#place-tours" className="place-detail__cta">
+              <section className="place-detail__side-card place-detail__side-card--cta">
+                <h2>Tours & experiences</h2>
+                <p>
+                  {includingTours.length > 0
+                    ? 'Find a guided tour that includes this place.'
+                    : 'We are still connecting guides to this place.'}
+                </p>
+                <a href="#place-tours" className="place-detail__side-button place-detail__side-button--primary">
                   {includingTours.length > 0 ? 'See options' : 'Browse all tours'}
                 </a>
-              </div>
+                {place.startingPrice != null && (
+                  <div className="place-detail__price">
+                    <span className="place-detail__price-label">Tours from</span>
+                    <span className="place-detail__price-value">
+                      ${Math.round(place.startingPrice)}
+                    </span>
+                  </div>
+                )}
+              </section>
 
-              <div className="place-detail__card place-detail__card--info">
+              <section className="place-detail__side-card">
                 <h2>Good to know</h2>
                 <ul className="place-detail__facts">
-                  {location && (
-                    <li>
-                      <MapPin size={16} aria-hidden="true" />
-                      <div>
-                        <span className="place-detail__fact-label">Location</span>
-                        <span className="place-detail__fact-value">{location}</span>
-                      </div>
-                    </li>
-                  )}
                   {place.category && (
                     <li>
-                      <Tag size={16} aria-hidden="true" />
+                      <Tag size={15} aria-hidden="true" />
                       <div>
                         <span className="place-detail__fact-label">Type</span>
                         <span className="place-detail__fact-value">{place.category}</span>
                       </div>
                     </li>
                   )}
-                  {visit?.hours && (
-                    <li>
-                      <Clock size={16} aria-hidden="true" />
-                      <div>
-                        <span className="place-detail__fact-label">Hours</span>
-                        <span className="place-detail__fact-value">{visit.hours}</span>
-                        {visit.alternativeHours && (
-                          <span className="place-detail__fact-note">{visit.alternativeHours}</span>
-                        )}
-                        {hoursCaveat(visit.hoursStatus) && (
-                          <span className="place-detail__fact-note">{hoursCaveat(visit.hoursStatus)}</span>
-                        )}
-                      </div>
-                    </li>
-                  )}
-                  {visit?.address && (
-                    <li>
-                      <MapPin size={16} aria-hidden="true" />
-                      <div>
-                        <span className="place-detail__fact-label">Address</span>
-                        <span className="place-detail__fact-value">{visit.address}</span>
-                      </div>
-                    </li>
-                  )}
-                  {visit?.phone && (
-                    <li>
-                      <Phone size={16} aria-hidden="true" />
-                      <div>
-                        <span className="place-detail__fact-label">Phone</span>
-                        <a
-                          className="place-detail__fact-link"
-                          href={`tel:${visit.phone.replace(/[^\d+]/g, '')}`}
-                        >
-                          {visit.phone}
-                        </a>
-                      </div>
-                    </li>
-                  )}
-                  {visit?.email && (
-                    <li>
-                      <Phone size={16} aria-hidden="true" />
-                      <div>
-                        <span className="place-detail__fact-label">Email</span>
-                        <a className="place-detail__fact-link" href={`mailto:${visit.email}`}>
-                          {visit.email}
-                        </a>
-                      </div>
-                    </li>
-                  )}
-                  {visit?.website && (
-                    <li>
-                      <Globe size={16} aria-hidden="true" />
-                      <div>
-                        <span className="place-detail__fact-label">Website</span>
-                        <a
-                          className="place-detail__fact-link"
-                          href={websiteHref(visit.website)}
-                          target="_blank"
-                          rel="noreferrer"
-                        >
-                          {websiteLabel(visit.website)}
-                        </a>
-                      </div>
-                    </li>
-                  )}
+                  <li>
+                    <Ticket size={15} aria-hidden="true" />
+                    <div>
+                      <span className="place-detail__fact-label">Experiences</span>
+                      <span className="place-detail__fact-value">
+                        {place.tourCount > 0
+                          ? `${place.tourCount} ${place.tourCount === 1 ? 'tour or activity' : 'tours and activities'}`
+                          : 'None listed yet'}
+                      </span>
+                    </div>
+                  </li>
                   {visit?.tripadvisor && (
                     <li>
-                      <Star size={16} aria-hidden="true" />
+                      <Star size={15} aria-hidden="true" />
                       <div>
                         <span className="place-detail__fact-label">Rating</span>
                         <span className="place-detail__fact-value">
@@ -677,18 +828,30 @@ export default function PlaceDetailPage() {
                       </div>
                     </li>
                   )}
-                  <li>
-                    <Ticket size={16} aria-hidden="true" />
-                    <div>
-                      <span className="place-detail__fact-label">Experiences</span>
-                      <span className="place-detail__fact-value">
-                        {place.tourCount > 0
-                          ? `${place.tourCount} ${place.tourCount === 1 ? 'tour or activity' : 'tours and activities'}`
-                          : 'None listed yet'}
-                      </span>
-                    </div>
-                  </li>
                 </ul>
+
+                {(visit?.phone || visit?.website || visit?.email) && (
+                  <div className="place-detail__contact-list">
+                    {visit?.phone && (
+                      <a href={`tel:${visit.phone.replace(/[^\d+]/g, '')}`}>
+                        <Phone size={14} aria-hidden="true" />
+                        {visit.phone}
+                      </a>
+                    )}
+                    {visit?.website && (
+                      <a href={websiteHref(visit.website)} target="_blank" rel="noreferrer">
+                        <Globe size={14} aria-hidden="true" />
+                        {websiteLabel(visit.website)}
+                      </a>
+                    )}
+                    {visit?.email && (
+                      <a href={`mailto:${visit.email}`}>
+                        <Info size={14} aria-hidden="true" />
+                        {visit.email}
+                      </a>
+                    )}
+                  </div>
+                )}
 
                 {socialLinks.length > 0 && (
                   <div className="place-detail__social">
@@ -700,28 +863,15 @@ export default function PlaceDetailPage() {
                     ))}
                   </div>
                 )}
+              </section>
 
-                {place.startingPrice != null && (
-                  <div className="place-detail__price">
-                    <span className="place-detail__price-label">Tours from</span>
-                    <span className="place-detail__price-value">
-                      ${Math.round(place.startingPrice)}
-                    </span>
-                  </div>
-                )}
-
-                {mapHref && (
-                  <a
-                    className="place-detail__map-btn"
-                    href={mapHref}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    Open in Google Maps
-                    <ArrowUpRight size={15} aria-hidden="true" />
-                  </a>
-                )}
-              </div>
+              <section className="place-detail__side-card place-detail__side-card--trust">
+                <ShieldCheck size={18} aria-hidden="true" />
+                <p>
+                  Sourced from public listings and verified against the place’s own channels.
+                  Details can change — confirm before you travel.
+                </p>
+              </section>
             </aside>
           </div>
 
