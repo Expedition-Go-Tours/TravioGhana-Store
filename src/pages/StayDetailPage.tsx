@@ -563,7 +563,7 @@ export default function StayDetailPage() {
                 {detail.rate.source === 'booking' && <span className="td-live-dot" aria-hidden="true" />}
                 {detail.rate.sourceLabel}
               </span>
-              {detail.rate.bookingUrl && (
+              {!liveApiStay && detail.rate.bookingUrl && (
                 <a
                   className="td-source-link"
                   href={detail.rate.bookingUrl}
@@ -725,28 +725,6 @@ export default function StayDetailPage() {
                 : travioLive
                   ? 'Live rooms, prices and secure payment are confirmed on the next step.'
                   : 'Stay request ready — the property will confirm rooms and the final rate.'}
-            </div>
-
-            <Link to="/stays/bookings" className="td-book-booking-link">
-              Already booked? Manage your stay
-            </Link>
-
-            {detail.rate.bookingUrl && (
-              <a
-                className="td-book-booking-link"
-                href={detail.rate.bookingUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                View all rooms on Booking.com
-                <ExternalLink size={13} aria-hidden="true" />
-              </a>
-            )}
-
-            <div className="td-reserve-points">
-              <div><Check size={14} aria-hidden="true" /> {travioLive ? 'Secure Stripe / PayPal payment' : 'Secure booking request'}</div>
-              <div><Check size={14} aria-hidden="true" /> Local support from Travio Ghana</div>
-              <div><Check size={14} aria-hidden="true" /> {travioLive ? 'Instant confirmation when paid' : 'Final availability confirmed before payment'}</div>
             </div>
           </aside>
 

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import StayDetailPage from './StayDetailPage'
 import type { BookingProperty } from '../lib/serpApiBooking'
@@ -139,6 +139,25 @@ describe('StayDetailPage', () => {
     expect(status).not.toHaveClass('show')
     fireEvent.click(request)
     expect(status).toHaveClass('show')
+  })
+
+  it('removes the booking-card manage and Booking.com links but keeps the source link', async () => {
+    renderPage()
+
+    const card = document.querySelector('.td-book-card')
+    expect(card).not.toBeNull()
+    const bookingCard = within(card as HTMLElement)
+
+    expect(bookingCard.queryByText('Already booked? Manage your stay')).not.toBeInTheDocument()
+    expect(bookingCard.queryByText('View all rooms on Booking.com')).not.toBeInTheDocument()
+    expect(bookingCard.queryByText('Secure booking request')).not.toBeInTheDocument()
+    expect(bookingCard.queryByText('Local support from Travio Ghana')).not.toBeInTheDocument()
+    expect(bookingCard.queryByText('Final availability confirmed before payment')).not.toBeInTheDocument()
+
+    expect(await bookingCard.findByRole('link', { name: 'Booking.com' })).toHaveAttribute(
+      'href',
+      'https://www.booking.com/hotel/gh/kempinski-gold-coast-city.html',
+    )
   })
 
   it('shows the sold-out state from the live Booking.com response', async () => {
