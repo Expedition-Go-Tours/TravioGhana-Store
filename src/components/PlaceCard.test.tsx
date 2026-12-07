@@ -66,6 +66,14 @@ describe('PlaceCard badges', () => {
     renderCard()
     expect(document.querySelector('.place-card__chips')).toBeNull()
   })
+
+  it('shows a designed placeholder instead of a stock photo when the place has no photo', () => {
+    renderCard({ image: null, photos: [] })
+
+    expect(screen.getByText('Photo coming soon')).toBeInTheDocument()
+    expect(document.querySelector('.place-card__image img')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Next photo' })).toBeNull()
+  })
 })
 
 describe('PlaceCard carousel', () => {

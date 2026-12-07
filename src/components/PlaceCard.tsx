@@ -1,6 +1,26 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight, Gem, Mountain, Sparkles, Star, TrendingUp, Users, type LucideIcon } from 'lucide-react'
+import {
+  ArrowRight,
+  Building2,
+  Church,
+  Coffee,
+  Dices,
+  Gem,
+  Hotel,
+  Landmark,
+  MapPin,
+  Mountain,
+  ShoppingBasket,
+  Sparkles,
+  Star,
+  Ticket,
+  TrendingUp,
+  Trees,
+  Users,
+  Waves,
+  type LucideIcon,
+} from 'lucide-react'
 import OptimizedImage from './shared/OptimizedImage'
 import { toPlaceWishlistItem, useOptionalWishlist } from '../context/WishlistContext'
 import { trackPlaceClick, trackPlaceSaved } from '../lib/analytics'
@@ -8,8 +28,25 @@ import type { PlaceSummary, PlaceTag } from '../hooks/usePlaces'
 import './TourCard.css'
 import './PlaceCard.css'
 
-const FALLBACK_IMAGE =
-  'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=800&q=80'
+/** Category → glyph for the "no photo yet" placeholder (no stock-photo lies). */
+const PLACEHOLDER_ICONS: { re: RegExp; Icon: LucideIcon }[] = [
+  { re: /castle|fort|palace|museum|memorial|heritage|ruin|landmark|monument|theatre|gallery|art/i, Icon: Landmark },
+  { re: /market|shopping|mall|gift|shop|boutique/i, Icon: ShoppingBasket },
+  { re: /beach|waterfront|coast|island|estuary|lake/i, Icon: Waves },
+  { re: /park|reserve|sanctuary|forest|garden|zoo|wildlife|nature|conservation/i, Icon: Trees },
+  { re: /church|cathedral|mosque|temple|diocese/i, Icon: Church },
+  { re: /casino|games|adventure|entertainment|cinema/i, Icon: Dices },
+  { re: /dining|café|cafe|restaurant|food|bar|grill|night/i, Icon: Coffee },
+  { re: /hotel|resort|lodge|guest/i, Icon: Hotel },
+  { re: /tour|travel|experience|shuttle|taxi/i, Icon: Ticket },
+  { re: /mountain|hill|river|waterfall|scenic/i, Icon: Mountain },
+  { re: /spa|fitness|wellness|studio/i, Icon: Building2 },
+]
+
+function placeholderIcon(category: string | null): LucideIcon {
+  const text = String(category || '')
+  return PLACEHOLDER_ICONS.find((entry) => entry.re.test(text))?.Icon ?? MapPin
+}
 
 const PLACE_TAGS: Record<PlaceTag, { label: string; Icon: LucideIcon }> = {
   featured: { label: 'Featured', Icon: Sparkles },
@@ -70,8 +107,9 @@ export default function PlaceCard({ place, priority = false, section = 'places',
 
   const [current, setCurrent] = useState(0)
   const photos = [...new Set([place.image, ...(place.photos ?? [])].filter(Boolean) as string[])]
-  const slides = photos.length > 0 ? photos : [FALLBACK_IMAGE]
-  const isCarousel = slides.length > 1
+  const slides = photos
+  const isCarousel = photos.length > 1
+  const PlaceholderIcon = placeholderIcon(place.category)
   const dotStart = Math.max(
     0,
     Math.min(current - Math.floor(MAX_PHOTO_DOTS / 2), slides.length - MAX_PHOTO_DOTS),
@@ -118,30 +156,41 @@ export default function PlaceCard({ place, priority = false, section = 'places',
         onClick={() => trackPlaceClick(itemId, section, position, place.category, place.region)}
       >
         <div className="tour-card-image place-card__image">
-          <div
-            className="tour-card-slides"
-            style={{ transform: `translateX(-${current * 100}%)` }}
-          >
-            {slides.map((src, index) => (
+          {slides.length > 0 ? (
+            <>
               <div
-                key={`${src}-${index}`}
-                className={`tour-card-slide${index === current ? ' tour-card-slide-active' : ''}`}
+                className="tour-card-slides"
+                style={{ transform: `translateX(-${current * 100}%)` }}
               >
-                <OptimizedImage
-                  src={src}
-                  alt={place.name}
-                  width={600}
-                  height={400}
-                  fit="crop"
-                  gravity="auto"
-                  sizes="(max-width: 640px) 90vw, (max-width: 1100px) 45vw, 295px"
-                  loading={priority && index === 0 ? 'eager' : 'lazy'}
-                  priority={priority && index === 0}
-                />
+                {slides.map((src, index) => (
+                  <div
+                    key={`${src}-${index}`}
+                    className={`tour-card-slide${index === current ? ' tour-card-slide-active' : ''}`}
+                  >
+                    <OptimizedImage
+                      src={src}
+                      alt={place.name}
+                      width={600}
+                      height={400}
+                      fit="crop"
+                      gravity="auto"
+                      sizes="(max-width: 640px) 90vw, (max-width: 1100px) 45vw, 295px"
+                      loading={priority && index === 0 ? 'eager' : 'lazy'}
+                      priority={priority && index === 0}
+                    />
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
-          {!clean && <div className="tour-card-image-fade" />}
+              {!clean && <div className="tour-card-image-fade" />}
+            </>
+          ) : (
+            <div className="place-card__media-empty">
+              <span className="place-card__media-icon">
+                <PlaceholderIcon size={24} aria-hidden="true" />
+              </span>
+              <span className="place-card__media-note">Photo coming soon</span>
+            </div>
+          )}
           {isCarousel && (
             <>
               <button

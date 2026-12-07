@@ -65,6 +65,36 @@
   color: #7a5426;
 }
 
+/* No-photo state: a designed category placeholder instead of a stock image
+   that pretends to be the place. */
+.place-card__media-empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 8px;
+  background: linear-gradient(135deg, #f3faf5 0%, #dcefe3 100%);
+  color: #2f6b4f;
+}
+
+.place-card__media-icon {
+  display: grid;
+  width: 52px;
+  height: 52px;
+  place-items: center;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 2px 10px rgb(16 42 28 / 9%);
+}
+
+.place-card__media-note {
+  color: #4b6b5a;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
 .tour-card.place-card .place-card__body {
   gap: 0;
   padding: 18px 16px 16px;
