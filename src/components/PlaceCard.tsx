@@ -1,7 +1,6 @@
 import { Link } from 'react-router-dom'
-import { Gem, MapPin, Mountain, Sparkles, Star, TrendingUp, Users, type LucideIcon } from 'lucide-react'
+import { ArrowRight, Gem, Mountain, Sparkles, Star, TrendingUp, Users, type LucideIcon } from 'lucide-react'
 import OptimizedImage from './shared/OptimizedImage'
-import FormattedPrice from './FormattedPrice'
 import { toPlaceWishlistItem, useOptionalWishlist } from '../context/WishlistContext'
 import { trackPlaceClick, trackPlaceSaved } from '../lib/analytics'
 import type { PlaceSummary, PlaceTag } from '../hooks/usePlaces'
@@ -54,9 +53,10 @@ interface PlaceCardProps {
 }
 
 /**
- * A place card that mirrors TourCard 1:1 — same image treatment, type badge,
- * wishlist heart, meta/features rows and rating/price footer. The only
- * difference is the data source (a PlaceSummary instead of a Tour).
+ * Discovery card for a place. Reuses the TourCard frame (size, radius, shadow,
+ * heart, rating rhythm) but maps content to a place: one editorial image tag,
+ * place identity (region + name + category), and a "things to do" CTA instead
+ * of a tour price.
  */
 export default function PlaceCard({ place, priority = false, section = 'places', position = 0, clean = false }: PlaceCardProps) {
   const wishlist = useOptionalWishlist()
@@ -70,7 +70,10 @@ export default function PlaceCard({ place, priority = false, section = 'places',
   const href = place.slug ? `/places/${place.slug}` : `/places?q=${encodeURIComponent(place.name)}`
   const categoryLabel = place.category ? displayLabel(place.category) : null
   const hasRating = place.avgRating != null && place.avgRating > 0
-  const price = place.startingPrice != null ? place.startingPrice : null
+  const leadTag = place.tags?.[0]
+  const leadTagMeta = leadTag ? PLACE_TAGS[leadTag] : null
+  const tourCount = typeof place.tourCount === 'number' ? place.tourCount : 0
+  const ctaLabel = tourCount > 0 ? `${tourCount} ${tourCount === 1 ? 'thing to do' : 'things to do'}` : 'Explore place'
 
   const toggleSaved = (event: React.MouseEvent) => {
     event.preventDefault()
@@ -88,48 +91,34 @@ export default function PlaceCard({ place, priority = false, section = 'places',
         className={`tour-card place-card${clean ? ' tour-card-clean' : ''}`}
         onClick={() => trackPlaceClick(itemId, section, position, place.category, place.region)}
       >
-        <div className="tour-card-image">
-          <div className="tour-card-slides" style={{ transform: 'translateX(0%)' }}>
-            <div className="tour-card-slide tour-card-slide-active">
-              <OptimizedImage
-                src={place.image || FALLBACK_IMAGE}
-                alt={place.name}
-                width={600}
-                height={400}
-                fit="crop"
-                gravity="auto"
-                sizes="(max-width: 640px) 90vw, (max-width: 1100px) 45vw, 295px"
-                loading={priority ? 'eager' : 'lazy'}
-                priority={priority}
-              />
-            </div>
-          </div>
+        <div className="tour-card-image place-card__image">
+          <OptimizedImage
+            src={place.image || FALLBACK_IMAGE}
+            alt={place.name}
+            width={600}
+            height={400}
+            fit="crop"
+            gravity="auto"
+            sizes="(max-width: 640px) 90vw, (max-width: 1100px) 45vw, 295px"
+            loading={priority ? 'eager' : 'lazy'}
+            priority={priority}
+          />
           {!clean && <div className="tour-card-image-fade" />}
-          {categoryLabel && (
-            <span className="tour-card-image-type-badge tour-card-badge-type-activity">
-              <MapPin size={12} strokeWidth={2.4} aria-hidden="true" />
-              {categoryLabel}
+          {leadTagMeta && leadTag && (
+            <span className={`place-card__hero-tag place-card__hero-tag--${leadTag}`}>
+              {leadTagMeta.label}
             </span>
           )}
         </div>
 
-        <div className="tour-card-body">
-          <div className="tour-card-location-row">
-            {location && (
-              <span className="tour-card-location">
-                <MapPin size={12} strokeWidth={2} aria-hidden="true" />
-                {location}
-              </span>
-            )}
-          </div>
+        <div className="tour-card-body place-card__body">
+          <p className="place-card__eyebrow">{location || 'Ghana'}</p>
 
-          <h3 className="tour-card-title" title={place.name}>{place.name}</h3>
+          <h3 className="tour-card-title place-card__title" title={place.name}>{place.name}</h3>
 
-          <div className="tour-card-meta">
-            <PlaceTagChips tags={place.tags} showIcon={false} />
-          </div>
+          <p className="place-card__support">{categoryLabel || 'Place to visit'}</p>
 
-          <div className="tour-card-bottom">
+          <div className="tour-card-bottom place-card__bottom">
             <div className="tour-card-rating">
               <Star
                 size={14}
@@ -140,14 +129,10 @@ export default function PlaceCard({ place, priority = false, section = 'places',
               />
               <span className="tour-card-rating-value">{hasRating ? place.avgRating!.toFixed(1) : 'New'}</span>
             </div>
-            {price != null && (
-              <div className="tour-card-price">
-                <span className="tour-card-from">From </span>
-                <span className="tour-card-price-value">
-                  <FormattedPrice usdPrice={price} />
-                </span>
-              </div>
-            )}
+            <span className="place-card__cta">
+              {ctaLabel}
+              <ArrowRight size={13} strokeWidth={2} aria-hidden="true" />
+            </span>
           </div>
         </div>
       </Link>

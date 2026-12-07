@@ -1,5 +1,5 @@
-/* Stay card: the plain Bootstrap-style card surface (border only, no shadow)
-   with the Tour & Attractions card's media, heart, badges, rating and price.
+/* Stay card: bordered card surface with a soft shadow, plus the
+   Tour & Attractions card's media, heart, badges, rating and price.
    Dimensions mirror the tour card: 205px image and ~408px total on desktop. */
 
 .stay-card {
@@ -7,15 +7,13 @@
   border: 1px solid #dee2e6;
   border-radius: 8px;
   background: #fff;
-  /* Type 2 ("card-shadow"): a soft slate shadow on the bordered card. */
-  box-shadow:
-    0 4px 6px -1px rgba(15, 23, 42, 0.05),
-    0 2px 4px -2px rgba(15, 23, 42, 0.05);
+  /* Soft single shadow on the bordered card. */
+  box-shadow: 0 2px 8px -2px rgba(15, 23, 42, 0.07);
   transition: border-color 0.2s ease;
 }
 
 .stay-card:hover {
-  /* Keep the type-2 base shadow steady; only the border responds. */
+  /* Keep the base shadow steady; only the border responds. */
   border-color: #cbd2d9;
 }
 

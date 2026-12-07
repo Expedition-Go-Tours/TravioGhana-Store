@@ -1,6 +1,6 @@
-/* Place cards reuse the TourCard shell and badge system exactly. The tag
-   colours use the shared --bv-* semantic tokens (warn/success/info), not
-   ad-hoc pastels: amber = accolades, green = positive/nature, blue = discovery. */
+/* Place cards reuse the TourCard frame (size/radius/shadow/rating rhythm) but
+   present a place as a discovery object: one editorial image tag, clear place
+   identity, and a "things to do" cue instead of a tour price. */
 
 /* The wishlist heart sits on the card, not inside the link, so the shell is
    the positioning context (same visual spot as the tour card's heart). */
@@ -9,6 +9,129 @@
   height: 100%;
 }
 
+.tour-card.place-card .tour-card-image {
+  height: 230px;
+}
+
+.place-card__image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+@media (max-width: 768px) {
+  .tour-card.place-card .tour-card-image {
+    height: 200px;
+  }
+}
+
+@media (max-width: 640px) {
+  .tour-card.place-card .tour-card-image {
+    height: 190px;
+  }
+}
+
+/* Single editorial tag on the photo. Frosted so it reads on any image without
+   the heavy "product category" look of the tour badge. */
+.place-card__hero-tag {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.1px;
+  color: #1a2e22;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.12);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.place-card__hero-tag svg {
+  flex-shrink: 0;
+  color: #2f6b4f;
+}
+
+.place-card__hero-tag--featured svg,
+.place-card__hero-tag--top-rated svg {
+  color: #b54708;
+}
+
+.place-card__hero-tag--hidden-gem svg,
+.place-card__hero-tag--family svg {
+  color: #175cd3;
+}
+
+.tour-card.place-card .place-card__body {
+  gap: 0;
+  padding: 18px 16px 16px;
+  min-height: 168px;
+}
+
+.place-card__eyebrow {
+  margin: 0 0 8px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.3;
+  color: #6b7280;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.place-card__title {
+  margin-bottom: 8px;
+  min-height: 42px;
+}
+
+.place-card__support {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.35;
+  color: #5f6f65;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-height: 17px;
+}
+
+.place-card__bottom {
+  margin-top: auto;
+  padding-top: 18px;
+  align-items: center;
+}
+
+.place-card__cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #1f5f3f;
+  white-space: nowrap;
+}
+
+.place-card__cta svg {
+  flex-shrink: 0;
+  transition: transform 0.18s ease;
+}
+
+.place-card:hover .place-card__cta svg,
+.place-card:focus-visible .place-card__cta svg {
+  transform: translateX(3px);
+}
+
+/* Tag chips (used on the place detail page) keep semantic colours. */
 .place-card__tag--featured,
 .place-card__tag--top-rated {
   color: var(--bv-warn-text, #b54708);
