@@ -1049,25 +1049,176 @@
   }
 }
 
+/* Mobile sticky CTA bar — hidden on desktop, rendered under 860px. */
+.place-detail__mobile-cta {
+  display: none;
+}
+
+/* ── Mobile stacking order ─────────────────────────────────────────────
+   Below 860px the page reads like an OTA detail page: title first, then
+   the gallery, then the essentials and plan-your-visit info, then the
+   tours CTA, the tours, location, and finally the supplementary info
+   cards. The layout wrappers dissolve so every section can be ordered
+   directly without touching the desktop grid. */
 @media (max-width: 860px) {
-  .place-detail__body {
-    grid-template-columns: minmax(0, 1fr);
+  .place-detail__inner {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .place-detail__body,
+  .place-detail__main,
+  .place-detail__aside {
+    display: contents;
+  }
+
+  .place-detail__crumbs {
+    order: 1;
+  }
+
+  .place-detail__back {
+    order: 2;
   }
 
   .place-detail__header {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 16px;
+    display: contents;
   }
 
-  .place-detail__actions {
+  .place-detail__header__main {
+    order: 3;
+    padding: 10px 0 14px;
+    text-align: left;
+  }
+
+  .place-detail__title-row {
+    align-items: flex-start;
     justify-content: flex-start;
   }
 
-  .place-detail__aside {
-    position: static;
-    order: -1;
+  .place-detail__meta {
+    justify-content: flex-start;
   }
 
+  .place-detail .rd-gallery {
+    order: 4;
+    margin-bottom: 14px;
+  }
+
+  .place-gallery__credits {
+    order: 4;
+    margin-bottom: 14px;
+  }
+
+  .place-detail__actions {
+    order: 5;
+    justify-content: stretch;
+    gap: 8px;
+    padding-bottom: 18px;
+  }
+
+  .place-detail__actions > * {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .place-detail__action {
+    padding: 10px 8px;
+    white-space: nowrap;
+  }
+
+  .place-detail__anchor-nav {
+    order: 6;
+  }
+
+  #place-overview {
+    order: 7;
+  }
+
+  #place-plan {
+    order: 8;
+  }
+
+  .place-detail__side-card--cta {
+    order: 9;
+  }
+
+  #place-tours {
+    order: 10;
+  }
+
+  .place-detail__location {
+    order: 11;
+  }
+
+  .place-detail__aside > * {
+    order: 12;
+  }
+
+  /* Room for the sticky bottom CTA bar */
+  .place-detail {
+    padding-bottom: calc(78px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .place-detail__mobile-cta {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 60;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid var(--bv-border, #eceef2);
+    background: rgb(255 255 255 / 96%);
+    box-shadow: 0 -6px 20px rgb(15 23 42 / 8%);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
+
+  .place-detail__mobile-cta__price {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    line-height: 1.25;
+  }
+
+  .place-detail__mobile-cta__label {
+    overflow: hidden;
+    color: #667085;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 11px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .place-detail__mobile-cta__value {
+    color: var(--bv-ink, #101828);
+    font-family: var(--font-heading, 'Manrope', sans-serif);
+    font-size: 17px;
+    font-weight: 800;
+  }
+
+  .place-detail__mobile-cta__button {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    min-height: 42px;
+    padding: 10px 20px;
+    border-radius: 12px;
+    background: var(--bv-forest, #065f46);
+    color: #fff;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 800;
+    text-decoration: none;
+  }
+
+  .place-detail__mobile-cta__button:hover {
+    background: var(--bv-forest-ink, #0b2e22);
+  }
 }
 
 @media (max-width: 600px) {
@@ -1098,5 +1249,10 @@
 
   .place-detail__title-row {
     flex-direction: column;
+  }
+
+  /* Phones: the tours stack as one vertical list — no sideways scrolling. */
+  .place-detail__tour-grid {
+    grid-template-columns: 1fr;
   }
 }

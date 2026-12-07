@@ -902,6 +902,35 @@ export default function PlaceDetailPage() {
             </aside>
           </div>
         </div>
+        <div className="place-detail__mobile-cta">
+          <div className="place-detail__mobile-cta__price">
+            {place.startingPrice != null ? (
+              <>
+                <span className="place-detail__mobile-cta__label">Tours from</span>
+                <span className="place-detail__mobile-cta__value">
+                  ${Math.round(place.startingPrice)}
+                </span>
+              </>
+            ) : (
+              <>
+                <span className="place-detail__mobile-cta__label">
+                  {cityPlace ? 'Nearby tours' : 'Tours & experiences'}
+                </span>
+                <span className="place-detail__mobile-cta__value">
+                  {place.tourCount > 0
+                    ? `${place.tourCount} ${place.tourCount === 1 ? 'option' : 'options'}`
+                    : 'Browse'}
+                </span>
+              </>
+            )}
+          </div>
+          <a
+            href={includingTours.length > 0 ? '#place-tours' : '/tours'}
+            className="place-detail__mobile-cta__button"
+          >
+            {includingTours.length > 0 ? 'View tours' : 'Browse all tours'}
+          </a>
+        </div>
         <Footer />
       </main>
     </>
