@@ -1,7 +1,12 @@
 import { useEffect, useState } from 'react'
 import { io, type Socket } from 'socket.io-client'
 import { STAYS, STAYS_BY_SLUG, type Stay, type StayCategoryId } from '../data/stays'
-import { filterStays, isStayCategoryId, type StayFilters } from '../lib/staysScope'
+import {
+  filterStays,
+  isStayCategoryId,
+  mergeStayCatalogues,
+  type StayFilters,
+} from '../lib/staysScope'
 import { getApiBaseUrl, getAuthToken, subscribeToAuthState } from '../lib/auth'
 import { ApiError } from '../lib/api'
 import { listStays, getStay, type ApiStay } from '../lib/staysApi'
@@ -126,10 +131,15 @@ function ensureStaysSocket() {
 
 async function fetchLiveCatalogue(): Promise<Stay[]> {
   const rows = await listStays({})
-  cached = rows.map(mapApiStay)
+  const liveStays = rows.map(mapApiStay)
+  // Keep the curated reference cards on the page while the live marketplace
+  // is small. `bySlug` still tracks live rows only: a reference slug that the
+  // API does not return must keep its local fallback when the detail route
+  // answers 404.
+  cached = mergeStayCatalogues(liveStays, STAYS)
   cacheLoaded = true
   bySlug.clear()
-  for (const stay of cached) bySlug.set(stay.slug, stay)
+  for (const stay of liveStays) bySlug.set(stay.slug, stay)
   return cached
 }
 

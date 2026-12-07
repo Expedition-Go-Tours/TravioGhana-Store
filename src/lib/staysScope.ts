@@ -132,6 +132,26 @@ export function newestStaysFirst(stays: Stay[]): Stay[] {
   })
 }
 
+/**
+ * Combine the live Stays API catalogue with the reference cards.
+ *
+ * Live inventory leads so a newly published property stays prominent, while
+ * the reference catalogue keeps the page useful until enough suppliers have
+ * published. A live row that shares an id or slug with a reference row wins,
+ * so the same property is never shown twice.
+ */
+export function mergeStayCatalogues(live: Stay[], references: Stay[] = STAYS): Stay[] {
+  if (live.length === 0) return [...references]
+
+  const liveIds = new Set(live.map((stay) => stay.id))
+  const liveSlugs = new Set(live.map((stay) => stay.slug))
+  const referenceOnly = references.filter(
+    (stay) => !liveIds.has(stay.id) && !liveSlugs.has(stay.slug),
+  )
+
+  return [...live, ...referenceOnly]
+}
+
 /** Filters and sorts the catalogue. The reference keeps the base order. */
 export function filterStays(filters: StayFilters, catalogue: Stay[] = STAYS): Stay[] {
   const place = filters.place?.trim()

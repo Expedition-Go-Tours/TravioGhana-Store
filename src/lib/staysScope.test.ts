@@ -4,6 +4,7 @@ import {
   filterStays,
   formatStayDate,
   hasStaySearchParams,
+  mergeStayCatalogues,
   newestStaysFirst,
   parseStayFilters,
   stayPlaceScore,
@@ -91,6 +92,43 @@ describe('stays catalogue filters', () => {
     const ordered = newestStaysFirst(STAYS)
     expect(ordered[0].id).toBe(STAYS[STAYS.length - 1].id)
     expect(ordered[ordered.length - 1].id).toBe(STAYS[0].id)
+  })
+
+  it('merges live inventory ahead of the reference catalogue', () => {
+    const live: Stay = {
+      ...STAYS[0],
+      id: 'live-property',
+      slug: 'live-property',
+      name: 'Live Property',
+      source: 'live-api',
+      updatedAt: '2026-12-07T10:00:00.000Z',
+    }
+
+    const merged = mergeStayCatalogues([live], STAYS)
+
+    expect(merged).toHaveLength(STAYS.length + 1)
+    expect(merged[0]).toBe(live)
+    expect(merged.slice(1).map((stay) => stay.id)).toEqual(
+      STAYS.map((stay) => stay.id),
+    )
+  })
+
+  it('does not duplicate a reference property that the API also returns', () => {
+    const liveVersion: Stay = {
+      ...STAYS[0],
+      source: 'live-api',
+      updatedAt: '2026-12-07T10:00:00.000Z',
+    }
+
+    const merged = mergeStayCatalogues([liveVersion], STAYS)
+
+    expect(merged).toHaveLength(STAYS.length)
+    expect(merged[0]).toBe(liveVersion)
+    expect(merged.filter((stay) => stay.id === STAYS[0].id)).toHaveLength(1)
+  })
+
+  it('keeps the full reference catalogue when the API returns nothing', () => {
+    expect(mergeStayCatalogues([], STAYS)).toHaveLength(STAYS.length)
   })
 })
 
