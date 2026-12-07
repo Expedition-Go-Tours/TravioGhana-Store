@@ -64,6 +64,16 @@ describe('StayGuestPicker', () => {
     })
   })
 
+  it('commits the current values when Done is clicked', () => {
+    const onChange = vi.fn()
+    render(<StayGuestPicker value={base} onChange={onChange} summary="1 room · 2 guests" />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Rooms & guests' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }))
+
+    expect(onChange).toHaveBeenCalledWith(base)
+  })
+
   it('formats the guest summary without losing the room count', () => {
     expect(guestSummaryLabel({ adults: 2, children: 1, childAges: [5], rooms: 1 }))
       .toBe('1 room · 3 guests')

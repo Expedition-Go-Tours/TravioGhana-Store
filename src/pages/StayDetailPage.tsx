@@ -15,7 +15,11 @@ import TourDetailTabs from './tour-detail/TourDetailTabs'
 import StayHeader from './StayHeader'
 import StayFacilities from '../components/StayFacilities'
 import StayDateRangePicker from '../components/StayDateRangePicker'
-import StayGuestPicker, { guestSummaryLabel, type GuestSelection } from '../components/StayGuestPicker'
+import StayGuestPicker, {
+  DEFAULT_GUEST_SELECTION,
+  guestSummaryLabel,
+  type GuestSelection,
+} from '../components/StayGuestPicker'
 import StayHighlights from './stay-detail/StayHighlights'
 import StayAbout from './stay-detail/StayAbout'
 import StayAvailability from './stay-detail/StayAvailability'
@@ -32,7 +36,7 @@ import useDebouncedValue from '../hooks/useDebouncedValue'
 import useMediaQuery from '../hooks/useMediaQuery'
 import { addViewedStay } from '../hooks/useViewedStays'
 import { STAY_REVIEWS, stayPriceUsd, type Stay } from '../data/stays'
-import { addDaysIso, todayIsoDate } from '../lib/staysScope'
+import { formatStayDate, todayIsoDate } from '../lib/staysScope'
 import {
   getStayCategoryScores,
   getStayCoordinates,
@@ -69,6 +73,67 @@ function StayNotFound() {
         <Link to="/stays">Browse all stays</Link>
       </main>
       <Footer />
+    </div>
+  )
+}
+
+/** Skeleton placeholder shown while the property detail is loading. */
+function StayDetailSkeleton() {
+  return (
+    <div className="stay-detail-page stay-detail-skeleton" role="status" aria-label="Loading property">
+      <main className="td-shell">
+        <div className="td-breadcrumb">
+          <div className="skeleton-block stay-skeleton-breadcrumb" />
+        </div>
+
+        <div className="td-content">
+          <div className="td-gallery-col">
+            <div className="td-gallery-skeleton">
+              <div className="skeleton-block stay-skeleton-gallery-mobile" />
+              <div className="stay-skeleton-gallery-desktop">
+                <div className="skeleton-block" />
+                <div className="skeleton-block" />
+                <div className="skeleton-block" />
+                <div className="skeleton-block" />
+                <div className="skeleton-block" />
+              </div>
+            </div>
+          </div>
+
+          <div className="td-header-row">
+            <div className="min-w-0 flex-1">
+              <div className="skeleton-block h-9 w-2/3 max-w-md rounded-lg" />
+              <div className="skeleton-block mt-3 h-4 w-1/3 max-w-xs rounded-md" />
+              <div className="skeleton-block mt-2 h-4 w-1/4 max-w-[140px] rounded-md" />
+            </div>
+          </div>
+
+          <aside className="td-book-card td-book-card--skeleton">
+            <div className="skeleton-block h-4 w-2/3 rounded" />
+            <div className="skeleton-block mt-5 h-8 w-1/2 rounded" />
+            <div className="skeleton-block mt-5 h-3 w-1/3 rounded" />
+            <div className="skeleton-block mt-2 h-11 w-full rounded-xl" />
+            <div className="skeleton-block mt-4 h-3 w-1/3 rounded" />
+            <div className="skeleton-block mt-2 h-11 w-full rounded-xl" />
+            <div className="skeleton-block mt-5 h-12 w-full rounded-xl" />
+          </aside>
+
+          <div className="td-bottom">
+            <div className="stay-skeleton-tabs">
+              {Array.from({ length: 4 }, (_, index) => (
+                <div key={index} className="skeleton-block h-4 w-20 rounded" />
+              ))}
+            </div>
+            <div className="stay-skeleton-content">
+              <div className="skeleton-block h-6 w-1/3 rounded" />
+              <div className="skeleton-block mt-3 h-4 w-full rounded" />
+              <div className="skeleton-block mt-2 h-4 w-11/12 rounded" />
+              <div className="skeleton-block mt-2 h-4 w-4/5 rounded" />
+              <div className="skeleton-block mt-6 h-40 w-full rounded-xl" />
+            </div>
+          </div>
+        </div>
+      </main>
     </div>
   )
 }
@@ -190,16 +255,21 @@ function isoFromDate(date: Date): string {
   return `${year}-${month}-${day}`
 }
 
-function initialGuestSelection(value: string | null): GuestSelection {
-  const rooms = Number(/(\d+)\s+rooms?/i.exec(value ?? '')?.[1])
-  const guests = Number(/(\d+)\s+guests?/i.exec(value ?? '')?.[1])
-  const adults = Number.isFinite(guests) && guests > 0 ? guests : 2
+function initialGuestSelection(value: string | null): GuestSelection | null {
+  if (!value) return null
+  const rooms = Number(/(\d+)\s+rooms?/i.exec(value)?.[1])
+  const guests = Number(/(\d+)\s+guests?/i.exec(value)?.[1])
+  if (!Number.isFinite(guests) || guests <= 0) return null
   return {
-    adults,
+    adults: guests,
     children: 0,
     childAges: [],
-    rooms: Number.isFinite(rooms) && rooms > 0 ? Math.min(rooms, adults) : 1,
+    rooms: Number.isFinite(rooms) && rooms > 0 ? Math.min(rooms, guests) : 1,
   }
+}
+
+function noAvailabilityMessage(checkIn: string, checkOut: string): string {
+  return `No rooms are available for ${formatStayDate(checkIn)} – ${formatStayDate(checkOut)}. Try different dates.`
 }
 
 export default function StayDetailPage() {
@@ -221,13 +291,15 @@ export default function StayDetailPage() {
   const [requested, setRequested] = useState(false)
   const [selectedRoomName, setSelectedRoomName] = useState<string | null>(null)
   const today = todayIsoDate()
-  const [dateRange, setDateRange] = useState<DateRange | undefined>(() => ({
-    from: detailDateFromIso(searchParams.get('checkIn')) ?? detailDateFromIso(addDaysIso(today, 1)),
-    to: detailDateFromIso(searchParams.get('checkOut')) ?? detailDateFromIso(addDaysIso(today, 4)),
-  }))
-  const [guestSelection, setGuestSelection] = useState<GuestSelection>(() =>
+  const [dateRange, setDateRange] = useState<DateRange | undefined>(() => {
+    const from = detailDateFromIso(searchParams.get('checkIn'))
+    const to = detailDateFromIso(searchParams.get('checkOut'))
+    return from && to ? { from, to } : undefined
+  })
+  const [guestSelection, setGuestSelection] = useState<GuestSelection | null>(() =>
     initialGuestSelection(searchParams.get('guests')),
   )
+  const noAvailabilityKeyRef = useRef<string | null>(null)
   const viewedStayId = stay?.id
 
   useEffect(() => {
@@ -238,24 +310,26 @@ export default function StayDetailPage() {
 
   const checkInIso = dateRange?.from ? isoFromDate(dateRange.from) : ''
   const checkOutIso = dateRange?.to ? isoFromDate(dateRange.to) : ''
+  const hasBookingSelection = Boolean(checkInIso && checkOutIso && guestSelection)
   const bookingQuery = useMemo(() => ({
     checkIn: checkInIso,
     checkOut: checkOutIso,
-    adults: guestSelection.adults,
-    children: guestSelection.children,
-    childAges: guestSelection.childAges,
-    rooms: guestSelection.rooms,
+    adults: guestSelection?.adults ?? 0,
+    children: guestSelection?.children ?? 0,
+    childAges: guestSelection?.childAges ?? [],
+    rooms: guestSelection?.rooms ?? 0,
   }), [
     checkInIso,
     checkOutIso,
-    guestSelection.adults,
-    guestSelection.children,
-    guestSelection.childAges,
-    guestSelection.rooms,
+    guestSelection?.adults,
+    guestSelection?.children,
+    guestSelection?.childAges,
+    guestSelection?.rooms,
   ])
   const debouncedBookingQuery = useDebouncedValue(bookingQuery, 450)
   const {
     view,
+    status: bookingStatus,
     isFetching: isRateFetching,
     refetch: refetchRate,
   } = useStayBooking(stay, debouncedBookingQuery)
@@ -265,6 +339,32 @@ export default function StayDetailPage() {
   const activeSelectedRoom = selectedRoomName && selectedRoomName === liveRoomName
     ? selectedRoomName
     : liveRoomName
+
+  // Sold-out dates deserve a toast as soon as the live lookup answers, but only
+  // once per selected range. Live Travio inventory has no detail-page
+  // availability lookup, so this stays reference/Booking.com-only.
+  useEffect(() => {
+    if (!stay || stay.source === 'live-api') return
+    if (!checkInIso || !checkOutIso || !guestSelection) return
+    if (isRateFetching) return
+
+    if (bookingStatus !== 'sold_out') {
+      noAvailabilityKeyRef.current = null
+      return
+    }
+
+    const key = [
+      stay.id,
+      checkInIso,
+      checkOutIso,
+      guestSelection.adults,
+      guestSelection.children,
+      guestSelection.rooms,
+    ].join('|')
+    if (noAvailabilityKeyRef.current === key) return
+    noAvailabilityKeyRef.current = key
+    toast.error(noAvailabilityMessage(checkInIso, checkOutIso))
+  }, [stay, checkInIso, checkOutIso, guestSelection, isRateFetching, bookingStatus])
 
   // Feed the stays home's "Continue where you left off" rail, matching how
   // viewing a tour records it for the tours homepage.
@@ -329,13 +429,7 @@ export default function StayDetailPage() {
   }, [stay?.id])
 
   if (!stay) {
-    if (stayLoading) {
-      return (
-        <div className="flex min-h-[60vh] items-center justify-center">
-          <div className="spinner" />
-        </div>
-      )
-    }
+    if (stayLoading) return <StayDetailSkeleton />
     return <StayNotFound />
   }
 
@@ -345,7 +439,7 @@ export default function StayDetailPage() {
     status: 'fallback',
     checkIn: checkInIso,
     checkOut: checkOutIso,
-    rooms: guestSelection.rooms,
+    rooms: guestSelection?.rooms ?? 1,
   })
   // The detail page presents the Booking.com live rate. A live Travio
   // supplier listing keeps its own rate on the card and confirms it on the
@@ -357,7 +451,8 @@ export default function StayDetailPage() {
   const saved = isSaved(stay.id)
   const stayReviews = STAY_REVIEWS.filter((review) => review.stayId === stay.id)
   const todayDate = detailDateFromIso(today) ?? new Date()
-  const guests = guestSummaryLabel(guestSelection)
+  const guests = guestSelection ? guestSummaryLabel(guestSelection) : 'Select guests'
+  const guestPickerValue = guestSelection ?? DEFAULT_GUEST_SELECTION
   const shortLocation =
     stay.area && stay.area !== stay.city ? `${stay.area}, ${stay.city}` : stay.city
   const highlights = getStayHighlights(stay, detail.booking)
@@ -436,12 +531,14 @@ export default function StayDetailPage() {
     setDateRange(range)
     setSelectedRoomName(null)
     setRequested(false)
+    noAvailabilityKeyRef.current = null
   }
 
   const handleGuestsChange = (value: GuestSelection) => {
     setGuestSelection(value)
     setSelectedRoomName(null)
     setRequested(false)
+    noAvailabilityKeyRef.current = null
   }
 
   const jsonLd = [
@@ -638,9 +735,11 @@ export default function StayDetailPage() {
             )}
             {detail.rate.status === 'fallback' && (
               <div className="td-rate-fallback">
-                {liveApiStay
-                  ? 'Showing the Travio Ghana rate for these dates. The property confirms availability and the final rate.'
-                  : 'Live Booking.com rates are unavailable for these dates. Showing an indicative Travio rate.'}
+                {!hasBookingSelection
+                  ? 'Select your dates and guests to see live rates.'
+                  : liveApiStay
+                    ? 'Showing the Travio Ghana rate for these dates. The property confirms availability and the final rate.'
+                    : 'Live Booking.com rates are unavailable for these dates. Showing an indicative Travio rate.'}
               </div>
             )}
 
@@ -660,15 +759,17 @@ export default function StayDetailPage() {
             </div>
 
             <div className="vertical-book-context">
-              {checkoutOpeningSoon
-                ? 'Live Travio inventory. Online booking for this property opens soon — contact us to reserve your stay.'
-                : liveApiStay
-                  ? 'Live Travio rate for your dates. The property confirms rooms and the final rate before payment.'
-                  : travioLive
-                    ? 'Live Booking.com rate shown for comparison. Continue to the Travio checkout to confirm the supplier rate and payment.'
-                    : detail.rate.source === 'booking'
-                      ? 'Live Booking.com rate for your dates. The property confirms rooms and the final rate before payment.'
-                      : 'Your dates and guest details are carried into this request. The property confirms rooms and the final rate before payment.'}
+              {!hasBookingSelection
+                ? 'Select your dates and guests to see live rates and availability.'
+                : checkoutOpeningSoon
+                  ? 'Live Travio inventory. Online booking for this property opens soon — contact us to reserve your stay.'
+                  : liveApiStay
+                    ? 'Live Travio rate for your dates. The property confirms rooms and the final rate before payment.'
+                    : travioLive
+                      ? 'Live Booking.com rate shown for comparison. Continue to the Travio checkout to confirm the supplier rate and payment.'
+                      : detail.rate.source === 'booking'
+                        ? 'Live Booking.com rate for your dates. The property confirms rooms and the final rate before payment.'
+                        : 'Your dates and guest details are carried into this request. The property confirms rooms and the final rate before payment.'}
             </div>
 
             <form
@@ -676,6 +777,14 @@ export default function StayDetailPage() {
                 event.preventDefault()
                 if (!dateRange?.from || !dateRange?.to) {
                   toast.error('Choose your check-in and check-out dates first.')
+                  return
+                }
+                if (!guestSelection) {
+                  toast.error('Choose your rooms and guests first.')
+                  return
+                }
+                if (detail.rate.status === 'sold_out') {
+                  toast.error(noAvailabilityMessage(checkInIso, checkOutIso))
                   return
                 }
                 const params = new URLSearchParams({
@@ -709,7 +818,7 @@ export default function StayDetailPage() {
                 <label>Rooms &amp; guests</label>
                 <StayGuestPicker
                   variant="booking"
-                  value={guestSelection}
+                  value={guestPickerValue}
                   onChange={handleGuestsChange}
                   summary={guests}
                 />

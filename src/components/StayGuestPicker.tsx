@@ -13,6 +13,14 @@ export interface GuestSelection {
   rooms: number
 }
 
+/** Starting point when an empty picker is opened for the first time. */
+export const DEFAULT_GUEST_SELECTION: GuestSelection = {
+  adults: 2,
+  children: 0,
+  childAges: [],
+  rooms: 1,
+}
+
 export function guestSummaryLabel({ adults, children, rooms }: GuestSelection): string {
   const guests = adults + children
   return `${rooms} ${rooms === 1 ? 'room' : 'rooms'} · ${guests} ${
@@ -215,7 +223,12 @@ export default function StayGuestPicker({
             type="button"
             variant="outline"
             className="stay-guest-picker__done"
-            onClick={() => setOpen(false)}
+            onClick={() => {
+              // Commit the current/default values so closing an empty picker
+              // with Done is a real selection, not a silent no-op.
+              onChange(value)
+              setOpen(false)
+            }}
           >
             Done
           </Button>

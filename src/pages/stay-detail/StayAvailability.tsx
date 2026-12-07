@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import {
   AlertCircle,
   BedDouble,
+  CalendarDays,
   Check,
   ExternalLink,
   Maximize2,
@@ -12,7 +13,10 @@ import {
 import type { DateRange } from 'react-day-picker'
 import FormattedPrice from '../../components/FormattedPrice'
 import StayDateRangePicker from '../../components/StayDateRangePicker'
-import StayGuestPicker, { type GuestSelection } from '../../components/StayGuestPicker'
+import StayGuestPicker, {
+  DEFAULT_GUEST_SELECTION,
+  type GuestSelection,
+} from '../../components/StayGuestPicker'
 import {
   formatBookingDate,
   formatRoomSize,
@@ -25,7 +29,7 @@ interface StayAvailabilityProps {
   view: StayDetailView
   dateRange: DateRange | undefined
   onDateChange: (range: DateRange | undefined) => void
-  guestSelection: GuestSelection
+  guestSelection: GuestSelection | null
   onGuestChange: (value: GuestSelection) => void
   minDate: Date
   guestSummary: string
@@ -64,6 +68,10 @@ export default function StayAvailability({
   const soldOut = rate.status === 'sold_out'
   const loading = rate.status === 'loading'
   const hasLiveProperty = view.booking !== null && rate.source === 'booking'
+  const hasDates = Boolean(dateRange?.from && dateRange?.to)
+  const hasGuests = guestSelection !== null
+  const hasSelection = hasDates && hasGuests
+  const pickerValue = guestSelection ?? DEFAULT_GUEST_SELECTION
 
   return (
     <section className="sd-availability" id="stay-availability" aria-labelledby="stay-availability-title">
@@ -71,19 +79,23 @@ export default function StayAvailability({
         <div>
           <h2 id="stay-availability-title">Availability</h2>
           <p className="sd-section-subtitle">
-            {liveApiStay
-              ? (rating.count > 0
-                  ? `Travio Ghana rate for your selected dates · ${rating.source} score ${rating.value.toFixed(1)}/${rating.scale === 10 ? 10 : 5} (${rating.count.toLocaleString()})`
-                  : 'Travio Ghana rate for your selected dates')
-              : live
+            {!hasSelection
+              ? (hasDates
+                  ? 'Add your rooms and guests to see available rooms.'
+                  : 'Choose your dates to see available rooms.')
+              : liveApiStay
                 ? (rating.count > 0
-                    ? `Live Booking.com rate for your selected dates · ${rating.source} score ${rating.value.toFixed(1)}/${rating.scale === 10 ? 10 : 5} (${rating.count.toLocaleString()})`
-                    : 'Live Booking.com rate for your selected dates · new listing')
-                : soldOut
-                  ? 'Booking.com has no availability for these dates. Travio live availability is checked on the next step.'
-                  : loading
-                    ? 'Checking live Booking.com rates for your dates…'
-                    : 'Live Booking.com rates are temporarily unavailable for these dates. Travio live availability is checked on the next step.'}
+                    ? `Travio Ghana rate for your selected dates · ${rating.source} score ${rating.value.toFixed(1)}/${rating.scale === 10 ? 10 : 5} (${rating.count.toLocaleString()})`
+                    : 'Travio Ghana rate for your selected dates')
+                : live
+                  ? (rating.count > 0
+                      ? `Live Booking.com rate for your selected dates · ${rating.source} score ${rating.value.toFixed(1)}/${rating.scale === 10 ? 10 : 5} (${rating.count.toLocaleString()})`
+                      : 'Live Booking.com rate for your selected dates · new listing')
+                  : soldOut
+                    ? 'Booking.com has no availability for these dates. Travio live availability is checked on the next step.'
+                    : loading
+                      ? 'Checking live Booking.com rates for your dates…'
+                      : 'Live Booking.com rates are temporarily unavailable for these dates. Travio live availability is checked on the next step.'}
           </p>
         </div>
         {rate.bookingUrl && (
@@ -113,24 +125,40 @@ export default function StayAvailability({
           <span className="sd-availability-label">Rooms &amp; guests</span>
           <StayGuestPicker
             variant="booking"
-            value={guestSelection}
+            value={pickerValue}
             onChange={onGuestChange}
             summary={guestSummary}
           />
         </div>
-        <button
-          type="button"
-          className={`sd-availability-refresh${isFetching ? ' is-busy' : ''}`}
-          onClick={onRefresh}
-          disabled={isFetching}
-          aria-label="Refresh live rate"
-        >
-          <RefreshCw size={16} aria-hidden="true" />
-          {isFetching ? 'Checking…' : 'Refresh'}
-        </button>
+        {hasSelection && (
+          <button
+            type="button"
+            className={`sd-availability-refresh${isFetching ? ' is-busy' : ''}`}
+            onClick={onRefresh}
+            disabled={isFetching}
+            aria-label="Refresh live rate"
+          >
+            <RefreshCw size={16} aria-hidden="true" />
+            {isFetching ? 'Checking…' : 'Refresh'}
+          </button>
+        )}
       </div>
 
-      {rate.status === 'live' && liveRoom ? (
+      {!hasSelection ? (
+        <div className="sd-room-fallback sd-room-fallback--empty">
+          <div className="sd-room-fallback-icon" aria-hidden="true">
+            <CalendarDays size={22} />
+          </div>
+          <div className="sd-room-fallback-copy">
+            <h3>{hasDates ? 'Add your rooms and guests' : 'Select your stay dates'}</h3>
+            <p>
+              {hasDates
+                ? 'Choose how many rooms and guests are travelling to see available rooms and rates.'
+                : 'Choose check-in and check-out dates to see available rooms and rates.'}
+            </p>
+          </div>
+        </div>
+      ) : rate.status === 'live' && liveRoom ? (
         <article className="sd-room-card">
           <div className="sd-room-main">
             <div className="sd-room-heading">

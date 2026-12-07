@@ -57,6 +57,8 @@ export function useStayBooking(stay: Stay | undefined, query: StayBookingQuery) 
     && bookingAllowed
     && !auditedBlocked
     && nights > 0
+    && query.adults > 0
+    && query.rooms > 0
     && query.rooms <= query.adults
     && query.checkIn
     && query.checkOut,

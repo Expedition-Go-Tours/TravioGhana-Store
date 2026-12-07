@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { toast } from 'sonner'
 import StayDetailPage from './StayDetailPage'
 import type { BookingProperty } from '../lib/serpApiBooking'
 
@@ -18,6 +19,12 @@ vi.mock('../components/SEO', () => ({
 vi.mock('../components/Footer', () => ({ default: () => <footer>FOOTER</footer> }))
 vi.mock('../components/FormattedPrice', () => ({
   default: ({ usdPrice }: { usdPrice: number }) => <span>${Math.round(usdPrice)}</span>,
+}))
+vi.mock('sonner', () => ({
+  toast: {
+    error: vi.fn(),
+    success: vi.fn(),
+  },
 }))
 vi.mock('./tour-detail/TourImageGallery', () => ({
   default: () => <div data-testid="mobile-gallery" />,
@@ -71,13 +78,16 @@ const liveProperty: BookingProperty = {
   thumbnail: null,
 }
 
-function renderPage() {
+const DEFAULT_PATH =
+  '/stays/kempinski-hotel-gold-coast-city?checkIn=2026-12-08&checkOut=2026-12-11&guests=1%20room%20%C2%B7%202%20guests'
+
+function renderPage(path = DEFAULT_PATH) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   })
   return render(
     <QueryClientProvider client={queryClient}>
-      <MemoryRouter initialEntries={['/stays/kempinski-hotel-gold-coast-city']}>
+      <MemoryRouter initialEntries={[path]}>
         <Routes>
           <Route path="/stays/:slug" element={<StayDetailPage />} />
         </Routes>
@@ -89,6 +99,8 @@ function renderPage() {
 beforeEach(() => {
   fetchBookingMock.mockReset()
   fetchBookingMock.mockResolvedValue({ status: 'ok', property: liveProperty })
+  vi.mocked(toast.error).mockClear()
+  vi.mocked(toast.success).mockClear()
   Object.defineProperty(window, 'matchMedia', {
     writable: true,
     value: vi.fn().mockImplementation((query: string) => ({
@@ -129,6 +141,19 @@ describe('StayDetailPage', () => {
 
     expect((await screen.findAllByText('Indicative rate', {}, { timeout: 3000 })).length).toBeGreaterThan(0)
     expect(screen.getByText(/Live Booking.com rates are unavailable/)).toBeInTheDocument()
+  })
+
+  it('starts with empty dates and guests and no availability warning', () => {
+    renderPage('/stays/kempinski-hotel-gold-coast-city')
+
+    expect(screen.getAllByText('Select dates').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('Select guests').length).toBeGreaterThan(0)
+    expect(screen.getByText('Select your stay dates')).toBeInTheDocument()
+    expect(
+      screen.queryByText(/No availability|No rooms are available|temporarily unavailable/i),
+    ).not.toBeInTheDocument()
+    expect(fetchBookingMock).not.toHaveBeenCalled()
+    expect(toast.error).not.toHaveBeenCalled()
   })
 
   it('keeps the request-ready state for a reference-catalogue card', async () => {
@@ -177,6 +202,11 @@ describe('StayDetailPage', () => {
     expect(await screen.findByText('No Booking.com rate for these dates', {}, { timeout: 3000 }))
       .toBeInTheDocument()
     expect(screen.getByText('No availability on Booking.com for these dates')).toBeInTheDocument()
+    await waitFor(() => {
+      expect(toast.error).toHaveBeenCalledWith(
+        expect.stringContaining('No rooms are available for Tue, 8 Dec – Fri, 11 Dec'),
+      )
+    })
   })
 
   it('renders the Key Info, Reviews and Supplier tabs', async () => {
