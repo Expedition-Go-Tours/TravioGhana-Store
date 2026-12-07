@@ -614,21 +614,32 @@
   font-weight: 700;
 }
 
+/* Tours run as one horizontal rail at every width — the same gesture as the
+   home rails — so the cards keep the tours-page geometry and a single shared
+   height (the footer pins to the card bottom). */
 .place-detail__tour-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  display: flex;
+  align-items: stretch;
   gap: 16px;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  padding: 2px 2px 10px;
+  scrollbar-width: none;
+}
+
+.place-detail__tour-grid::-webkit-scrollbar {
+  display: none;
 }
 
 .place-detail__tour-grid > * {
+  flex: 0 0 295px;
+  width: 295px;
   min-width: 0;
-}
-
-/* The tours page pins the clean card's image to 205px at 295px wide; this
-   grid's cells track the column, so keep that crop ratio at every width. */
-.place-detail__tour-grid .tour-card-clean .tour-card-image {
+  /* The card ships height:100% for grids; auto lets the row stretch every
+     card to the tallest, so the footers line up. */
   height: auto;
-  aspect-ratio: 295 / 205;
+  align-self: stretch;
+  scroll-snap-align: start;
 }
 
 .place-detail__empty-tours {
@@ -1251,27 +1262,17 @@
     flex-direction: column;
   }
 
-  /* Phones: the tours become a swipeable card rail (edge to edge), with the
-     scrollbar hidden so it reads as a carousel, not a browser scrollbox. */
+  /* Phones: edge-to-edge swipe rail with slightly narrower cards. */
   .place-detail__tour-grid {
-    display: flex;
     gap: 12px;
     margin-inline: -16px;
     padding: 2px 16px 12px;
-    overflow-x: auto;
-    overscroll-behavior-inline: contain;
     scroll-padding-inline: 16px;
     scroll-snap-type: x mandatory;
-    scrollbar-width: none;
-  }
-
-  .place-detail__tour-grid::-webkit-scrollbar {
-    display: none;
   }
 
   .place-detail__tour-grid > * {
     flex: 0 0 min(78vw, 280px);
     width: min(78vw, 280px);
-    scroll-snap-align: start;
   }
 }
