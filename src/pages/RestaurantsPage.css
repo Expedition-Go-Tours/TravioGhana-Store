@@ -1497,3 +1497,42 @@
     flex-shrink: 0;
   }
 }
+
+/* Phone cuisine results: lock the row height so the photo (which stretches to
+   the card) stops inflating the card. 164px keeps location, two-line title,
+   one chip row and the price/rating footer without clipping. */
+@media (max-width: 640px) {
+  .restaurants-grid .tour-card {
+    /* Grid items resolve min-height:auto to their min-content height, which the
+       stretched photo inflates past the row cap — reset it. */
+    min-height: 0;
+    height: 164px;
+    max-height: 164px;
+  }
+
+  .restaurants-grid .restaurant-card .tour-card-image {
+    width: 35%;
+    height: 100%;
+    max-height: none;
+  }
+
+  .restaurants-grid .tour-card-body {
+    justify-content: flex-start;
+    gap: 2px;
+    padding: 9px 11px;
+  }
+
+  .restaurants-grid .tour-card-title {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.3;
+  }
+
+  .restaurants-grid .stay-card__features {
+    margin-top: 2px;
+  }
+
+  .restaurants-grid .stay-card__footer {
+    margin-top: auto;
+  }
+}

@@ -235,3 +235,32 @@
     border-radius: 16px 16px 0 0;
   }
 }
+
+/* Phones: the pill switch squashed four nowrap labels into ~80px columns, so
+   "Tours & Activities" overlapped its neighbour. It scrolls as a tab strip
+   instead — every label stays readable, nothing is hidden. */
+@media (max-width: 640px) {
+  .vertical-switch:not(.vertical-switch--hero) {
+    display: flex;
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    scroll-snap-type: x proximity;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .vertical-switch:not(.vertical-switch--hero)::-webkit-scrollbar {
+    display: none;
+  }
+
+  .vertical-switch:not(.vertical-switch--hero) .vertical-switch__option {
+    flex: 0 0 auto;
+    min-width: 0;
+    padding: 8px 14px;
+    font-size: 12.5px;
+    scroll-snap-align: start;
+  }
+}

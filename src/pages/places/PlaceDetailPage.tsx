@@ -701,11 +701,6 @@ export default function PlaceDetailPage() {
                     <h2 id="place-tours-title">
                       {cityPlace ? 'Nearby tours' : `Tours that include ${place.name}`}
                     </h2>
-                    {includingTours.length > 0 && (
-                      <p>
-                        Pick a guide and let them handle the route, the tickets and the timing.
-                      </p>
-                    )}
                   </div>
                 </div>
                 <TourGrid tours={includingTours} />
