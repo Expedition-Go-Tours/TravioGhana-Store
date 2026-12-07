@@ -508,9 +508,13 @@
     max-height: none;
   }
 
-  .places-grid .tour-card-image {
+  /* Same horizontal card as All Tours on phones: image left, text right.
+     The media column stretches to the card height — a pinned 190px image left
+     a gap under it whenever the body ran taller. */
+  .places-grid .tour-card.place-card .tour-card-image {
     width: 35%;
     height: auto;
+    align-self: stretch;
     flex-shrink: 0;
     aspect-ratio: auto;
   }

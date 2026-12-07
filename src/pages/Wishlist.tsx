@@ -8,6 +8,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import TourCard from '../components/TourCard'
 import RestaurantCard from '../components/RestaurantCard'
 import PlaceCard from '../components/PlaceCard'
+import PlaceContinuePlanningCard from '../components/PlaceContinuePlanningCard'
 import RestaurantContinuePlanningCard from '../components/RestaurantContinuePlanningCard'
 import WishlistTabs, { type WishlistTab } from '../components/WishlistTabs'
 import ContinuePlanningCard, { type ContinuePlanningCardItem } from '../components/ContinuePlanningCard'
@@ -351,7 +352,11 @@ export default function Wishlist() {
                       exit={{ opacity: 0, scale: 0.96, transition: { duration: 0.2 } }}
                       transition={{ duration: 0.3 }}
                     >
-                      <PlaceCard place={saved.place} />
+                      {isMobile ? (
+                        <PlaceContinuePlanningCard place={saved.place} section="wishlist" />
+                      ) : (
+                        <PlaceCard place={saved.place} />
+                      )}
                     </motion.div>
                   ))}
                 </AnimatePresence>

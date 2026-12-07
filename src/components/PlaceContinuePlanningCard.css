@@ -1,0 +1,47 @@
+/* Place-specific touches on the shared Continue Planning card. The `.cp-card`
+   structure, spacing, radius and typography come from ContinuePlanningCard.css
+   so saved places, tours and restaurants read as the same component. */
+
+.place-cp-card__no-image {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--bv-muted, #667085);
+  background: repeating-linear-gradient(
+    -45deg,
+    #f4f7f5,
+    #f4f7f5 12px,
+    #eef2ef 12px,
+    #eef2ef 24px
+  );
+  font-family: 'DM Sans', sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.place-cp-card__badge {
+  background: rgb(22 101 52 / 92%);
+}
+
+.place-cp-card__location {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+
+.place-cp-card__location svg {
+  flex: 0 0 auto;
+  color: #6b7280;
+}
+
+.place-cp-card__location span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.place-cp-card .cp-card-facts {
+  margin-top: 6px;
+}

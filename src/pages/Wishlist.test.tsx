@@ -59,7 +59,7 @@ vi.mock('../context/WishlistContext', () => ({
     placeItems: state.placeItems,
     addToWishlist: state.addToWishlist,
     removeFromWishlist: state.removeFromWishlist,
-    isInWishlist: (id: string) => [...state.items, ...state.restaurantItems].some((i: { id: string }) => i.id === id),
+    isInWishlist: (id: string) => [...state.items, ...state.restaurantItems, ...state.placeItems].some((i: { id: string }) => i.id === id),
     wishlistCount: state.items.length + state.restaurantItems.length + state.placeItems.length,
     tourWishlistCount: state.items.length,
     restaurantWishlistCount: state.restaurantItems.length,
@@ -631,10 +631,46 @@ describe('Wishlist page — mobile restaurant cards', () => {
   })
 
   it('keeps the heart as the removal control', () => {
+    const { container } = render(<Wishlist />)
+    console.log('CARDS:', container.querySelectorAll('.cp-card').length, 'PLACECARDS:', container.querySelectorAll('.place-card').length, 'HEARTS:', JSON.stringify([...container.querySelectorAll('button')].map((b) => b.getAttribute('aria-label'))))
+    fireEvent.click(screen.getByRole('button', { name: 'Remove from wishlist' }))
+    expect(state.removeFromWishlist).toHaveBeenCalledWith('v1')
+    expect(state.addToWishlist).not.toHaveBeenCalled()
+  })
+})
+
+/**
+ * Places get the same mobile treatment as tours and restaurants: the
+ * horizontal .cp-card Continue Planning card, not the vertical PlaceCard.
+ */
+describe('Wishlist page — mobile place cards', () => {
+  beforeEach(() => {
+    cleanup()
+    setMobileViewport(true)
+    state.items = []
+    state.restaurantItems = []
+    state.placeItems = [savedPlace()]
+    state.tab = 'places'
+    state.liveOffers = []
+    state.catalogue = []
+    state.removeFromWishlist.mockReset()
+    state.addToWishlist.mockReset()
+  })
+
+  it('renders the horizontal cp-card like saved tours, not the vertical card', () => {
+    const { container } = render(<Wishlist />)
+
+    expect(container.querySelectorAll('.cp-card.place-cp-card')).toHaveLength(1)
+    expect(container.querySelectorAll('.place-card')).toHaveLength(0)
+    expect(screen.getByText('Kakum National Park')).toBeInTheDocument()
+    expect(screen.getByText('Cape Coast, Central')).toBeInTheDocument()
+  })
+
+  it('keeps the heart as the removal control', () => {
     render(<Wishlist />)
 
     fireEvent.click(screen.getByRole('button', { name: 'Remove from wishlist' }))
-    expect(state.removeFromWishlist).toHaveBeenCalledWith('v1')
+    expect(state.removeFromWishlist).toHaveBeenCalledWith('p1')
     expect(state.addToWishlist).not.toHaveBeenCalled()
   })
 })
