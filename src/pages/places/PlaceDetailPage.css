@@ -520,102 +520,73 @@
   font-size: 13.5px !important;
 }
 
-/* ── At a glance (Plan your visit) ───────────────────────────────────── */
+/* ── Plan your visit — flat facts table ──────────────────────────────── */
 
-.place-detail__glance {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin-bottom: 18px;
-  padding: 16px 18px;
-  border: 1px solid var(--bv-border, #eceef2);
-  border-radius: 14px;
-  background: var(--bv-accent-soft, #ecfdf3);
+.place-detail__facts-table {
+  display: grid;
+  border-top: 1px solid var(--bv-border, #eceef2);
 }
 
-.place-detail__glance-hours {
+.place-detail__facts-row {
+  display: grid;
+  grid-template-columns: 130px minmax(0, 1fr);
+  gap: 10px 18px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--bv-border, #eceef2);
+}
+
+.place-detail__facts-label {
+  color: var(--bv-muted, #667085);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  line-height: 1.5;
+  text-transform: uppercase;
+}
+
+.place-detail__facts-value {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 4px 10px;
-  margin: 0;
-  color: var(--bv-forest, #065f46);
-  font-family: 'DM Sans', sans-serif;
-  font-size: 13px;
-  font-weight: 800;
-  line-height: 1.5;
-}
-
-.place-detail__glance-hours > svg {
-  flex: 0 0 auto;
-  align-self: center;
-}
-
-.place-detail__glance-hours small {
-  flex-basis: 100%;
-  color: var(--bv-muted, #667085);
-  font-size: 11.5px;
-  font-weight: 600;
-}
-
-.place-detail__glance-address {
-  display: inline-flex;
-  align-items: flex-start;
-  gap: 6px;
-  color: var(--bv-text, #344054);
+  gap: 3px 10px;
+  color: var(--bv-ink, #101828);
   font-family: 'DM Sans', sans-serif;
   font-size: 14px;
-  line-height: 1.5;
+  line-height: 1.55;
+}
+
+.place-detail__facts-value p {
+  margin: 0;
+  color: var(--bv-ink, #101828);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.place-detail__facts-value strong.is-open {
+  color: var(--bv-accent-strong, #15803d);
+}
+
+.place-detail__facts-value strong.is-closed {
+  color: var(--bv-text, #344054);
+}
+
+.place-detail__facts-sub {
+  flex-basis: 100%;
+  color: var(--bv-muted, #667085);
+  font-size: 12.5px;
+}
+
+.place-detail__facts-link {
+  color: var(--bv-forest, #065f46);
+  font-weight: 700;
   text-decoration: none;
 }
 
-.place-detail__glance-address:hover {
-  color: var(--bv-forest, #065f46);
-}
-
-.place-detail__glance-address > svg {
-  flex: 0 0 auto;
-  margin-top: 1px;
-  color: var(--bv-forest, #065f46);
-}
-
-/* ── Plan your visit ─────────────────────────────────────────────────── */
-
-.place-detail__visit {
-  display: grid;
-  gap: 12px;
-  margin-top: 14px;
-}
-
-.place-detail__visit-item {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 14px 16px;
-  border: 1px solid #e3e8e4;
-  border-radius: 12px;
-  background: #fbfdfb;
-}
-
-.place-detail__visit-item > svg {
-  flex: 0 0 auto;
-  margin-top: 2px;
-  color: #15803d;
-}
-
-.place-detail__visit-item h3 {
-  margin: 0 0 4px;
-  color: #0b1f16;
-  font-family: 'DM Sans', sans-serif;
-  font-size: 14px;
-  font-weight: 800;
-}
-
-.place-detail__visit-item p {
-  margin: 0;
-  color: #475467;
-  font-size: 14.5px;
-  line-height: 1.55;
+.place-detail__facts-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .place-detail__section-head {
@@ -665,15 +636,10 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 14px;
-  padding: 22px;
+  padding: 20px 22px;
   border: 1px solid var(--bv-border, #eceef2);
   border-radius: 16px;
-  background: var(--bv-accent-soft, #ecfdf3);
-  color: var(--bv-forest, #065f46);
-}
-
-.place-detail__empty-tours > svg {
-  flex: 0 0 auto;
+  background: #fff;
 }
 
 .place-detail__empty-tours h3 {
@@ -726,32 +692,46 @@
   text-underline-offset: 3px;
 }
 
-/* ── Hours table (sidebar card) ───────────────────────────────────────── */
+/* ── Sidebar card rows (Hours, Good to know) ─────────────────────────── */
 
-.place-detail__hours {
+.place-detail__side-rows {
   display: grid;
-  gap: 5px;
+  gap: 6px;
   margin: 0;
 }
 
-.place-detail__hours > div {
+.place-detail__side-rows > div {
   display: flex;
   justify-content: space-between;
-  gap: 12px;
+  gap: 6px 12px;
   color: var(--bv-muted, #667085);
   font-family: 'DM Sans', sans-serif;
   font-size: 11.5px;
+  line-height: 1.5;
 }
 
-.place-detail__hours dt,
-.place-detail__hours dd {
+.place-detail__side-rows dt,
+.place-detail__side-rows dd {
   margin: 0;
 }
 
-.place-detail__hours dd {
+.place-detail__side-rows dd {
   color: var(--bv-ink, #101828);
+  font-size: 12px;
   font-weight: 700;
   text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.place-detail__side-rows dd a {
+  color: var(--bv-forest, #065f46);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.place-detail__side-rows dd a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .place-detail__hours > div.is-today dt,
@@ -860,38 +840,6 @@
   color: #fff;
 }
 
-.place-detail__contact-list {
-  display: grid;
-  gap: 9px;
-  margin-top: 13px;
-  padding-top: 13px;
-  border-top: 1px solid var(--bv-border, #eceef2);
-}
-
-.place-detail__contact-list a {
-  display: flex;
-  align-items: flex-start;
-  gap: 7px;
-  color: var(--bv-text, #344054);
-  font-family: 'DM Sans', sans-serif;
-  font-size: 12px;
-  line-height: 1.4;
-  text-decoration: none;
-  overflow-wrap: anywhere;
-}
-
-.place-detail__contact-list a:hover {
-  color: var(--bv-forest, #065f46);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-.place-detail__contact-list svg {
-  flex: 0 0 auto;
-  margin-top: 1px;
-  color: var(--bv-forest, #065f46);
-}
-
 .place-detail__side-card--trust {
   display: flex;
   align-items: flex-start;
@@ -906,48 +854,6 @@
 
 .place-detail__side-card--trust p {
   color: #166534;
-}
-
-.place-detail__facts {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  margin: 14px 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.place-detail__facts li {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-}
-
-.place-detail__facts li > svg {
-  flex: 0 0 auto;
-  margin-top: 1px;
-  color: #15803d;
-}
-
-.place-detail__fact-label {
-  display: block;
-  color: #667085;
-  font-family: 'DM Sans', sans-serif;
-  font-size: 10.5px;
-  font-weight: 800;
-  letter-spacing: 0.07em;
-  line-height: 1.3;
-  text-transform: uppercase;
-}
-
-.place-detail__fact-value {
-  display: block;
-  margin-top: 1px;
-  color: #1d2939;
-  font-family: 'DM Sans', sans-serif;
-  font-size: 14px;
-  font-weight: 700;
-  line-height: 1.4;
 }
 
 .place-detail__fact-note {

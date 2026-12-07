@@ -1,5 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import { addressLines, parsePlaceHours, usefulNotes } from './placeVisitInfo'
+import {
+  addressLines,
+  parsePlaceHours,
+  placeOpenStatus,
+  usefulNotes,
+  type PlaceDay,
+} from './placeVisitInfo'
+
+const WEEK: PlaceDay[] = [
+  'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday',
+]
+const allDays = (value: string) => WEEK.map((day) => ({ day, value }))
 
 describe('parsePlaceHours', () => {
   it('parses segmented day-range timetables into per-day rows', () => {
@@ -147,6 +158,56 @@ describe('usefulNotes', () => {
     expect(usefulNotes('Unverified; confirm with venue or local guide', 'Arrange a local guide.')).toEqual([
       'Arrange a local guide.',
     ])
+  })
+})
+
+describe('placeOpenStatus', () => {
+  it('reports open places with the closing time (Ghana local time)', () => {
+    // 2026-12-07 is a Monday; Africa/Accra is UTC+0.
+    expect(placeOpenStatus(allDays('10:00–18:00'), new Date('2026-12-07T12:00:00Z'))).toEqual({
+      open: true,
+      text: 'Open now · closes 18:00',
+    })
+  })
+
+  it('reports closed before opening, with the same-day opening time', () => {
+    expect(placeOpenStatus(allDays('10:00–18:00'), new Date('2026-12-07T08:00:00Z'))).toEqual({
+      open: false,
+      text: 'Closed now · opens 10:00',
+    })
+  })
+
+  it('points at tomorrow after closing', () => {
+    expect(placeOpenStatus(allDays('10:00–18:00'), new Date('2026-12-07T19:30:00Z'))).toEqual({
+      open: false,
+      text: 'Closed now · opens tomorrow 10:00',
+    })
+  })
+
+  it('skips closed days when finding the next opening', () => {
+    const rows = allDays('09:00–17:00').map((row) =>
+      row.day === 'Sunday' ? { ...row, value: 'Closed' } : row,
+    )
+    expect(placeOpenStatus(rows, new Date('2026-12-05T23:00:00Z'))).toEqual({
+      open: false,
+      text: 'Closed now · opens Monday 09:00',
+    })
+  })
+
+  it('understands split-day schedules', () => {
+    const rows = allDays('00:00–17:30, 22:00–23:45')
+    expect(placeOpenStatus(rows, new Date('2026-12-07T23:00:00Z'))).toEqual({
+      open: true,
+      text: 'Open now · closes 23:45',
+    })
+    expect(placeOpenStatus(rows, new Date('2026-12-07T18:00:00Z'))).toEqual({
+      open: false,
+      text: 'Closed now · opens 22:00',
+    })
+  })
+
+  it('returns null without a table', () => {
+    expect(placeOpenStatus(null)).toBeNull()
   })
 })
 

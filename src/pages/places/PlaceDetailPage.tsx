@@ -5,20 +5,13 @@ import {
   Camera,
   ChevronRight,
   Check,
-  Clock,
   ExternalLink,
-  Globe,
   Heart,
-  Info,
   MapPin,
   Navigation,
-  Phone,
   Share2,
   ShieldCheck,
-  Sparkles,
   Star,
-  Tag,
-  Ticket,
 } from 'lucide-react'
 import SEO, { SITE_URL, buildBreadcrumbSchema } from '../../components/SEO'
 import Footer from '../../components/Footer'
@@ -32,7 +25,7 @@ import { useAttractionTours, mapToTourCard } from '../../hooks/useHomepageSectio
 import { useAllExpeditionTours } from '../../hooks/useExpeditionTours'
 import type { TourCardData } from '../../hooks/useExpeditionTours'
 import { recordRecentPlace } from '../../lib/placeHistory'
-import { addressLines, parsePlaceHours, usefulNotes } from '../../lib/placeVisitInfo'
+import { addressLines, parsePlaceHours, placeOpenStatus, usefulNotes } from '../../lib/placeVisitInfo'
 import { toPlaceWishlistItem, useOptionalWishlist } from '../../context/WishlistContext'
 import './PlaceDetailPage.css'
 
@@ -339,7 +332,6 @@ function TourGrid({ tours }: { tours: TourCardData[] }) {
   if (!tours.length) {
     return (
       <div className="place-detail__empty-tours">
-        <Sparkles size={20} aria-hidden="true" />
         <div>
           <h3>No tours listed yet</h3>
           <p>New experiences are added regularly.</p>
@@ -471,6 +463,7 @@ export default function PlaceDetailPage() {
   // otherwise. Notes: boilerplate ("Unverified. Check with the venue.") and
   // duplicates are dropped, so a place shows at most one card per sentence.
   const hoursDisplay = parsePlaceHours(visit?.hours)
+  const openStatus = hoursDisplay?.kind === 'table' ? placeOpenStatus(hoursDisplay.rows) : null
   const todayLabel = new Date().toLocaleDateString('en-GB', { weekday: 'long' })
   const noteCards = (() => {
     const entries: { label: string; text: string | null | undefined }[] = [
@@ -643,7 +636,7 @@ export default function PlaceDetailPage() {
               </section>
 
               {(hoursDisplay || noteCards.length > 0) && (
-                <section className="place-detail__section place-detail__at-glance" id="place-plan" aria-labelledby="place-plan-title">
+                <section className="place-detail__section" id="place-plan" aria-labelledby="place-plan-title">
                   <div className="place-detail__section-head">
                     <div>
                       <span className="place-detail__eyebrow">Before you go</span>
@@ -651,12 +644,17 @@ export default function PlaceDetailPage() {
                     </div>
                   </div>
 
-                  {(hoursDisplay || location) && (
-                    <div className="place-detail__glance">
-                      {hoursDisplay && (
-                        <p className="place-detail__glance-hours">
-                          <Clock size={15} aria-hidden="true" />
-                          <span>
+                  <div className="place-detail__facts-table">
+                    {hoursDisplay && (
+                      <div className="place-detail__facts-row">
+                        <span className="place-detail__facts-label">Hours</span>
+                        <div className="place-detail__facts-value">
+                          {openStatus && (
+                            <strong className={openStatus.open ? 'is-open' : 'is-closed'}>
+                              {openStatus.text}
+                            </strong>
+                          )}
+                          <span className="place-detail__facts-sub">
                             {hoursDisplay.kind === 'table'
                               ? `Today · ${hoursDisplay.rows.find((row) => row.day === todayLabel)?.value ?? 'Closed'}`
                               : hoursDisplay.note}
@@ -670,31 +668,30 @@ export default function PlaceDetailPage() {
                               See all hours
                             </button>
                           )}
-                        </p>
-                      )}
-
-                      {location && (
-                        <a className="place-detail__glance-address" href="#place-location">
-                          <MapPin size={16} aria-hidden="true" />
-                          {location}
-                        </a>
-                      )}
-                    </div>
-                  )}
-
-                  {noteCards.length > 0 && (
-                    <div className="place-detail__visit">
-                      {noteCards.map((note) => (
-                        <div className="place-detail__visit-item" key={note.label}>
-                          <Info size={17} aria-hidden="true" />
-                          <div>
-                            <h3>{note.label}</h3>
-                            <p>{note.text}</p>
-                          </div>
                         </div>
-                      ))}
-                    </div>
-                  )}
+                      </div>
+                    )}
+
+                    {location && (
+                      <div className="place-detail__facts-row">
+                        <span className="place-detail__facts-label">Location</span>
+                        <div className="place-detail__facts-value">
+                          <a className="place-detail__facts-link" href="#place-location">
+                            {location}
+                          </a>
+                        </div>
+                      </div>
+                    )}
+
+                    {noteCards.map((note) => (
+                      <div className="place-detail__facts-row" key={note.label}>
+                        <span className="place-detail__facts-label">{note.label}</span>
+                        <div className="place-detail__facts-value">
+                          <p>{note.text}</p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
                 </section>
               )}
 
@@ -798,7 +795,7 @@ export default function PlaceDetailPage() {
                 <section className="place-detail__side-card" id="hours">
                   <h2>Hours</h2>
                   {hoursDisplay?.kind === 'table' && (
-                    <dl className="place-detail__hours">
+                    <dl className="place-detail__side-rows place-detail__hours">
                       {hoursDisplay.rows.map((row) => (
                         <div key={row.day} className={row.day === todayLabel ? 'is-today' : undefined}>
                           <dt>{row.day}</dt>
@@ -829,65 +826,59 @@ export default function PlaceDetailPage() {
 
               <section className="place-detail__side-card">
                 <h2>Good to know</h2>
-                <ul className="place-detail__facts">
+                <dl className="place-detail__side-rows">
                   {place.category && (
-                    <li>
-                      <Tag size={15} aria-hidden="true" />
-                      <div>
-                        <span className="place-detail__fact-label">Type</span>
-                        <span className="place-detail__fact-value">{place.category}</span>
-                      </div>
-                    </li>
-                  )}
-                  <li>
-                    <Ticket size={15} aria-hidden="true" />
                     <div>
-                      <span className="place-detail__fact-label">Experiences</span>
-                      <span className="place-detail__fact-value">
-                        {place.tourCount > 0
-                          ? `${place.tourCount} ${place.tourCount === 1 ? 'tour or activity' : 'tours and activities'}`
-                          : 'None listed yet'}
-                      </span>
+                      <dt>Type</dt>
+                      <dd>{place.category}</dd>
                     </div>
-                  </li>
-                  {visit?.tripadvisor && (
-                    <li>
-                      <Star size={15} aria-hidden="true" />
-                      <div>
-                        <span className="place-detail__fact-label">Rating</span>
-                        <span className="place-detail__fact-value">
-                          {visit.tripadvisor.rating.toFixed(1)} / 5
-                          {visit.tripadvisor.reviews != null
-                            ? ` · ${visit.tripadvisor.reviews.toLocaleString()} reviews`
-                            : ''}
-                        </span>
-                      </div>
-                    </li>
                   )}
-                </ul>
-
-                {(visit?.phone || visit?.website || visit?.email) && (
-                  <div className="place-detail__contact-list">
-                    {visit?.phone && (
-                      <a href={`tel:${visit.phone.replace(/[^\d+]/g, '')}`}>
-                        <Phone size={14} aria-hidden="true" />
-                        {visit.phone}
-                      </a>
-                    )}
-                    {visit?.website && (
-                      <a href={websiteHref(visit.website)} target="_blank" rel="noreferrer">
-                        <Globe size={14} aria-hidden="true" />
-                        {websiteLabel(visit.website)}
-                      </a>
-                    )}
-                    {visit?.email && (
-                      <a href={`mailto:${visit.email}`}>
-                        <Info size={14} aria-hidden="true" />
-                        {visit.email}
-                      </a>
-                    )}
+                  <div>
+                    <dt>Experiences</dt>
+                    <dd>
+                      {place.tourCount > 0
+                        ? `${place.tourCount} ${place.tourCount === 1 ? 'tour or activity' : 'tours and activities'}`
+                        : 'None listed yet'}
+                    </dd>
                   </div>
-                )}
+                  {visit?.tripadvisor && (
+                    <div>
+                      <dt>Rating</dt>
+                      <dd>
+                        {visit.tripadvisor.rating.toFixed(1)} / 5
+                        {visit.tripadvisor.reviews != null
+                          ? ` · ${visit.tripadvisor.reviews.toLocaleString()} reviews`
+                          : ''}
+                      </dd>
+                    </div>
+                  )}
+                  {visit?.phone && (
+                    <div>
+                      <dt>Phone</dt>
+                      <dd>
+                        <a href={`tel:${visit.phone.replace(/[^\d+]/g, '')}`}>{visit.phone}</a>
+                      </dd>
+                    </div>
+                  )}
+                  {visit?.website && (
+                    <div>
+                      <dt>Website</dt>
+                      <dd>
+                        <a href={websiteHref(visit.website)} target="_blank" rel="noreferrer">
+                          {websiteLabel(visit.website)}
+                        </a>
+                      </dd>
+                    </div>
+                  )}
+                  {visit?.email && (
+                    <div>
+                      <dt>Email</dt>
+                      <dd>
+                        <a href={`mailto:${visit.email}`}>{visit.email}</a>
+                      </dd>
+                    </div>
+                  )}
+                </dl>
 
                 {socialLinks.length > 0 && (
                   <div className="place-detail__social">

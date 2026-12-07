@@ -226,6 +226,72 @@ export function parsePlaceHours(raw: string | null | undefined): PlaceHoursDispl
   return { kind: 'table', rows, advisory: advisory || null }
 }
 
+export type PlaceOpenStatus = { open: boolean; text: string }
+
+function rangesOf(row?: { day: PlaceDay; value: string }): [number, number][] {
+  if (!row || row.value === 'Closed') return []
+  return row.value.split(', ').flatMap((chunk) => {
+    const match = chunk.match(/^(\d{2}):(\d{2})[–-](\d{2}):(\d{2})$/)
+    return match
+      ? [[Number(match[1]) * 60 + Number(match[2]), Number(match[3]) * 60 + Number(match[4])]]
+      : []
+  })
+}
+
+function clockLabel(minutes: number): string {
+  if (minutes >= 24 * 60) return 'midnight'
+  return `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`
+}
+
+/**
+ * Live open/closed status from the per-day table, in Ghana local time
+ * (Africa/Accra, UTC+0 year round — resolved via Intl so a future change in
+ * the zone rules cannot silently skew the answer).
+ */
+export function placeOpenStatus(
+  rows: { day: PlaceDay; value: string }[] | null | undefined,
+  now: Date = new Date(),
+): PlaceOpenStatus | null {
+  if (!rows || rows.length === 0) return null
+
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Africa/Accra',
+    weekday: 'long',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(now)
+  const weekday = parts.find((part) => part.type === 'weekday')?.value as PlaceDay | undefined
+  const hour = Number(parts.find((part) => part.type === 'hour')?.value ?? 0)
+  const minute = Number(parts.find((part) => part.type === 'minute')?.value ?? 0)
+  if (!weekday) return null
+
+  const nowMinutes = hour * 60 + minute
+  const todayIndex = rows.findIndex((row) => row.day === weekday)
+  if (todayIndex < 0) return null
+
+  for (const [start, end] of rangesOf(rows[todayIndex])) {
+    if (nowMinutes >= start && nowMinutes < end) {
+      return { open: true, text: `Open now · closes ${clockLabel(end)}` }
+    }
+  }
+
+  const laterToday = rangesOf(rows[todayIndex]).find(([start]) => start > nowMinutes)
+  if (laterToday) {
+    return { open: false, text: `Closed now · opens ${clockLabel(laterToday[0])}` }
+  }
+
+  for (let i = 1; i <= rows.length; i += 1) {
+    const row = rows[(todayIndex + i) % rows.length]
+    const next = rangesOf(row)[0]
+    if (next) {
+      const when = i === 1 ? 'tomorrow' : row.day
+      return { open: false, text: `Closed now · opens ${when} ${clockLabel(next[0])}` }
+    }
+  }
+  return null
+}
+
 /**
  * Drop provenance boilerplate ("Unverified. Check with the venue or local
  * host.") and duplicate sentences across the note slots, keeping order.
