@@ -308,7 +308,7 @@
 
 .places-filters {
   position: sticky;
-  top: 64px;
+  top: calc(64px + var(--preview-banner-height, 0px));
   z-index: 20;
   display: flex;
   flex-wrap: wrap;
@@ -542,5 +542,74 @@
     height: 30px;
     top: 6px;
     right: 6px;
+  }
+}
+
+/* ── Phone results: compact, swipeable filter strip ───────────────────────
+   The stacked labelled selects ate ~244px of a phone screen. On phones the
+   filters become one horizontal strip of value pills (labels stay for screen
+   readers) pinned under the navbar, and the heading keeps Clear filters on
+   the same line. */
+@media (max-width: 640px) {
+  .places-results__head {
+    flex-direction: row;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .places-results__head > div {
+    min-width: 0;
+  }
+
+  .places-results__head h2 {
+    font-size: 21px;
+    line-height: 1.2;
+  }
+
+  .places-results__clear {
+    flex: 0 0 auto;
+    padding: 6px 12px;
+    font-size: 12px;
+  }
+
+  .places-filters {
+    flex-wrap: nowrap;
+    gap: 8px;
+    margin: 0 -16px 16px;
+    padding: 10px 16px;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    scroll-padding-inline: 16px;
+    scrollbar-width: none;
+    border-bottom: 1px solid #eef2ef;
+  }
+
+  .places-filters::-webkit-scrollbar {
+    display: none;
+  }
+
+  .places-filter {
+    flex: 0 0 auto;
+    min-width: 0;
+    flex-direction: row;
+    align-items: center;
+  }
+
+  /* Keep the field label for assistive tech without spending a row on it. */
+  .places-filter > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .places-filter select {
+    min-height: 40px;
+    padding: 8px 30px 8px 14px;
+    border-radius: 999px;
+    font-size: 13px;
   }
 }
