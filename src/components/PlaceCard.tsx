@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, Gem, Mountain, Sparkles, Star, TrendingUp, Users, type LucideIcon } from 'lucide-react'
 import OptimizedImage from './shared/OptimizedImage'
@@ -41,6 +42,10 @@ function displayLabel(value: string): string {
   return value.charAt(0).toUpperCase() + value.slice(1)
 }
 
+// Keep the indicator to five dots and slide the window with the active photo —
+// the same rhythm as the restaurant card's carousel.
+const MAX_PHOTO_DOTS = 5
+
 interface PlaceCardProps {
   place: PlaceSummary
   /** Priority image loading for the first row above the fold. */
@@ -63,6 +68,28 @@ export default function PlaceCard({ place, priority = false, section = 'places',
   const itemId = place.id || place.slug || place.name
   const saved = wishlist?.isInWishlist(itemId) ?? false
 
+  const [current, setCurrent] = useState(0)
+  const photos = [...new Set([place.image, ...(place.photos ?? [])].filter(Boolean) as string[])]
+  const slides = photos.length > 0 ? photos : [FALLBACK_IMAGE]
+  const isCarousel = slides.length > 1
+  const dotStart = Math.max(
+    0,
+    Math.min(current - Math.floor(MAX_PHOTO_DOTS / 2), slides.length - MAX_PHOTO_DOTS),
+  )
+  const visibleDots = slides
+    .slice(dotStart, dotStart + MAX_PHOTO_DOTS)
+    .map((_, index) => dotStart + index)
+
+  useEffect(() => {
+    // A card can be replaced by another place in the same rail slot; never
+    // leave the carousel pointing at a photo the new gallery does not have.
+    setCurrent(0)
+  }, [itemId])
+
+  const goTo = (direction: -1 | 1) => {
+    setCurrent((index) => (index + direction + slides.length) % slides.length)
+  }
+
   const town = place.city || place.region
   const location = [town, place.region && town !== place.region ? place.region : null]
     .filter(Boolean)
@@ -70,8 +97,7 @@ export default function PlaceCard({ place, priority = false, section = 'places',
   const href = place.slug ? `/places/${place.slug}` : `/places?q=${encodeURIComponent(place.name)}`
   const categoryLabel = place.category ? displayLabel(place.category) : null
   const hasRating = place.avgRating != null && place.avgRating > 0
-  const leadTag = place.tags?.[0]
-  const leadTagMeta = leadTag ? PLACE_TAGS[leadTag] : null
+  const chips = (place.chips ?? []).slice(0, 3)
   const tourCount = typeof place.tourCount === 'number' ? place.tourCount : 0
   const ctaLabel = tourCount > 0 ? `${tourCount} ${tourCount === 1 ? 'thing to do' : 'things to do'}` : 'Explore place'
 
@@ -92,22 +118,77 @@ export default function PlaceCard({ place, priority = false, section = 'places',
         onClick={() => trackPlaceClick(itemId, section, position, place.category, place.region)}
       >
         <div className="tour-card-image place-card__image">
-          <OptimizedImage
-            src={place.image || FALLBACK_IMAGE}
-            alt={place.name}
-            width={600}
-            height={400}
-            fit="crop"
-            gravity="auto"
-            sizes="(max-width: 640px) 90vw, (max-width: 1100px) 45vw, 295px"
-            loading={priority ? 'eager' : 'lazy'}
-            priority={priority}
-          />
+          <div
+            className="tour-card-slides"
+            style={{ transform: `translateX(-${current * 100}%)` }}
+          >
+            {slides.map((src, index) => (
+              <div
+                key={`${src}-${index}`}
+                className={`tour-card-slide${index === current ? ' tour-card-slide-active' : ''}`}
+              >
+                <OptimizedImage
+                  src={src}
+                  alt={place.name}
+                  width={600}
+                  height={400}
+                  fit="crop"
+                  gravity="auto"
+                  sizes="(max-width: 640px) 90vw, (max-width: 1100px) 45vw, 295px"
+                  loading={priority && index === 0 ? 'eager' : 'lazy'}
+                  priority={priority && index === 0}
+                />
+              </div>
+            ))}
+          </div>
           {!clean && <div className="tour-card-image-fade" />}
-          {leadTagMeta && leadTag && (
-            <span className={`place-card__hero-tag place-card__hero-tag--${leadTag}`}>
-              {leadTagMeta.label}
-            </span>
+          {isCarousel && (
+            <>
+              <button
+                type="button"
+                className="tour-card-arrow tour-card-arrow-prev"
+                aria-label="Previous photo"
+                onClick={(event) => {
+                  event.preventDefault()
+                  event.stopPropagation()
+                  goTo(-1)
+                }}
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                  <polyline points="15 18 9 12 15 6" />
+                </svg>
+              </button>
+              <button
+                type="button"
+                className="tour-card-arrow tour-card-arrow-next"
+                aria-label="Next photo"
+                onClick={(event) => {
+                  event.preventDefault()
+                  event.stopPropagation()
+                  goTo(1)
+                }}
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                  <polyline points="9 18 15 12 9 6" />
+                </svg>
+              </button>
+              <div className="tour-card-dots">
+                {visibleDots.map((index) => (
+                  <button
+                    key={index}
+                    type="button"
+                    className={`tour-card-dot${index === current ? ' tour-card-dot-active' : ''}`}
+                    aria-label={`Go to photo ${index + 1}`}
+                    aria-current={index === current}
+                    onClick={(event) => {
+                      event.preventDefault()
+                      event.stopPropagation()
+                      setCurrent(index)
+                    }}
+                  />
+                ))}
+              </div>
+            </>
           )}
         </div>
 
@@ -117,6 +198,14 @@ export default function PlaceCard({ place, priority = false, section = 'places',
           <h3 className="tour-card-title place-card__title" title={place.name}>{place.name}</h3>
 
           <p className="place-card__support">{categoryLabel || 'Place to visit'}</p>
+
+          {chips.length > 0 && (
+            <div className="place-card__chips">
+              {chips.map((chip) => (
+                <span key={chip}>{chip}</span>
+              ))}
+            </div>
+          )}
 
           <div className="tour-card-bottom place-card__bottom">
             <div className="tour-card-rating">

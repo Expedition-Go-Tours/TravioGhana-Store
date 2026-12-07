@@ -32,43 +32,37 @@
   }
 }
 
-/* Single editorial tag on the photo. Frosted so it reads on any image without
-   the heavy "product category" look of the tour badge. */
-.place-card__hero-tag {
-  position: absolute;
-  top: 14px;
-  left: 14px;
-  z-index: 4;
-  display: inline-flex;
-  align-items: center;
+/* Compact prototype-style badge chips in the card body: soft tinted pills,
+   pushed to the bottom of the body so the footer stays aligned across a rail. */
+.place-card__chips {
+  display: flex;
   gap: 5px;
-  padding: 5px 10px;
-  border-radius: 999px;
+  flex-wrap: wrap;
+  margin-top: auto;
+  padding-top: 10px;
+}
+
+.place-card__chips span {
+  border: 1px solid #dbe8dc;
+  background: #edf5ee;
+  color: #225c41;
+  border-radius: 20px;
+  padding: 3px 7px;
   font-size: 11px;
-  font-weight: 700;
-  line-height: 1;
-  letter-spacing: 0.1px;
-  color: #1a2e22;
-  background: rgba(255, 255, 255, 0.92);
-  border: 1px solid rgba(255, 255, 255, 0.7);
-  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.12);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
+  font-weight: 650;
+  line-height: 1.35;
 }
 
-.place-card__hero-tag svg {
-  flex-shrink: 0;
-  color: #2f6b4f;
+.place-card__chips span:nth-child(2) {
+  background: #f2f1f7;
+  border-color: #e7e3f0;
+  color: #50436e;
 }
 
-.place-card__hero-tag--featured svg,
-.place-card__hero-tag--top-rated svg {
-  color: #b54708;
-}
-
-.place-card__hero-tag--hidden-gem svg,
-.place-card__hero-tag--family svg {
-  color: #175cd3;
+.place-card__chips span:nth-child(3) {
+  background: #faf1e4;
+  border-color: #ead9c0;
+  color: #7a5426;
 }
 
 .tour-card.place-card .place-card__body {

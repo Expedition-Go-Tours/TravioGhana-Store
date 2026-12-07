@@ -9,6 +9,7 @@ function card(name: string, slug: string, region = 'Central'): PlaceHomeCard {
     name, slug, type: 'attraction', city: 'Cape Coast', region,
     lat: 5.1, lng: -1.2, image: null, about: null, category: 'Nature & Wildlife',
     tourCount: 2, avgRating: 4.8, startingPrice: 110, distanceKm: 12, tags: ['featured'],
+    chips: ['Nature & wildlife', 'Top rated'],
   }
 }
 
@@ -103,9 +104,9 @@ describe('PlacesPage', () => {
     for (const title of titles) {
       expect(headings).toContain(title)
     }
-    // The first rail leads the page; regions sit mid-page (section 12).
-    expect(headings[0]).toBe('Top Attractions in Ghana')
-    expect(headings.indexOf('Explore Ghana by Region')).toBe(11)
+    // Explore Ghana by Region leads the page; the discovery rails follow.
+    expect(headings[0]).toBe('Explore Ghana by Region')
+    expect(headings.indexOf('Top Attractions in Ghana')).toBe(1)
   })
 
   it('uses the tour-style card for rails and links to the place page', () => {
@@ -114,7 +115,8 @@ describe('PlacesPage', () => {
     const link = screen.getByRole('link', { name: /Top Attraction/ })
     expect(link).toHaveAttribute('href', '/places/top-attraction')
     expect(link).toHaveClass('tour-card')
-    expect(screen.getAllByText('Featured').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('Nature & wildlife').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('Top rated').length).toBeGreaterThan(0)
   })
 
   it('keeps the Top Attractions overlay card for the Nearby rail and links it', () => {

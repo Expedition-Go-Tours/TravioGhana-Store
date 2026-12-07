@@ -325,23 +325,8 @@ export default function PlacesPage() {
             </section>
           ) : sections ? (
             <>
-              {/* Recently Explored leads the page, like the restaurants home:
-                  a returning visitor resumes where they left off. It renders
-                  nothing on a first visit, so the first rail then leads. */}
-              <PlaceHistorySection />
-
-              {/* Rails 1–11 in the requested order. */}
-              {sections.rails.slice(0, 11).map((rail) => (
-                <PlaceRail
-                  key={rail.key}
-                  title={rail.title}
-                  places={rail.places}
-                  variant={rail.key === 'nearby' ? 'nearby' : 'tour'}
-                  viewAllLink={`/places?section=${rail.key}`}
-                />
-              ))}
-
-              {/* 12. Explore Ghana by Region — region tiles. */}
+              {/* Explore Ghana by Region leads the page: the region tiles are
+                  the primary browse affordance on the places home. */}
               <CardRail title="Explore Ghana by Region">
                 {sections.regions.map((entry) => (
                   <div className="card-rail__item" key={entry.name}>
@@ -350,12 +335,17 @@ export default function PlacesPage() {
                 ))}
               </CardRail>
 
-              {/* Rails 13–16. */}
-              {sections.rails.slice(11).map((rail) => (
+              {/* Recently Explored: a returning visitor resumes where they
+                  left off. It renders nothing on a first visit. */}
+              <PlaceHistorySection />
+
+              {/* The discovery rails, in the requested order. */}
+              {sections.rails.map((rail) => (
                 <PlaceRail
                   key={rail.key}
                   title={rail.title}
                   places={rail.places}
+                  variant={rail.key === 'nearby' ? 'nearby' : 'tour'}
                   viewAllLink={`/places?section=${rail.key}`}
                 />
               ))}

@@ -1251,8 +1251,27 @@
     flex-direction: column;
   }
 
-  /* Phones: the tours stack as one vertical list — no sideways scrolling. */
+  /* Phones: the tours become a swipeable card rail (edge to edge), with the
+     scrollbar hidden so it reads as a carousel, not a browser scrollbox. */
   .place-detail__tour-grid {
-    grid-template-columns: 1fr;
+    display: flex;
+    gap: 12px;
+    margin-inline: -16px;
+    padding: 2px 16px 12px;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    scroll-padding-inline: 16px;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+
+  .place-detail__tour-grid::-webkit-scrollbar {
+    display: none;
+  }
+
+  .place-detail__tour-grid > * {
+    flex: 0 0 min(78vw, 280px);
+    width: min(78vw, 280px);
+    scroll-snap-align: start;
   }
 }

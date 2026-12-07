@@ -14,6 +14,10 @@ export interface PlaceSummary {
   lng: number | null
   slug: string | null
   image: string | null
+  /** Hero-first photo list for the card carousel (falls back to [image]). */
+  photos?: string[]
+  /** Compact prototype-style badge labels (up to 3). */
+  chips?: string[]
   about: string | null
   category: string | null
   tourCount: number
