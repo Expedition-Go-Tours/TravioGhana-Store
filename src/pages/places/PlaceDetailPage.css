@@ -391,6 +391,52 @@
   font-size: 14px !important;
 }
 
+/* ── Plan your visit ─────────────────────────────────────────────────── */
+
+.place-detail__visit {
+  display: grid;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.place-detail__visit-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 14px 16px;
+  border: 1px solid #e3e8e4;
+  border-radius: 12px;
+  background: #fbfdfb;
+}
+
+.place-detail__visit-item > svg {
+  flex: 0 0 auto;
+  margin-top: 2px;
+  color: #15803d;
+}
+
+.place-detail__visit-item h3 {
+  margin: 0 0 4px;
+  color: #0b1f16;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.place-detail__visit-item p {
+  margin: 0;
+  color: #475467;
+  font-size: 14.5px;
+  line-height: 1.55;
+}
+
+.place-detail__rating-count {
+  margin-left: 2px;
+  color: #667085;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
 .place-detail__section-head {
   display: flex;
   align-items: flex-end;
@@ -550,6 +596,60 @@
   font-size: 14px;
   font-weight: 700;
   line-height: 1.4;
+}
+
+.place-detail__fact-link {
+  display: inline-block;
+  margin-top: 1px;
+  color: #15803d;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.4;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.place-detail__fact-link:hover {
+  text-decoration: underline;
+}
+
+.place-detail__fact-note {
+  display: block;
+  margin-top: 4px;
+  color: #667085;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.place-detail__social {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid #eef2ef;
+}
+
+.place-detail__social a {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 11px;
+  border: 1px solid #d7e3db;
+  border-radius: 999px;
+  background: #fff;
+  color: #15803d;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 12.5px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.place-detail__social a:hover {
+  border-color: #bfe0cb;
+  background: #f2faf5;
 }
 
 .place-detail__price {

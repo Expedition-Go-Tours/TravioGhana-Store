@@ -6,8 +6,13 @@ import {
   Camera,
   ChevronRight,
   Check,
+  Clock,
+  ExternalLink,
+  Globe,
   Heart,
+  Info,
   MapPin,
+  Phone,
   Share2,
   Star,
   Tag,
@@ -31,6 +36,33 @@ import './PlaceDetailPage.css'
 
 const FALLBACK_IMAGE =
   'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1600&q=80'
+
+const SOCIAL_LABELS: Record<string, string> = {
+  facebook: 'Facebook',
+  instagram: 'Instagram',
+  tiktok: 'TikTok',
+  youtube: 'YouTube',
+  x: 'X',
+  linkedin: 'LinkedIn',
+}
+
+function websiteHref(url: string) {
+  return /^https?:\/\//i.test(url) ? url : `https://${url}`
+}
+
+function websiteLabel(url: string) {
+  try {
+    return new URL(websiteHref(url)).hostname.replace(/^www\./, '')
+  } catch {
+    return url
+  }
+}
+
+/** Hours sharing a published source are shown plainly; the rest get a caveat. */
+function hoursCaveat(status: string | null) {
+  if (!status) return null
+  return /^Published/i.test(status) ? null : 'Hours can change — confirm before you travel.'
+}
 
 function isCityPlace(place: PlaceDetail['place']) {
   return place.placeType === 'Major City' || place.placeType === 'Town' || place.category === 'City / Town'
@@ -342,6 +374,14 @@ export default function PlaceDetailPage() {
 
   const region = place.region ? `${place.region} Region` : null
   const location = [place.town, region].filter(Boolean).join(', ')
+  const visit = place.visit ?? null
+  const mapHref =
+    place.latitude != null && place.longitude != null
+      ? `https://www.google.com/maps/search/?api=1&query=${place.latitude},${place.longitude}`
+      : visit?.mapsUrl ?? null
+  const socialLinks = visit?.social
+    ? Object.entries(visit.social).filter((entry): entry is [string, string] => Boolean(entry[1]))
+    : []
   const canonical = `${SITE_URL}/places/${place.slug}`
   const breadcrumb = [
     { name: 'Home', url: `${SITE_URL}/` },
@@ -420,6 +460,11 @@ export default function PlaceDetailPage() {
                   <span className="place-detail__rating">
                     <Star size={15} aria-hidden="true" />
                     {place.avgRating.toFixed(1)}
+                    {place.visit?.tripadvisor?.reviews != null && (
+                      <span className="place-detail__rating-count">
+                        ({place.visit.tripadvisor.reviews.toLocaleString()})
+                      </span>
+                    )}
                   </span>
                 )}
                 {place.tourCount > 0 && (
@@ -447,7 +492,7 @@ export default function PlaceDetailPage() {
 
               <section className="place-detail__section" aria-labelledby="place-about">
                 <h2 id="place-about">About</h2>
-                <p>{place.about || fallbackAbout(place)}</p>
+                <p>{place.about || place.visit?.background || fallbackAbout(place)}</p>
                 {place.category && (
                   <div className="place-detail__tags">
                     <PlaceTagChips tags={place.tags} />
@@ -456,6 +501,43 @@ export default function PlaceDetailPage() {
                   </div>
                 )}
               </section>
+
+              {(place.visit?.visitorNotes ||
+                place.visit?.accessNote ||
+                place.visit?.bookingNotes) && (
+                <section className="place-detail__section" aria-labelledby="place-plan">
+                  <h2 id="place-plan">Plan your visit</h2>
+                  <div className="place-detail__visit">
+                    {place.visit.visitorNotes && (
+                      <div className="place-detail__visit-item">
+                        <Info size={17} aria-hidden="true" />
+                        <div>
+                          <h3>What to expect</h3>
+                          <p>{place.visit.visitorNotes}</p>
+                        </div>
+                      </div>
+                    )}
+                    {place.visit.accessNote && (
+                      <div className="place-detail__visit-item">
+                        <MapPin size={17} aria-hidden="true" />
+                        <div>
+                          <h3>Getting there</h3>
+                          <p>{place.visit.accessNote}</p>
+                        </div>
+                      </div>
+                    )}
+                    {place.visit.bookingNotes && (
+                      <div className="place-detail__visit-item">
+                        <Ticket size={17} aria-hidden="true" />
+                        <div>
+                          <h3>Booking &amp; tickets</h3>
+                          <p>{place.visit.bookingNotes}</p>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </section>
+              )}
 
               <section className="place-detail__section" id="place-tours" aria-labelledby="place-tours-title">
                 <div className="place-detail__section-head">
@@ -516,6 +598,85 @@ export default function PlaceDetailPage() {
                       </div>
                     </li>
                   )}
+                  {visit?.hours && (
+                    <li>
+                      <Clock size={16} aria-hidden="true" />
+                      <div>
+                        <span className="place-detail__fact-label">Hours</span>
+                        <span className="place-detail__fact-value">{visit.hours}</span>
+                        {visit.alternativeHours && (
+                          <span className="place-detail__fact-note">{visit.alternativeHours}</span>
+                        )}
+                        {hoursCaveat(visit.hoursStatus) && (
+                          <span className="place-detail__fact-note">{hoursCaveat(visit.hoursStatus)}</span>
+                        )}
+                      </div>
+                    </li>
+                  )}
+                  {visit?.address && (
+                    <li>
+                      <MapPin size={16} aria-hidden="true" />
+                      <div>
+                        <span className="place-detail__fact-label">Address</span>
+                        <span className="place-detail__fact-value">{visit.address}</span>
+                      </div>
+                    </li>
+                  )}
+                  {visit?.phone && (
+                    <li>
+                      <Phone size={16} aria-hidden="true" />
+                      <div>
+                        <span className="place-detail__fact-label">Phone</span>
+                        <a
+                          className="place-detail__fact-link"
+                          href={`tel:${visit.phone.replace(/[^\d+]/g, '')}`}
+                        >
+                          {visit.phone}
+                        </a>
+                      </div>
+                    </li>
+                  )}
+                  {visit?.email && (
+                    <li>
+                      <Phone size={16} aria-hidden="true" />
+                      <div>
+                        <span className="place-detail__fact-label">Email</span>
+                        <a className="place-detail__fact-link" href={`mailto:${visit.email}`}>
+                          {visit.email}
+                        </a>
+                      </div>
+                    </li>
+                  )}
+                  {visit?.website && (
+                    <li>
+                      <Globe size={16} aria-hidden="true" />
+                      <div>
+                        <span className="place-detail__fact-label">Website</span>
+                        <a
+                          className="place-detail__fact-link"
+                          href={websiteHref(visit.website)}
+                          target="_blank"
+                          rel="noreferrer"
+                        >
+                          {websiteLabel(visit.website)}
+                        </a>
+                      </div>
+                    </li>
+                  )}
+                  {visit?.tripadvisor && (
+                    <li>
+                      <Star size={16} aria-hidden="true" />
+                      <div>
+                        <span className="place-detail__fact-label">Rating</span>
+                        <span className="place-detail__fact-value">
+                          {visit.tripadvisor.rating.toFixed(1)} / 5
+                          {visit.tripadvisor.reviews != null
+                            ? ` · ${visit.tripadvisor.reviews.toLocaleString()} reviews`
+                            : ''}
+                        </span>
+                      </div>
+                    </li>
+                  )}
                   <li>
                     <Ticket size={16} aria-hidden="true" />
                     <div>
@@ -529,6 +690,17 @@ export default function PlaceDetailPage() {
                   </li>
                 </ul>
 
+                {socialLinks.length > 0 && (
+                  <div className="place-detail__social">
+                    {socialLinks.map(([network, url]) => (
+                      <a key={network} href={websiteHref(url)} target="_blank" rel="noreferrer">
+                        {SOCIAL_LABELS[network] ?? network}
+                        <ExternalLink size={12} aria-hidden="true" />
+                      </a>
+                    ))}
+                  </div>
+                )}
+
                 {place.startingPrice != null && (
                   <div className="place-detail__price">
                     <span className="place-detail__price-label">Tours from</span>
@@ -538,10 +710,10 @@ export default function PlaceDetailPage() {
                   </div>
                 )}
 
-                {place.latitude != null && place.longitude != null && (
+                {mapHref && (
                   <a
                     className="place-detail__map-btn"
-                    href={`https://www.google.com/maps/search/?api=1&query=${place.latitude},${place.longitude}`}
+                    href={mapHref}
                     target="_blank"
                     rel="noreferrer"
                   >

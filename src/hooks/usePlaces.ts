@@ -22,6 +22,25 @@ export interface PlaceSummary {
   tags?: PlaceTag[]
 }
 
+export interface PlaceVisitInfo {
+  phone: string | null
+  email: string | null
+  website: string | null
+  address: string | null
+  postalCode: string | null
+  hours: string | null
+  alternativeHours: string | null
+  hoursAdvisory: string | null
+  hoursStatus: string | null
+  background: string | null
+  visitorNotes: string | null
+  accessNote: string | null
+  bookingNotes: string | null
+  mapsUrl: string | null
+  social: Partial<Record<'facebook' | 'instagram' | 'tiktok' | 'youtube' | 'x' | 'linkedin', string>> | null
+  tripadvisor: { rating: number; reviews: number | null } | null
+}
+
 export interface PlaceDetailRecord {
   id: string
   name: string
@@ -42,6 +61,8 @@ export interface PlaceDetailRecord {
   tags?: PlaceTag[]
   /** Attributed gallery media, rights-cleared for public display. */
   gallery?: { url: string; credit: string | null; license: string | null }[]
+  /** Contact, hours and editorial notes merged from the places directory. */
+  visit?: PlaceVisitInfo | null
 }
 
 export interface NearbyPlace {

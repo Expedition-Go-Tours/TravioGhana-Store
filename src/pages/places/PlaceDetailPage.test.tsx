@@ -135,4 +135,61 @@ describe('PlaceDetailPage', () => {
 
     expect(screen.queryByRole('heading', { level: 1, name: 'Kakum National Park' })).not.toBeInTheDocument()
   })
+
+  it('renders contact, hours and plan-your-visit notes from the directory', () => {
+    mockDetail = {
+      ...detail,
+      place: {
+        ...detail.place,
+        visit: {
+          phone: '+233 24 000 0000',
+          email: 'hello@kakumnationalpark.com',
+          website: 'kakumnationalpark.com',
+          address: 'Kakum National Park, Cape Coast',
+          postalCode: null,
+          hours: 'Mon–Sun 07:00–17:00',
+          alternativeHours: null,
+          hoursAdvisory: null,
+          hoursStatus: 'Published by venue source',
+          background: null,
+          visitorNotes: 'Wear comfortable shoes.',
+          accessNote: 'About 30 minutes from Cape Coast.',
+          bookingNotes: 'Book ahead in December.',
+          mapsUrl: null,
+          social: { instagram: 'https://instagram.com/kakum' },
+          tripadvisor: { rating: 4.5, reviews: 1234 },
+        },
+      },
+    }
+    renderPage()
+
+    expect(screen.getByText('Mon–Sun 07:00–17:00')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: '+233 24 000 0000' })).toHaveAttribute('href', 'tel:+233240000000')
+    expect(screen.getByRole('link', { name: 'hello@kakumnationalpark.com' })).toHaveAttribute(
+      'href',
+      'mailto:hello@kakumnationalpark.com',
+    )
+    expect(screen.getByRole('link', { name: 'kakumnationalpark.com' })).toHaveAttribute(
+      'href',
+      'https://kakumnationalpark.com',
+    )
+    expect(screen.getByText(/1,234 reviews/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Instagram/ })).toHaveAttribute(
+      'href',
+      'https://instagram.com/kakum',
+    )
+    expect(screen.getByRole('heading', { name: 'Plan your visit' })).toBeInTheDocument()
+    expect(screen.getByText('Wear comfortable shoes.')).toBeInTheDocument()
+    expect(screen.getByText('About 30 minutes from Cape Coast.')).toBeInTheDocument()
+    expect(screen.getByText('Book ahead in December.')).toBeInTheDocument()
+  })
+
+  it('hides visit blocks for a place the directory has no data for', () => {
+    mockDetail = detail
+    renderPage()
+
+    expect(screen.queryByRole('heading', { name: 'Plan your visit' })).toBeNull()
+    expect(screen.queryByText('Hours')).toBeNull()
+    expect(screen.queryByText('Website')).toBeNull()
+  })
 })
