@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Search, Sparkles } from 'lucide-react'
 import { trackPlaceFilter } from '../../lib/analytics'
@@ -9,7 +10,6 @@ import PlaceHistorySection from '../../components/places/PlaceHistorySection'
 import { AttractionCard } from '../../components/TopAttractionsNearbySection'
 import Footer from '../../components/Footer'
 import SEO, { SITE_URL, buildBreadcrumbSchema } from '../../components/SEO'
-import NotFoundPage from '../NotFoundPage'
 import {
   usePlacesDirectory,
   usePlacesHome,
@@ -118,6 +118,114 @@ function RegionTile({ region }: { region: PlaceRegionSummary }) {
   )
 }
 
+/** Card-shaped placeholder that matches PlaceCard's geometry on both widths. */
+function PlaceCardSkeleton() {
+  return (
+    <div className="places-skeleton-card" aria-hidden="true">
+      <div className="places-skeleton-card__media" />
+      <div className="places-skeleton-card__body">
+        <span className="places-skeleton-line places-skeleton-line--xs" />
+        <span className="places-skeleton-line places-skeleton-line--lg" />
+        <span className="places-skeleton-line places-skeleton-line--md" />
+        <span className="places-skeleton-line places-skeleton-line--pill" />
+      </div>
+    </div>
+  )
+}
+
+/** Results loading state: the same grid shape, so nothing jumps when data lands. */
+function PlacesResultsSkeleton({ count = 8 }: { count?: number }) {
+  return (
+    <div className="places-results__skeleton places-grid" aria-hidden="true" aria-busy="true">
+      {Array.from({ length: count }).map((_, index) => (
+        <PlaceCardSkeleton key={index} />
+      ))}
+    </div>
+  )
+}
+
+/** Home loading state: region strip then two rail rows, mirroring the real page. */
+function PlacesHomeSkeleton() {
+  return (
+    <div className="places-home__skeleton" aria-hidden="true" aria-busy="true">
+      <div className="places-skeleton-rail">
+        <span className="places-skeleton-heading" />
+        <div className="places-skeleton-regions">
+          {Array.from({ length: 5 }).map((_, index) => (
+            <div className="places-skeleton-region" key={index} />
+          ))}
+        </div>
+      </div>
+      {[0, 1].map((row) => (
+        <div className="places-skeleton-rail" key={row}>
+          <span className="places-skeleton-heading" />
+          <div className="places-skeleton-cards">
+            {Array.from({ length: 5 }).map((_, index) => (
+              <PlaceCardSkeleton key={index} />
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+/** Results search with a 400ms debounce; Enter still commits immediately. */
+function ResultsSearch({ value, onCommit }: { value: string; onCommit: (next: string) => void }) {
+  const [draft, setDraft] = useState(value)
+  const commitRef = useRef(onCommit)
+  commitRef.current = onCommit
+  const committed = useRef(value)
+
+  useEffect(() => {
+    committed.current = value
+    setDraft(value)
+  }, [value])
+
+  useEffect(() => {
+    if (draft === committed.current) return
+    const timer = window.setTimeout(() => {
+      committed.current = draft
+      commitRef.current(draft.trim())
+    }, 400)
+    return () => window.clearTimeout(timer)
+  }, [draft])
+
+  return (
+    <form
+      className="places-results__search"
+      role="search"
+      onSubmit={(event) => {
+        event.preventDefault()
+        committed.current = draft
+        commitRef.current(draft.trim())
+      }}
+    >
+      <Search size={16} aria-hidden="true" />
+      <input
+        type="search"
+        value={draft}
+        onChange={(event) => setDraft(event.target.value)}
+        placeholder="Search a place or attraction"
+        aria-label="Search places"
+      />
+      <button type="submit">Search</button>
+    </form>
+  )
+}
+
+function PlacesErrorState({ onRetry }: { onRetry: () => void }) {
+  return (
+    <div className="places-error" role="alert">
+      <h3>We couldn’t load places</h3>
+      <p>Check your connection and try again — your filters are kept.</p>
+      <button type="button" onClick={onRetry}>
+        Try again
+      </button>
+    </div>
+  )
+}
+
 export default function PlacesPage() {
   const [params, setParams] = useSearchParams()
   const q = (params.get('q') || '').trim()
@@ -128,8 +236,14 @@ export default function PlacesPage() {
   const page = Math.max(1, Number(params.get('page')) || 1)
   const hasFilter = q.length > 0 || region.length > 0 || category.length > 0 || section.length > 0 || minRating > 0
 
-  const { data: home, isLoading, isError } = usePlacesHome()
-  const { data: directoryPage, isLoading: isDirectoryLoading } = usePlacesDirectory({
+  const { data: home, isLoading, isError, refetch: refetchHome } = usePlacesHome()
+  const {
+    data: directoryPage,
+    isLoading: isDirectoryLoading,
+    isFetching: isDirectoryFetching,
+    isError: isDirectoryError,
+    refetch: refetchDirectory,
+  } = usePlacesDirectory({
     limit: 24,
     q,
     region,
@@ -163,8 +277,6 @@ export default function PlacesPage() {
     ? sections?.moods.find((mood) => mood.key === category)?.label ?? null
     : null
   const sectionLabel = section ? SECTION_TITLES[section] ?? null : null
-
-  if (isError) return <NotFoundPage />
 
   return (
     <>
@@ -209,11 +321,9 @@ export default function PlacesPage() {
       <VerticalPageTransition className="vertical-page-content places-page">
         <div className={`places-page__inner${hasFilter ? ' places-page__inner--results' : ''}`}>
           {isLoading && !hasFilter ? (
-            <div className="places-page__loading" aria-label="Loading places">
-              {Array.from({ length: 8 }).map((_, i) => (
-                <div className="places-page__skeleton" key={i} />
-              ))}
-            </div>
+            <PlacesHomeSkeleton />
+          ) : !hasFilter && isError ? (
+            <PlacesErrorState onRetry={() => void refetchHome()} />
           ) : hasFilter ? (
             <section className="places-results" aria-live="polite">
               <div className="places-results__head">
@@ -228,7 +338,7 @@ export default function PlacesPage() {
                           : `Places in ${region}`}
                   </h2>
                   <p>
-                    {isDirectoryLoading
+                    {isDirectoryFetching
                       ? 'Searching…'
                       : `${total} ${total === 1 ? 'place' : 'places'} found`}
                   </p>
@@ -238,26 +348,12 @@ export default function PlacesPage() {
                 </button>
               </div>
 
-              <form
-                className="places-results__search"
-                role="search"
-                onSubmit={(event) => {
-                  event.preventDefault()
-                  const value = String(new FormData(event.currentTarget).get('q') ?? '').trim()
-                  updateParam('q', value)
+              <ResultsSearch
+                value={q}
+                onCommit={(next) => {
+                  if (next !== q) updateParam('q', next)
                 }}
-              >
-                <Search size={16} aria-hidden="true" />
-                <input
-                  key={q}
-                  name="q"
-                  type="search"
-                  defaultValue={q}
-                  placeholder="Search a place or attraction"
-                  aria-label="Search places"
-                />
-                <button type="submit">Search</button>
-              </form>
+              />
 
               <div className="places-filters">
                 <label className="places-filter">
@@ -301,9 +397,16 @@ export default function PlacesPage() {
                 </label>
               </div>
 
-              {results.length > 0 ? (
+              {isDirectoryLoading && results.length === 0 ? (
+                <PlacesResultsSkeleton />
+              ) : isDirectoryError && results.length === 0 ? (
+                <PlacesErrorState onRetry={() => void refetchDirectory()} />
+              ) : results.length > 0 ? (
                 <>
-                  <div className="places-grid">
+                  <div
+                    className={`places-grid${isDirectoryFetching ? ' places-grid--stale' : ''}`}
+                    aria-busy={isDirectoryFetching}
+                  >
                     {results.map((place, index) => (
                       <PlaceCard
                         key={`${place.slug}-${index}`}

@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { MemoryRouter } from 'react-router-dom'
 import { fireEvent, render, screen } from '@testing-library/react'
 import PlacesPage from './PlacesPage'
@@ -62,12 +62,29 @@ vi.mock('../../components/FormattedPrice', () => ({
   default: ({ usdPrice }: { usdPrice: number }) => <span>${Math.round(usdPrice)}</span>,
 }))
 
+let mockHomeState: { data: PlacesHomeData | undefined; isLoading: boolean; isError: boolean } = {
+  data: home,
+  isLoading: false,
+  isError: false,
+}
+const refetchHome = vi.fn()
+
+let mockDirectoryState: {
+  data: { rows: PlaceHomeCard[]; total: number; page: number; pages: number } | undefined
+  isLoading: boolean
+  isFetching: boolean
+  isError: boolean
+} = {
+  data: { rows: directory, total: directory.length, page: 1, pages: 2 },
+  isLoading: false,
+  isFetching: false,
+  isError: false,
+}
+const refetchDirectory = vi.fn()
+
 vi.mock('../../hooks/usePlaces', () => ({
-  usePlacesHome: () => ({ data: home, isLoading: false, isError: false }),
-  usePlacesDirectory: () => ({
-    data: { rows: directory, total: directory.length, page: 1, pages: 2 },
-    isLoading: false,
-  }),
+  usePlacesHome: () => ({ ...mockHomeState, refetch: refetchHome }),
+  usePlacesDirectory: () => ({ ...mockDirectoryState, refetch: refetchDirectory }),
 }))
 
 function renderPage(path = '/places') {
@@ -79,6 +96,18 @@ function renderPage(path = '/places') {
 }
 
 describe('PlacesPage', () => {
+  beforeEach(() => {
+    mockHomeState = { data: home, isLoading: false, isError: false }
+    mockDirectoryState = {
+      data: { rows: directory, total: directory.length, page: 1, pages: 2 },
+      isLoading: false,
+      isFetching: false,
+      isError: false,
+    }
+    refetchHome.mockReset()
+    refetchDirectory.mockReset()
+  })
+
   it('renders the sixteen sections in order', () => {
     renderPage()
 
@@ -120,6 +149,39 @@ describe('PlacesPage', () => {
   it('keeps the hero on the unfiltered places home', () => {
     renderPage()
     expect(screen.getByTestId('hero')).toBeInTheDocument()
+  })
+
+  it('shows a results skeleton while the search loads, not the empty state', () => {
+    mockDirectoryState = { data: undefined, isLoading: true, isFetching: true, isError: false }
+    renderPage('/places?q=kakum')
+
+    expect(document.querySelector('.places-results__skeleton')).not.toBeNull()
+    expect(screen.queryByText(/No places match/)).toBeNull()
+    expect(screen.getByText('Searching…')).toBeInTheDocument()
+  })
+
+  it('shows an error state with retry when the directory request fails', () => {
+    mockDirectoryState = { data: undefined, isLoading: false, isFetching: false, isError: true }
+    renderPage('/places?q=kakum')
+
+    expect(screen.getByRole('alert')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(refetchDirectory).toHaveBeenCalled()
+  })
+
+  it('keeps the previous results visible (dimmed) while the next page loads', () => {
+    mockDirectoryState = { ...mockDirectoryState, isFetching: true }
+    renderPage('/places?q=cape')
+
+    expect(document.querySelector('.places-grid--stale')).not.toBeNull()
+    expect(screen.getByRole('heading', { name: 'Cape Coast Castle' })).toBeInTheDocument()
+  })
+
+  it('shows a home skeleton while the index loads', () => {
+    mockHomeState = { data: undefined, isLoading: true, isError: false }
+    renderPage()
+
+    expect(document.querySelector('.places-home__skeleton')).not.toBeNull()
   })
 
   it('uses the tour-style card for rails and links to the place page', () => {

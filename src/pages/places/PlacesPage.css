@@ -440,19 +440,133 @@
   text-decoration: none;
 }
 
-.places-page__loading {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 18px;
-  margin-top: 10px;
-}
-
-.places-page__skeleton {
-  aspect-ratio: 4 / 3.6;
-  border-radius: 16px;
+/* ── Skeletons ───────────────────────────────────────────────────────────
+   Each loading state mirrors the layout it replaces (region strip, rail rows,
+   horizontal result rows) so the page never reflows when data lands. */
+.places-skeleton-card__media,
+.places-skeleton-line,
+.places-skeleton-region,
+.places-skeleton-heading {
   background: linear-gradient(100deg, #eef2ef 20%, #f7faf8 40%, #eef2ef 60%);
   background-size: 200% 100%;
   animation: places-shimmer 1.4s ease-in-out infinite;
+}
+
+.places-skeleton-card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid #eef2ef;
+  border-radius: 16px;
+  background-color: #fff;
+}
+
+.places-skeleton-card__media {
+  /* Matches the clean result card image (205px) so the grid does not jump. */
+  height: 205px;
+}
+
+.places-skeleton-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+  /* Loaded clean cards run ~430px tall (205px image + ~225px body); matching
+     the body height keeps the grid from jumping when data lands. */
+  min-height: 225px;
+}
+
+.places-skeleton-line {
+  height: 11px;
+  border-radius: 6px;
+}
+
+.places-skeleton-line--xs { width: 38%; }
+.places-skeleton-line--md { width: 62%; }
+.places-skeleton-line--lg { width: 85%; height: 15px; }
+.places-skeleton-line--pill { width: 46%; height: 20px; border-radius: 999px; }
+
+.places-home__skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 34px;
+  margin-top: 10px;
+}
+
+.places-skeleton-rail {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.places-skeleton-heading {
+  width: 260px;
+  height: 22px;
+  border-radius: 8px;
+}
+
+.places-skeleton-regions,
+.places-skeleton-cards {
+  display: flex;
+  gap: 16px;
+  overflow: hidden;
+}
+
+.places-skeleton-region {
+  flex: 0 0 295px;
+  height: 190px;
+  border-radius: 16px;
+}
+
+.places-skeleton-cards .places-skeleton-card {
+  flex: 0 0 295px;
+}
+
+/* Results grid keeps the previous page visible while the next one loads. */
+.places-grid--stale {
+  opacity: 0.55;
+  transition: opacity 0.18s ease;
+  pointer-events: none;
+}
+
+.places-error {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 24px;
+  border: 1px solid #f0d9d9;
+  border-radius: 16px;
+  background: #fff;
+}
+
+.places-error h3 {
+  margin: 0;
+  color: #0f172a;
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.places-error p {
+  margin: 0;
+  color: #64748b;
+  font-size: 13.5px;
+}
+
+.places-error button {
+  margin-top: 8px;
+  padding: 9px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--bv-forest, #065f46);
+  color: #fff;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.places-error button:hover {
+  background: var(--bv-forest-ink, #0b2e22);
 }
 
 @keyframes places-shimmer {
@@ -461,15 +575,13 @@
 }
 
 @media (max-width: 1440px) {
-  .places-grid,
-  .places-page__loading {
+  .places-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 
 @media (max-width: 1200px) {
-  .places-grid,
-  .places-page__loading {
+  .places-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
@@ -480,8 +592,7 @@
     padding-right: 16px;
   }
 
-  .places-grid,
-  .places-page__loading {
+  .places-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 16px;
     grid-auto-rows: 1fr;
@@ -496,8 +607,7 @@
 }
 
 @media (max-width: 640px) {
-  .places-grid,
-  .places-page__loading {
+  .places-grid {
     grid-template-columns: minmax(0, 1fr);
     gap: 12px;
   }
@@ -671,5 +781,40 @@
 
   .places-grid .tour-card-rating-value {
     font-size: 12px;
+  }
+}
+
+/* Phone skeletons mirror the horizontal result row, so the list never jumps
+   when the real cards arrive. */
+@media (max-width: 640px) {
+  .places-results__skeleton .places-skeleton-card {
+    flex-direction: row;
+  }
+
+  .places-results__skeleton .places-skeleton-card__media {
+    width: 35%;
+    height: auto;
+    /* The compact phone card is 170px tall. */
+    min-height: 168px;
+    flex-shrink: 0;
+  }
+
+  .places-results__skeleton .places-skeleton-card__body {
+    flex: 1;
+    justify-content: center;
+    min-height: 0;
+  }
+
+  .places-skeleton-heading {
+    width: 200px;
+  }
+
+  .places-skeleton-region {
+    flex-basis: min(78vw, 280px);
+    height: 170px;
+  }
+
+  .places-skeleton-cards .places-skeleton-card {
+    flex-basis: min(78vw, 280px);
   }
 }

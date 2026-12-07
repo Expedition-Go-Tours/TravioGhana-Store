@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { fetchWithAuth } from '../lib/api'
 import { getStoredLocation } from '../lib/analytics'
 
@@ -217,6 +217,9 @@ export function usePlacesDirectory({
   return useQuery({
     queryKey: ['places', 'directory', limit, q, region, category, sort, minRating, page, location?.lat, location?.lng],
     queryFn: () => fetchDirectory(limit, q, region, category, sort, minRating, page, location?.lat ?? null, location?.lng ?? null),
+    // Keep the current page on screen while the next one loads — avoids the
+    // skeleton flash and the empty-state flicker on every filter change.
+    placeholderData: keepPreviousData,
     staleTime: 10 * 60_000,
     enabled,
   })
