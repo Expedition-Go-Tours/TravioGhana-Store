@@ -859,6 +859,7 @@ const STAY_SEEDS: StaySeed[] = [
 export const STAYS: Stay[] = STAY_SEEDS.map((stay, index) => ({
   ...stay,
   photos: photosFor(index),
+  source: 'reference',
 }))
 
 export const STAYS_BY_SLUG = new Map(STAYS.map((stay) => [stay.slug, stay]))

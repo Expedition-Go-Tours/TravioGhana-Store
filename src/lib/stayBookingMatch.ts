@@ -70,10 +70,21 @@ for (const entry of manifest.matches) {
   byName.set(nameKey, rows)
 }
 
+/**
+ * Booking.com enrichment is only valid for the curated reference catalogue.
+ * Live TravioGhana inventory is supplier-owned and must never borrow a
+ * Booking.com identity from a same-named reference card.
+ */
+export function allowsBookingCom(
+  stay: { source?: 'reference' | 'live-api' } | null | undefined,
+): boolean {
+  return stay?.source !== 'live-api'
+}
+
 export function lookupStayBookingMatch(
-  stay: { name: string; city?: string; id?: string } | null | undefined,
+  stay: { name: string; city?: string; id?: string; source?: 'reference' | 'live-api' } | null | undefined,
 ): StayBookingMatch | null {
-  if (!stay?.name) return null
+  if (!stay?.name || !allowsBookingCom(stay)) return null
   const local = stay.id ? byLocalId.get(stay.id) : undefined
   if (local) return local
 
@@ -90,7 +101,7 @@ export function lookupStayBookingMatch(
 }
 
 export function isStayBookingMatched(
-  stay: { name: string; city?: string; id?: string } | null | undefined,
+  stay: { name: string; city?: string; id?: string; source?: 'reference' | 'live-api' } | null | undefined,
 ): boolean {
   const match = lookupStayBookingMatch(stay)
   return match?.status === 'matched' && Boolean(match.propertyId)

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { STAYS } from '../data/stays'
+import { STAYS, type Stay } from '../data/stays'
 import {
   formatBookingDate,
   formatRoomSize,
@@ -107,6 +107,32 @@ describe('stay detail helpers', () => {
     expect(faqs.some((faq) => faq.question.includes('pool'))).toBe(true)
     expect(faqs.some((faq) => faq.answer.includes('Breakfast included'))).toBe(true)
     expect(faqs.some((faq) => faq.answer.includes('Free cancellation'))).toBe(true)
+  })
+
+  it('does not mention Booking.com for live TravioGhana inventory', () => {
+    const liveStay: Stay = { ...stay, source: 'live-api' }
+    const faqs = getStayFaqs(liveStay, null, 0, 5)
+    const highlights = getStayHighlights(liveStay, null)
+    const rules = getStayHouseRules(liveStay, null)
+
+    expect(faqs.every((faq) => !/Booking\.com/i.test(faq.answer))).toBe(true)
+    expect(highlights.every((highlight) => !/Booking\.com/i.test(highlight.subtitle))).toBe(true)
+    expect(
+      rules.every((rule) => !/Booking\.com/i.test(`${rule.value} ${rule.note ?? ''}`)),
+    ).toBe(true)
+  })
+
+  it('ignores a Booking.com payload passed for live TravioGhana inventory', () => {
+    const liveStay: Stay = { ...stay, source: 'live-api' }
+    const faqs = getStayFaqs(liveStay, booking, 9.2, 10)
+    const highlights = getStayHighlights(liveStay, booking)
+    const rules = getStayHouseRules(liveStay, booking)
+
+    expect(faqs.every((faq) => !/Booking\.com/i.test(faq.answer))).toBe(true)
+    expect(highlights.every((highlight) => !/Booking\.com/i.test(highlight.subtitle))).toBe(true)
+    expect(
+      rules.every((rule) => !/Booking\.com/i.test(`${rule.value} ${rule.note ?? ''}`)),
+    ).toBe(true)
   })
 
   it('falls back to city coordinates and nearby data', () => {

@@ -6,9 +6,11 @@ import './StayHouseRules.css'
 export default function StayHouseRules({
   rules,
   stayName,
+  liveApiStay = false,
 }: {
   rules: StayHouseRule[]
   stayName: string
+  liveApiStay?: boolean
 }) {
   return (
     <section className="sd-house-rules" id="stay-house-rules" aria-labelledby="stay-house-rules-title">
@@ -43,21 +45,37 @@ export default function StayHouseRules({
           <ChevronDown size={16} className="sd-fine-print-chevron" aria-hidden="true" />
         </summary>
         <div className="sd-fine-print-body">
-          <p>
-            This page combines curated Travio Ghana content with live Booking.com rates and
-            availability for your selected dates. The property confirms the room, final rate and
-            policies before payment.
-          </p>
-          <p>
-            Photos, descriptions, facilities and review cards remain illustrative until partner
-            inventory feeds are connected. Approximate distances and category scores are shown for
-            guidance only.
-          </p>
-          <p>
-            Live rate and availability data are provided by Booking.com via SerpApi. Booking.com
-            remains the source of its own listing data; Travio Ghana is not the merchant of record
-            for Booking.com rates.
-          </p>
+          {liveApiStay ? (
+            <>
+              <p>
+                This page uses Travio Ghana property content and the Travio Ghana rate for your
+                selected dates. The property confirms the room, final rate and policies before
+                payment.
+              </p>
+              <p>
+                Photos, descriptions and facilities are provided by Travio Ghana. Rates and
+                availability are confirmed by the property before payment.
+              </p>
+            </>
+          ) : (
+            <>
+              <p>
+                This page combines curated Travio Ghana content with live Booking.com rates and
+                availability for your selected dates. The property confirms the room, final rate and
+                policies before payment.
+              </p>
+              <p>
+                Photos, descriptions, facilities and review cards remain illustrative until partner
+                inventory feeds are connected. Approximate distances and category scores are shown for
+                guidance only.
+              </p>
+              <p>
+                Live rate and availability data are provided by Booking.com via SerpApi. Booking.com
+                remains the source of its own listing data; Travio Ghana is not the merchant of record
+                for Booking.com rates.
+              </p>
+            </>
+          )}
         </div>
       </details>
     </section>

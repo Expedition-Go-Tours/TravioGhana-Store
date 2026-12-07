@@ -49,6 +49,12 @@ describe('stayBookingMatch', () => {
     expect(match?.propertyId).toBe(9099542)
   })
 
+  it('never matches live TravioGhana inventory', () => {
+    const live = { ...STAYS[0], source: 'live-api' as const }
+    expect(lookupStayBookingMatch(live)).toBeNull()
+    expect(isStayBookingMatched(live)).toBe(false)
+  })
+
   it('does not resurrect the Cape Coast Heritage Inn false positive', () => {
     expect(lookupStayBookingMatch({
       name: 'Cape Coast Heritage Inn',
@@ -98,5 +104,13 @@ describe('stayBookingMatch', () => {
     expect(meta.total).toBe(STAYS.length)
     expect(meta.generatedAt).toBeTruthy()
     expect(meta.source).toContain('SerpApi')
+  })
+
+  it('keeps the checked-in manifest reference-only', () => {
+    const manifest = JSON.parse(
+      readFileSync(resolve(process.cwd(), 'src/data/stayBookingMatches.json'), 'utf8'),
+    ) as { matches: Array<{ source?: string }> }
+    expect(manifest.matches.length).toBeGreaterThan(0)
+    expect(manifest.matches.every((match) => match.source !== 'live-api')).toBe(true)
   })
 })

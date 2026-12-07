@@ -113,6 +113,7 @@ export function buildStayDetailView({
 }): StayDetailView {
   const nights = getStayNights(checkIn, checkOut)
   const localNightly = stayPriceUsd(stay)
+  const liveApiStay = stay.source === 'live-api'
   const live = booking && status === 'live'
   const liveNightlyPrice = live && booking ? liveNightly(booking, nights) : null
   const liveStayTotal = live && booking ? liveTotal(booking, liveNightlyPrice, nights) : null
@@ -143,11 +144,13 @@ export function buildStayDetailView({
     : {
         status,
         source: 'indicative',
-        sourceLabel: status === 'sold_out'
-          ? 'Sold out on Booking.com'
-          : status === 'loading'
-            ? 'Checking live rates…'
-            : 'Indicative rate',
+        sourceLabel: liveApiStay
+          ? (status === 'loading' ? 'Checking Travio Ghana rates…' : 'Travio Ghana rate')
+          : status === 'sold_out'
+            ? 'Sold out on Booking.com'
+            : status === 'loading'
+              ? 'Checking live rates…'
+              : 'Indicative rate',
         currency: 'USD',
         nightlyUsd: status === 'sold_out' ? null : localNightly,
         totalUsd: status === 'sold_out'

@@ -10,13 +10,13 @@ import {
 import { getApiBaseUrl, getAuthToken, subscribeToAuthState } from '../lib/auth'
 import { ApiError } from '../lib/api'
 import { listStays, getStay, type ApiStay } from '../lib/staysApi'
-import { lookupStayBookingMatch, stayBookingSourceFromMatch } from '../lib/stayBookingMatch'
 
 /**
  * Live Stays catalogue for the customer storefront.
  *
- * The reference dataset remains as an instant first paint / offline fallback,
- * but once the Stays API answers, the live ACTIVE properties replace it. Socket
+ * The reference dataset remains as an instant first paint / offline fallback.
+ * Once the Stays API answers, the live ACTIVE properties lead the merged
+ * catalogue and the reference cards remain available beneath them. Socket
  * events from /stays-socket trigger a refetch so supplier availability and rate
  * edits appear without a manual reload.
  */
@@ -41,11 +41,6 @@ function normalizedCategories(api: ApiStay): StayCategoryId[] {
 }
 
 export function mapApiStay(api: ApiStay): Stay {
-  const bookingMatch = lookupStayBookingMatch({
-    name: api.name,
-    city: api.city || '',
-    id: api.id,
-  })
   return {
     id: api.id,
     slug: api.slug || api.id,
@@ -67,7 +62,6 @@ export function mapApiStay(api: ApiStay): Stay {
     coverPhoto: api.coverPhoto || undefined,
     source: 'live-api',
     address: api.address || undefined,
-    booking: stayBookingSourceFromMatch(bookingMatch) ?? undefined,
     createdAt: api.createdAt || undefined,
     updatedAt: api.updatedAt || undefined,
   }

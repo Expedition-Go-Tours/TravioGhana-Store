@@ -584,8 +584,8 @@ export default function StayDetailPage() {
 
             {detail.rate.soldOut ? (
               <div className="td-sold-out">
-                <b>No Booking.com rate for these dates</b>
-                <span>Check Travio live availability on the next step, or try different dates.</span>
+                <b>{liveApiStay ? 'No Travio availability for these dates' : 'No Booking.com rate for these dates'}</b>
+                <span>{liveApiStay ? 'Try different dates or contact the property.' : 'Check Travio live availability on the next step, or try different dates.'}</span>
               </div>
             ) : (
               <>
@@ -644,8 +644,9 @@ export default function StayDetailPage() {
             )}
             {detail.rate.status === 'fallback' && (
               <div className="td-rate-fallback">
-                Live Booking.com rates are unavailable for these dates. Showing an indicative
-                Travio rate.
+                {liveApiStay
+                  ? 'Showing the Travio Ghana rate for these dates. The property confirms availability and the final rate.'
+                  : 'Live Booking.com rates are unavailable for these dates. Showing an indicative Travio rate.'}
               </div>
             )}
 
@@ -667,11 +668,13 @@ export default function StayDetailPage() {
             <div className="vertical-book-context">
               {checkoutOpeningSoon
                 ? 'Live Travio inventory. Online booking for this property opens soon — contact us to reserve your stay.'
-                : travioLive
-                  ? 'Live Booking.com rate shown for comparison. Continue to the Travio checkout to confirm the supplier rate and payment.'
-                  : detail.rate.source === 'booking'
-                    ? 'Live Booking.com rate for your dates. The property confirms rooms and the final rate before payment.'
-                    : 'Your dates and guest details are carried into this request. The property confirms rooms and the final rate before payment.'}
+                : liveApiStay
+                  ? 'Live Travio rate for your dates. The property confirms rooms and the final rate before payment.'
+                  : travioLive
+                    ? 'Live Booking.com rate shown for comparison. Continue to the Travio checkout to confirm the supplier rate and payment.'
+                    : detail.rate.source === 'booking'
+                      ? 'Live Booking.com rate for your dates. The property confirms rooms and the final rate before payment.'
+                      : 'Your dates and guest details are carried into this request. The property confirms rooms and the final rate before payment.'}
             </div>
 
             <form
@@ -795,7 +798,7 @@ export default function StayDetailPage() {
                   score={facilityScore}
                   scoreScale={detail.rating.scale}
                 />
-                <StayHouseRules rules={houseRules} stayName={stay.name} />
+                <StayHouseRules rules={houseRules} stayName={stay.name} liveApiStay={liveApiStay} />
                 <StayLocation view={detail} nearby={nearby} />
                 <section className="td-section">
                   <h2>Booking through Travio</h2>
@@ -848,14 +851,18 @@ export default function StayDetailPage() {
                       </span>
                       <div>
                         <h3>
-                          {detail.booking
-                            ? 'Rates and availability from Booking.com'
-                            : 'Indicative Travio rate'}
+                          {liveApiStay
+                            ? 'Rates and availability from Travio Ghana'
+                            : detail.booking
+                              ? 'Rates and availability from Booking.com'
+                              : 'Indicative Travio rate'}
                         </h3>
                         <p>
-                          {detail.booking
-                            ? `Live property data for your selected dates${detail.booking.propertyId ? ` · Booking.com ID ${detail.booking.propertyId}` : ''}.`
-                            : 'Live Booking.com data is unavailable for these dates. The page is showing the curated Travio rate as a fallback.'}
+                          {liveApiStay
+                            ? 'Live Travio Ghana inventory for your selected dates. The property confirms the final rate and payment.'
+                            : detail.booking
+                              ? `Live property data for your selected dates${detail.booking.propertyId ? ` · Booking.com ID ${detail.booking.propertyId}` : ''}.`
+                              : 'Live Booking.com data is unavailable for these dates. The page is showing the curated Travio rate as a fallback.'}
                         </p>
                       </div>
                     </div>
@@ -871,9 +878,9 @@ export default function StayDetailPage() {
                       </a>
                     )}
                     <p className="sd-source-note">
-                      Booking.com is the temporary live-rate source. Where a collected Travio
-                      inventory feed is available it takes priority, and this Booking.com lookup
-                      remains the fallback.
+                      {liveApiStay
+                        ? 'Rates and availability are provided by Travio Ghana. The property confirms the room, final rate and policies before payment.'
+                        : 'Booking.com is the temporary live-rate source. Where a collected Travio inventory feed is available it takes priority, and this Booking.com lookup remains the fallback.'}
                     </p>
                   </div>
                 </section>

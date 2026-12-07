@@ -58,6 +58,7 @@ export default function StayAvailability({
   onRefresh,
 }: StayAvailabilityProps) {
   const { rate, rating } = view
+  const liveApiStay = view.stay.source === 'live-api'
   const liveRoom = rate.room
   const live = rate.status === 'live' && liveRoom !== null
   const soldOut = rate.status === 'sold_out'
@@ -70,15 +71,19 @@ export default function StayAvailability({
         <div>
           <h2 id="stay-availability-title">Availability</h2>
           <p className="sd-section-subtitle">
-            {live
+            {liveApiStay
               ? (rating.count > 0
-                  ? `Live Booking.com rate for your selected dates · ${rating.source} score ${rating.value.toFixed(1)}/${rating.scale === 10 ? 10 : 5} (${rating.count.toLocaleString()})`
-                  : 'Live Booking.com rate for your selected dates · new listing')
-              : soldOut
-                ? 'Booking.com has no availability for these dates. Travio live availability is checked on the next step.'
-                : loading
-                  ? 'Checking live Booking.com rates for your dates…'
-                  : 'Live Booking.com rates are temporarily unavailable for these dates. Travio live availability is checked on the next step.'}
+                  ? `Travio Ghana rate for your selected dates · ${rating.source} score ${rating.value.toFixed(1)}/${rating.scale === 10 ? 10 : 5} (${rating.count.toLocaleString()})`
+                  : 'Travio Ghana rate for your selected dates')
+              : live
+                ? (rating.count > 0
+                    ? `Live Booking.com rate for your selected dates · ${rating.source} score ${rating.value.toFixed(1)}/${rating.scale === 10 ? 10 : 5} (${rating.count.toLocaleString()})`
+                    : 'Live Booking.com rate for your selected dates · new listing')
+                : soldOut
+                  ? 'Booking.com has no availability for these dates. Travio live availability is checked on the next step.'
+                  : loading
+                    ? 'Checking live Booking.com rates for your dates…'
+                    : 'Live Booking.com rates are temporarily unavailable for these dates. Travio live availability is checked on the next step.'}
           </p>
         </div>
         {rate.bookingUrl && (
@@ -253,17 +258,25 @@ export default function StayAvailability({
           <div className="sd-room-fallback-copy">
             <h3>
               {soldOut
-                ? 'No availability on Booking.com for these dates'
+                ? (liveApiStay ? 'No Travio availability for these dates' : 'No availability on Booking.com for these dates')
                 : loading
-                  ? 'Checking live Booking.com rates…'
-                  : 'Live room details are temporarily unavailable'}
+                  ? (liveApiStay ? 'Checking Travio Ghana availability…' : 'Checking live Booking.com rates…')
+                  : liveApiStay
+                    ? 'Room details confirmed by the property'
+                    : 'Live room details are temporarily unavailable'}
             </h3>
             <p>
               {soldOut
-                ? 'Try different dates, or view the full listing on Booking.com for other room options.'
+                ? (liveApiStay
+                    ? 'Try different dates or contact the property.'
+                    : 'Try different dates, or view the full listing on Booking.com for other room options.')
                 : loading
-                  ? 'The property content and indicative price are shown while we fetch the live rate.'
-                  : 'The page is showing its indicative Travio rate. The property confirms the exact room and final rate before payment.'}
+                  ? (liveApiStay
+                      ? 'The property content and Travio Ghana rate are shown while availability is confirmed.'
+                      : 'The property content and indicative price are shown while we fetch the live rate.')
+                  : liveApiStay
+                    ? 'The page is showing the Travio Ghana rate. The property confirms the exact room and final rate before payment.'
+                    : 'The page is showing its indicative Travio rate. The property confirms the exact room and final rate before payment.'}
             </p>
             {!soldOut && rate.nightlyUsd !== null && (
               <p className="sd-room-fallback-price">

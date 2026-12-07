@@ -69,6 +69,19 @@ describe('StayCard', () => {
     expect(router.state.location.pathname).toBe('/stays')
   })
 
+  it('does not show a Booking.com link for live Travio inventory', () => {
+    const live = { ...stay, source: 'live-api' as const }
+
+    render(
+      <MemoryRouter>
+        <StayCard stay={live} />
+      </MemoryRouter>,
+    )
+
+    expect(screen.queryByRole('link', { name: `View ${stay.name} on Booking.com` })).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: `View ${stay.name}` })).toBeInTheDocument()
+  })
+
   it('uses the Booking.com thumbnail for replaced cards', () => {
     const replaced = STAYS.find((entry) => entry.id === 'accra-luxury-apartments-gallery')
     expect(replaced?.coverPhoto).toBeTruthy()

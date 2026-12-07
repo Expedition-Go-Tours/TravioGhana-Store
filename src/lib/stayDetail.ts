@@ -1,5 +1,6 @@
 import type { Stay, StayCategoryId } from '../data/stays'
 import type { BookingProperty } from './serpApiBooking'
+import { allowsBookingCom } from './stayBookingMatch'
 
 /** Icon keys used by the property-highlight and facility sections. */
 export type StayFeatureIcon =
@@ -400,10 +401,11 @@ export function getStayHighlights(stay: Stay, booking: BookingProperty | null): 
     seen.add(key)
     highlights.push(highlight)
   }
+  const bookingData = allowsBookingCom(stay) ? booking : null
 
-  if (booking?.hotelClass) {
+  if (bookingData?.hotelClass) {
     add({
-      title: `${booking.hotelClass}-star ${booking.type ?? stay.type}`,
+      title: `${bookingData.hotelClass}-star ${bookingData.type ?? stay.type}`,
       subtitle: 'Booking.com property class',
       icon: 'star',
     })
@@ -413,31 +415,31 @@ export function getStayHighlights(stay: Stay, booking: BookingProperty | null): 
     add({ title: feature, subtitle: featureSubtitle(feature), icon: featureIcon(feature) })
   }
 
-  if (booking?.mealPlan) {
-    add({ title: booking.mealPlan, subtitle: 'Meal option for your stay', icon: 'food' })
+  if (bookingData?.mealPlan) {
+    add({ title: bookingData.mealPlan, subtitle: 'Meal option for your stay', icon: 'food' })
   }
-  if (booking?.freeCancellation) {
-    const until = formatBookingDate(booking.freeCancellationUntil)
+  if (bookingData?.freeCancellation) {
+    const until = formatBookingDate(bookingData.freeCancellationUntil)
     add({
       title: 'Free cancellation',
       subtitle: until ? `Until ${until}` : 'Flexible booking option',
       icon: 'calendar',
     })
   }
-  if (booking?.noPrepayment) {
+  if (bookingData?.noPrepayment) {
     add({ title: 'No prepayment needed', subtitle: 'Pay after confirmation', icon: 'card' })
   }
-  if (booking?.locationRating && booking.locationRating >= 9) {
+  if (bookingData?.locationRating && bookingData.locationRating >= 9) {
     add({
       title: 'Excellent location',
-      subtitle: `Rated ${booking.locationRating.toFixed(1)}/10 by guests`,
+      subtitle: `Rated ${bookingData.locationRating.toFixed(1)}/10 by guests`,
       icon: 'location',
     })
   }
-  if (booking?.deals.length) {
-    add({ title: booking.deals[0], subtitle: 'Live Booking.com deal', icon: 'deal' })
+  if (bookingData?.deals.length) {
+    add({ title: bookingData.deals[0], subtitle: 'Live Booking.com deal', icon: 'deal' })
   }
-  if (booking?.preferredPartner) {
+  if (bookingData?.preferredPartner) {
     add({ title: 'Preferred partner', subtitle: 'Recognised on Booking.com', icon: 'shield' })
   }
 
@@ -478,7 +480,8 @@ export function getStayHouseRules(stay: Stay, booking: BookingProperty | null): 
   const checkIn = stay.checkInTime ?? '14:00'
   const checkOut = stay.checkOutTime ?? '12:00'
   const hasBreakfast = stay.features.some((feature) => /breakfast/i.test(feature))
-  const cancellationUntil = formatBookingDate(booking?.freeCancellationUntil ?? null)
+  const bookingData = allowsBookingCom(stay) ? booking : null
+  const cancellationUntil = formatBookingDate(bookingData?.freeCancellationUntil ?? null)
 
   return [
     {
@@ -497,16 +500,16 @@ export function getStayHouseRules(stay: Stay, booking: BookingProperty | null): 
     {
       id: 'cancellation',
       label: 'Cancellation / prepayment',
-      value: booking?.freeCancellation
-        ? `Free cancellation until ${cancellationUntil || 'check-in'}${booking.noPrepayment ? ' · no prepayment needed' : ''}.`
+      value: bookingData?.freeCancellation
+        ? `Free cancellation until ${cancellationUntil || 'check-in'}${bookingData.noPrepayment ? ' · no prepayment needed' : ''}.`
         : 'Policies vary by room type. The property confirms rooms and the final rate before payment.',
-      note: booking?.freeCancellation ? 'Terms shown by Booking.com for your selected dates.' : undefined,
+      note: bookingData?.freeCancellation ? 'Terms shown by Booking.com for your selected dates.' : undefined,
       icon: 'card',
     },
     {
       id: 'meals',
       label: 'Meals',
-      value: booking?.mealPlan
+      value: bookingData?.mealPlan
         ?? (hasBreakfast ? 'Breakfast is available at the property.' : 'Meal options are confirmed by the property.'),
       icon: 'food',
     },
@@ -545,7 +548,7 @@ export function getStayHouseRules(stay: Stay, booking: BookingProperty | null): 
     {
       id: 'payment',
       label: 'Payment methods',
-      value: booking?.noPrepayment
+      value: bookingData?.noPrepayment
         ? 'No prepayment is needed. The property confirms the final rate before payment.'
         : 'Card payments are processed securely. Mobile money options may be available at checkout.',
       icon: 'card',
@@ -599,6 +602,8 @@ export function getStayFaqs(
   rating: number,
   scale: 5 | 10,
 ): StayFaq[] {
+  const liveApiStay = stay.source === 'live-api'
+  const bookingData = allowsBookingCom(stay) ? booking : null
   const hasPool = stay.features.some((feature) => /pool/i.test(feature))
   const hasBreakfast = stay.features.some((feature) => /breakfast/i.test(feature))
   const hasParking = stay.features.some((feature) => /parking/i.test(feature))
@@ -615,14 +620,18 @@ export function getStayFaqs(
     },
     {
       question: 'How is this property rated?',
-      answer: rating > 0
-        ? `${stay.name} currently has a guest score of ${rating.toFixed(1)}/${scale}. Live Booking.com ratings can change as new guests review the property.`
-        : `${stay.name} is newly listed and does not have a guest score yet. Live Booking.com ratings appear as soon as guests review the property.`,
+      answer: liveApiStay
+        ? rating > 0
+          ? `${stay.name} currently has a Travio Ghana guest score of ${rating.toFixed(1)}/${scale}. It can change as new guests review the property.`
+          : `${stay.name} is newly listed and does not have a guest score yet. Travio Ghana guest reviews will appear here as they are collected.`
+        : rating > 0
+          ? `${stay.name} currently has a guest score of ${rating.toFixed(1)}/${scale}. Live Booking.com ratings can change as new guests review the property.`
+          : `${stay.name} is newly listed and does not have a guest score yet. Live Booking.com ratings appear as soon as guests review the property.`,
     },
     {
       question: `How much does it cost to stay at ${stay.name}?`,
-      answer: booking?.pricePerNight != null
-        ? `Live Booking.com rates start from $${Math.round(booking.pricePerNight)} per night for the selected dates. The property confirms the final rate and any taxes before payment.`
+      answer: bookingData?.pricePerNight != null
+        ? `Live Booking.com rates start from $${Math.round(bookingData.pricePerNight)} per night for the selected dates. The property confirms the final rate and any taxes before payment.`
         : 'Rates change with the season and room type. Choose your dates in the booking panel to see the current live rate, then confirm availability with the property.',
     },
     {
@@ -633,8 +642,8 @@ export function getStayFaqs(
     },
     {
       question: 'Do they serve breakfast?',
-      answer: booking?.mealPlan
-        ? `The live Booking.com rate for your dates includes: ${booking.mealPlan}.`
+      answer: bookingData?.mealPlan
+        ? `The live Booking.com rate for your dates includes: ${bookingData.mealPlan}.`
         : hasBreakfast
           ? 'Breakfast is available at the property. The exact option and price are confirmed with your rate.'
           : 'Breakfast is not listed for this property. Nearby cafés and restaurants are shown in the location section.',
@@ -651,8 +660,8 @@ export function getStayFaqs(
     },
     {
       question: 'Can I cancel free of charge?',
-      answer: booking?.freeCancellation
-        ? `Yes. Free cancellation is available until ${formatBookingDate(booking.freeCancellationUntil) || 'the date shown at checkout'}.`
+      answer: bookingData?.freeCancellation
+        ? `Yes. Free cancellation is available until ${formatBookingDate(bookingData.freeCancellationUntil) || 'the date shown at checkout'}.`
         : 'Cancellation and prepayment terms depend on the room type. The property confirms the final policy before payment.',
     },
     {
@@ -669,7 +678,7 @@ export function getStayFaqs(
     },
     {
       question: 'How do I pay for my stay?',
-      answer: booking?.noPrepayment
+      answer: bookingData?.noPrepayment
         ? 'No prepayment is needed for the live Booking.com rate shown. The property confirms the final rate before payment.'
         : 'The property confirms availability and the final rate before payment. Card and local payment options are shown at checkout.',
     },

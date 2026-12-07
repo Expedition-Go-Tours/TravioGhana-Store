@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * Match the reference Stays catalogue (and optionally the live Stays API
- * catalogue) to real Booking.com properties through SerpApi.
+ * Match the reference Stays catalogue to real Booking.com properties through
+ * SerpApi. Live TravioGhana inventory is supplier-owned and is never matched.
  *
  * This is a one-time / on-demand audit, not a build step. It groups candidates
  * by city, paginates Booking.com results, and accepts only strict name matches:
@@ -19,7 +19,6 @@
  *   node scripts/match-stays-booking.mjs
  *   node scripts/match-stays-booking.mjs --dry-run
  *   node scripts/match-stays-booking.mjs --city=Accra
- *   node scripts/match-stays-booking.mjs --include-api
  *   node scripts/match-stays-booking.mjs --refresh
  *
  * SerpApi pages are cached under .cache/stay-booking-match/ (gitignored), so
@@ -46,7 +45,6 @@ const value = (name) => {
 }
 
 const DRY_RUN = flag('--dry-run')
-const INCLUDE_API = flag('--include-api')
 const REFRESH = flag('--refresh')
 const ONLY_CITY = value('--city').trim()
 const OUT_PATH = value('--out') || DEFAULT_OUT
@@ -327,41 +325,6 @@ async function readCandidateFile() {
     .map((row) => ({ ...row, source: 'reference' }))
 }
 
-async function readLiveCandidates() {
-  if (!INCLUDE_API) return []
-  const configured = String(process.env.VITE_STAYS_API_URL || process.env.VITE_API_URL || '').trim()
-  const base = configured
-    ? (/^https?:\/\/[^/]+$/.test(configured) ? `${configured}/api` : configured)
-    : 'https://api.travioghana.com/api'
-  const url = `${base.replace(/\/+$/, '')}/travioghana/stays`
-  try {
-    const response = await fetch(url, { headers: { accept: 'application/json' } })
-    if (!response.ok) {
-      console.warn(`[match] live Stays API skipped (${response.status} ${url})`)
-      return []
-    }
-    const body = await response.json().catch(() => null)
-    const stays = body?.data?.stays || body?.stays || []
-    if (!Array.isArray(stays)) return []
-    return stays
-      .filter((stay) => stay && (stay.id || stay.slug) && stay.name)
-      .map((stay) => ({
-        id: stay.id || stay.slug,
-        slug: stay.slug || stay.id,
-        name: stay.name,
-        city: stay.city || '',
-        area: stay.area || '',
-        region: stay.region || '',
-        type: stay.type || 'Stay',
-        categories: Array.isArray(stay.categories) ? stay.categories : [],
-        source: 'live-api',
-      }))
-  } catch (error) {
-    console.warn(`[match] live Stays API skipped (${error instanceof Error ? error.message : 'request failed'})`)
-    return []
-  }
-}
-
 async function fetchJson(url, cachePath) {
   if (!REFRESH && existsSync(cachePath)) {
     const cached = await readFile(cachePath, 'utf8').catch(() => null)
@@ -571,7 +534,7 @@ function buildReport(entries, replacements, cityErrors) {
   ))
 
   lines.push('## Notes', '')
-  lines.push('- Live Stays API unmatched cards are left visible without a Booking.com link; they are supplier-owned.')
+  lines.push('- Live TravioGhana inventory is supplier-owned and is never matched to Booking.com; these matches cover the reference catalogue only.')
   lines.push('- Review rows are never written to the app as matched.')
   lines.push('- Re-run with `--refresh` to bypass the local SerpApi page cache.')
   lines.push('')
@@ -585,9 +548,7 @@ async function main() {
     return
   }
 
-  const reference = await readCandidateFile()
-  const live = await readLiveCandidates()
-  const all = [...reference, ...live]
+  const all = await readCandidateFile()
   if (all.length === 0) {
     console.error('No stay candidates found.')
     process.exitCode = 1

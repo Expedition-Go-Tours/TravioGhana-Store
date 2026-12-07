@@ -11,6 +11,7 @@ interface GoodToKnowItem {
 
 export default function StayAbout({ view }: { view: StayDetailView }) {
   const { stay, booking, rating, location } = view
+  const liveApiStay = stay.source === 'live-api'
   const hasFeature = (pattern: RegExp) => stay.features.some((feature) => pattern.test(feature))
   const facts: GoodToKnowItem[] = []
 
@@ -82,13 +83,16 @@ export default function StayAbout({ view }: { view: StayDetailView }) {
           <p>{stay.description}</p>
           <p>
             {stay.name} is listed in {location.area && location.area !== location.city ? `${location.area}, ` : ''}
-            {location.city}. {booking
-              ? 'Live Booking.com data for your dates is shown in the availability section; the booking panel also carries the Travio request.'
-              : 'The rate shown is indicative while live Booking.com data is unavailable for these dates.'}
+            {location.city}. {liveApiStay
+              ? 'The rate shown is the Travio Ghana rate. The property confirms availability and the final price before payment.'
+              : booking
+                ? 'Live Booking.com data for your dates is shown in the availability section; the booking panel also carries the Travio request.'
+                : 'The rate shown is indicative while live Booking.com data is unavailable for these dates.'}
           </p>
           <p className="sd-about-note">
-            Description and photos are curated by Travio Ghana while partner inventory feeds are being
-            connected. Live rates, availability and policies come from Booking.com.
+            {liveApiStay
+              ? 'Description and photos are provided by Travio Ghana. Rates and availability are confirmed by the property before payment.'
+              : 'Description and photos are curated by Travio Ghana while partner inventory feeds are being connected. Live rates, availability and policies come from Booking.com.'}
           </p>
         </div>
 

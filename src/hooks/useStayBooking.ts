@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { STAYS_BY_SLUG, type Stay } from '../data/stays'
 import { fetchBookingProperty } from '../lib/serpApiBooking'
-import { lookupStayBookingMatch } from '../lib/stayBookingMatch'
+import { allowsBookingCom, lookupStayBookingMatch } from '../lib/stayBookingMatch'
 import {
   buildStayDetailView,
   type StayDetailView,
@@ -33,23 +33,28 @@ function safeChildAges(query: StayBookingQuery): number[] {
 export function useStayBooking(stay: Stay | undefined, query: StayBookingQuery) {
   const nights = getStayNights(query.checkIn, query.checkOut)
   const childAges = safeChildAges(query)
-  // The checked-in audit is authoritative for known cards. A live Stays API
-  // record may only carry its slug, so recover the Booking.com id from the
-  // local reference seed or the manifest; otherwise the strict server matcher
-  // handles new API cards.
-  const auditedMatch = stay ? lookupStayBookingMatch(stay) : null
+  // Live TravioGhana inventory is supplier-owned and must never be enriched
+  // from Booking.com. The checked-in audit and the reference-seed fallback are
+  // only valid for the curated reference cards.
+  const bookingAllowed = allowsBookingCom(stay)
+  const auditedMatch = stay && bookingAllowed ? lookupStayBookingMatch(stay) : null
   const auditedBlocked = auditedMatch?.status === 'review' || auditedMatch?.status === 'unmatched'
-  const referenceBooking = stay ? STAYS_BY_SLUG.get(stay.slug)?.booking : undefined
-  const propertyId = stay?.booking?.propertyId
-    ?? auditedMatch?.propertyId
-    ?? referenceBooking?.propertyId
-    ?? null
-  const searchQuery = stay?.booking?.query
-    || auditedMatch?.bookingName
-    || referenceBooking?.query
-    || (stay ? `${stay.name}, ${stay.city}` : '')
+  const referenceBooking = stay && bookingAllowed ? STAYS_BY_SLUG.get(stay.slug)?.booking : undefined
+  const propertyId = bookingAllowed
+    ? (stay?.booking?.propertyId
+      ?? auditedMatch?.propertyId
+      ?? referenceBooking?.propertyId
+      ?? null)
+    : null
+  const searchQuery = bookingAllowed
+    ? (stay?.booking?.query
+      || auditedMatch?.bookingName
+      || referenceBooking?.query
+      || (stay ? `${stay.name}, ${stay.city}` : ''))
+    : ''
   const enabled = Boolean(
     stay
+    && bookingAllowed
     && !auditedBlocked
     && nights > 0
     && query.rooms <= query.adults

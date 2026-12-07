@@ -6,7 +6,7 @@ import OptimizedImage from './shared/OptimizedImage'
 import { stayPriceUsd } from '../data/stays'
 import type { Stay } from '../data/stays'
 import { stayCardLocation } from '../lib/staysScope'
-import { lookupStayBookingMatch } from '../lib/stayBookingMatch'
+import { allowsBookingCom, lookupStayBookingMatch } from '../lib/stayBookingMatch'
 import { useSavedStays } from '../hooks/useSavedStays'
 import './TourCard.css'
 import './StayCard.css'
@@ -63,7 +63,9 @@ export default function StayCard({ stay, badge, priority = false }: StayCardProp
   const saved = isSaved(stay.id)
   const to = `/stays/${stay.slug}`
   const features = stay.features.slice(0, 3)
-  const bookingMatch = lookupStayBookingMatch(stay)
+  // Live TravioGhana inventory is supplier-owned. Only the curated reference
+  // cards are allowed to link out to Booking.com.
+  const bookingMatch = allowsBookingCom(stay) ? lookupStayBookingMatch(stay) : null
   const bookingUrl = bookingMatch?.status === 'matched' ? bookingMatch.bookingUrl : null
 
   // Property cards open in a new tab, matching the tours & attractions cards.

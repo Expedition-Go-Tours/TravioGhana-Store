@@ -77,6 +77,7 @@ export default function StayReviewsSection({
 }) {
   const [activeTopic, setActiveTopic] = useState<string | null>(null)
   const [showAll, setShowAll] = useState(false)
+  const liveApiStay = view.stay.source === 'live-api'
   const rating = view.rating
   const reviewLink = view.bookingUrl
   const hasRatings = rating.count > 0 && rating.value > 0
@@ -165,7 +166,9 @@ export default function StayReviewsSection({
           ? (rating.source === 'Booking.com'
             ? 'The overall score is live from Booking.com. Category bars are estimated from that score while review-category feeds are connected.'
             : 'Ratings and review cards are illustrative while partner review feeds are being connected.')
-          : 'This property is newly listed. Live Booking.com reviews are available from the listing link when present.'}
+          : liveApiStay
+            ? 'This property is newly listed. Reviews will appear here as guests share their stays.'
+            : 'This property is newly listed. Live Booking.com reviews are available from the listing link when present.'}
       </p>
 
       {reviews.length > 0 ? (
