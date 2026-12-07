@@ -205,9 +205,9 @@ export default function PlacesPage() {
           ]
         })()}
       />
-      <Hero />
+      {!hasFilter && <Hero />}
       <VerticalPageTransition className="vertical-page-content places-page">
-        <div className="places-page__inner">
+        <div className={`places-page__inner${hasFilter ? ' places-page__inner--results' : ''}`}>
           {isLoading && !hasFilter ? (
             <div className="places-page__loading" aria-label="Loading places">
               {Array.from({ length: 8 }).map((_, i) => (
@@ -237,6 +237,27 @@ export default function PlacesPage() {
                   Clear filters
                 </button>
               </div>
+
+              <form
+                className="places-results__search"
+                role="search"
+                onSubmit={(event) => {
+                  event.preventDefault()
+                  const value = String(new FormData(event.currentTarget).get('q') ?? '').trim()
+                  updateParam('q', value)
+                }}
+              >
+                <Search size={16} aria-hidden="true" />
+                <input
+                  key={q}
+                  name="q"
+                  type="search"
+                  defaultValue={q}
+                  placeholder="Search a place or attraction"
+                  aria-label="Search places"
+                />
+                <button type="submit">Search</button>
+              </form>
 
               <div className="places-filters">
                 <label className="places-filter">

@@ -109,6 +109,19 @@ describe('PlacesPage', () => {
     expect(headings.indexOf('Top Attractions in Ghana')).toBe(1)
   })
 
+  it('hides the hero on filtered results and keeps a compact search', () => {
+    renderPage('/places?region=Central&minRating=4.5')
+
+    expect(screen.queryByTestId('hero')).toBeNull()
+    expect(screen.getByRole('search')).toBeInTheDocument()
+    expect(screen.getByRole('searchbox', { name: 'Search places' })).toBeInTheDocument()
+  })
+
+  it('keeps the hero on the unfiltered places home', () => {
+    renderPage()
+    expect(screen.getByTestId('hero')).toBeInTheDocument()
+  })
+
   it('uses the tour-style card for rails and links to the place page', () => {
     renderPage()
 

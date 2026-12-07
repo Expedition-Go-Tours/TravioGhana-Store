@@ -12,6 +12,12 @@
   padding: 10px max(32px, calc((100% - (295px * 5 + 16px * 4)) / 2)) 8px;
 }
 
+/* The results view has no hero, so its content must clear the fixed navbar
+   (and the staging preview banner, when present). */
+.places-page__inner--results {
+  padding-top: calc(64px + var(--preview-banner-height, 0px) + 24px);
+}
+
 /* The shared mood rail carries its own 32px container padding (the tours page
    needs it). Places already sits inside the navbar column, so that padding is
    what pushed its heading in from every other section. */
@@ -252,6 +258,52 @@
   margin: 4px 0 0;
   color: #64748b;
   font-size: 13.5px;
+}
+
+/* Compact search on the results view — the big hero search is hidden once a
+   filter is active, so this keeps text search one field away. */
+.places-results__search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 460px;
+  margin-bottom: 14px;
+  padding: 6px 6px 6px 12px;
+  border: 1px solid #d8e0da;
+  border-radius: 999px;
+  background: #fff;
+}
+
+.places-results__search svg {
+  flex: 0 0 auto;
+  color: #64748b;
+}
+
+.places-results__search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: none;
+  color: #0f172a;
+  font: inherit;
+  font-size: 14px;
+  outline: none;
+}
+
+.places-results__search button {
+  flex: 0 0 auto;
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--bv-forest, #065f46);
+  color: #fff;
+  cursor: pointer;
+  font-size: 12.5px;
+  font-weight: 800;
+}
+
+.places-results__search button:hover {
+  background: var(--bv-forest-ink, #0b2e22);
 }
 
 .places-filters {
