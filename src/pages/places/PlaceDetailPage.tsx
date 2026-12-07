@@ -84,26 +84,21 @@ function SaveButton({ place }: { place: PlaceDetail['place'] }) {
 
 function PlaceGallery({
   place,
-  photos,
-  fallbackPhotos = [],
   gallery = [],
 }: {
   place: PlaceDetail['place']
-  photos: string[]
-  fallbackPhotos?: string[]
   gallery?: { url: string; credit: string | null; license: string | null }[]
 }) {
   const images = useMemo(() => {
-    // Rights-cleared gallery media lead; tour photos only backfill places that
-    // have no gallery of their own, so a tour cover never stands in for a place.
+    // Only the place's own photos: the hero plus its attached gallery media.
+    // Tour covers and nearby place images are never mixed in.
     const galleryUrls = gallery
       .map((item) => item.url)
       .filter((url): url is string => typeof url === 'string' && url.length > 0)
-    const primary = galleryUrls.length > 0 ? galleryUrls : photos
-    const all = [place.heroImage, ...primary, ...fallbackPhotos]
+    const all = [place.heroImage, ...galleryUrls]
       .filter((value): value is string => typeof value === 'string' && value.length > 0)
     return [...new Set(all)]
-  }, [gallery, photos, fallbackPhotos, place.heroImage])
+  }, [gallery, place.heroImage])
 
   const credits = useMemo(() => {
     const seen = new Set<string>()
@@ -328,22 +323,6 @@ export default function PlaceDetailPage() {
     [place?.slug, recentPlaces],
   )
 
-  const nearbyPhotos = useMemo(
-    () => (data?.nearby ?? []).map((item) => item.heroImage).filter((value): value is string => !!value),
-    [data?.nearby],
-  )
-
-  const galleryPhotos = useMemo(() => {
-    const photos: string[] = []
-    for (const tour of includingTours) {
-      for (const photo of tour.photos ?? []) {
-        if (photo && photo !== place?.heroImage && !photos.includes(photo)) photos.push(photo)
-      }
-      if (photos.length >= 4) break
-    }
-    return photos
-  }, [includingTours, place?.heroImage])
-
   if (isLoading) {
     return (
       <>
@@ -463,8 +442,6 @@ export default function PlaceDetailPage() {
             <div className="place-detail__main">
               <PlaceGallery
                 place={place}
-                photos={galleryPhotos}
-                fallbackPhotos={nearbyPhotos}
                 gallery={place.gallery ?? []}
               />
 
