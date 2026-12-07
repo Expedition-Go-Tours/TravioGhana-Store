@@ -68,9 +68,6 @@ export default function PlaceCard({ place, priority = false, section = 'places',
     .filter(Boolean)
     .join(', ')
   const href = place.slug ? `/places/${place.slug}` : `/places?q=${encodeURIComponent(place.name)}`
-  const description = place.about
-    ? place.about.length > 120 ? `${place.about.slice(0, 117)}…` : place.about
-    : ''
   const categoryLabel = place.category ? displayLabel(place.category) : null
   const hasRating = place.avgRating != null && place.avgRating > 0
   const price = place.startingPrice != null ? place.startingPrice : null
@@ -131,8 +128,6 @@ export default function PlaceCard({ place, priority = false, section = 'places',
           <div className="tour-card-meta">
             <PlaceTagChips tags={place.tags} />
           </div>
-
-          {description && <div className="tour-card-features">{description}</div>}
 
           <div className="tour-card-bottom">
             <div className="tour-card-rating">

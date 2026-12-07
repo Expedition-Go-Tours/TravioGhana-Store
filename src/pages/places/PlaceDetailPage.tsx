@@ -82,7 +82,7 @@ function SaveButton({ place }: { place: PlaceDetail['place'] }) {
   )
 }
 
-function PlaceBentoGallery({
+function PlaceGallery({
   place,
   photos,
   fallbackPhotos = [],
@@ -100,9 +100,9 @@ function PlaceBentoGallery({
       .map((item) => item.url)
       .filter((url): url is string => typeof url === 'string' && url.length > 0)
     const primary = galleryUrls.length > 0 ? galleryUrls : photos
-    const all = [place.heroImage || FALLBACK_IMAGE, ...primary, ...fallbackPhotos]
+    const all = [place.heroImage, ...primary, ...fallbackPhotos]
       .filter((value): value is string => typeof value === 'string' && value.length > 0)
-    return [...new Set(all)].slice(0, 6)
+    return [...new Set(all)]
   }, [gallery, photos, fallbackPhotos, place.heroImage])
 
   const credits = useMemo(() => {
@@ -120,64 +120,97 @@ function PlaceBentoGallery({
     return lines
   }, [gallery])
 
-  const [lightbox, setLightbox] = useState<number | null>(null)
-  const visible = images.slice(0, 5)
-  const layout = visible.length <= 1
-    ? 'one'
-    : visible.length === 2
-      ? 'two'
-      : visible.length === 3
-        ? 'three'
-        : visible.length === 4
-          ? 'four'
-          : 'many'
+  const [galleryOpen, setGalleryOpen] = useState(false)
+  const [galleryIndex, setGalleryIndex] = useState(0)
 
   return (
     <>
-      <div className={`place-gallery place-gallery--${layout}`}>
-        {visible.map((src, index) => (
-          <button
-            key={`${src}-${index}`}
-            type="button"
-            className={`place-gallery__tile place-gallery__tile--${index + 1}`}
-            onClick={() => setLightbox(index)}
-            aria-label={`View photo ${index + 1} of ${images.length}`}
-          >
-            <OptimizedImage
-              src={src}
-              alt={index === 0 ? place.name : ''}
-              width={index === 0 ? 1100 : 560}
-              height={index === 0 ? 720 : 420}
-              fit="fill"
-              gravity="auto"
-              sizes={index === 0 ? '(max-width: 900px) 100vw, 55vw' : '(max-width: 900px) 50vw, 28vw'}
-              priority={index === 0}
-            />
-            <span className="place-gallery__shade" aria-hidden="true" />
-            {index === 0 && (
-              <span className="place-gallery__count">
-                <Camera size={14} aria-hidden="true" />
-                {images.length} {images.length === 1 ? 'photo' : 'photos'}
-              </span>
+      <section
+        className={`rd-gallery${images.length === 1 ? ' rd-gallery--single' : ''}`}
+        aria-label={`Photos of ${place.name}`}
+      >
+        {images.length > 0 ? (
+          <>
+            <button
+              type="button"
+              className="rd-gallery__main"
+              onClick={() => {
+                setGalleryIndex(0)
+                setGalleryOpen(true)
+              }}
+              aria-label={`View all ${images.length} photos`}
+            >
+              <OptimizedImage
+                src={images[0]}
+                alt={`${place.name} photo 1`}
+                width={900}
+                height={560}
+                fit="crop"
+                sizes="(max-width: 900px) 92vw, 45vw"
+                priority
+              />
+              {images.length > 1 && (
+                <span className="rd-gallery__count" aria-hidden="true">
+                  <Camera size={19} strokeWidth={2} />
+                  {images.length}
+                </span>
+              )}
+            </button>
+            {images.length > 1 && (
+              <div className="rd-gallery__tiles">
+                {images.slice(1, 4).map((image, index) => (
+                  <button
+                    key={image}
+                    type="button"
+                    className="rd-gallery__tile"
+                    onClick={() => {
+                      setGalleryIndex(index + 1)
+                      setGalleryOpen(true)
+                    }}
+                    aria-label={`Open photo ${index + 2} of ${images.length}`}
+                  >
+                    <OptimizedImage
+                      src={image}
+                      alt=""
+                      width={300}
+                      height={220}
+                      fit="crop"
+                      sizes="(max-width: 900px) 30vw, 200px"
+                    />
+                    <span className="rd-gallery__tile-count">
+                      {index + 2} / {images.length}
+                    </span>
+                  </button>
+                ))}
+              </div>
             )}
-          </button>
-        ))}
-      </div>
+            {images.length === 1 && (
+              <div className="rd-gallery__side">
+                <span className="rd-gallery__side-icon">
+                  <Camera size={19} aria-hidden="true" />
+                </span>
+                <strong>1 place photo</strong>
+                <p>This place is still building its photo library. More photos are added as we verify them.</p>
+              </div>
+            )}
+          </>
+        ) : (
+          <div className="rd-gallery__empty">Photos will be added when this place is verified.</div>
+        )}
+      </section>
 
       {credits.length > 0 && (
         <p className="place-gallery__credits">Photos: {credits.join(' · ')}</p>
       )}
 
-      {lightbox != null && (
-        <GalleryDialog
-          key={`place-gallery-${lightbox}`}
-          open
-          onOpenChange={(open) => { if (!open) setLightbox(null) }}
-          images={images}
-          initialIndex={lightbox}
-          fallbackImage={FALLBACK_IMAGE}
-        />
-      )}
+      <GalleryDialog
+        key={`${galleryOpen ? 'open' : 'closed'}-${galleryIndex}`}
+        open={galleryOpen}
+        onOpenChange={setGalleryOpen}
+        images={images}
+        initialIndex={galleryIndex}
+        fallbackImage={FALLBACK_IMAGE}
+      />
     </>
   )
 }
@@ -426,7 +459,7 @@ export default function PlaceDetailPage() {
             </div>
           </div>
 
-          <PlaceBentoGallery
+          <PlaceGallery
             place={place}
             photos={galleryPhotos}
             fallbackPhotos={nearbyPhotos}
