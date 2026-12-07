@@ -17,12 +17,23 @@ const home: PlacesHomeData = {
     { key: 'heritage', label: 'Heritage & History', count: 2, image: null },
     { key: 'nature', label: 'Nature & Wildlife', count: 3, image: null },
   ],
-  recommended: [card('Recommended Place', 'recommended-place')],
-  popular: [card('Popular Place', 'popular-place')],
-  hiddenGems: [card('Hidden Place', 'hidden-place')],
-  family: [card('Family Place', 'family-place')],
-  scenic: [card('Scenic Place', 'scenic-place')],
-  nearby: [card('Nearby Place', 'nearby-place')],
+  rails: [
+    { key: 'topAttractions', title: 'Top Attractions in Ghana', places: [card('Top Attraction', 'top-attraction')] },
+    { key: 'popular', title: 'Popular Places to Visit', places: [card('Popular Place', 'popular-place')] },
+    { key: 'hiddenGems', title: 'Discover Hidden Gems', places: [card('Hidden Place', 'hidden-place')] },
+    { key: 'history', title: 'Historical & Cultural Landmarks', places: [card('Historical Place', 'historical-place')] },
+    { key: 'nature', title: 'Explore Nature & Wildlife', places: [card('Nature Place', 'nature-place')] },
+    { key: 'nearby', title: 'Places Nearby', places: [card('Nearby Place', 'nearby-place')] },
+    { key: 'trending', title: 'Trending Places', places: [card('Trending Place', 'trending-place')] },
+    { key: 'free', title: 'Free Places to Explore', places: [card('Free Place', 'free-place')] },
+    { key: 'mostLoved', title: 'Most Loved by Travellers', places: [card('Loved Place', 'loved-place')] },
+    { key: 'newlyAdded', title: 'Newly Added Places', places: [card('New Place', 'new-place')] },
+    { key: 'family', title: 'Perfect for Families', places: [card('Family Place', 'family-place')] },
+    { key: 'photography', title: 'Beautiful Places for Photography', places: [card('Scenic Place', 'scenic-place')] },
+    { key: 'localFavourites', title: 'Recommended by Locals', places: [card('Local Place', 'local-place')] },
+    { key: 'explore', title: 'Places Worth Exploring', places: [card('Explore Place', 'explore-place')] },
+    { key: 'different', title: 'Discover Something Different', places: [card('Different Place', 'different-place')] },
+  ],
   cities: [{
     name: 'Accra', slug: 'accra', type: 'city', city: 'Accra', region: 'Greater Accra',
     lat: 5.6, lng: -0.2, image: null, about: null, category: 'City / Town',
@@ -67,34 +78,41 @@ function renderPage(path = '/places') {
 }
 
 describe('PlacesPage', () => {
-  it('renders the eight scored sections in order', () => {
+  it('renders the sixteen sections in order', () => {
     renderPage()
 
     const titles = [
-      'What do you want to explore?',
-      'Recommended Places to Visit',
-      'Popular Places in Ghana',
-      'Hidden Gems Across Ghana',
-      'Family-Friendly Places',
-      'Scenic Places in Ghana',
+      'Top Attractions in Ghana',
+      'Popular Places to Visit',
+      'Discover Hidden Gems',
+      'Historical & Cultural Landmarks',
+      'Explore Nature & Wildlife',
       'Places Nearby',
-      'Explore by City or Town',
+      'Trending Places',
+      'Free Places to Explore',
+      'Most Loved by Travellers',
+      'Newly Added Places',
+      'Perfect for Families',
+      'Explore Ghana by Region',
+      'Beautiful Places for Photography',
+      'Recommended by Locals',
+      'Places Worth Exploring',
+      'Discover Something Different',
     ]
+    const headings = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)
     for (const title of titles) {
-      expect(screen.getByRole('heading', { name: title })).toBeInTheDocument()
+      expect(headings).toContain(title)
     }
-    expect(screen.getAllByRole('heading', { level: 2 })[0]).toHaveTextContent('What do you want to explore?')
-    // The region tiles live under that title; there is no separate region rail.
-    expect(screen.queryByRole('heading', { name: 'Explore by Region' })).toBeNull()
-    const h2s = screen.getAllByRole('heading', { level: 2 })
-    expect(h2s[h2s.length - 1]).toHaveTextContent('Places Nearby')
+    // The first rail leads the page; regions sit mid-page (section 12).
+    expect(headings[0]).toBe('Top Attractions in Ghana')
+    expect(headings.indexOf('Explore Ghana by Region')).toBe(11)
   })
 
   it('uses the tour-style card for rails and links to the place page', () => {
     renderPage()
 
-    const link = screen.getByRole('link', { name: /Recommended Place/ })
-    expect(link).toHaveAttribute('href', '/places/recommended-place')
+    const link = screen.getByRole('link', { name: /Top Attraction/ })
+    expect(link).toHaveAttribute('href', '/places/top-attraction')
     expect(link).toHaveClass('tour-card')
     expect(screen.getAllByText('Featured').length).toBeGreaterThan(0)
   })
@@ -108,10 +126,9 @@ describe('PlacesPage', () => {
     expect(nearby.querySelector('.attraction-card-price')).toBeNull()
   })
 
-  it('links city and region tiles to their filtered views', () => {
+  it('links region tiles to their filtered views', () => {
     renderPage()
 
-    expect(screen.getByRole('link', { name: /Accra/ })).toHaveAttribute('href', '/places/accra')
     expect(screen.getByRole('link', { name: /Central.*places/ })).toHaveAttribute('href', '/places?region=Central')
   })
 
@@ -138,7 +155,7 @@ describe('PlacesPage', () => {
     expect(screen.getByRole('link', { name: /Cape Coast Castle/ })).toHaveAttribute('href', '/places/cape-coast-castle')
 
     fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
-    expect(screen.getByRole('heading', { name: 'Recommended Places to Visit' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Top Attractions in Ghana' })).toBeInTheDocument()
   })
 
   it('shows the filter bar and pagination on the results view', () => {
@@ -159,6 +176,6 @@ describe('PlacesPage', () => {
     expect(screen.getByRole('link', { name: /Cape Coast Castle/ })).toHaveAttribute('href', '/places/cape-coast-castle')
 
     fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
-    expect(screen.getByRole('heading', { name: 'Recommended Places to Visit' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Top Attractions in Ghana' })).toBeInTheDocument()
   })
 })

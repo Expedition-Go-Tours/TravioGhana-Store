@@ -173,7 +173,7 @@ export default function PlacesPage() {
         description="Explore Ghana's places and attractions: cities, heritage sites, national parks and beaches — then book the tours that take you there."
         keywords="places to visit in Ghana, Ghana attractions, Ghana landmarks, things to see in Ghana, Accra attractions, Cape Coast Castle, Kakum National Park, Mole National Park"
         jsonLd={(() => {
-          const list = (sections?.recommended ?? []).slice(0, 10)
+          const list = (sections?.rails.find((r) => r.key === 'topAttractions')?.places ?? []).slice(0, 10)
           return [
             buildBreadcrumbSchema([
               { name: 'Home', url: `${SITE_URL}/` },
@@ -327,12 +327,22 @@ export default function PlacesPage() {
             <>
               {/* Recently Explored leads the page, like the restaurants home:
                   a returning visitor resumes where they left off. It renders
-                  nothing on a first visit, so the region rail then leads. */}
+                  nothing on a first visit, so the first rail then leads. */}
               <PlaceHistorySection />
 
-              {/* Region tiles replace the old mood cards but keep the section
-                  title travellers already know. */}
-              <CardRail title="What do you want to explore?">
+              {/* Rails 1–11 in the requested order. */}
+              {sections.rails.slice(0, 11).map((rail) => (
+                <PlaceRail
+                  key={rail.key}
+                  title={rail.title}
+                  places={rail.places}
+                  variant={rail.key === 'nearby' ? 'nearby' : 'tour'}
+                  viewAllLink={`/places?section=${rail.key}`}
+                />
+              ))}
+
+              {/* 12. Explore Ghana by Region — region tiles. */}
+              <CardRail title="Explore Ghana by Region">
                 {sections.regions.map((entry) => (
                   <div className="card-rail__item" key={entry.name}>
                     <RegionTile region={entry} />
@@ -340,21 +350,15 @@ export default function PlacesPage() {
                 ))}
               </CardRail>
 
-              <PlaceRail title="Recommended Places to Visit" places={sections.recommended} viewAllLink="/places?section=recommended" />
-              <PlaceRail title="Popular Places in Ghana" places={sections.popular} viewAllLink="/places?section=popular" />
-              <PlaceRail title="Hidden Gems Across Ghana" places={sections.hiddenGems} viewAllLink="/places?section=hidden-gems" />
-              <PlaceRail title="Family-Friendly Places" places={sections.family} viewAllLink="/places?category=family" />
-              <PlaceRail title="Scenic Places in Ghana" places={sections.scenic} viewAllLink="/places?category=scenic" />
-
-              <CardRail title="Explore by City or Town" viewAllLink="/places?category=cities">
-                {sections.cities.map((place, index) => (
-                  <div className="card-rail__item" key={`city-${place.slug}`}>
-                    <PlaceCard place={place} section="explore-by-city" position={index} />
-                  </div>
-                ))}
-              </CardRail>
-
-              <PlaceRail title="Places Nearby" places={sections.nearby} variant="nearby" viewAllLink="/places?section=nearby" />
+              {/* Rails 13–16. */}
+              {sections.rails.slice(11).map((rail) => (
+                <PlaceRail
+                  key={rail.key}
+                  title={rail.title}
+                  places={rail.places}
+                  viewAllLink={`/places?section=${rail.key}`}
+                />
+              ))}
 
             </>
           ) : (

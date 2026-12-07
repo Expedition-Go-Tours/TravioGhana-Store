@@ -84,16 +84,18 @@ export interface PlaceMood {
   image: string | null
 }
 
+export interface PlaceRail {
+  key: string
+  title: string
+  places: PlaceHomeCard[]
+}
+
 export interface PlacesHomeData {
-  moods: PlaceMood[]
-  recommended: PlaceHomeCard[]
-  popular: PlaceHomeCard[]
-  hiddenGems: PlaceHomeCard[]
-  family: PlaceHomeCard[]
-  scenic: PlaceHomeCard[]
-  nearby: PlaceHomeCard[]
-  cities: PlaceHomeCard[]
+  /** Ordered content rails, one per homepage section. */
+  rails: PlaceRail[]
   regions: PlaceRegionSummary[]
+  moods: PlaceMood[]
+  cities: PlaceHomeCard[]
 }
 
 export async function fetchPlacesHome(lat: number | null, lng: number | null): Promise<PlacesHomeData> {
@@ -106,10 +108,7 @@ export async function fetchPlacesHome(lat: number | null, lng: number | null): P
   const res = await fetchWithAuth(`/places/home${qs ? `?${qs}` : ''}`)
   if (!res.ok) throw new Error(`Places home request failed (${res.status})`)
   const payload = await res.json().catch(() => ({}))
-  return payload.data ?? {
-    moods: [], recommended: [], popular: [], hiddenGems: [], family: [], scenic: [],
-    nearby: [], cities: [], regions: [],
-  }
+  return payload.data ?? { rails: [], regions: [], moods: [], cities: [] }
 }
 
 /**
