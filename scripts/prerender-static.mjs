@@ -96,6 +96,13 @@ const ROUTES = [
 /** A page with less than this many body words is a failed render, not a page. */
 const MIN_WORDS = 120
 
+/**
+ * The places directory is card-led, so it carries fewer prose words than the
+ * marketing pages while still rendering real places. Keep its floor explicit
+ * rather than lowering the global one for every route.
+ */
+const MIN_WORDS_BY_ROUTE = new Map([['/places', 90]])
+
 /** How long an inventory route waits for real product cards before giving up. */
 const CARD_TIMEOUT_MS = 15_000
 
@@ -151,12 +158,18 @@ export function resolveApiOrigins(values) {
 
 /**
  * The API origins a real prerender run proxies, from the sources it actually
- * has, most specific first: PRERENDER_API_ORIGIN, then the build-time
- * VITE_API_URL, then .env for a local run, then DEFAULT_API_ORIGIN.
+ * has: PRERENDER_API_ORIGIN, then the build-time VITE_API_URL and
+ * VITE_AUTH_API_BASE_URL, then .env for a local run, then DEFAULT_API_ORIGIN.
+ *
+ * The auth base matters because `getApiBaseUrl()` prefers it over VITE_API_URL.
+ * When only the default was proxied, the browser called `api.travioghana.com`
+ * unproxied from the prerender origin, CORS rejected it, and the homepage
+ * captured zero cards. The set keeps every configured origin, so either name
+ * works.
  *
  * The default is not a convenience — it is what makes CI work. A build machine
- * has no .env (it is gitignored) and VITE_API_URL was never set as a Vercel
- * project env var, so with only the first three sources the script resolved
+ * has no .env (it is gitignored) and neither URL was ever set as a Vercel
+ * project env var, so with only the explicit sources the script resolved
  * nothing, captured zero product cards, and the inventory gate failed the
  * deploy. generate-sitemap.cjs has carried the same fallback all along, which
  * is why its step kept passing while this one did not.
@@ -168,7 +181,9 @@ export function prerenderApiOrigins({ env, dotEnv }) {
   return resolveApiOrigins([
     env.PRERENDER_API_ORIGIN,
     env.VITE_API_URL,
+    env.VITE_AUTH_API_BASE_URL,
     readDotEnvValue(dotEnv, 'VITE_API_URL'),
+    readDotEnvValue(dotEnv, 'VITE_AUTH_API_BASE_URL'),
     DEFAULT_API_ORIGIN,
   ])
 }
@@ -203,7 +218,8 @@ export function isApiRequest(url, origins) {
  */
 export function routeProblems(route, audit) {
   const problems = []
-  if (audit.words < MIN_WORDS) problems.push(`thin (${audit.words} words < ${MIN_WORDS})`)
+  const minWords = MIN_WORDS_BY_ROUTE.get(route) ?? MIN_WORDS
+  if (audit.words < minWords) problems.push(`thin (${audit.words} words < ${minWords})`)
   if (!audit.h1.length) problems.push('no <h1>')
   if (!audit.canonical) problems.push('no canonical')
   if (!audit.description) problems.push('no meta description')

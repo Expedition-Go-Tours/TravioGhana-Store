@@ -289,6 +289,15 @@ describe('prerender inventory gate', () => {
     expect(routeProblems('/about-us', { ...HEALTHY, cards: 0, tourLinks: 0 })).toEqual([])
   })
 
+  it('gives the card-led places directory its lower word floor', () => {
+    expect(
+      routeProblems('/places', { ...HEALTHY, words: 98, cards: 0, tourLinks: 0 }),
+    ).toEqual([])
+    expect(
+      routeProblems('/places', { ...HEALTHY, words: 10, cards: 0, tourLinks: 0 }),
+    ).toContain('thin (10 words < 90)')
+  })
+
   it('still applies the pre-existing checks', () => {
     expect(routeProblems('/', { ...HEALTHY, words: 10 })).toContain('thin (10 words < 120)')
     expect(routeProblems('/', { ...HEALTHY, h1: [] })).toContain('no <h1>')
@@ -520,10 +529,24 @@ describe('picking the API origin in a build environment', () => {
     expect(origins.has('https://api.example.com')).toBe(true)
   })
 
+  it('proxies VITE_AUTH_API_BASE_URL when VITE_API_URL is absent', () => {
+    const origins = prerenderApiOrigins({
+      env: { VITE_AUTH_API_BASE_URL: 'https://auth.example.com/api' },
+      dotEnv: '',
+    })
+    expect(origins.has('https://auth.example.com')).toBe(true)
+  })
+
   it('reads a local .env when the environment says nothing', () => {
     const dotEnv = 'VITE_API_URL="https://local.example.com/api/travioghana"\n'
     const origins = prerenderApiOrigins({ env: {}, dotEnv })
     expect(origins.has('https://local.example.com')).toBe(true)
+  })
+
+  it('reads VITE_AUTH_API_BASE_URL from a local .env', () => {
+    const dotEnv = 'VITE_AUTH_API_BASE_URL="https://auth.example.com/api"\n'
+    const origins = prerenderApiOrigins({ env: {}, dotEnv })
+    expect(origins.has('https://auth.example.com')).toBe(true)
   })
 
   it('keeps the default when .env holds junk instead of a URL', () => {
