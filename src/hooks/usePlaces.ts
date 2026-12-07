@@ -96,7 +96,7 @@ export interface PlacesHomeData {
   regions: PlaceRegionSummary[]
 }
 
-async function fetchPlacesHome(lat: number | null, lng: number | null): Promise<PlacesHomeData> {
+export async function fetchPlacesHome(lat: number | null, lng: number | null): Promise<PlacesHomeData> {
   const params = new URLSearchParams()
   if (lat != null && lng != null) {
     params.set('lat', String(lat))

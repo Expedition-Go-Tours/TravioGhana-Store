@@ -21,6 +21,8 @@ import { AuthProvider } from './context/AuthContext'
 import { startSessionWatchdog, stopSessionWatchdog } from './auth/sessionManager'
 import { trackPageView } from './lib/analytics'
 import { trackGaPageView } from './lib/googleAnalytics'
+import { prefetchPlacesHome, prefetchRestaurantHome, prefetchStaysHome } from './lib/prefetchVertical'
+import { shouldIdlePrefetch } from './lib/perfProfile'
 import LenisProvider from './lib/LenisProvider'
 import { useScrollRestoration } from './lib/useScrollRestoration'
 import { useVerticalScrollReset } from './lib/useVerticalScrollReset'
@@ -139,6 +141,26 @@ function AppContent() {
   useEffect(() => {
     startSessionWatchdog()
     return () => stopSessionWatchdog()
+  }, [])
+
+  // Warm the verticals' route chunks (and their above-the-fold data) on idle.
+  // The three tabs are code-split, so a cold first click suspends and flashes a
+  // full-height spinner — the "jumpy first switch". Prefetching on idle means
+  // the first tab click swaps instantly, the same as every switch after it.
+  // Gated by the shared data profile so save-data / 2G / 3G devices skip it.
+  useEffect(() => {
+    if (!shouldIdlePrefetch()) return
+    const warm = () => {
+      prefetchPlacesHome()
+      prefetchRestaurantHome()
+      prefetchStaysHome()
+    }
+    if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
+      const id = window.requestIdleCallback(warm, { timeout: 4000 })
+      return () => window.cancelIdleCallback(id)
+    }
+    const timer = window.setTimeout(warm, 2000)
+    return () => window.clearTimeout(timer)
   }, [])
 
   useEffect(() => {

@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { BedDouble, Landmark, Map, UtensilsCrossed, type LucideIcon } from 'lucide-react'
 import { heroVariantFromPath } from '../lib/heroVertical'
 import { prepareVerticalSwitch } from '../lib/useVerticalScrollReset'
-import { prefetchRestaurantHome, prefetchStaysHome } from '../lib/prefetchVertical'
+import { prefetchPlacesHome, prefetchRestaurantHome, prefetchStaysHome } from '../lib/prefetchVertical'
 import './VerticalSwitch.css'
 
 interface VerticalOption {
@@ -34,8 +34,9 @@ interface VerticalSwitchProps {
  * Route-driven choice between the storefront verticals. Links, rather than
  * local state, keep each vertical's URL shareable and let the catalogue's
  * filters and SEO work from a real address. Switching replaces the history
- * entry (tabs do not stack); both pages are in the initial bundle so there is
- * no Suspense fallback on the tab change.
+ * entry (tabs do not stack). The three verticals are code-split, so hovering
+ * or focusing a tab warms its chunk + data (and App warms all three on idle),
+ * which keeps the first switch free of a Suspense fallback.
  */
 export default function VerticalSwitch({ variant = 'pill' }: VerticalSwitchProps) {
   const { t } = useTranslation()
@@ -57,7 +58,9 @@ export default function VerticalSwitch({ variant = 'pill' }: VerticalSwitchProps
             ? prefetchStaysHome
             : option.id === 'restaurants'
               ? prefetchRestaurantHome
-              : undefined
+              : option.id === 'places'
+                ? prefetchPlacesHome
+                : undefined
 
         return (
           <Link

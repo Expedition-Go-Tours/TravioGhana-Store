@@ -5,6 +5,8 @@ import {
   type RestaurantVenue,
   type RestaurantVenuePage,
 } from '../hooks/useRestaurantVenues'
+import { fetchPlacesHome } from '../hooks/usePlaces'
+import { getStoredLocation } from './analytics'
 
 /**
  * Warm the restaurant vertical before the tab is clicked.
@@ -48,6 +50,38 @@ export function prefetchStaysHome(): void {
   void import('../pages/StaysPage').catch(() => {
     /* best-effort warmup — navigation still loads the chunk itself */
   })
+}
+
+/**
+ * Warm the places vertical (route chunk + home data) before the tab is clicked.
+ *
+ * The places homepage is a single scored payload (usePlacesHome reads one
+ * query key), so warming it is a chunk import plus one React Query prefetch —
+ * the page then paints populated instead of flashing a full-height spinner
+ * and a skeleton rail.
+ */
+let placesWarmed = false
+
+export function prefetchPlacesHome(): void {
+  if (placesWarmed) return
+  placesWarmed = true
+
+  void import('../pages/places/PlacesPage').catch(() => {
+    /* best-effort warmup — navigation still loads the chunk itself */
+  })
+
+  const location = getStoredLocation()
+  const lat = location?.lat ?? null
+  const lng = location?.lng ?? null
+  void queryClient
+    .prefetchQuery({
+      queryKey: ['places', 'home', lat, lng],
+      queryFn: () => fetchPlacesHome(lat, lng),
+      staleTime: 10 * 60_000,
+    })
+    .catch(() => {
+      /* a failed warmup must never break the tab switch */
+    })
 }
 
 let warmed = false
