@@ -26,7 +26,6 @@ import { shouldIdlePrefetch } from './lib/perfProfile'
 import LenisProvider from './lib/LenisProvider'
 import { useScrollRestoration } from './lib/useScrollRestoration'
 import { useVerticalScrollReset } from './lib/useVerticalScrollReset'
-import RestaurantsPage from './pages/RestaurantsPage'
 import HomePage from './pages/HomePage'
 import GuestClaimPrompt from '@/components/account/GuestClaimPrompt'
 import { resolveStoryRedirect } from './lib/storyRedirects'
@@ -62,6 +61,7 @@ const StayPaypalReturnPage = lazy(() => import('./pages/StayPaypalReturnPage'))
 const SearchResultsPage = lazy(() => import('./pages/SearchResultsPage'))
 const PlacesPage = lazy(() => import('./pages/places/PlacesPage'))
 const PlaceDetailPage = lazy(() => import('./pages/places/PlaceDetailPage'))
+const RestaurantsPage = lazy(() => import('./pages/RestaurantsPage'))
 const SharedWishlistPage = lazy(() => import('./pages/SharedWishlistPage'))
 const AllReviewsPage = lazy(() => import('./pages/AllReviewsPage'))
 const ReviewExperiencePage = lazy(() => import('./pages/ReviewExperiencePage'))

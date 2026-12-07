@@ -22,6 +22,7 @@ const routePrefetchers: Record<string, () => Promise<unknown>> = {
   '/hotels': () => import('../pages/HotelsProviderPage'),
   '/stays': () => import('../pages/StaysPage'),
   '/places': () => import('../pages/places/PlacesPage'),
+  '/restaurants': () => import('../pages/RestaurantsPage'),
   '/travel-agents': () => import('../pages/TravelAgentsPage'),
   '/transport-providers': () => import('../pages/TransportProviderPage'),
   '/tours': () => import('../pages/AllToursPage'),

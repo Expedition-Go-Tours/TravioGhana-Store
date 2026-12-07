@@ -90,6 +90,10 @@ export function prefetchRestaurantHome(): void {
   if (warmed) return
   warmed = true
 
+  void import('../pages/RestaurantsPage').catch(() => {
+    /* best-effort warmup — navigation still loads the chunk itself */
+  })
+
   for (const section of SECTIONS) {
     void queryClient
       .prefetchQuery({
