@@ -137,7 +137,11 @@ export default function SearchBar({ variant = 'tours' }: SearchBarProps) {
     suggestions,
     isSearching: isTourSearching,
     stats,
-  } = useSearchAutocomplete(activeValue)
+  } = useSearchAutocomplete(activeValue, {
+    // The Places bar hides tours; request only what it renders so tours cannot
+    // consume every result slot.
+    kinds: isPlaces ? 'place,attraction,region' : undefined,
+  })
   const {
     restaurants,
     places,

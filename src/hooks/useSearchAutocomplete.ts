@@ -50,8 +50,14 @@ interface SearchApiResponse {
   stats: SearchStats
 }
 
-async function fetchUnifiedSearch(query: string): Promise<{ suggestions: SearchSuggestion[]; stats: SearchStats }> {
+async function fetchUnifiedSearch(
+  query: string,
+  kinds?: string,
+): Promise<{ suggestions: SearchSuggestion[]; stats: SearchStats }> {
   const params = new URLSearchParams({ q: query, limit: '14' })
+  // Places surfaces drop tours client-side; ask the API for only what they show
+  // so a tours-first ranking cannot fill every slot before places appear.
+  if (kinds) params.set('kinds', kinds)
   const res = await fetchWithAuth(`/search?${params.toString()}`)
   if (!res.ok) return { suggestions: [], stats: { places: 0, attractions: 0, regions: 0, tours: 0 } }
 
@@ -79,9 +85,10 @@ async function fetchUnifiedSearch(query: string): Promise<{ suggestions: SearchS
 
 export function useSearchAutocomplete(
   inputValue: string,
-  options: { enabled?: boolean } = {},
+  options: { enabled?: boolean; kinds?: string } = {},
 ) {
   const enabled = options.enabled ?? true
+  const kinds = options.kinds
   const [debounced, setDebounced] = useState('')
 
   useEffect(() => {
@@ -93,8 +100,8 @@ export function useSearchAutocomplete(
   const isQueryLongEnough = trimmed.length >= 2
 
   const { data, isFetching } = useQuery({
-    queryKey: ['unified-search', trimmed],
-    queryFn: () => fetchUnifiedSearch(trimmed),
+    queryKey: ['unified-search', trimmed, kinds ?? 'all'],
+    queryFn: () => fetchUnifiedSearch(trimmed, kinds),
     enabled: enabled && isQueryLongEnough,
     staleTime: 60_000,
     placeholderData: (previousData) => previousData,
