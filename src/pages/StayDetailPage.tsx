@@ -275,13 +275,11 @@ export default function StayDetailPage() {
   useEffect(() => {
     let shown = false
     let lastStuck = false
-    let frame = 0
     // The navbar is static for the life of the page; query it once instead of
     // on every scroll event.
     const navbar = document.querySelector<HTMLElement>('.navbar')
 
     const computeStickyState = () => {
-      frame = 0
       const navbarBottom = navbar ? navbar.getBoundingClientRect().bottom : 64
       const tabs = document.querySelector<HTMLElement>('.tour-detail-tabs')
       const tabsReached = tabs ? tabs.getBoundingClientRect().top <= navbarBottom + 1 : false
@@ -316,21 +314,17 @@ export default function StayDetailPage() {
       setShowStickyTitle(next)
     }
 
-    // Coalesce scroll events into one layout read per animation frame. Lenis
-    // and native touch scrolling both emit more events than the browser can
-    // paint.
-    const handleScroll = () => {
-      if (frame) return
-      frame = window.requestAnimationFrame(computeStickyState)
-    }
-
+    // Run synchronously on every scroll event. iOS Safari pauses rAF during
+    // momentum scrolling; throttling this through rAF left the sticky title
+    // header visible over the tabs (header z-index 40 vs tabs 20) until the
+    // scroll stopped, making the tabs appear not to stick. The tour page uses
+    // the same synchronous listener for exactly this reason.
     computeStickyState()
-    window.addEventListener('scroll', handleScroll, { passive: true })
-    window.addEventListener('resize', handleScroll)
+    window.addEventListener('scroll', computeStickyState, { passive: true })
+    window.addEventListener('resize', computeStickyState)
     return () => {
-      if (frame) window.cancelAnimationFrame(frame)
-      window.removeEventListener('scroll', handleScroll)
-      window.removeEventListener('resize', handleScroll)
+      window.removeEventListener('scroll', computeStickyState)
+      window.removeEventListener('resize', computeStickyState)
     }
   }, [stay?.id])
 
