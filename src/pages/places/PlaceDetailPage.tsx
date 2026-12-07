@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { Fragment, useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import {
   ArrowLeft,
@@ -15,14 +15,14 @@ import {
   Phone,
   Share2,
   ShieldCheck,
+  Sparkles,
   Star,
   Tag,
   Ticket,
 } from 'lucide-react'
 import SEO, { SITE_URL, buildBreadcrumbSchema } from '../../components/SEO'
 import Footer from '../../components/Footer'
-import CardRail from '../../components/places/CardRail'
-import PlaceCard, { PlaceTagChips } from '../../components/PlaceCard'
+import { PlaceTagChips } from '../../components/PlaceCard'
 import GalleryDialog from '../tour-detail/GalleryDialog'
 import TourCard from '../../components/TourCard'
 import OptimizedImage from '../../components/shared/OptimizedImage'
@@ -31,7 +31,8 @@ import { usePlaceDetail, type PlaceDetail, type PlaceSummary } from '../../hooks
 import { useAttractionTours, mapToTourCard } from '../../hooks/useHomepageSections'
 import { useAllExpeditionTours } from '../../hooks/useExpeditionTours'
 import type { TourCardData } from '../../hooks/useExpeditionTours'
-import { recordRecentPlace, useRecentPlaces } from '../../lib/placeHistory'
+import { recordRecentPlace } from '../../lib/placeHistory'
+import { addressLines, parsePlaceHours, usefulNotes } from '../../lib/placeVisitInfo'
 import { toPlaceWishlistItem, useOptionalWishlist } from '../../context/WishlistContext'
 import './PlaceDetailPage.css'
 
@@ -317,19 +318,48 @@ function ShareButton({ title }: { title: string }) {
   )
 }
 
+/** Smooth-scroll to the sidebar Hours card, measuring past its sticky offset. */
+function scrollToHoursCard() {
+  const element = document.getElementById('hours')
+  const aside = element?.closest('.place-detail__aside') as HTMLElement | null
+  const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  const behavior: ScrollBehavior = reduced ? 'auto' : 'smooth'
+  if (!element || !aside) {
+    element?.scrollIntoView({ behavior, block: 'center' })
+    return
+  }
+  const previousPosition = aside.style.position
+  aside.style.position = 'static'
+  const flowTop = element.getBoundingClientRect().top + window.scrollY
+  aside.style.position = previousPosition
+  window.scrollTo({ top: Math.max(0, flowTop - 150), behavior })
+}
+
 function TourGrid({ tours }: { tours: TourCardData[] }) {
   if (!tours.length) {
     return (
       <div className="place-detail__empty-tours">
-        <p>No tours are linked to this place yet. New experiences are added regularly.</p>
-        <Link to="/tours">Browse all Ghana tours</Link>
+        <Sparkles size={20} aria-hidden="true" />
+        <div>
+          <h3>No tours listed yet</h3>
+          <p>New experiences are added regularly.</p>
+        </div>
+        <Link to="/tours">Browse all tours</Link>
       </div>
     )
   }
   return (
     <div className="place-detail__tour-grid">
       {tours.slice(0, 9).map((tour) => (
-        <TourCard key={tour.id} {...tour} hideFeatures />
+        <TourCard
+          key={tour.id}
+          {...tour}
+          hideFeatures
+          imageClean
+          compactDurationOnMobile
+          bodyOfferBadgesOnMobile
+          openInNewTab
+        />
       ))}
     </div>
   )
@@ -340,7 +370,6 @@ export default function PlaceDetailPage() {
   const { data, isLoading, isError } = usePlaceDetail(slug)
   const place = data?.place ?? null
   const cityPlace = place ? isCityPlace(place) : false
-  const recentPlaces = useRecentPlaces()
 
   // Sticky anchor-nav tabs. Only the sections that render are listed, so the
   // bar never shows a tab with nothing behind it.
@@ -350,18 +379,11 @@ export default function PlaceDetailPage() {
       (place?.latitude != null && place?.longitude != null) ||
       Boolean(visit?.address) ||
       Boolean(visit?.mapsUrl)
+    const hasPlan =
+      Boolean(parsePlaceHours(visit?.hours)) ||
+      usefulNotes(visit?.visitorNotes, visit?.accessNote, visit?.bookingNotes).length > 0
     const ids = ['place-overview']
-    if (
-      visit &&
-      (visit.hours ||
-        visit.address ||
-        visit.phone ||
-        visit.website ||
-        visit.email ||
-        visit.visitorNotes ||
-        visit.accessNote ||
-        visit.bookingNotes)
-    ) {
+    if (hasPlan) {
       ids.push('place-plan')
     }
     ids.push('place-tours')
@@ -405,10 +427,10 @@ export default function PlaceDetailPage() {
 
   // Attractions use the direct "tours that include this place" association.
   const { data: attractionTours } = useAttractionTours(!cityPlace && place ? place.name : null, 12)
-  // Cities (and the nearby rail for attractions) use the server's place scope.
+  // Cities use the server's place scope for their tours section.
   const { data: placeScoped } = useAllExpeditionTours({
-    q: place ? (cityPlace ? place.name : place.town || place.name) : '',
-    enabled: !!place,
+    q: place?.name ?? '',
+    enabled: !!place && cityPlace,
   })
 
   const includingTours = useMemo<TourCardData[]>(() => {
@@ -416,35 +438,6 @@ export default function PlaceDetailPage() {
     if (cityPlace) return (placeScoped?.tours ?? []).slice(0, 9)
     return (attractionTours ?? []).map(mapToTourCard).slice(0, 9)
   }, [attractionTours, cityPlace, place, placeScoped])
-
-  const nearbyTours = useMemo<TourCardData[]>(() => {
-    if (!place || cityPlace) return []
-    const includingIds = new Set(includingTours.map((tour) => tour.id))
-    return (placeScoped?.tours ?? []).filter((tour) => !includingIds.has(tour.id)).slice(0, 6)
-  }, [cityPlace, includingTours, place, placeScoped])
-
-  const recentlyViewed = useMemo(
-    () => recentPlaces
-      .filter((item) => item.slug !== place?.slug)
-      .slice(0, 8)
-      .map((item) => ({
-        id: item.id,
-        name: item.name,
-        slug: item.slug,
-        type: item.placeType || ('attraction' as const),
-        city: item.town,
-        region: item.region,
-        lat: null,
-        lng: null,
-        image: item.image,
-        about: null,
-        category: item.category,
-        tourCount: 0,
-        avgRating: item.avgRating ?? null,
-        startingPrice: null,
-      })),
-    [place?.slug, recentPlaces],
-  )
 
   if (isLoading) {
     return (
@@ -473,6 +466,30 @@ export default function PlaceDetailPage() {
   const socialLinks = visit?.social
     ? Object.entries(visit.social).filter((entry): entry is [string, string] => Boolean(entry[1]))
     : []
+
+  // Hours: a per-day table when the source published a timetable, plain text
+  // otherwise. Notes: boilerplate ("Unverified. Check with the venue.") and
+  // duplicates are dropped, so a place shows at most one card per sentence.
+  const hoursDisplay = parsePlaceHours(visit?.hours)
+  const todayLabel = new Date().toLocaleDateString('en-GB', { weekday: 'long' })
+  const noteCards = (() => {
+    const entries: { label: string; text: string | null | undefined }[] = [
+      { label: 'What to expect', text: visit?.visitorNotes },
+      { label: 'Getting there', text: visit?.accessNote },
+      { label: 'Booking & tickets', text: visit?.bookingNotes },
+    ]
+    // First slot wins when the same sentence fills two slots.
+    const labels = new Map<string, string>()
+    for (const entry of entries) {
+      const key = String(entry.text ?? '').trim()
+      if (key && !labels.has(key)) labels.set(key, entry.label)
+    }
+    return usefulNotes(...entries.map((entry) => entry.text)).map((text) => ({
+      label: labels.get(text) ?? 'Good to know',
+      text,
+    }))
+  })()
+  const address = addressLines(visit?.address)
   const canonical = `${SITE_URL}/places/${place.slug}`
   const breadcrumb = [
     { name: 'Home', url: `${SITE_URL}/` },
@@ -625,8 +642,7 @@ export default function PlaceDetailPage() {
                 )}
               </section>
 
-              {(visit?.hours || visit?.address || visit?.phone || visit?.website || visit?.email ||
-                visit?.visitorNotes || visit?.accessNote || visit?.bookingNotes) && (
+              {(hoursDisplay || noteCards.length > 0) && (
                 <section className="place-detail__section place-detail__at-glance" id="place-plan" aria-labelledby="place-plan-title">
                   <div className="place-detail__section-head">
                     <div>
@@ -635,61 +651,48 @@ export default function PlaceDetailPage() {
                     </div>
                   </div>
 
-                  {(visit.hours || visit.address || location) && (
+                  {(hoursDisplay || location) && (
                     <div className="place-detail__glance">
-                      {visit.hours && (
+                      {hoursDisplay && (
                         <p className="place-detail__glance-hours">
                           <Clock size={15} aria-hidden="true" />
-                          <span>{visit.hours}</span>
-                          {hoursCaveat(visit.hoursStatus) && (
-                            <small>{hoursCaveat(visit.hoursStatus)}</small>
+                          <span>
+                            {hoursDisplay.kind === 'table'
+                              ? `Today · ${hoursDisplay.rows.find((row) => row.day === todayLabel)?.value ?? 'Closed'}`
+                              : hoursDisplay.note}
+                          </span>
+                          {hoursDisplay.kind === 'table' && (
+                            <button
+                              type="button"
+                              className="place-detail__text-button"
+                              onClick={scrollToHoursCard}
+                            >
+                              See all hours
+                            </button>
                           )}
                         </p>
                       )}
 
-                      {(visit.address || location) && (
-                        <a
-                          className="place-detail__glance-address"
-                          href={mapHref ?? undefined}
-                          target={mapHref ? '_blank' : undefined}
-                          rel="noreferrer"
-                        >
+                      {location && (
+                        <a className="place-detail__glance-address" href="#place-location">
                           <MapPin size={16} aria-hidden="true" />
-                          {visit.address || location}
+                          {location}
                         </a>
                       )}
                     </div>
                   )}
 
-                  {(visit.visitorNotes || visit.accessNote || visit.bookingNotes) && (
+                  {noteCards.length > 0 && (
                     <div className="place-detail__visit">
-                      {visit.visitorNotes && (
-                        <div className="place-detail__visit-item">
+                      {noteCards.map((note) => (
+                        <div className="place-detail__visit-item" key={note.label}>
                           <Info size={17} aria-hidden="true" />
                           <div>
-                            <h3>What to expect</h3>
-                            <p>{visit.visitorNotes}</p>
+                            <h3>{note.label}</h3>
+                            <p>{note.text}</p>
                           </div>
                         </div>
-                      )}
-                      {visit.accessNote && (
-                        <div className="place-detail__visit-item">
-                          <MapPin size={17} aria-hidden="true" />
-                          <div>
-                            <h3>Getting there</h3>
-                            <p>{visit.accessNote}</p>
-                          </div>
-                        </div>
-                      )}
-                      {visit.bookingNotes && (
-                        <div className="place-detail__visit-item">
-                          <Ticket size={17} aria-hidden="true" />
-                          <div>
-                            <h3>Booking & tickets</h3>
-                            <p>{visit.bookingNotes}</p>
-                          </div>
-                        </div>
-                      )}
+                      ))}
                     </div>
                   )}
                 </section>
@@ -701,27 +704,15 @@ export default function PlaceDetailPage() {
                     <h2 id="place-tours-title">
                       {cityPlace ? 'Nearby tours' : `Tours that include ${place.name}`}
                     </h2>
-                    <p>
-                      {includingTours.length > 0
-                        ? 'Pick a guide and let them handle the route, the tickets and the timing.'
-                        : 'We are still connecting guides to this place.'}
-                    </p>
+                    {includingTours.length > 0 && (
+                      <p>
+                        Pick a guide and let them handle the route, the tickets and the timing.
+                      </p>
+                    )}
                   </div>
                 </div>
                 <TourGrid tours={includingTours} />
               </section>
-
-              {!cityPlace && nearbyTours.length > 0 && (
-                <section className="place-detail__section" aria-labelledby="place-nearby-tours">
-                  <h2 id="place-nearby-tours">Nearby tours</h2>
-                  <p className="place-detail__section-sub">
-                    Experiences around {place.town || place.region || 'this part of Ghana'} that do not
-                    necessarily stop at {place.name}.
-                  </p>
-                  <TourGrid tours={nearbyTours} />
-                </section>
-              )}
-
 
               {(mapHref || visit?.address) && (
                 <section className="place-detail__section place-detail__location" id="place-location" aria-labelledby="place-location-title">
@@ -744,13 +735,22 @@ export default function PlaceDetailPage() {
                         <div className="place-detail__map-empty">
                           <MapPin size={24} aria-hidden="true" />
                           <strong>Map pin coming soon</strong>
-                          <span>{visit?.address || location}</span>
+                          <span>{address[0] || location}</span>
                         </div>
                       )}
                     </div>
                     <div className="place-detail__location-copy">
                       <span className="place-detail__eyebrow">Find your way</span>
-                      <strong>{visit?.address || place.name}</strong>
+                      <strong>
+                        {address.length > 0
+                          ? address.map((line, index) => (
+                              <Fragment key={line}>
+                                {index > 0 && <br />}
+                                {line}
+                              </Fragment>
+                            ))
+                          : place.name}
+                      </strong>
                       <p>{location}</p>
                       {mapHref && (
                         <div className="place-detail__location-actions">
@@ -776,10 +776,13 @@ export default function PlaceDetailPage() {
                 <p>
                   {includingTours.length > 0
                     ? 'Find a guided tour that includes this place.'
-                    : 'We are still connecting guides to this place.'}
+                    : 'Nothing is listed here yet — browse the full catalogue instead.'}
                 </p>
-                <a href="#place-tours" className="place-detail__side-button place-detail__side-button--primary">
-                  {includingTours.length > 0 ? 'See options' : 'Browse all tours'}
+                <a
+                  href={includingTours.length > 0 ? '#place-tours' : '/tours'}
+                  className="place-detail__side-button place-detail__side-button--primary"
+                >
+                  {includingTours.length > 0 ? 'See options' : 'See all tours'}
                 </a>
                 {place.startingPrice != null && (
                   <div className="place-detail__price">
@@ -790,6 +793,39 @@ export default function PlaceDetailPage() {
                   </div>
                 )}
               </section>
+
+              {(hoursDisplay || visit?.alternativeHours || visit?.hoursAdvisory) && (
+                <section className="place-detail__side-card" id="hours">
+                  <h2>Hours</h2>
+                  {hoursDisplay?.kind === 'table' && (
+                    <dl className="place-detail__hours">
+                      {hoursDisplay.rows.map((row) => (
+                        <div key={row.day} className={row.day === todayLabel ? 'is-today' : undefined}>
+                          <dt>{row.day}</dt>
+                          <dd>{row.value}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  )}
+                  {hoursDisplay?.kind === 'note' && (
+                    <p className="place-detail__hours-note">{hoursDisplay.note}</p>
+                  )}
+                  {hoursDisplay?.kind === 'table' && hoursDisplay.advisory && (
+                    <p className="place-detail__fact-note">{hoursDisplay.advisory}</p>
+                  )}
+                  {visit?.alternativeHours && (
+                    <p className="place-detail__fact-note">
+                      Also listed elsewhere: {visit.alternativeHours}
+                    </p>
+                  )}
+                  {hoursCaveat(visit?.hoursStatus ?? null) && (
+                    <p className="place-detail__fact-note">{hoursCaveat(visit?.hoursStatus ?? null)}</p>
+                  )}
+                  {visit?.hoursAdvisory && (
+                    <p className="place-detail__fact-note">{visit.hoursAdvisory}</p>
+                  )}
+                </section>
+              )}
 
               <section className="place-detail__side-card">
                 <h2>Good to know</h2>
@@ -874,16 +910,6 @@ export default function PlaceDetailPage() {
               </section>
             </aside>
           </div>
-
-          {recentlyViewed.length > 0 && (
-            <CardRail title="Recently viewed">
-              {recentlyViewed.map((item) => (
-                <div className="card-rail__item" key={item.slug}>
-                  <PlaceCard place={item} />
-                </div>
-              ))}
-            </CardRail>
-          )}
         </div>
         <Footer />
       </main>

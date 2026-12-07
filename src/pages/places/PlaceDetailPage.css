@@ -644,44 +644,129 @@
 }
 
 .place-detail__tour-grid {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
   gap: 16px;
-  overflow-x: auto;
-  overscroll-behavior-inline: contain;
-  scroll-padding-inline: 2px;
-  scroll-snap-type: x proximity;
-  padding: 2px 2px 10px;
-  scrollbar-width: thin;
 }
 
 .place-detail__tour-grid > * {
-  flex: 0 0 295px;
-  width: 295px;
   min-width: 0;
-  scroll-snap-align: start;
+}
+
+/* The tours page pins the clean card's image to 205px at 295px wide; this
+   grid's cells track the column, so keep that crop ratio at every width. */
+.place-detail__tour-grid .tour-card-clean .tour-card-image {
+  height: auto;
+  aspect-ratio: 295 / 205;
 }
 
 .place-detail__empty-tours {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
   padding: 22px;
-  border: 1px dashed #d7ded9;
-  border-radius: 14px;
-  background: #fbfcfb;
-  color: #64748b;
-  font-size: 14px;
+  border: 1px solid var(--bv-border, #eceef2);
+  border-radius: 16px;
+  background: var(--bv-accent-soft, #ecfdf3);
+  color: var(--bv-forest, #065f46);
+}
+
+.place-detail__empty-tours > svg {
+  flex: 0 0 auto;
+}
+
+.place-detail__empty-tours h3 {
+  margin: 0 0 3px;
+  color: var(--bv-ink, #101828);
+  font-family: var(--font-heading, 'Manrope', sans-serif);
+  font-size: 15px;
+  font-weight: 800;
 }
 
 .place-detail__empty-tours p {
-  margin: 0 0 8px;
+  margin: 0;
+  color: var(--bv-muted, #667085);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 13px;
+  line-height: 1.55;
 }
 
 .place-detail__empty-tours a {
-  color: #15803d;
-  font-weight: 700;
+  margin-left: auto;
+  padding: 9px 15px;
+  border-radius: 999px;
+  background: var(--bv-forest, #065f46);
+  color: #fff;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 12.5px;
+  font-weight: 800;
   text-decoration: none;
 }
 
 .place-detail__empty-tours a:hover {
+  background: var(--bv-forest-ink, #0b2e22);
+}
+
+/* ── Inline text button (e.g. "See all hours") ────────────────────────── */
+
+.place-detail__text-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--bv-forest, #065f46);
+  cursor: pointer;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 12.5px;
+  font-weight: 900;
   text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ── Hours table (sidebar card) ───────────────────────────────────────── */
+
+.place-detail__hours {
+  display: grid;
+  gap: 5px;
+  margin: 0;
+}
+
+.place-detail__hours > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--bv-muted, #667085);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 11.5px;
+}
+
+.place-detail__hours dt,
+.place-detail__hours dd {
+  margin: 0;
+}
+
+.place-detail__hours dd {
+  color: var(--bv-ink, #101828);
+  font-weight: 700;
+  text-align: right;
+}
+
+.place-detail__hours > div.is-today dt,
+.place-detail__hours > div.is-today dd {
+  color: var(--bv-forest, #065f46);
+  font-weight: 800;
+}
+
+.place-detail__hours-note {
+  margin: 0;
+  color: var(--bv-ink, #101828);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
 }
 
 /* ── Sidebar ──────────────────────────────────────────────────────────── */
@@ -1056,10 +1141,6 @@
   .place-detail__location-grid {
     grid-template-columns: minmax(0, 1fr);
   }
-
-  .place-detail__tour-grid {
-    grid-template-columns: repeat(auto-fill, 295px);
-  }
 }
 
 @media (max-width: 860px) {
@@ -1111,30 +1192,5 @@
 
   .place-detail__title-row {
     flex-direction: column;
-  }
-
-  /* Match the home rails on phones: a swipeable 280px card rail instead of
-     full-width stacked cards. The negative gutter lets the rail run edge to
-     edge while the first card still lines up with the page padding. */
-  .place-detail__tour-grid {
-    display: flex;
-    gap: 12px;
-    margin-inline: -16px;
-    padding: 2px 16px 12px;
-    overflow-x: auto;
-    overscroll-behavior-inline: contain;
-    scroll-padding-inline: 16px;
-    scroll-snap-type: x mandatory;
-    scrollbar-width: none;
-  }
-
-  .place-detail__tour-grid::-webkit-scrollbar {
-    display: none;
-  }
-
-  .place-detail__tour-grid > * {
-    flex: 0 0 min(78vw, 280px);
-    width: min(78vw, 280px);
-    scroll-snap-align: start;
   }
 }

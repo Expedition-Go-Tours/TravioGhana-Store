@@ -33,6 +33,15 @@ const detail: PlaceDetail = {
 }
 
 let mockDetail: PlaceDetail | null = detail
+const defaultAttractionTours: unknown[] = [
+  {
+    id: 't1', title: 'Kakum Canopy Walk Adventure', slug: 'kakum-canopy',
+    durationMinutes: 420, startingPrice: 110, averageRating: 4.9, reviewCount: 88,
+    coverPhoto: null, photos: [], city: 'Cape Coast', country: 'Ghana',
+    category: 'Adventure', tags: [], supplier: { name: 'Local guide' },
+  },
+]
+let mockAttractionTours: unknown[] = defaultAttractionTours
 
 vi.mock('../../components/SEO', () => ({
   default: () => null,
@@ -51,14 +60,7 @@ vi.mock('../../hooks/usePlaces', () => ({
 }))
 
 vi.mock('../../hooks/useHomepageSections', () => ({
-  useAttractionTours: () => ({
-    data: [{
-      id: 't1', title: 'Kakum Canopy Walk Adventure', slug: 'kakum-canopy',
-      durationMinutes: 420, startingPrice: 110, averageRating: 4.9, reviewCount: 88,
-      coverPhoto: null, photos: [], city: 'Cape Coast', country: 'Ghana',
-      category: 'Adventure', tags: [], supplier: { name: 'Local guide' },
-    }],
-  }),
+  useAttractionTours: () => ({ data: mockAttractionTours }),
   mapToTourCard: (tour: Record<string, unknown>) => ({
     id: tour.id,
     title: tour.title,
@@ -114,7 +116,18 @@ describe('PlaceDetailPage', () => {
     expect(screen.getByRole('link', { name: 'See options' })).toHaveAttribute('href', '#place-tours')
     expect(screen.getByRole('heading', { name: 'Good to know' })).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Frequently asked questions' })).toBeNull()
-    expect(screen.getByRole('heading', { name: 'Recently viewed' })).toBeInTheDocument()
+  })
+
+  it('shows one clean empty state when no tours are linked', () => {
+    mockAttractionTours = []
+    mockDetail = detail
+    renderPage()
+
+    expect(screen.getByRole('heading', { name: 'No tours listed yet' })).toBeInTheDocument()
+    expect(screen.queryByText('We are still connecting guides to this place.')).toBeNull()
+    expect(screen.queryByText(/New experiences are added regularly/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'See all tours' })).toHaveAttribute('href', '/tours')
+    mockAttractionTours = defaultAttractionTours
   })
 
   it('renders the city variant with things to do instead of including tours', () => {
@@ -163,7 +176,10 @@ describe('PlaceDetailPage', () => {
     }
     renderPage()
 
-    expect(screen.getByText('Mon–Sun 07:00–17:00')).toBeInTheDocument()
+    expect(screen.getByText('Today · 07:00–17:00')).toBeInTheDocument()
+    expect(screen.getAllByText('07:00–17:00')).toHaveLength(7)
+    expect(screen.getByRole('heading', { name: 'Hours' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'See all hours' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: '+233 24 000 0000' })).toHaveAttribute('href', 'tel:+233240000000')
     expect(screen.getByRole('link', { name: 'hello@kakumnationalpark.com' })).toHaveAttribute(
       'href',
