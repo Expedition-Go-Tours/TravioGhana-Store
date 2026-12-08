@@ -23,6 +23,7 @@ vi.mock('../lib/auth', () => ({
   getStoredAuthUser: vi.fn(() => null),
   getAuthReturnTo: vi.fn(() => null),
   clearAuthReturnTo: vi.fn(),
+  subscribeToAuthState: vi.fn(async () => () => {}),
 }))
 
 function renderAt(path: string) {

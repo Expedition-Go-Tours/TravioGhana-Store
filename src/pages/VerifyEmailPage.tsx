@@ -8,6 +8,7 @@ import {
   getAuthReturnTo,
   getStoredAuthUser,
   refreshStoredUserFromBackend,
+  subscribeToAuthState,
 } from '../lib/auth'
 import './BookingConfirmationPage.css'
 
@@ -37,6 +38,15 @@ export default function VerifyEmailPage() {
 
   useEffect(() => {
     document.title = 'Verify your email · Travio Ghana'
+  }, [])
+
+  // Signing in from the dialog on this page flips the CTA without a reload.
+  useEffect(() => {
+    let unsubscribe: (() => void) | undefined
+    subscribeToAuthState((user) => setSignedIn(Boolean(user))).then((fn) => {
+      unsubscribe = fn
+    })
+    return () => unsubscribe?.()
   }, [])
 
   useEffect(() => {
@@ -176,7 +186,7 @@ export default function VerifyEmailPage() {
               Continue to my bookings
             </button>
           ) : (
-            <button className="confirmation-btn-primary" onClick={() => navigate('/login')}>
+            <button className="confirmation-btn-primary" onClick={() => openAuth({ mode: 'signin' })}>
               Sign in to see your bookings
             </button>
           )}
