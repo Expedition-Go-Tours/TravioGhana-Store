@@ -1,4 +1,4 @@
-import { GoogleOAuthProvider, useGoogleOneTapLogin } from '@react-oauth/google'
+import { useGoogleOneTapLogin } from '@react-oauth/google'
 
 /**
  * Isolated so `@react-oauth/google` is not part of the entry bundle: this
@@ -20,10 +20,11 @@ function OneTapInner({ onSuccess, onError }: { onSuccess: Props['onSuccess']; on
   return null
 }
 
-export default function GoogleOneTapLazy({ clientId, onSuccess, onError }: Props) {
-  return (
-    <GoogleOAuthProvider clientId={clientId}>
-      <OneTapInner onSuccess={onSuccess} onError={onError} />
-    </GoogleOAuthProvider>
-  )
+/**
+ * The GIS provider is mounted once at the app root (GoogleProvider), so this
+ * component only arms the prompt. The clientId prop stays for the caller's
+ * readiness check.
+ */
+export default function GoogleOneTapLazy({ clientId: _clientId, onSuccess, onError }: Props) {
+  return <OneTapInner onSuccess={onSuccess} onError={onError} />
 }

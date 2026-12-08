@@ -34,6 +34,7 @@ import { subscribeToAuthState, handleGoogleCallback, getAuthReturnTo, clearAuthR
 import { consumeHandoff } from './lib/ssoHandoff'
 import { AuthProvider } from './context/AuthContext'
 import { AuthModalProvider, useAuthModal } from './context/AuthModalContext'
+import GoogleProvider from './components/auth/GoogleProvider'
 import { startSessionWatchdog, stopSessionWatchdog } from './auth/sessionManager'
 import { trackPageView } from './lib/analytics'
 import { trackGaPageView } from './lib/googleAnalytics'
@@ -554,7 +555,8 @@ function App() {
           <CookieConsentProvider>
             <WishlistProvider>
               <AuthProvider>
-                <AuthModalProvider>
+                <GoogleProvider>
+                  <AuthModalProvider>
                   <ContinuePlanningProvider>
                     <LocationSearchProvider>
                       <SearchInputProvider>
@@ -570,7 +572,8 @@ function App() {
                       </SearchInputProvider>
                     </LocationSearchProvider>
                   </ContinuePlanningProvider>
-                </AuthModalProvider>
+                  </AuthModalProvider>
+                </GoogleProvider>
               </AuthProvider>
             </WishlistProvider>
           </CookieConsentProvider>

@@ -7,13 +7,12 @@ import { AnimatePresence, motion, type Variants } from "framer-motion";
 import { toast } from "sonner";
 import { useComingSoon } from "../hooks/useComingSoon";
 import { useModalLock } from "../hooks/useModalLock";
-import { GoogleLogin, GoogleOAuthProvider } from "@react-oauth/google";
+import { GoogleLogin } from "@react-oauth/google";
 import {
   identifyAccount,
   signInWithEmail,
   registerWithEmail,
   signInWithGoogleOneTap,
-  getGoogleClientId,
   googleOneTapSupported,
   clearAuthReturnTo,
   getAuthReturnTo,
@@ -229,21 +228,19 @@ function GoogleButton({
   return (
     <div className="auth-social-google" ref={hostRef}>
       {width > 0 && (
-        <GoogleOAuthProvider clientId={getGoogleClientId()}>
-          <GoogleLogin
-            onSuccess={(response) => {
-              if (response?.credential) onCredential(response.credential)
-              else onUnavailable()
-            }}
-            onError={onUnavailable}
-            shape="pill"
-            theme="outline"
-            size="large"
-            text="continue_with"
-            logo_alignment="left"
-            width={String(width)}
-          />
-        </GoogleOAuthProvider>
+        <GoogleLogin
+          onSuccess={(response) => {
+            if (response?.credential) onCredential(response.credential)
+            else onUnavailable()
+          }}
+          onError={onUnavailable}
+          shape="pill"
+          theme="outline"
+          size="large"
+          text="continue_with"
+          logo_alignment="left"
+          width={String(width)}
+        />
       )}
     </div>
   )
