@@ -237,7 +237,9 @@ describe('shared Hero', () => {
     expect(screen.getByRole('button', { name: 'Select dates' })).toBeInTheDocument()
     expect(screen.getByLabelText('Rooms & guests')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Search stays' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Hotels & Stays' })).toHaveAttribute('aria-current', 'page')
+    // The stays tab is parked while the vertical is hidden from the switch.
+    expect(screen.queryByRole('link', { name: 'Hotels & Stays' })).toBeNull()
+    expect(screen.getByRole('link', { name: 'Tours & Activities' })).toBeInTheDocument()
   })
 
   it('submits the stays search to the stays results URL', () => {
