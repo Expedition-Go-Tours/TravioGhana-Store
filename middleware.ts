@@ -274,7 +274,11 @@ const MAX_QUERY_LENGTH = 120
  */
 function getSerpApiKey(): string {
   const env = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env
-  return env?.VITE_SERP_API_KEY?.trim() || env?.SERPAPI_API_KEY?.trim() || ''
+  return env?.VITE_SERP_API_KEY?.trim()
+    || env?.SERPAPI_API_KEY?.trim()
+    || env?.SERP_API_KEY?.trim()
+    || env?.SERPAPI_KEY?.trim()
+    || ''
 }
 
 function jsonResponse(body: unknown, status = 200): Response {
