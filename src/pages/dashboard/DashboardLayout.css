@@ -253,6 +253,9 @@
 
 .dash-topbar-avatar {
   position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   width: 32px;
   height: 32px;
   border-radius: 50%;
@@ -260,6 +263,11 @@
   border: 2px solid var(--bv-accent, #166534);
   background: var(--bv-accent-soft, #dcfce7);
   flex-shrink: 0;
+}
+
+/* Signed-out topbar: a person glyph, not the literal "U" of the fallback name. */
+.dash-avatar-icon {
+  color: var(--bv-accent-strong, #166534);
 }
 
 .dash-topbar-avatar-img {

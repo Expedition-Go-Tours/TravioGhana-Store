@@ -3,14 +3,13 @@ import { useNavigate, useLocation } from 'react-router-dom'
 import { tourPath } from '../lib/tourPath'
 import { AnimatePresence, motion, type Variants } from 'framer-motion'
 import { toast } from 'sonner'
-import { Globe, Megaphone, LayoutDashboard, ChevronRight, LogIn, LogOut, DollarSign, Bell, Settings } from 'lucide-react'
+import { Globe, Megaphone, LayoutDashboard, ChevronRight, LogIn, LogOut, DollarSign, Bell, Settings, UserRound } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import i18n from '../i18n/config'
 import { resolveLanguage } from '../i18n/languages'
 import { useCurrency } from '../contexts/CurrencyContext'
 import OptimizedImage from './shared/OptimizedImage'
 import logoSrc from '../assets/TravioGhana_Logo.svg'
-import userSrc from '../assets/icons/User Circle.png'
 import { subscribeToAuthState, signOutUser, getStoredAuthUser, type AuthUser } from '../lib/auth'
 import { readBookingsSeen, writeBookingsSeen } from '../lib/bookingsBadge'
 import { shouldIdlePrefetch } from '../lib/perfProfile'
@@ -90,6 +89,36 @@ function openPortalInNewTab(url: string) {
     return
   }
   window.location.assign(url)
+}
+
+/**
+ * Account slot: the customer's photo when there is one, otherwise the same
+ * line-art person glyph GetYourGuide uses. The SVG inherits `currentColor`, so
+ * it takes the nav icons' hover tint — the old raster avatar could not.
+ */
+function AccountAvatar({
+  src,
+  imgClassName,
+  iconSize = 24,
+}: {
+  src?: string | null
+  imgClassName: string
+  iconSize?: number
+}) {
+  const [failed, setFailed] = useState(false)
+  useEffect(() => { setFailed(false) }, [src])
+
+  if (src && !failed) {
+    return <img src={src} alt="" className={imgClassName} onError={() => setFailed(true)} />
+  }
+  return (
+    <UserRound
+      size={iconSize}
+      strokeWidth={1.75}
+      aria-hidden="true"
+      className="nav-avatar-icon"
+    />
+  )
 }
 
 export default function Navbar({ onOpenAuth }: NavbarProps) {
@@ -744,17 +773,16 @@ export default function Navbar({ onOpenAuth }: NavbarProps) {
           <div className="nav-icon-item" onClick={() => setDropdownOpen(!dropdownOpen)}>
             <div className="nav-avatar-wrapper" ref={dropdownRef}>
               <button className="nav-avatar-btn" onClick={(e) => { e.stopPropagation(); setDropdownOpen(!dropdownOpen) }} aria-label={t('nav.profile')}>
-                <img src={user?.photoURL || userSrc} alt={t('nav.profile')} className="nav-avatar-img" onError={(e) => { (e.target as HTMLImageElement).src = userSrc }} />
+                <AccountAvatar src={user?.photoURL} imgClassName="nav-avatar-img" iconSize={24} />
               </button>
               {dropdownOpen && (
                 <div className="nav-dropdown">
                   {user ? (
                     <div className="nav-dropdown-user">
-                      <img
-                        src={user.photoURL || userSrc}
-                        alt=""
-                        className="nav-dropdown-avatar"
-                        onError={(e) => { (e.target as HTMLImageElement).src = userSrc }}
+                      <AccountAvatar
+                        src={user.photoURL}
+                        imgClassName="nav-dropdown-avatar"
+                        iconSize={26}
                       />
                       <span className="nav-dropdown-email">{user.email}</span>
                     </div>
@@ -926,7 +954,7 @@ export default function Navbar({ onOpenAuth }: NavbarProps) {
 
             {user ? (
               <div className="nav-mobile-user">
-                <img src={user.photoURL || userSrc} alt="" className="nav-mobile-user-avatar" onError={(e) => { (e.target as HTMLImageElement).src = userSrc }} />
+                <AccountAvatar src={user.photoURL} imgClassName="nav-mobile-user-avatar" iconSize={28} />
                 <div className="nav-mobile-user-info">
                   <span className="nav-mobile-user-name">{user.name}</span>
                   <span className="nav-mobile-user-email">{user.email}</span>

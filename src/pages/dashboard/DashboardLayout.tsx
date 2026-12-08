@@ -12,9 +12,12 @@ import {
   Home,
   ArrowLeft,
   ChevronDown,
+  UserRound,
+  LogIn,
 } from "lucide-react";
 import { toast } from "sonner";
 import { signOutUser, setAuthReturnTo } from "@/lib/auth";
+import { useAuthModal } from "@/context/AuthModalContext";
 import { useAuthUser } from "@/hooks/useAuthUser";
 import { useChat } from "@/chat/ChatContext";
 import VerifyEmailBanner from "@/components/account/VerifyEmailBanner";
@@ -92,6 +95,7 @@ function ProfileDropdown({
 }) {
   const navigate = useNavigate();
   const user = useAuthUser();
+  const { openAuth } = useAuthModal();
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -128,31 +132,50 @@ function ProfileDropdown({
           exit={{ opacity: 0, scale: 0.96, y: -4 }}
           transition={{ duration: 0.15, ease: "easeOut" }}
         >
-          {/* User info header */}
-          <div className="dash-profile-user">
-            <div className="dash-profile-user-avatar">
-              {user?.photoURL ? (
-                <img
-                  src={user.photoURL}
-                  alt=""
-                  className="dash-profile-user-img"
-                  onError={(e) => {
-                    (e.target as HTMLImageElement).style.display = "none";
-                  }}
-                />
-              ) : (
-                <span className="dash-profile-user-initial">
-                  {(user?.name || "U").charAt(0).toUpperCase()}
-                </span>
-              )}
-            </div>
-            <div className="dash-profile-user-info">
-              <p className="dash-profile-user-name">{user?.name || "User"}</p>
-              <p className="dash-profile-user-email">{user?.email || ""}</p>
-            </div>
-          </div>
+          {/* User info header — signed-in accounts only. A guest gets the
+              sign-in action below instead of an empty "User" card. */}
+          {user && (
+            <>
+              <div className="dash-profile-user">
+                <div className="dash-profile-user-avatar">
+                  {user.photoURL ? (
+                    <img
+                      src={user.photoURL}
+                      alt=""
+                      className="dash-profile-user-img"
+                      onError={(e) => {
+                        (e.target as HTMLImageElement).style.display = "none";
+                      }}
+                    />
+                  ) : (
+                    <span className="dash-profile-user-initial">
+                      {(user.name || user.email || "?").charAt(0).toUpperCase()}
+                    </span>
+                  )}
+                </div>
+                <div className="dash-profile-user-info">
+                  <p className="dash-profile-user-name">{user.name || "Guest"}</p>
+                  <p className="dash-profile-user-email">{user.email || ""}</p>
+                </div>
+              </div>
 
-          <div className="dash-profile-divider" />
+              <div className="dash-profile-divider" />
+            </>
+          )}
+
+          {!user && (
+            <button
+              role="menuitem"
+              className="dash-profile-item"
+              onClick={() => {
+                onClose();
+                openAuth({ mode: "signin" });
+              }}
+            >
+              <LogIn size={16} strokeWidth={1.7} />
+              <span>Sign in</span>
+            </button>
+          )}
 
           {/* Back to homepage */}
           <button
@@ -168,20 +191,22 @@ function ProfileDropdown({
           </button>
 
           {/* Account Settings */}
-          <button
-            role="menuitem"
-            className="dash-profile-item"
-            onClick={() => {
-              onClose();
-              navigate("/dashboard/settings");
-            }}
-          >
-            <Settings size={16} strokeWidth={1.7} />
-            <span>Account Settings</span>
-          </button>
+          {user && (
+            <button
+              role="menuitem"
+              className="dash-profile-item"
+              onClick={() => {
+                onClose();
+                navigate("/dashboard/settings");
+              }}
+            >
+              <Settings size={16} strokeWidth={1.7} />
+              <span>Account Settings</span>
+            </button>
+          )}
 
           {/* Sign out */}
-          {!showLogoutConfirm ? (
+          {user && (!showLogoutConfirm ? (
             <button
               role="menuitem"
               className="dash-profile-item dash-profile-signout"
@@ -209,7 +234,7 @@ function ProfileDropdown({
                 </button>
               </div>
             </div>
-          )}
+          ))}
         </motion.div>
       )}
     </AnimatePresence>
@@ -321,14 +346,21 @@ function TopBar() {
                         (e.target as HTMLImageElement).style.display = "none";
                       }}
                     />
-                  ) : (
+                  ) : user ? (
                     <span className="dash-topbar-avatar-initial">
-                      {(user?.name || "U").charAt(0).toUpperCase()}
+                      {(user.name || user.email || "?").charAt(0).toUpperCase()}
                     </span>
+                  ) : (
+                    <UserRound
+                      size={18}
+                      strokeWidth={1.8}
+                      aria-hidden="true"
+                      className="dash-avatar-icon"
+                    />
                   )}
                 </div>
                 <span className="dash-topbar-name hidden sm:block">
-                  {user?.name || "User"}
+                  {user?.name || "Guest"}
                 </span>
                 <ChevronDown
                   size={14}

@@ -648,6 +648,13 @@ body:has(.story-detail) .navbar-compact-search {
   object-fit: cover;
 }
 
+/* Guest account glyph: line-art like the wishlist heart, and currentColor so
+   it takes the same green hover tint. */
+.nav-avatar-icon {
+  display: block;
+  flex-shrink: 0;
+}
+
 .nav-dropdown {
   /* Anchored to the profile icon item (position:relative) so it drops below
      the avatar + label and never overlaps them, regardless of the navbar's
