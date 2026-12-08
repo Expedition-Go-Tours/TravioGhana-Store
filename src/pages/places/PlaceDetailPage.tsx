@@ -25,6 +25,7 @@ import { useAttractionTours, mapToTourCard } from '../../hooks/useHomepageSectio
 import { useAllExpeditionTours } from '../../hooks/useExpeditionTours'
 import type { TourCardData } from '../../hooks/useExpeditionTours'
 import { recordRecentPlace } from '../../lib/placeHistory'
+import PlaceReviewsSection from '../../components/place-reviews/PlaceReviewsSection'
 import { scrollToSection } from '../../lib/scrollToTop'
 import { prefetchLightboxImages } from '../../lib/prefetchImages'
 import { addressLines, parsePlaceHours, placeOpenStatus, usefulNotes } from '../../lib/placeVisitInfo'
@@ -545,6 +546,9 @@ export default function PlaceDetailPage() {
       : {}),
   }
 
+  // Review mean once reviews exist; tour-derived rating until then.
+  const displayRating = place.reviewCount && place.reviewAvgRating != null ? place.reviewAvgRating : place.avgRating
+
   return (
     <>
       <SEO
@@ -585,14 +589,20 @@ export default function PlaceDetailPage() {
                 {place.category && <span className="place-detail__badge">{place.category}</span>}
               </div>
               <div className="place-detail__meta">
-                {place.avgRating != null && place.avgRating > 0 && (
+                {displayRating != null && displayRating > 0 && (
                   <span className="place-detail__rating">
                     <Star size={15} aria-hidden="true" />
-                    <strong>{place.avgRating.toFixed(1)}</strong>
-                    {place.visit?.tripadvisor?.reviews != null && (
+                    <strong>{displayRating.toFixed(1)}</strong>
+                    {place.reviewCount ? (
                       <span className="place-detail__rating-count">
-                        ({place.visit.tripadvisor.reviews.toLocaleString()})
+                        ({place.reviewCount.toLocaleString()} Travio {place.reviewCount === 1 ? 'review' : 'reviews'})
                       </span>
+                    ) : (
+                      place.visit?.tripadvisor?.reviews != null && (
+                        <span className="place-detail__rating-count">
+                          ({place.visit.tripadvisor.reviews.toLocaleString()})
+                        </span>
+                      )
                     )}
                   </span>
                 )}
@@ -786,6 +796,8 @@ export default function PlaceDetailPage() {
                   </div>
                 </section>
               )}
+
+              <PlaceReviewsSection slug={place.slug} />
 
             </div>
             <aside className="place-detail__aside" aria-label="Plan your visit">

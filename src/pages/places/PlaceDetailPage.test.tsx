@@ -49,6 +49,9 @@ vi.mock('../../components/SEO', () => ({
   buildBreadcrumbSchema: () => ({}),
 }))
 vi.mock('../../components/Footer', () => ({ default: () => <footer /> }))
+vi.mock('../../components/place-reviews/PlaceReviewsSection', () => ({
+  default: () => <div data-testid="place-reviews" />,
+}))
 vi.mock('../tour-detail/GalleryDialog', () => ({
   default: ({ open, initialIndex }: { open: boolean; initialIndex: number }) =>
     open ? <div data-testid="gallery-dialog">photo {initialIndex}</div> : null,

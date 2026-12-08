@@ -22,6 +22,9 @@ export interface PlaceSummary {
   category: string | null
   tourCount: number
   avgRating: number | null
+  /** Mean of APPROVED Travio place reviews — the displayed star when > 0. */
+  reviewAvgRating?: number | null
+  reviewCount?: number
   startingPrice: number | null
   tags?: PlaceTag[]
 }

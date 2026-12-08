@@ -64,6 +64,7 @@ const StayPaypalReturnPage = lazy(() => import('./pages/StayPaypalReturnPage'))
 const SearchResultsPage = lazy(() => import('./pages/SearchResultsPage'))
 const PlacesPage = lazy(() => import('./pages/places/PlacesPage'))
 const PlaceDetailPage = lazy(() => import('./pages/places/PlaceDetailPage'))
+const PlaceReviewFormPage = lazy(() => import('./pages/places/PlaceReviewFormPage'))
 const RestaurantsPage = lazy(() => import('./pages/RestaurantsPage'))
 const SharedWishlistPage = lazy(() => import('./pages/SharedWishlistPage'))
 const AllReviewsPage = lazy(() => import('./pages/AllReviewsPage'))
@@ -342,6 +343,8 @@ function AppContent() {
             <AllToursPage />
           } />
           <Route path="/places/:slug" element={<PlaceDetailPage />} />
+          <Route path="/places/:slug/review" element={<PlaceReviewFormPage />} />
+          <Route path="/places/:slug/reviews/:reviewId/edit" element={<PlaceReviewFormPage />} />
           <Route path="/restaurants/manage/invite" element={<RestaurantInvitePage />} />
           <Route path="/restaurants/manage" element={<RestaurantManagePage />} />
           <Route path="/restaurants/:slug/review" element={<RestaurantReviewFormPage />} />
