@@ -89,6 +89,34 @@ describe('remember-me session storage', () => {
     expect(window.localStorage.getItem(AUTH_STORAGE_KEY)).toBeNull()
   })
 
+  it('keeps the session when a refresh fails on the network', async () => {
+    const auth = await loadAuth()
+    vi.stubGlobal('fetch', vi.fn(async () => loginResponse()))
+    await auth.signInWithEmail('ada@example.com', 'password123', { remember: true })
+
+    // Offline / timeout / 5xx — not a logout.
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('Failed to fetch') }))
+    await expect(auth.refreshAuthToken()).rejects.toThrow()
+
+    expect(auth.getStoredAuthUser()?.email).toBe('ada@example.com')
+    expect(window.localStorage.getItem(AUTH_STORAGE_KEY)).toContain('rt-1')
+  })
+
+  it('clears the session when the refresh token is rejected', async () => {
+    const auth = await loadAuth()
+    vi.stubGlobal('fetch', vi.fn(async () => loginResponse()))
+    await auth.signInWithEmail('ada@example.com', 'password123', { remember: true })
+
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(
+      JSON.stringify({ message: 'Refresh token has been revoked.' }),
+      { status: 401, headers: { 'Content-Type': 'application/json' } },
+    )))
+    await expect(auth.refreshAuthToken()).rejects.toThrow()
+
+    expect(auth.getStoredAuthUser()).toBeNull()
+    expect(window.localStorage.getItem(AUTH_STORAGE_KEY)).toBeNull()
+  })
+
   it('signing in again without remember clears the remembered copy', async () => {
     const auth = await loadAuth()
     vi.stubGlobal('fetch', vi.fn(async () => loginResponse()))

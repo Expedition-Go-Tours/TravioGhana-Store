@@ -494,7 +494,8 @@ export async function refreshAuthToken(): Promise<string | null> {
     if (!refreshToken) {
       clearAuth()
       notifyAuthStateChange(null)
-      throw new Error('No refresh token available')
+      // A definite "there is no session", not a transient failure.
+      throw new AuthError('No refresh token available', 401)
     }
 
     try {
@@ -511,13 +512,21 @@ export async function refreshAuthToken(): Promise<string | null> {
 
       return newAccessToken
     } catch (error) {
-      clearAuth()
-      notifyAuthStateChange(null)
+      // Only a definitive rejection means the session is gone. Offline,
+      // timeouts and 5xx must NOT sign the customer out — the session
+      // watchdog retries as soon as the network is back.
+      const status = error instanceof AuthError ? error.status : 0
+      if (status === 401 || status === 403) {
+        clearAuth()
+        notifyAuthStateChange(null)
+      }
       throw error
     }
   })()
 
-  refreshPromise.finally(() => { refreshPromise = null })
+  // The derived promise from .finally() rejects with the same error; swallow it
+  // so callers only see the promise they awaited.
+  refreshPromise.finally(() => { refreshPromise = null }).catch(() => {})
   return refreshPromise
 }
 

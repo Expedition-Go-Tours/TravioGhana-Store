@@ -9,7 +9,7 @@
  *
  * Cross-tab synchronisation is delegated to authSync.ts.
  */
-import { getAccessTokenExpiryMs, refreshAuthToken } from '../lib/auth'
+import { AuthError, getAccessTokenExpiryMs, refreshAuthToken } from '../lib/auth'
 import { authBroadcast, authSyncSubscribe } from './authSync'
 
 // ── Configuration ──────────────────────────────────────────────────────
@@ -20,9 +20,19 @@ const REFRESH_MARGIN_MS = 5 * 60 * 1000
 /** Max setTimeout delay — ~24 days, well under the 32-bit cap. */
 const MAX_TIMEOUT_MS = 24 * 60 * 60 * 1000
 
+/**
+ * A failed refresh caused by the network (offline, timeout, 5xx) is not a
+ * logout. Retry with backoff and keep the session; only a definitive 401/403
+ * ends it.
+ */
+const RETRY_BASE_MS = 30 * 1000
+const RETRY_MAX_MS = 10 * 60 * 1000
+
 // ── Module-level state (lives for the entire browser tab lifetime) ──────
 
 let refreshTimer: ReturnType<typeof setTimeout> | null = null
+let retryTimer: ReturnType<typeof setTimeout> | null = null
+let retryDelayMs = 0
 let isStarted = false
 let invalidationListeners: Array<(reason: string) => void> = []
 
@@ -38,6 +48,20 @@ function clearRefreshTimer() {
     clearTimeout(refreshTimer)
     refreshTimer = null
   }
+  if (retryTimer !== null) {
+    clearTimeout(retryTimer)
+    retryTimer = null
+  }
+}
+
+/** Re-attempt after a transient failure, backing off up to 10 minutes. */
+function scheduleRetry() {
+  clearRefreshTimer()
+  retryDelayMs = retryDelayMs ? Math.min(retryDelayMs * 2, RETRY_MAX_MS) : RETRY_BASE_MS
+  retryTimer = setTimeout(() => {
+    retryTimer = null
+    attemptRefresh('retry')
+  }, retryDelayMs)
 }
 
 function invalidateSession(reason: string) {
@@ -54,13 +78,22 @@ async function attemptRefresh(reason: string) {
     const newToken = await refreshAuthToken()
     if (newToken) {
       // Refresh succeeded — re-schedule based on the new token's exp.
+      retryDelayMs = 0
       scheduleRefresh()
     } else {
       // No refresh token available or refresh returned nothing — session dead.
       invalidateSession(reason === 'scheduled' ? 'refresh_failed' : reason)
     }
-  } catch {
-    invalidateSession(reason === 'scheduled' ? 'refresh_error' : reason)
+  } catch (error) {
+    const status = error instanceof AuthError ? error.status : 0
+    if (status === 401 || status === 403) {
+      invalidateSession(reason === 'scheduled' ? 'refresh_error' : reason)
+    } else {
+      // Transient failure (offline, timeout, 5xx): keep the session and try
+      // again shortly. Signing the customer out here was the "always logged
+      // out" bug on flaky mobile connections.
+      scheduleRetry()
+    }
   }
 }
 
