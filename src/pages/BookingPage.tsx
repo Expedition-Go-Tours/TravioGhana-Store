@@ -1842,6 +1842,8 @@ export default function BookingPage() {
   // The payment the customer clicked while signed out — replayed automatically
   // once the session exists, so they never click Pay twice.
   const [pendingBooking, setPendingBooking] = useState<{ paymentMethodId?: string; timing?: 'now' | 'later' } | null>(null)
+  // Identity guard: a double-invoked effect must not charge twice.
+  const resumedBookingRef = useRef<{ paymentMethodId?: string; timing?: 'now' | 'later' } | null>(null)
   const lastActivityAt = useRef(0)
 
   // Refresh / direct-URL / partial-stub arrival: once the by-URL-id fetch
@@ -2403,7 +2405,8 @@ export default function BookingPage() {
   // after the modal closes. The form state was never unmounted — nothing to
   // restore.
   useEffect(() => {
-    if (!user || !pendingBooking) return
+    if (!user || !pendingBooking || resumedBookingRef.current === pendingBooking) return
+    resumedBookingRef.current = pendingBooking
     const pending = pendingBooking
     setPendingBooking(null)
     void handleBook(pending.paymentMethodId, pending.timing)
