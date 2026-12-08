@@ -728,3 +728,147 @@
     min-height: 362px;
   }
 }
+
+/* Live Booking.com results are a separate inventory source: their cards link
+   out and never expose Travio wishlist/checkout actions. */
+.stays-live-section {
+  margin-top: 46px;
+  padding-top: 30px;
+  border-top: 1px solid #e1e9e4;
+}
+
+.stays-live-section__header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 18px;
+  margin-bottom: 20px;
+}
+
+.stays-live-section__header h2 {
+  margin: 2px 0 5px;
+  color: #172033;
+  font-family: var(--font-heading);
+  font-size: 24px;
+  line-height: 1.2;
+}
+
+.stays-live-section__header p {
+  margin: 0;
+  color: #667085;
+  font-family: var(--font-body);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.stays-live-section__kicker {
+  color: #0e8f3e !important;
+  font-size: 10px !important;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.stays-live-section__refresh {
+  flex: none;
+  border: 1px solid #c7d8cd;
+  border-radius: 999px;
+  background: #fff;
+  color: #23543a;
+  padding: 9px 14px;
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.stays-live-section__refresh:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+.stays-live-empty {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  border: 1px dashed #cfdcd4;
+  border-radius: 14px;
+  background: #f8fbf9;
+  padding: 18px 20px;
+}
+
+.stays-live-empty p {
+  margin: 0;
+  color: #667085;
+  font-family: var(--font-body);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.stays-live-empty button {
+  flex: none;
+  border: 0;
+  border-radius: 999px;
+  background: #109a45;
+  color: #fff;
+  padding: 9px 14px;
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.booking-stay-skeleton {
+  display: flex;
+  min-height: 320px;
+  flex-direction: column;
+  gap: 10px;
+  overflow: hidden;
+  border: 1px solid #e1e9e4;
+  border-radius: 16px;
+  background: #fff;
+  padding: 0 14px 16px;
+}
+
+.booking-stay-skeleton__media {
+  display: block;
+  height: 150px;
+  margin: 0 -14px;
+  background: linear-gradient(90deg, #edf3ef 25%, #f7faf8 37%, #edf3ef 63%);
+  background-size: 400% 100%;
+  animation: stays-live-shimmer 1.4s ease infinite;
+}
+
+.booking-stay-skeleton__line {
+  display: block;
+  height: 11px;
+  border-radius: 5px;
+  background: #e9f0ec;
+}
+
+.booking-stay-skeleton__line--short {
+  width: 38%;
+  margin-top: 4px;
+}
+
+.booking-stay-skeleton__line--medium {
+  width: 68%;
+}
+
+@keyframes stays-live-shimmer {
+  0% { background-position: 100% 0; }
+  100% { background-position: -100% 0; }
+}
+
+@media (max-width: 768px) {
+  .stays-live-section__header,
+  .stays-live-empty {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .stays-live-section__header h2 {
+    font-size: 21px;
+  }
+}

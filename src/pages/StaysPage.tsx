@@ -6,16 +6,19 @@ import Footer from '../components/Footer'
 import VerticalPageTransition from '../components/VerticalPageTransition'
 import SectionHeading from '../components/SectionHeading'
 import StayCard, { type StayCardBadge } from '../components/StayCard'
+import BookingStayCard from '../components/BookingStayCard'
 import StayContinuePlanningSection from '../components/StayContinuePlanningSection'
 import {
   STAYS,
   STAYS_BY_ID,
   STAY_CATEGORIES,
+  STAY_GHS_PER_USD,
   STAY_REVIEWS,
   type Stay,
   type StayCategoryId,
 } from '../data/stays'
 import { useStays } from '../hooks/useStays'
+import { useBookingStaySearch } from '../hooks/useBookingStaySearch'
 import {
   STAY_AMENITY_FILTERS,
   STAY_PRICE_BANDS,
@@ -45,6 +48,17 @@ function defaultBadgeFor(index: number): StayCardBadge | undefined {
   if (index % 5 === 0) return 'urgent'
   if (index % 4 === 1) return 'offer'
   return undefined
+}
+
+/** Map Booking.com's free-form property type onto our stay categories. */
+function bookingCategoryFor(type: string | null): StayCategoryId | null {
+  const value = String(type || '').toLowerCase()
+  if (value.includes('apartment') || value.includes('condo') || value.includes('studio')) return 'apartments'
+  if (value.includes('villa')) return 'villas'
+  if (value.includes('resort')) return 'beach-resorts'
+  if (value.includes('guest')) return 'guest-houses'
+  if (value.includes('hotel') || value.includes('hostel')) return 'hotels'
+  return null
 }
 
 function useRailScroll() {
@@ -334,6 +348,45 @@ function StayResults() {
   const guests = params.get('guests') || ''
   const sort = filters.sort ?? 'recommended'
   const activeAmenities = filters.amenities ?? []
+  const liveSearchEnabled = Boolean((place || q) && checkIn && checkOut)
+  const liveSearch = useBookingStaySearch({
+    query: place || q,
+    city: place,
+    checkIn,
+    checkOut,
+    guests,
+    enabled: liveSearchEnabled,
+  })
+
+  const liveProperties = useMemo(() => {
+    let rows = liveSearch.properties
+    if (filters.minRating != null) {
+      rows = rows.filter((property) => (property.rating ?? 0) >= filters.minRating! * 2)
+    }
+    if (filters.priceBand) {
+      rows = rows.filter((property) => {
+        const usd = property.pricePerNight ?? property.price
+        if (usd === null) return false
+        const ghs = usd * STAY_GHS_PER_USD
+        if (filters.priceBand === 'under-2000') return ghs <= 2000
+        if (filters.priceBand === '2000-3500') return ghs > 2000 && ghs <= 3500
+        return ghs > 3500
+      })
+    }
+    if (filters.category) {
+      rows = rows.filter((property) => bookingCategoryFor(property.type) === filters.category)
+    }
+    if (sort === 'price-asc' || sort === 'price-desc') {
+      rows = [...rows].sort((a, b) => {
+        const aPrice = a.pricePerNight ?? a.price ?? Number.POSITIVE_INFINITY
+        const bPrice = b.pricePerNight ?? b.price ?? Number.POSITIVE_INFINITY
+        return sort === 'price-asc' ? aPrice - bPrice : bPrice - aPrice
+      })
+    } else if (sort === 'rating') {
+      rows = [...rows].sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0))
+    }
+    return rows
+  }, [filters.category, filters.minRating, filters.priceBand, liveSearch.properties, sort])
 
   // Entering results from a home rail should start at the top; changing a
   // filter inside the results keeps the traveller where they were.
@@ -506,8 +559,9 @@ function StayResults() {
           </div>
 
           <p className="stays-results__inventory">
-            <b>Prototype inventory:</b> property names and Ghana locations are real. Photos, prices,
-            ratings and availability are sample data until live partner feeds are connected.
+            <b>Live inventory:</b> Travio stays are bookable here. Booking.com properties are
+            shown separately below when a destination and dates are selected; completing those
+            bookings opens Booking.com.
           </p>
 
           {stays.length > 0 ? (
@@ -518,12 +572,71 @@ function StayResults() {
             </div>
           ) : (
             <div className="stays-results__empty">
-              <h2>No stays match these filters</h2>
+              <h2>No Travio stays match these filters</h2>
               <p>Try a different destination or remove a filter to see more of the catalogue.</p>
               <button type="button" onClick={clearAll}>
                 Clear all filters
               </button>
             </div>
+          )}
+
+          {liveSearchEnabled && (
+            <section className="stays-live-section" aria-labelledby="stays-live-heading">
+              <div className="stays-live-section__header">
+                <div>
+                  <p className="stays-live-section__kicker">Live from Booking.com</p>
+                  <h2 id="stays-live-heading">More stays in Ghana</h2>
+                  <p>
+                    {liveSearch.isLoading
+                      ? 'Searching live Booking.com inventory…'
+                      : liveProperties.length > 0
+                        ? `${liveProperties.length} additional ${liveProperties.length === 1 ? 'property' : 'properties'} found for these dates.`
+                        : 'Live Booking.com results for these dates.'}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  className="stays-live-section__refresh"
+                  onClick={() => void liveSearch.refetch()}
+                  disabled={liveSearch.isFetching}
+                >
+                  {liveSearch.isFetching ? 'Refreshing…' : 'Refresh results'}
+                </button>
+              </div>
+
+              {liveSearch.isLoading ? (
+                <div className="stays-grid stays-live-grid" aria-hidden="true">
+                  {[0, 1, 2, 3].map((index) => (
+                    <div className="booking-stay-skeleton" key={index}>
+                      <span className="booking-stay-skeleton__media" />
+                      <span className="booking-stay-skeleton__line booking-stay-skeleton__line--short" />
+                      <span className="booking-stay-skeleton__line" />
+                      <span className="booking-stay-skeleton__line booking-stay-skeleton__line--medium" />
+                    </div>
+                  ))}
+                </div>
+              ) : liveProperties.length > 0 ? (
+                <div className="stays-grid stays-live-grid">
+                  {liveProperties.map((property) => (
+                    <BookingStayCard
+                      key={property.propertyId ?? property.name}
+                      property={property}
+                    />
+                  ))}
+                </div>
+              ) : (
+                <div className="stays-live-empty">
+                  <p>
+                    {liveSearch.status === 'quota' || liveSearch.status === 'unavailable'
+                      ? 'Live Booking.com results are temporarily unavailable. Your Travio results above are unaffected.'
+                      : 'No additional Booking.com properties matched these filters.'}
+                  </p>
+                  <button type="button" onClick={() => void liveSearch.refetch()}>
+                    Try again
+                  </button>
+                </div>
+              )}
+            </section>
           )}
         </div>
       </main>

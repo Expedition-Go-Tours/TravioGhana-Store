@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   clearSerpApiBookingCache,
+  fetchBookingProperties,
   fetchBookingProperty,
   type BookingProperty,
 } from './serpApiBooking'
@@ -81,8 +82,7 @@ const params = {
   rooms: 1,
 }
 
-describe('fetchBookingProperty', () => {
-  it('calls the same-origin route with the live search parameters', async () => {
+describe('fetchBookingProperty', () => {  it('calls the same-origin route with the live search parameters', async () => {
     fetchMock.mockResolvedValueOnce(jsonResponse({ ok: true, property }))
 
     const result = await fetchBookingProperty(params)
@@ -143,6 +143,45 @@ describe('fetchBookingProperty', () => {
 
   it('does not call the route for a short query', async () => {
     expect((await fetchBookingProperty({ ...params, query: 'ab' })).status).toBe('empty')
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+})
+
+describe('fetchBookingProperties', () => {
+  it('requests the list route and returns normalized properties', async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse({ ok: true, properties: [property] }))
+
+    const result = await fetchBookingProperties(params)
+
+    expect(result.status).toBe('ok')
+    expect(result.properties).toHaveLength(1)
+    const called = new URL(fetchMock.mock.calls[0][0] as string, 'https://www.travioghana.com')
+    expect(called.pathname).toBe('/api/booking-search')
+    expect(called.searchParams.get('list')).toBe('1')
+    expect(called.searchParams.get('q')).toBe(params.query)
+    expect(called.searchParams.get('city')).toBe('Accra')
+  })
+
+  it('caches an empty and a populated list separately from the detail cache', async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse({ ok: true, properties: [property] }))
+
+    await fetchBookingProperties(params)
+    const second = await fetchBookingProperties(params)
+
+    expect(second.status).toBe('ok')
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('maps list failures and malformed payloads', async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse({ ok: false, reason: 'quota' }))
+    expect((await fetchBookingProperties(params)).status).toBe('quota')
+
+    fetchMock.mockResolvedValueOnce(jsonResponse({ ok: true, properties: [{ name: 'bad' }] }))
+    expect((await fetchBookingProperties(params)).status).toBe('unavailable')
+  })
+
+  it('returns empty for a short query without calling the route', async () => {
+    expect((await fetchBookingProperties({ ...params, query: 'ab' })).status).toBe('empty')
     expect(fetchMock).not.toHaveBeenCalled()
   })
 })

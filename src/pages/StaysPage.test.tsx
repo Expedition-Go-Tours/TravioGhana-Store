@@ -16,6 +16,53 @@ vi.mock('../components/StayCard', () => ({
   ),
 }))
 
+const bookingState = vi.hoisted(() => ({
+  properties: [{
+    propertyId: 13299212,
+    name: 'The Pelican Hotel Cantonments Accra',
+    type: 'Hotel',
+    hotelClass: 4,
+    preferredPartner: true,
+    link: 'https://www.booking.com/hotel/gh/the-pelican-cantonments-accra.html',
+    location: 'Cantonments, Accra',
+    address: 'Cantonments Road',
+    distance: null,
+    publicTransport: null,
+    lat: 5.57,
+    lng: -0.17,
+    rating: 8.8,
+    ratingText: 'Excellent',
+    reviews: 120,
+    locationRating: 9.1,
+    externalRating: null,
+    externalReviews: null,
+    price: 181.82,
+    pricePerNight: 181.82,
+    oldPrice: null,
+    taxesAndFees: null,
+    currency: 'USD',
+    rooms: [],
+    mealPlan: null,
+    freeCancellation: true,
+    freeCancellationUntil: null,
+    noPrepayment: true,
+    availability: 'We have 2 left at this price',
+    soldOut: false,
+    deals: [],
+    thumbnail: null,
+  }],
+}))
+
+vi.mock('../hooks/useBookingStaySearch', () => ({
+  useBookingStaySearch: () => ({
+    properties: bookingState.properties,
+    status: 'ok',
+    isLoading: false,
+    isFetching: false,
+    refetch: vi.fn(),
+  }),
+}))
+
 function renderPage(path: string) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
@@ -57,14 +104,14 @@ describe('StaysPage', () => {
     expect(screen.getByText(/stays? available/)).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Likely To Sell Out' })).not.toBeInTheDocument()
     expect(screen.getAllByTestId('stay-card').length).toBeGreaterThan(0)
-    expect(screen.getByText(/Prototype inventory:/)).toBeInTheDocument()
+    expect(screen.getByText(/Live inventory:/)).toBeInTheDocument()
   })
 
   it('shows an empty state when a place has no inventory', () => {
     renderPage('/stays?place=Nowhere')
 
     expect(screen.getByRole('heading', { name: 'Stays in Nowhere' })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'No stays match these filters' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'No Travio stays match these filters' })).toBeInTheDocument()
   })
 
   it('renders the filters and the prototype note on the results view', () => {
@@ -73,5 +120,17 @@ describe('StaysPage', () => {
     expect(screen.getByRole('heading', { name: 'Stays matching “beach”' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Beach Resorts' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Clear all filters' })).toBeInTheDocument()
+  })
+
+  it('shows Booking.com live results separately when dates are selected', () => {
+    renderPage('/stays?place=Accra&checkIn=2027-01-10&checkOut=2027-01-12&guests=1%20room%20%C2%B7%202%20guests')
+
+    expect(screen.getByRole('heading', { name: 'Stays in Accra' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'More stays in Ghana' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'The Pelican Hotel Cantonments Accra' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /View on Booking.com/ })).toHaveAttribute(
+      'href',
+      'https://www.booking.com/hotel/gh/the-pelican-cantonments-accra.html',
+    )
   })
 })

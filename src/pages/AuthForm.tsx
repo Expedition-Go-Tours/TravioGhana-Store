@@ -13,6 +13,7 @@ import {
   signInWithEmail,
   registerWithEmail,
   signInWithGoogleOneTap,
+  signInWithGoogle,
   getGoogleClientId,
   googleOneTapSupported,
   clearAuthReturnTo,
@@ -266,7 +267,10 @@ export default function AuthForm({
   const [email, setEmail] = useState(initialEmail)
   const [name, setName] = useState("")
   const [password, setPassword] = useState("")
-  const [notice, setNotice] = useState("")
+  const [notice, setNotice] = useState(() => {
+    if (typeof window === "undefined") return ""
+    return new URLSearchParams(window.location.search).get("error") || ""
+  })
   const [loading, setLoading] = useState(false)
   const handleSuccess = useAuthSuccessRedirect(onAuthSuccess, stayOnPage)
 
@@ -419,7 +423,12 @@ export default function AuthForm({
   }
 
   const handleGoogleUnavailable = () => {
-    toast.error("Google sign-in is not available right now. Use your email instead.")
+    // GIS can be blocked by an unauthorised JS origin, a third-party-cookie
+    // policy or an extension. The backend redirect flow uses the OAuth
+    // callback instead of the GIS popup, so it still works in those cases.
+    void signInWithGoogle({ remember: true }).catch((error) => {
+      toast.error(error instanceof Error ? error.message : "Google sign in failed")
+    })
   }
 
   const title =

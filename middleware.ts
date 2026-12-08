@@ -343,6 +343,7 @@ const BOOKING_SEARCH_PATH = '/api/booking-search'
 const BOOKING_TIMEOUT_MS = 10_000
 const BOOKING_CITY_RESULT_LIMIT = 100
 const BOOKING_NAME_RESULT_LIMIT = 25
+const BOOKING_LIST_RESULT_LIMIT = 30
 const MAX_BOOKING_QUERY_LENGTH = 120
 const MAX_BOOKING_CITY_LENGTH = 80
 const MAX_BOOKING_STAY_NIGHTS = 90
@@ -403,6 +404,10 @@ export type BookingSearchFailure =
 
 export type BookingSearchResult =
   | { ok: true; property: BookingProperty }
+  | { ok: false; reason: BookingSearchFailure }
+
+export type BookingListSearchResult =
+  | { ok: true; properties: BookingProperty[] }
   | { ok: false; reason: BookingSearchFailure }
 
 export interface BookingSearchParams {
@@ -758,6 +763,72 @@ export async function searchBookingProperty(
   return { ok: false, reason: 'not_found' }
 }
 
+/** Ghana bounds, used when a Booking.com row has coordinates but no country. */
+const GHANA_BOUNDS = {
+  minLat: 4.4,
+  maxLat: 11.6,
+  minLng: -3.5,
+  maxLng: 1.4,
+} as const
+
+function isGhanaBookingProperty(property: BookingProperty): boolean {
+  const link = String(property.link || '').toLowerCase()
+  if (link.includes('/hotel/gh/') || link.includes('booking.com/hotel/gh')) return true
+
+  const location = `${property.location || ''} ${property.address || ''}`.toLowerCase()
+  if (location.includes('ghana')) return true
+
+  if (property.lat !== null && property.lng !== null) {
+    return property.lat >= GHANA_BOUNDS.minLat
+      && property.lat <= GHANA_BOUNDS.maxLat
+      && property.lng >= GHANA_BOUNDS.minLng
+      && property.lng <= GHANA_BOUNDS.maxLng
+  }
+  return false
+}
+
+function bookingPropertyKey(property: BookingProperty): string {
+  return property.propertyId
+    ? `id:${property.propertyId}`
+    : `name:${normaliseBookingName(property.name)}`
+}
+
+/**
+ * Search results for the stays page. Unlike `searchBookingProperty` (which
+ * picks the single property a detail page is asking about), this returns the
+ * city's live Booking.com inventory, scoped to Ghana and deduplicated.
+ */
+export async function searchBookingProperties(
+  params: BookingSearchParams,
+  apiKey: string,
+): Promise<BookingListSearchResult> {
+  if (!apiKey) return { ok: false, reason: 'not_configured' }
+
+  const base = (params.city || params.query).trim()
+  if (!base) return { ok: false, reason: 'invalid' }
+  const query = /ghana/i.test(base) ? base : `${base}, Ghana`
+
+  const result = await fetchBookingSearch(
+    bookingQueryString(query, params, apiKey, BOOKING_CITY_RESULT_LIMIT),
+  )
+  if (!result.ok) return { ok: false, reason: result.reason }
+
+  const seen = new Set<string>()
+  const properties: BookingProperty[] = []
+  for (const raw of result.body.properties || []) {
+    const normalised = normaliseBookingProperty(raw)
+    if (!normalised || !isGhanaBookingProperty(normalised)) continue
+
+    const key = bookingPropertyKey(normalised)
+    if (seen.has(key)) continue
+    seen.add(key)
+    properties.push(normalised)
+    if (properties.length >= BOOKING_LIST_RESULT_LIMIT) break
+  }
+
+  return { ok: true, properties }
+}
+
 function bookingJsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
     status,
@@ -845,10 +916,13 @@ export function parseBookingSearchParams(
 export async function handleBookingSearch(request: Request): Promise<Response> {
   if (request.method !== 'GET') return bookingJsonResponse({ ok: false, reason: 'method' }, 405)
 
-  const parsed = parseBookingSearchParams(new URL(request.url))
+  const url = new URL(request.url)
+  const parsed = parseBookingSearchParams(url)
   if (!parsed.ok) return bookingJsonResponse({ ok: false, reason: parsed.reason }, 400)
 
-  const result = await searchBookingProperty(parsed.params, getSerpApiKey())
+  const result = url.searchParams.get('list') === '1'
+    ? await searchBookingProperties(parsed.params, getSerpApiKey())
+    : await searchBookingProperty(parsed.params, getSerpApiKey())
   return bookingJsonResponse(result)
 }
 

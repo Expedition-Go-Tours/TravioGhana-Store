@@ -149,6 +149,15 @@ function routeShellKey(pathname: string): string {
 function AuthCallbackRoute() {
   const navigate = useNavigate()
   useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    const error = params.get('error')
+    if (error) {
+      // Google/backend refused the sign-in. Return to the form with the
+      // provider's actual message instead of stranding the visitor on the
+      // spinner route.
+      navigate(`/login?error=${encodeURIComponent(error)}`, { replace: true })
+      return
+    }
     const hasToken = /[?&](accessToken|refreshToken)=/.test(window.location.search)
       || window.location.hash.includes('sso=')
     if (hasToken) return

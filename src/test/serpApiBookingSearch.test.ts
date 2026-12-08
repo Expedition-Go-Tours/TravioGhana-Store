@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   handleBookingSearch,
   parseBookingSearchParams,
+  searchBookingProperties,
   searchBookingProperty,
   SERPAPI_SEARCH_ENDPOINT,
   type BookingSearchParams,
@@ -277,6 +278,50 @@ describe('parseBookingSearchParams', () => {
   })
 })
 
+describe('searchBookingProperties', () => {
+  it('returns multiple Ghana properties, deduplicated and ordered', async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse({
+      properties: [
+        property(),
+        property({
+          property_id: 11780306,
+          name: 'Duplicate Signature',
+        }),
+        property({
+          property_id: 999,
+          name: 'Nairobi Hotel',
+          link: 'https://www.booking.com/hotel/ke/nairobi.html',
+          location: 'Nairobi',
+          address: 'Kenya',
+          gps_coordinates: { latitude: -1.29, longitude: 36.82 },
+        }),
+        property({
+          property_id: 777,
+          name: 'Cape Coast Beach Resort',
+          location: 'Cape Coast',
+          address: 'Cape Coast, Ghana',
+          link: 'https://www.booking.com/hotel/gh/cape-coast-beach.html',
+        }),
+      ],
+    }))
+
+    const result = await searchBookingProperties(params, 'test-key')
+
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+    expect(result.properties.map((entry) => entry.propertyId)).toEqual([11780306, 777])
+    const called = new URL(fetchMock.mock.calls[0][0] as string)
+    expect(called.searchParams.get('q')).toBe('Accra, Ghana')
+    expect(called.searchParams.get('limit')).toBe('100')
+  })
+
+  it('reports upstream failures without pretending the list is empty', async () => {
+    fetchMock.mockResolvedValueOnce(new Response('', { status: 429 }))
+    const result = await searchBookingProperties(params, 'test-key')
+    expect(result).toEqual({ ok: false, reason: 'quota' })
+  })
+})
+
 describe('GET /api/booking-search', () => {
   it('returns normalized JSON from the route', async () => {
     fetchMock.mockResolvedValueOnce(jsonResponse({ properties: [property()] }))
@@ -290,6 +335,21 @@ describe('GET /api/booking-search', () => {
     expect(response.status).toBe(200)
     expect(body.ok).toBe(true)
     expect(body.property?.name).toBe('The Signature Hotel Apartment Accra Ghana')
+    expect(response.headers.get('cache-control')).toContain('s-maxage=3600')
+  })
+
+  it('returns the live list when list=1', async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse({ properties: [property()] }))
+    const request = new Request(
+      'https://www.travioghana.com/api/booking-search?list=1&q=Accra&city=Accra&checkIn=2026-12-12&checkOut=2026-12-13&adults=2&children=0&rooms=1',
+    )
+
+    const response = await handleBookingSearch(request)
+    const body = await response.json() as { ok: boolean; properties?: Array<{ name: string }> }
+
+    expect(response.status).toBe(200)
+    expect(body.ok).toBe(true)
+    expect(body.properties?.[0]?.name).toBe('The Signature Hotel Apartment Accra Ghana')
     expect(response.headers.get('cache-control')).toContain('s-maxage=3600')
   })
 
