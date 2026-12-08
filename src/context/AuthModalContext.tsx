@@ -17,8 +17,10 @@ export interface OpenAuthOptions {
   mode?: AuthMode
   /** Prefill the email — checkout passes the lead traveller address. */
   email?: string
-  /** Extra line under the title, e.g. the checkout gate's promo copy. */
+  /** Short reason the dialog appeared, e.g. the checkout gate's lead line. */
   message?: string
+  /** Concrete benefits shown under the reason (checkout gate). */
+  benefits?: string[]
   /** Runs after a successful sign-in, before the modal closes. */
   onSuccess?: () => void
   /** Runs when the customer dismisses the modal without signing in. */
@@ -101,6 +103,7 @@ export function AuthModalProvider({ children }: { children: ReactNode }) {
           initialMode={state.mode ?? 'signin'}
           initialEmail={state.email ?? ''}
           message={state.message}
+          benefits={state.benefits}
           stayOnPage
           onBack={closeAuth}
           onAuthSuccess={() => {

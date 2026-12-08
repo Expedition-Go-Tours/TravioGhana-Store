@@ -28,6 +28,8 @@ interface AuthFormProps {
   initialEmail?: string;
   /** Context line under the title, e.g. the checkout gate's reason. */
   message?: string;
+  /** Short benefits listed under the reason (checkout gate). */
+  benefits?: string[];
   /**
    * Modal usage: after a successful sign-in the dialog closes and the page the
    * customer was on stays exactly as it was. The `/login` route leaves this
@@ -252,6 +254,7 @@ function GoogleButton({
 export default function AuthForm({
   initialEmail = "",
   message = "",
+  benefits,
   stayOnPage = false,
   onBack,
   onAuthSuccess,
@@ -461,7 +464,22 @@ export default function AuthForm({
 
         <h1 className="auth-title" id="auth-title">{title}</h1>
         {message && (step === "email" || step === "signup") && (
-          <p className="auth-promo">{message}</p>
+          <div className="auth-promo">
+            <p className="auth-promo-lead">{message}</p>
+            {benefits && benefits.length > 0 && (
+              <ul className="auth-promo-list">
+                {benefits.map((benefit) => (
+                  <li key={benefit}>
+                    <svg className="auth-promo-check" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                      <circle cx="10" cy="10" r="9" stroke="currentColor" strokeWidth="1.5" opacity="0.35" />
+                      <path d="m6 10.2 2.6 2.6L14 7.4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                    <span>{benefit}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
         )}
 
         {step === "email" && (

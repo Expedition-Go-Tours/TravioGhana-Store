@@ -2243,7 +2243,11 @@ export default function BookingPage() {
       openAuth({
         mode: 'signup',
         email: contact.email?.trim() || undefined,
-        message: 'Log in or sign up to track your bookings and unlock special offers.',
+        message: 'Almost there — your details are saved.',
+        benefits: [
+          'Track and cancel this booking from your account',
+          'Get member-only offers on future trips',
+        ],
         // Walked away without signing in: do not replay the payment later.
         onClose: () => setPendingBooking(null),
       })
