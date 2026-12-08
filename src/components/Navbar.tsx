@@ -20,6 +20,7 @@ import { getSupplierPortalUrl } from '../lib/supplier'
 import { useMyBookingsCount } from '../hooks/useExpeditionBookings'
 import { useModalLock } from '../hooks/useModalLock'
 import { useWishlist } from '../context/WishlistContext'
+import { useSavedStays } from '../hooks/useSavedStays'
 import { useLocationSearch } from '../context/LocationSearchContext'
 import { useContinuePlanning } from '../context/ContinuePlanningContext'
 import { useSearchInput } from '../context/SearchInputContext'
@@ -169,6 +170,7 @@ export default function Navbar({ onOpenAuth }: NavbarProps) {
   const { t } = useTranslation()
   const { currency } = useCurrency()
   const { tourWishlistCount, restaurantWishlistCount, placeWishlistCount } = useWishlist()
+  const { saved: savedStayIds } = useSavedStays()
   const { searchValue: navSearchValue, setSearchValue: setNavSearchValue } = useSearchInput()
   const [showNavDropdown, setShowNavDropdown] = useState(false)
   const [navHighlightedIndex, setNavHighlightedIndex] = useState(-1)
@@ -199,10 +201,19 @@ export default function Navbar({ onOpenAuth }: NavbarProps) {
     [isPlacesPath, navAllSuggestions],
   )
   // The wishlist entry point is contextual to the storefront the traveller is
-  // browsing: on the tours side it opens (and counts) saved tours, on the
-  // restaurant side saved restaurants. The page's toggle can still switch.
-  const wishlistBadgeCount = isPlacesPath ? placeWishlistCount : isRestaurantsPath ? restaurantWishlistCount : tourWishlistCount
-  const wishlistHref = `/dashboard/wishlist?tab=${isPlacesPath ? 'places' : isRestaurantsPath ? 'restaurants' : 'tours'}`
+  // browsing: stays use their own local/account store, while tours,
+  // restaurants and places share the platform wishlist. The page's toggle can
+  // still switch between the visible tabs.
+  const wishlistBadgeCount = isStaysPath
+    ? savedStayIds.length
+    : isPlacesPath
+      ? placeWishlistCount
+      : isRestaurantsPath
+        ? restaurantWishlistCount
+        : tourWishlistCount
+  const wishlistHref = `/dashboard/wishlist?tab=${
+    isStaysPath ? 'stays' : isPlacesPath ? 'places' : isRestaurantsPath ? 'restaurants' : 'tours'
+  }`
   const restaurantSearch = useRestaurantSearch(isRestaurantsPath ? navSearchValue : '')
   const navRestaurantRows = useMemo<NavRestaurantRow[]>(() => {
     if (!isRestaurantsPath) return []

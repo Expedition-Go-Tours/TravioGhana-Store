@@ -6,6 +6,7 @@ import { useWishlist, type WishlistItem } from '../context/WishlistContext'
 import { useTranslation } from 'react-i18next'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import TourCard from '../components/TourCard'
+import StayCard from '../components/StayCard'
 import RestaurantCard from '../components/RestaurantCard'
 import PlaceCard from '../components/PlaceCard'
 import PlaceContinuePlanningCard from '../components/PlaceContinuePlanningCard'
@@ -14,6 +15,7 @@ import WishlistTabs, { type WishlistTab } from '../components/WishlistTabs'
 import ContinuePlanningCard, { type ContinuePlanningCardItem } from '../components/ContinuePlanningCard'
 import { useSellOutContext } from '../context/SellOutContext'
 import { useAuthUser } from '../hooks/useAuthUser'
+import { useSavedStays } from '../hooks/useSavedStays'
 import WishlistShareButton from '../components/WishlistShareButton'
 import { useHomepageOffers } from '../hooks/useHomepageSections'
 import { useAllExpeditionTours, type SpecialOfferData, type TourCardData } from '../hooks/useExpeditionTours'
@@ -132,13 +134,24 @@ function TabEmpty({ title, body, cta, onCta }: { title: string; body: string; ct
 export default function Wishlist() {
   const { t } = useTranslation()
   const navigate = useNavigate()
-  // One wishlist, two halves. The page shows one half at a time behind the
-  // Tours/Restaurants toggle; `?tab=` drives which, so the navbar can open the
-  // wishlist on the vertical the traveller is browsing.
+  // One wishlist, one tab per vertical. Saved stays use their own local/account
+  // store (see useSavedStays) so they never mix with the tour wishlist counts.
   const { wishlist: allItems, tourItems, restaurantItems, placeItems } = useWishlist()
+  const { items: savedStayEntries } = useSavedStays()
+  const stayItems = useMemo(
+    () => savedStayEntries.flatMap((entry) => (entry.stay ? [entry.stay] : [])),
+    [savedStayEntries],
+  )
+  const totalSavedItems = allItems.length + stayItems.length
   const [searchParams, setSearchParams] = useSearchParams()
   const tabParam = searchParams.get('tab')
-  const activeTab: WishlistTab = tabParam === 'restaurants' ? 'restaurants' : tabParam === 'places' ? 'places' : 'tours'
+  const activeTab: WishlistTab = tabParam === 'stays'
+    ? 'stays'
+    : tabParam === 'restaurants'
+      ? 'restaurants'
+      : tabParam === 'places'
+        ? 'places'
+        : 'tours'
   const setTab = (tab: WishlistTab) => setSearchParams({ tab }, { replace: true })
   const { isLikelyToSellOut } = useSellOutContext()
   const authUser = useAuthUser()
@@ -200,7 +213,7 @@ export default function Wishlist() {
 
   return (
     <div className="wishlist-container">
-      {allItems.length === 0 ? (
+      {totalSavedItems === 0 ? (
         <motion.div
           className="empty-state"
           initial="hidden"
@@ -267,9 +280,11 @@ export default function Wishlist() {
               <span>
                 {activeTab === 'tours'
                   ? `${tourItems.length} ${tourItems.length === 1 ? t('wishlist.tourSaved', { defaultValue: 'tour saved' }) : t('wishlist.toursSaved', { defaultValue: 'tours saved' })}`
-                  : activeTab === 'places'
-                    ? `${placeItems.length} ${placeItems.length === 1 ? t('wishlist.placeSaved', { defaultValue: 'place saved' }) : t('wishlist.placesSaved', { defaultValue: 'places saved' })}`
-                    : `${restaurantItems.length} ${restaurantItems.length === 1 ? t('wishlist.restaurantSaved', { defaultValue: 'restaurant saved' }) : t('wishlist.restaurantsSaved', { defaultValue: 'restaurants saved' })}`}
+                  : activeTab === 'stays'
+                    ? `${stayItems.length} ${stayItems.length === 1 ? t('wishlist.staySaved', { defaultValue: 'stay saved' }) : t('wishlist.staysSaved', { defaultValue: 'stays saved' })}`
+                    : activeTab === 'places'
+                      ? `${placeItems.length} ${placeItems.length === 1 ? t('wishlist.placeSaved', { defaultValue: 'place saved' }) : t('wishlist.placesSaved', { defaultValue: 'places saved' })}`
+                      : `${restaurantItems.length} ${restaurantItems.length === 1 ? t('wishlist.restaurantSaved', { defaultValue: 'restaurant saved' }) : t('wishlist.restaurantsSaved', { defaultValue: 'restaurants saved' })}`}
               </span>
             </div>
             {/* Removal is the heart on each card — say so, because the heart
@@ -281,12 +296,13 @@ export default function Wishlist() {
             </p>
             {/* Share is account-scoped (the token is minted for the owner), so
                 it only appears for a signed-in traveller. */}
-            {authUser && <WishlistShareButton />}
+            {authUser && activeTab !== 'stays' && <WishlistShareButton />}
           </div>
 
           <WishlistTabs
             active={activeTab}
             tourCount={tourItems.length}
+            stayCount={stayItems.length}
             restaurantCount={restaurantItems.length}
             placeCount={placeItems.length}
             onChange={setTab}
@@ -329,6 +345,32 @@ export default function Wishlist() {
                       </motion.div>
                     )
                   })}
+                </AnimatePresence>
+              </div>
+            )
+          ) : activeTab === 'stays' ? (
+            stayItems.length === 0 ? (
+              <TabEmpty
+                title={t('wishlist.emptyStays', { defaultValue: 'No saved stays yet' })}
+                body={t('wishlist.emptyStaysDesc', { defaultValue: 'Tap the heart on any stay to keep it here.' })}
+                cta={t('wishlist.exploreStays', { defaultValue: 'Browse stays' })}
+                onCta={() => navigate('/stays')}
+              />
+            ) : (
+              <div className="wishlist-grid">
+                <AnimatePresence>
+                  {stayItems.map((stay) => (
+                    <motion.div
+                      key={stay.id}
+                      layout
+                      initial={{ opacity: 0, scale: 0.96 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      exit={{ opacity: 0, scale: 0.96, transition: { duration: 0.2 } }}
+                      transition={{ duration: 0.3 }}
+                    >
+                      <StayCard stay={stay} />
+                    </motion.div>
+                  ))}
                 </AnimatePresence>
               </div>
             )

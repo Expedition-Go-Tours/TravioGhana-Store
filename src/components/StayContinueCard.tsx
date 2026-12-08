@@ -33,8 +33,8 @@ export default function StayContinueCard({ stay }: { stay: Stay }) {
   const handleWishlist = (event: React.MouseEvent) => {
     event.preventDefault()
     event.stopPropagation()
-    const nowSaved = toggle(stay.id)
-    toast.success(nowSaved ? 'Saved to your stays' : 'Removed from saved stays')
+    const nowSaved = toggle(stay)
+    toast.success(nowSaved ? 'Saved to your stays wishlist' : 'Removed from your stays wishlist')
   }
 
   const handleKeyDown = (event: React.KeyboardEvent) => {

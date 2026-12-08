@@ -5,6 +5,7 @@ import { getStoredAuthUser } from "@/lib/auth";
 import { useAuthUser } from "@/hooks/useAuthUser";
 import { useMyExpeditionBookings } from "../../hooks/useExpeditionBookings";
 import { useWishlist } from "../../context/WishlistContext";
+import { useSavedStays } from "../../hooks/useSavedStays";
 import { useMyReviews } from "../../hooks/useExpeditionReviews";
 import { Input } from "@/components/ui/input";
 import { useComingSoon } from "@/hooks/useComingSoon";
@@ -17,6 +18,7 @@ export default function SettingsPage() {
   const stored = getStoredAuthUser();
   const { data: bookings = [] } = useMyExpeditionBookings(1, undefined, 100);
   const { wishlist } = useWishlist();
+  const { items: savedStayItems } = useSavedStays();
   const { data: reviews = [] } = useMyReviews();
 
   const upcomingCount = bookings.filter((b) => ["PENDING", "CONFIRMED"].includes(b.status)).length;
@@ -72,8 +74,8 @@ export default function SettingsPage() {
             className="bg-white/15 hover:bg-white/25 backdrop-blur-sm rounded-xl p-3.5 sm:p-4 text-left transition-colors cursor-pointer"
           >
             <Heart size={20} className="text-white/80 mb-2" />
-            <p className="text-[22px] sm:text-[26px] font-bold font-heading leading-none">{wishlist.length}</p>
-            <p className="text-[12px] sm:text-[13px] text-white/70 mt-1">Wishlist items</p>
+            <p className="text-[22px] sm:text-[26px] font-bold font-heading leading-none">{wishlist.length + savedStayItems.length}</p>
+            <p className="text-[12px] sm:text-[13px] text-white/70 mt-1">Saved items</p>
           </button>
           <button
             onClick={() => navigate("/dashboard/reviews")}

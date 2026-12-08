@@ -3,6 +3,7 @@ import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/re
 import type { WishlistItem } from '../context/WishlistContext'
 import type { PlaceSummary } from '../hooks/usePlaces'
 import type { SpecialOfferData } from '../hooks/useExpeditionTours'
+import { STAYS, type Stay } from '../data/stays'
 
 /**
  * The wishlist page renders the very same TourCard the home page does, so a
@@ -15,6 +16,7 @@ const state = vi.hoisted(() => ({
   items: [] as WishlistItem[],
   restaurantItems: [] as any[],
   placeItems: [] as any[],
+  stayItems: [] as Stay[],
   tab: '' as string,
   liveOffers: [] as { id: string; specialOffers: SpecialOfferData[] }[],
   catalogue: [] as Array<{
@@ -97,6 +99,19 @@ vi.mock('../context/WishlistContext', () => ({
 
 vi.mock('../context/SellOutContext', () => ({
   useSellOutContext: () => ({ isLikelyToSellOut: () => false }),
+}))
+
+vi.mock('../hooks/useSavedStays', () => ({
+  useSavedStays: () => ({
+    saved: state.stayItems.map((stay) => stay.id),
+    items: state.stayItems.map((stay) => ({
+      id: stay.id,
+      stay,
+      addedDate: '2026-01-01T00:00:00.000Z',
+    })),
+    isSaved: (id: string) => state.stayItems.some((stay) => stay.id === id),
+    toggle: vi.fn(),
+  }),
 }))
 
 vi.mock('../hooks/useExternalReviews', () => ({
@@ -672,5 +687,52 @@ describe('Wishlist page — mobile place cards', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Remove from wishlist' }))
     expect(state.removeFromWishlist).toHaveBeenCalledWith('p1')
     expect(state.addToWishlist).not.toHaveBeenCalled()
+  })
+})
+
+/**
+ * Saved stays are a separate store and tab, because they live in the Stays
+ * service rather than the platform tour/restaurant/place wishlist. A traveller
+ * with only saved stays must still see the wishlist shell and the Stays tab.
+ */
+describe('Wishlist page — saved stays', () => {
+  beforeEach(() => {
+    cleanup()
+    setMobileViewport(false)
+    state.items = []
+    state.restaurantItems = []
+    state.placeItems = []
+    state.stayItems = [STAYS[0]]
+    state.tab = 'stays'
+    state.liveOffers = []
+    state.catalogue = []
+    state.removeFromWishlist.mockReset()
+    state.addToWishlist.mockReset()
+  })
+
+  afterEach(() => {
+    state.stayItems = []
+  })
+
+  it('renders saved stays in their own tab with the saved-stay count', () => {
+    render(<Wishlist />)
+
+    expect(screen.getByRole('button', { name: /Stays/ }).textContent).toContain('1')
+    expect(screen.getByRole('heading', { name: STAYS[0].name })).toBeInTheDocument()
+  })
+
+  it('does not show the full empty state when only stays are saved', () => {
+    render(<Wishlist />)
+
+    expect(screen.queryByText('Your wishlist is empty')).not.toBeInTheDocument()
+  })
+
+  it('shows the browse-stays CTA when the stays tab is empty', () => {
+    state.stayItems = []
+    state.items = [savedTour()]
+    render(<Wishlist />)
+
+    expect(screen.getByText('No saved stays yet')).toBeInTheDocument()
+    expect(screen.getByText('Browse stays')).toBeInTheDocument()
   })
 })

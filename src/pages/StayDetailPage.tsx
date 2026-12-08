@@ -591,11 +591,11 @@ export default function StayDetailPage() {
   const schemaFaqs = getStayFaqs(stay, null, stay.rating, 5)
 
   const handleSave = () => {
-    const nowSaved = toggle(stay.id)
+    const nowSaved = toggle(stay)
     toast.success(
       nowSaved
-        ? 'Stay saved on this device'
-        : 'Stay removed from your saved list',
+        ? 'Saved to your stays wishlist'
+        : 'Removed from your stays wishlist',
     )
   }
 

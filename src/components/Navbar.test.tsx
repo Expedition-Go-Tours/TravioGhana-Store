@@ -22,6 +22,7 @@ const state = vi.hoisted(() => ({
   restaurantPlaces: [] as Array<Record<string, unknown>>,
   tourWishlistCount: 0,
   restaurantWishlistCount: 0,
+  savedStayCount: 0,
   navigate: vi.fn(),
 }))
 
@@ -83,6 +84,15 @@ vi.mock('../context/WishlistContext', () => ({
     wishlistCount: state.tourWishlistCount + state.restaurantWishlistCount,
     tourWishlistCount: state.tourWishlistCount,
     restaurantWishlistCount: state.restaurantWishlistCount,
+  }),
+}))
+
+vi.mock('../hooks/useSavedStays', () => ({
+  useSavedStays: () => ({
+    saved: Array.from({ length: state.savedStayCount }, (_, index) => `stay-${index}`),
+    items: [],
+    isSaved: () => false,
+    toggle: () => false,
   }),
 }))
 
@@ -327,6 +337,7 @@ describe('Navbar wishlist entry', () => {
     state.approved = false
     state.tourWishlistCount = 3
     state.restaurantWishlistCount = 7
+    state.savedStayCount = 0
     state.navigate.mockClear()
     window.localStorage.clear()
     cleanup()
@@ -351,6 +362,16 @@ describe('Navbar wishlist entry', () => {
     expect(link.querySelector('.nav-icon-badge')?.textContent).toBe('7')
     fireEvent.click(link)
     expect(state.navigate).toHaveBeenCalledWith('/dashboard/wishlist?tab=restaurants')
+  })
+
+  it('shows saved stays and opens the stays tab from stay pages', () => {
+    state.savedStayCount = 2
+    const container = renderNavbarAt('/stays')
+    const link = wishlistLink(container)
+
+    expect(link.querySelector('.nav-icon-badge')?.textContent).toBe('2')
+    fireEvent.click(link)
+    expect(state.navigate).toHaveBeenCalledWith('/dashboard/wishlist?tab=stays')
   })
 
   it('hides the badge when the contextual half is empty', () => {

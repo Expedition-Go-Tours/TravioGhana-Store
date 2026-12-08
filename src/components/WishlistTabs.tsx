@@ -1,26 +1,35 @@
 import { useTranslation } from 'react-i18next'
-import { Landmark, Map, UtensilsCrossed } from 'lucide-react'
+import { BedDouble, Landmark, Map, UtensilsCrossed } from 'lucide-react'
 import './VerticalSwitch.css'
 import './WishlistTabs.css'
 
-export type WishlistTab = 'tours' | 'restaurants' | 'places'
+export type WishlistTab = 'tours' | 'stays' | 'restaurants' | 'places'
 
 interface WishlistTabsProps {
   active: WishlistTab
   tourCount: number
   restaurantCount: number
   placeCount: number
+  /** Omit on the public share page, which has no stays half. */
+  stayCount?: number
   onChange: (tab: WishlistTab) => void
 }
 
 /**
- * Tours / Restaurants toggle for the wishlist.
+ * Tours / Stays / Restaurants toggle for the wishlist.
  *
  * Reuses the hero's vertical-switch pill styling (imported above) so the two
  * vertical selectors read as one family. The count lives inside each label, so
  * the tab itself says what it holds before you tap it.
  */
-export default function WishlistTabs({ active, tourCount, restaurantCount, placeCount, onChange }: WishlistTabsProps) {
+export default function WishlistTabs({
+  active,
+  tourCount,
+  stayCount,
+  restaurantCount,
+  placeCount,
+  onChange,
+}: WishlistTabsProps) {
   const { t } = useTranslation()
   const options: { id: WishlistTab; label: string; count: number; Icon: typeof Map }[] = [
     {
@@ -29,6 +38,14 @@ export default function WishlistTabs({ active, tourCount, restaurantCount, place
       count: tourCount,
       Icon: Map,
     },
+    ...(stayCount === undefined
+      ? []
+      : [{
+        id: 'stays' as const,
+        label: t('wishlist.tabStays', { defaultValue: 'Stays' }),
+        count: stayCount,
+        Icon: BedDouble,
+      }]),
     {
       id: 'restaurants',
       label: t('wishlist.tabRestaurants', { defaultValue: 'Restaurants' }),

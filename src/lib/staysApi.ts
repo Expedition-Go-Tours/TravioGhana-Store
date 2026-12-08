@@ -279,6 +279,28 @@ export async function listMyStayBookings(): Promise<ApiStayBooking[]> {
   return data.bookings || []
 }
 
+export type ApiSavedStay = ApiStay & { addedAt?: string }
+
+export async function listSavedStays(): Promise<ApiSavedStay[]> {
+  const res = await staysFetch('/travioghana/stays/wishlist')
+  const data = await read<{ stays: ApiSavedStay[] }>(res)
+  return data.stays || []
+}
+
+export async function addSavedStay(propertyId: string): Promise<void> {
+  const res = await staysFetch(`/travioghana/stays/wishlist/${encodeURIComponent(propertyId)}`, {
+    method: 'POST',
+  })
+  await read(res)
+}
+
+export async function removeSavedStay(propertyId: string): Promise<void> {
+  const res = await staysFetch(`/travioghana/stays/wishlist/${encodeURIComponent(propertyId)}`, {
+    method: 'DELETE',
+  })
+  await read(res)
+}
+
 export async function createStayPaymentIntent(bookingId: string): Promise<{
   clientSecret?: string
   publishableKey?: string | null
