@@ -38,7 +38,7 @@ import {
 } from '../lib/support'
 import { scheduleSupportPrefetch } from '../lib/prefetchSupport'
 import { useAuthUser } from '../hooks/useAuthUser'
-import { setAuthReturnTo } from '../lib/auth'
+import { useAuthModal } from '../context/AuthModalContext'
 import './SupportPages.css'
 import './SupportHub.css'
 
@@ -55,6 +55,7 @@ function formatPhone(raw: string): string {
 export default function HelpCentrePage() {
   const { t } = useTranslation()
   const navigate = useNavigate()
+  const { openAuth } = useAuthModal()
   const user = useAuthUser()
   const [openFaqId, setOpenFaqId] = useState<string | null>(null)
 
@@ -93,8 +94,10 @@ export default function HelpCentrePage() {
       navigate('/dashboard/chat')
       return
     }
-    setAuthReturnTo('/dashboard/chat')
-    navigate('/login')
+    openAuth({
+      mode: 'signin',
+      onSuccess: () => navigate('/dashboard/chat'),
+    })
   }
 
   return (

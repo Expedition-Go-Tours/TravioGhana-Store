@@ -22,7 +22,7 @@ import { useSupplierProfile, useSupplierTours } from '../hooks/useSupplierProfil
 import { useSupplierReviews, type SupplierReviewTour } from '../hooks/useExternalReviews'
 import { getOrCreateConversation } from '../chat/chatApi'
 import { useAuthUser } from '../hooks/useAuthUser'
-import { setAuthReturnTo } from '../lib/auth'
+import { useAuthModal } from '../context/AuthModalContext'
 import './SupplierPage.css'
 import OptimizedImage from '@/components/shared/OptimizedImage'
 
@@ -44,6 +44,7 @@ export default function SupplierPage() {
   const { supplierName } = useParams()
   const { t } = useTranslation()
   const navigate = useNavigate()
+  const { openAuth } = useAuthModal()
   const location = useLocation()
   const user = useAuthUser()
   const segment = supplierName ? decodeURIComponent(supplierName) : ''
@@ -140,8 +141,7 @@ export default function SupplierPage() {
   const handleMessageProvider = async () => {
     if (!supplierId) return
     if (!user) {
-      setAuthReturnTo(location.pathname)
-      navigate('/login')
+      openAuth({ mode: 'signin' })
       return
     }
     try {

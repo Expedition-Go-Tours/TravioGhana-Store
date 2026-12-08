@@ -7,6 +7,7 @@ import { useExpeditionBookingDetail, useUpdateBookingPickup } from '../hooks/use
 import { extractMeetingInfo } from '../hooks/useExpeditionTours'
 import { toCalendarDate, toCalendarKey, calendarTodayKey } from '../lib/calendarDate'
 import { useResolvedTourPoints } from '../hooks/useResolvedTourPoints'
+import { useAuthModal } from '../context/AuthModalContext'
 import { useAuthUser } from '../hooks/useAuthUser'
 import PickupLocationSection from '../components/booking/PickupLocationSection'
 import PickupSelectModal from '../components/booking/PickupSelectModal'
@@ -81,6 +82,7 @@ export default function BookingPickupPage() {
   const { bookingId } = useParams<{ bookingId: string }>()
   const navigate = useNavigate()
   const user = useAuthUser()
+  const { openAuth } = useAuthModal()
 
   const { data: booking, isLoading, isError } = useExpeditionBookingDetail(bookingId)
   const updatePickup = useUpdateBookingPickup()
@@ -223,7 +225,7 @@ export default function BookingPickupPage() {
           <h1 className="mt-4 text-lg font-bold text-slate-900">Sign in to manage your pickup</h1>
           <p className="mt-2 text-sm text-slate-500">Log in to choose or update your pickup location.</p>
           <button
-            onClick={() => navigate('/login')}
+            onClick={() => openAuth()}
             className="mt-6 inline-flex items-center gap-2 rounded-full bg-emerald-600 px-6 py-2.5 text-sm font-semibold text-white hover:brightness-110"
           >
             Sign in

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useParams, useNavigate, useSearchParams, useLocation } from 'react-router-dom'
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useQueryClient } from '@tanstack/react-query'
 import confetti from 'canvas-confetti'
@@ -10,7 +10,7 @@ import { buildE164Phone, isValidPhoneInput } from '../lib/phone'
 import { formatTime12h, weeklyHoursRange, openingHoursForDay, formatTimeSlotList } from '../lib/tourAvailability'
 import { toCalendarDate } from '../lib/calendarDate'
 import { useAuthUser } from '../hooks/useAuthUser'
-import { setAuthReturnTo } from '../lib/auth'
+import { useAuthModal } from '../context/AuthModalContext'
 import { evaluateCancellationPolicy } from '../lib/bookingUi'
 import { currencySymbol } from '../lib/currencySymbol'
 import OptimizedImage from '@/components/shared/OptimizedImage'
@@ -102,9 +102,9 @@ export default function BookingConfirmationPage() {
   // PayPal pay-now returns from PayPal's page carrying its order id.
   const paypalOrderId = searchParams.get('paypal_order')
   const navigate = useNavigate()
-  const routerLocation = useLocation()
   const { t } = useTranslation()
   const user = useAuthUser()
+  const { openAuth } = useAuthModal()
 
   // Pay-now: poll by session id (Stripe) or by order id (PayPal) — no Booking
   // exists yet in either case.
@@ -218,10 +218,9 @@ export default function BookingConfirmationPage() {
   // the email access link) already authorises the read. Only demand sign-in
   // when there is no booking to show at all.
   const goToGuestAuth = (mode: 'signin' | 'signup', email?: string | null) => {
-    setAuthReturnTo(`${routerLocation.pathname}${routerLocation.search}`)
-    const params = new URLSearchParams({ mode })
-    if (email) params.set('email', email)
-    navigate(`/login?${params.toString()}`)
+    // The receipt stays on screen; the dialog links the account to this
+    // booking without a round trip.
+    openAuth({ mode, email: email?.trim() || undefined })
   }
 
   if (isLoading) {

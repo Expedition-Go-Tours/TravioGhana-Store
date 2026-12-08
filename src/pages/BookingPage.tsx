@@ -18,17 +18,16 @@ import { FieldLabel, TextInput, SelectInput } from '../components/booking/FormFi
 import BookingTourCard from '../components/booking/BookingTourCard'
 import ChangeBookingModal from '../components/booking/ChangeBookingModal'
 import ExpiredHoldModal from '../components/booking/ExpiredHoldModal'
-import SignInPromptModal from '../components/booking/SignInPromptModal'
 import CardField from '../components/booking/CardField'
 import SavedCardPicker, { NEW_CARD } from '../components/booking/SavedCardPicker'
 import { getPaymentMethods } from '../features/account/api'
 import OptionSelector from '../components/booking/OptionSelector'
 import BookingTransition from '../components/BookingTransition'
 import { useAuthUser } from '../hooks/useAuthUser'
-import { setAuthReturnTo } from '../lib/auth'
 import type { CardElementHandle } from '../components/booking/CardField'
 import { fetchWithAuth } from '../lib/api'
 import { useCreateBooking, useCalculateCheckout, usePaymentCapabilities, useReleaseCheckoutDraft } from '../hooks/useExpeditionBookings'
+import { useAuthModal } from '../context/AuthModalContext'
 import { buildE164Phone, isValidPhoneInput, splitE164Phone, COUNTRY_CODES, formatPhoneDisplay } from '../lib/phone'
 import { SUPPORT_PHONE, SUPPORT_PHONE_DIGITS } from '../lib/support'
 import { getAccount } from '../features/account/api'
@@ -1749,11 +1748,10 @@ export default function BookingPage() {
   const canRestore = draftMatches
 
   const user = useAuthUser()
-  // Server-published guest-checkout flag. The query is shared with
-  // PaymentDetailsStep through the query cache, so this is a read rather than a
-  // second request — and one server env var drives both the API and this gate.
-  const capabilities = usePaymentCapabilities('USD', 'now')
-  const guestCheckoutAllowed = capabilities.data?.guestCheckout === true
+  // Every booking belongs to an account so it stays visible (and cancellable)
+  // in "My bookings" — the gate opens over this page instead of navigating to
+  // /login, and the payment action resumes by itself once the session exists.
+  const { openAuth } = useAuthModal()
 
   // Meeting-point tours with a single sellable option have no meaningful first
   // step — the meeting info is static and nothing there is editable — so the
@@ -1841,7 +1839,9 @@ export default function BookingPage() {
 
   const [isExpired, setIsExpired] = useState(false)
   const [showExpiredModal, setShowExpiredModal] = useState(false)
-  const [showSignInPrompt, setShowSignInPrompt] = useState(false)
+  // The payment the customer clicked while signed out — replayed automatically
+  // once the session exists, so they never click Pay twice.
+  const [pendingBooking, setPendingBooking] = useState<{ paymentMethodId?: string; timing?: 'now' | 'later' } | null>(null)
   const lastActivityAt = useRef(0)
 
   // Refresh / direct-URL / partial-stub arrival: once the by-URL-id fetch
@@ -2144,12 +2144,6 @@ export default function BookingPage() {
     trackActivity()
   }
 
-  const handleSignInPrompt = () => {
-    setShowSignInPrompt(false)
-    setAuthReturnTo(location.pathname)
-    navigate('/login')
-  }
-
   const handleSaveAndLeave = () => {
     clearDraft()
     navigate('/')
@@ -2241,8 +2235,16 @@ export default function BookingPage() {
     // server flag drives both sides), so the storefront never offers a flow
     // the API would reject. When it is off, keep the sign-in prompt — the
     // account is what makes "my bookings" work.
-    if (!user && !guestCheckoutAllowed) {
-      setShowSignInPrompt(true)
+    if (!user) {
+      // Remember the exact action so it can resume without a second click.
+      setPendingBooking({ paymentMethodId, timing })
+      openAuth({
+        mode: 'signup',
+        email: contact.email?.trim() || undefined,
+        message: 'Log in or sign up to track your bookings and unlock special offers.',
+        // Walked away without signing in: do not replay the payment later.
+        onClose: () => setPendingBooking(null),
+      })
       return
     }
     const paymentTiming = timing ?? payment.paymentTiming ?? 'now'
@@ -2395,7 +2397,17 @@ export default function BookingPage() {
     } finally {
       setIsBooking(false)
     }
-  }, [createBooking, contact, editableTour, tour, showPickupLocation, zonesDrawn, hasPointAreas, pickupZoneStatusValue, isBooking, isActive, pollBooking, user, guestCheckoutAllowed, payment.paymentTiming, payment.paymentMethod, appliedPromo, promoCode, hasMultipleOptions, selectedOptionId])
+  }, [createBooking, contact, editableTour, tour, showPickupLocation, zonesDrawn, hasPointAreas, pickupZoneStatusValue, isBooking, isActive, pollBooking, user, openAuth, payment.paymentTiming, payment.paymentMethod, appliedPromo, promoCode, hasMultipleOptions, selectedOptionId])
+
+  // Signing in notifies the auth store, so the booking resumes on the render
+  // after the modal closes. The form state was never unmounted — nothing to
+  // restore.
+  useEffect(() => {
+    if (!user || !pendingBooking) return
+    const pending = pendingBooking
+    setPendingBooking(null)
+    void handleBook(pending.paymentMethodId, pending.timing)
+  }, [user, pendingBooking, handleBook])
 
   const handleCheckoutTransitionDone = useCallback(() => {
     if (pendingCheckoutUrl.current) {
@@ -2711,15 +2723,6 @@ export default function BookingPage() {
             contact={contact}
             onRehold={handleRehold}
             onSaveAndLeave={handleSaveAndLeave}
-          />
-        )}
-      </AnimatePresence>
-
-      <AnimatePresence>
-        {showSignInPrompt && (
-          <SignInPromptModal
-            onSignIn={handleSignInPrompt}
-            onClose={() => setShowSignInPrompt(false)}
           />
         )}
       </AnimatePresence>

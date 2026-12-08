@@ -28,7 +28,7 @@ import {
 } from '../lib/support'
 import { scheduleSupportPrefetch } from '../lib/prefetchSupport'
 import { useAuthUser } from '../hooks/useAuthUser'
-import { setAuthReturnTo } from '../lib/auth'
+import { useAuthModal } from '../context/AuthModalContext'
 import './SupportPages.css'
 import './SupportHub.css'
 
@@ -59,6 +59,7 @@ const EMPTY_FORM: ContactFormState = {
 export default function ContactUsPage() {
   const { t } = useTranslation()
   const navigate = useNavigate()
+  const { openAuth } = useAuthModal()
   const user = useAuthUser()
   const [form, setForm] = useState<ContactFormState>(EMPTY_FORM)
   const [errors, setErrors] = useState<Partial<Record<keyof ContactFormState, string>>>({})
@@ -85,8 +86,10 @@ export default function ContactUsPage() {
       navigate('/dashboard/chat')
       return
     }
-    setAuthReturnTo('/dashboard/chat')
-    navigate('/login')
+    openAuth({
+      mode: 'signin',
+      onSuccess: () => navigate('/dashboard/chat'),
+    })
   }
 
   const copyEmail = async () => {

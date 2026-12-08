@@ -1,21 +1,24 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
-import { GoogleOAuthProvider, useGoogleOneTapLogin } from '@react-oauth/google'
+import { useGoogleOneTapLogin } from '@react-oauth/google'
 import AuthForm from './AuthForm'
 import {
   identifyAccount,
   registerWithEmail,
   signInWithEmail,
-  signInWithGoogle,
+  signInWithGoogleOneTap,
+  googleOneTapSupported,
+  getGoogleClientId,
 } from '../lib/auth'
 
 vi.mock('../lib/auth', () => ({
   identifyAccount: vi.fn(),
   signInWithEmail: vi.fn(),
   registerWithEmail: vi.fn(),
-  signInWithGoogle: vi.fn(),
-  setAuthReturnTo: vi.fn(),
+  signInWithGoogleOneTap: vi.fn(),
+  googleOneTapSupported: vi.fn(() => true),
+  getGoogleClientId: vi.fn(() => 'test-client-id'),
   clearAuthReturnTo: vi.fn(),
   getAuthReturnTo: vi.fn(() => null),
 }))
@@ -30,6 +33,13 @@ vi.mock('../lib/LenisProvider', () => ({ getLenis: () => lenis }))
 vi.mock('@react-oauth/google', () => ({
   GoogleOAuthProvider: vi.fn(({ children }: { children?: unknown }) => children),
   useGoogleOneTapLogin: vi.fn(),
+  // GIS credential button: stands in for the iframe and hands back a credential
+  // exactly like a real click-through popup would.
+  GoogleLogin: vi.fn(({ onSuccess }: { onSuccess: (r: { credential: string }) => void }) => (
+    <button type="button" onClick={() => onSuccess({ credential: 'test-credential' })}>
+      Continue with Google
+    </button>
+  )),
 }))
 
 vi.mock('sonner', () => ({
@@ -64,7 +74,9 @@ beforeEach(() => {
   vi.mocked(identifyAccount).mockResolvedValue('password')
   vi.mocked(signInWithEmail).mockResolvedValue({ id: 'u1', email: 'ada@example.com' })
   vi.mocked(registerWithEmail).mockResolvedValue({ id: 'u1', email: 'ada@example.com' })
-  vi.mocked(signInWithGoogle).mockResolvedValue({ id: 'u1' })
+  vi.mocked(signInWithGoogleOneTap).mockResolvedValue({ id: 'u1' })
+  vi.mocked(googleOneTapSupported).mockReturnValue(true)
+  vi.mocked(getGoogleClientId).mockReturnValue('test-client-id')
 })
 
 describe('AuthForm', () => {
@@ -200,13 +212,13 @@ describe('AuthForm', () => {
     await waitFor(() => expect(onBack).toHaveBeenCalledTimes(1))
   })
 
-  it('starts Google sign-in from the button', async () => {
+  it('signs in with the Google credential without leaving the page', async () => {
     renderAuth()
 
     fireEvent.click(screen.getByRole('button', { name: 'Continue with Google' }))
 
     await waitFor(() => {
-      expect(signInWithGoogle).toHaveBeenCalledWith({ remember: true })
+      expect(signInWithGoogleOneTap).toHaveBeenCalledWith('test-credential', { remember: true })
     })
   })
 
@@ -214,6 +226,5 @@ describe('AuthForm', () => {
     renderAuth()
 
     expect(vi.mocked(useGoogleOneTapLogin)).not.toHaveBeenCalled()
-    expect(vi.mocked(GoogleOAuthProvider)).not.toHaveBeenCalled()
   })
 })

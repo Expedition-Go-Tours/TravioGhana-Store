@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useAuthModal } from '../context/AuthModalContext'
 import { AlertTriangle, CheckCircle2, Loader2 } from 'lucide-react'
 import { fetchWithAuth } from '../lib/api'
 import {
@@ -23,6 +24,7 @@ type ViewState = 'loading' | 'success' | 'error'
 export default function VerifyEmailPage() {
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
+  const { openAuth } = useAuthModal()
   const token = searchParams.get('token') || ''
   const [state, setState] = useState<ViewState>(token ? 'loading' : 'error')
   const [message, setMessage] = useState(
@@ -145,7 +147,7 @@ export default function VerifyEmailPage() {
             )}
             <button
               className={signedIn ? 'confirmation-btn-secondary' : 'confirmation-btn-primary'}
-              onClick={() => navigate('/login')}
+              onClick={() => openAuth({ mode: 'signin' })}
             >
               Sign in
             </button>

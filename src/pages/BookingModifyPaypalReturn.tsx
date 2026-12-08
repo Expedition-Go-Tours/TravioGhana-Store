@@ -1,8 +1,8 @@
 import { useEffect, useRef, type ReactNode } from 'react'
-import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { AlertTriangle, Loader2 } from 'lucide-react'
 import { useAuthUser } from '../hooks/useAuthUser'
-import { setAuthReturnTo } from '../lib/auth'
+import { useAuthModal } from '../context/AuthModalContext'
 import { useCaptureModifyPaypal } from '../hooks/useExpeditionBookings'
 
 /**
@@ -17,18 +17,17 @@ import { useCaptureModifyPaypal } from '../hooks/useExpeditionBookings'
 export default function BookingModifyPaypalReturn() {
   const { bookingId } = useParams<{ bookingId: string }>()
   const [searchParams] = useSearchParams()
-  const location = useLocation()
   const navigate = useNavigate()
   const user = useAuthUser()
+  const { openAuth } = useAuthModal()
   const orderId = searchParams.get('token') || searchParams.get('orderId')
   const capture = useCaptureModifyPaypal()
   const firedRef = useRef(false)
 
   useEffect(() => {
     if (user) return
-    setAuthReturnTo(`${location.pathname}${location.search}`)
-    navigate('/login', { replace: true })
-  }, [user, location.pathname, location.search, navigate])
+    openAuth({ mode: 'signin' })
+  }, [user, openAuth])
 
   useEffect(() => {
     if (!user || !bookingId || !orderId || firedRef.current) return

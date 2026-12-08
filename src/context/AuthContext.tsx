@@ -15,6 +15,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { AlertTriangle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { subscribeToAuthState, setAuthReturnTo, getAuthReturnTo, type AuthUser } from '../lib/auth'
+import { openAuthModal } from './AuthModalContext'
 import { onSessionInvalidated } from '../auth/sessionManager'
 import { authSyncSubscribe } from '../auth/authSync'
 
@@ -175,13 +176,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   // ── promptSignIn implementation ────────────────────────────────────
+  // Opens the shared auth dialog over the current page instead of navigating
+  // to /login, so review/claim/checkout flows keep their state. A returnTo
+  // that points somewhere else (e.g. a token page the visitor cannot reach
+  // yet) is honoured after the session exists.
   const handlePromptSignIn = useCallback((rt?: string) => {
     const path = rt || `${location.pathname}${location.search}`
     setReturnTo(path)
     setAuthReturnTo(path)
-    setShowAuthModal(true)
-    setIsSessionExpired(true)
-  }, [location.pathname, location.search])
+    setShowAuthModal(false)
+    openAuthModal({
+      mode: 'signin',
+      onSuccess: () => {
+        setIsSessionExpired(false)
+        setReturnTo(null)
+        const here = `${window.location.pathname}${window.location.search}`
+        if (path && path !== here) navigate(path, { replace: true })
+      },
+    })
+  }, [location.pathname, location.search, navigate])
 
   // Expose promptSignIn to non-React code (sessionManager, api.ts, etc.)
   useEffect(() => {
@@ -191,11 +204,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // ── Modal actions ──────────────────────────────────────────────────
   const handleSignIn = useCallback(() => {
-    // Navigate to login with returnTo preserved in sessionStorage.
+    // The "session expired" card hands off to the real dialog — still over the
+    // page the customer was on.
     const rt = returnTo || `${location.pathname}${location.search}`
-    setAuthReturnTo(rt)
-    navigate(`/login?returnTo=${encodeURIComponent(rt)}`)
     setShowAuthModal(false)
+    openAuthModal({
+      mode: 'signin',
+      onSuccess: () => {
+        setIsSessionExpired(false)
+        setReturnTo(null)
+        const here = `${window.location.pathname}${window.location.search}`
+        if (rt && rt !== here) navigate(rt, { replace: true })
+      },
+    })
   }, [returnTo, location.pathname, location.search, navigate])
 
   const handleDismiss = useCallback(() => {

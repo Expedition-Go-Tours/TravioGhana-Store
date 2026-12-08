@@ -4,6 +4,7 @@ import { Loader2, MailQuestion } from 'lucide-react'
 import { fetchWithAuth } from '../lib/api'
 import { setGuestToken } from '../lib/guestSession'
 import { setAuthReturnTo } from '../lib/auth'
+import { useAuthModal } from '../context/AuthModalContext'
 import './BookingConfirmationPage.css'
 
 /**
@@ -23,6 +24,7 @@ import './BookingConfirmationPage.css'
 export default function BookingAccessPage() {
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
+  const { openAuth } = useAuthModal()
   const token = searchParams.get('token') || ''
   // The booking-confirmed email's "Create an account" CTA appends claim=1 so
   // the confirmation page leads with the save-to-account card.
@@ -97,7 +99,7 @@ export default function BookingAccessPage() {
           <h2 className="confirmation-title">This link has expired</h2>
           <p className="confirmation-message">{error}</p>
           <div className="confirmation-actions">
-            <button className="confirmation-btn-primary" onClick={() => navigate('/login')}>
+            <button className="confirmation-btn-primary" onClick={() => openAuth({ mode: 'signin' })}>
               Sign in
             </button>
             <button className="confirmation-btn-secondary" onClick={() => navigate('/')}>
