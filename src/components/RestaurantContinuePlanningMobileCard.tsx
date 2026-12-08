@@ -25,7 +25,8 @@ function locationLabel(venue: RestaurantVenue): string {
 }
 
 function displayLabel(value: string): string {
-  return value.charAt(0).toUpperCase() + value.slice(1)
+  const text = String(value || "").replace(/[_-]+/g, " ").trim()
+  return text.charAt(0).toUpperCase() + text.slice(1)
 }
 
 interface Props {
