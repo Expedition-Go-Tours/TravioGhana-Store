@@ -1,8 +1,8 @@
 import { useEffect, useRef } from 'react'
-import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { AlertTriangle, ExternalLink, Loader2 } from 'lucide-react'
 import { useAuthUser } from '../hooks/useAuthUser'
-import { setAuthReturnTo } from '../lib/auth'
+import { useAuthModal } from '../context/AuthModalContext'
 import { useCapturePaypalPayment, useBookingByPaypalOrder, usePaypalApproval, type PaypalApprovalResult } from '../hooks/useExpeditionBookings'
 import { formatMediumDate } from '../lib/bookingUi'
 
@@ -24,9 +24,9 @@ import { formatMediumDate } from '../lib/bookingUi'
  */
 export default function PaypalReturnPage() {
   const [searchParams] = useSearchParams()
-  const location = useLocation()
   const navigate = useNavigate()
   const user = useAuthUser()
+  const { openAuth } = useAuthModal()
 
   // PayPal appends its own `token` (the order id). `orderId` is accepted too so
   // a hand-built link still works.
@@ -50,9 +50,8 @@ export default function PaypalReturnPage() {
   // setState-in-effect to trigger a cascading render.
   useEffect(() => {
     if (user) return
-    setAuthReturnTo(`${location.pathname}${location.search}`)
-    navigate('/login', { replace: true })
-  }, [user, location.pathname, location.search, navigate])
+    openAuth({ mode: 'signin' })
+  }, [user, openAuth])
 
   // Capture exactly once. Safe to call again after a reload: the endpoint is
   // idempotent (PayPal-Request-Id keyed), and the poll below covers the race.

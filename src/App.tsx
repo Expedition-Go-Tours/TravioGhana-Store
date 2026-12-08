@@ -1,4 +1,4 @@
-import { useState, useEffect, useLayoutEffect, lazy, Suspense } from 'react'
+import { useEffect, useLayoutEffect, lazy, Suspense } from 'react'
 import { BrowserRouter, Routes, Route, Navigate, useNavigate, useLocation, useParams } from 'react-router-dom'
 import { MotionConfig } from 'framer-motion'
 import { Toaster } from 'sonner'
@@ -18,6 +18,7 @@ import CookiePreferences from './components/consent/CookiePreferences'
 import { subscribeToAuthState, handleGoogleCallback, getAuthReturnTo, clearAuthReturnTo } from './lib/auth'
 import { consumeHandoff } from './lib/ssoHandoff'
 import { AuthProvider } from './context/AuthContext'
+import { AuthModalProvider, useAuthModal } from './context/AuthModalContext'
 import { startSessionWatchdog, stopSessionWatchdog } from './auth/sessionManager'
 import { trackPageView } from './lib/analytics'
 import { trackGaPageView } from './lib/googleAnalytics'
@@ -114,8 +115,6 @@ const PressPage = lazy(() => import('./pages/PressPage'))
 const PartnerResourcesPage = lazy(() => import('./pages/PartnerResourcesPage'))
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'))
 
-type PageView = 'home' | 'signin' | 'signup'
-
 /**
  * Routes that share a persistent shell must resolve to one key. The restaurant
  * dashboard is an app inside the storefront: navigating between its sidebar
@@ -128,8 +127,31 @@ function routeShellKey(pathname: string): string {
   return pathname
 }
 
+/**
+ * Landing point for the Google redirect callback. The root effect consumes
+ * the tokens and replaces the history entry, so this only renders for a tick.
+ * The exception is Back/Forward onto a stripped callback URL: there is no
+ * session to finish, so send the visitor home instead of stranding them on a
+ * spinner with no navbar.
+ */
+function AuthCallbackRoute() {
+  const navigate = useNavigate()
+  useEffect(() => {
+    const hasToken = /[?&](accessToken|refreshToken)=/.test(window.location.search)
+      || window.location.hash.includes('sso=')
+    if (hasToken) return
+    navigate('/', { replace: true })
+  }, [navigate])
+
+  return (
+    <div style={{ minHeight: '60vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <div className="spinner" />
+    </div>
+  )
+}
+
 function AppContent() {
-  const [currentPage, setCurrentPage] = useState<PageView>('home')
+  const { openAuth } = useAuthModal()
   const navigate = useNavigate()
 
   useEffect(() => {
@@ -177,18 +199,20 @@ function AppContent() {
       const returnTo = processed ? getAuthReturnTo() : null
       if (returnTo) {
         clearAuthReturnTo()
-        navigate(returnTo)
+        // Replace, never push: the boot entry is the callback URL carrying the
+        // tokens. Pushing left a dead history entry behind, so Back landed on
+        // a stripped URL and rendered nothing.
+        navigate(returnTo, { replace: true })
       }
     })()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   const handleOpenAuth = (mode: 'signin' | 'signup') => {
-    // Overlay on top of the current route instead of navigating home, so the
-    // page (and scroll position) behind the modal is exactly where it was.
-    setCurrentPage(mode)
+    // The dialog overlays the current route, so the page (and scroll position)
+    // behind it is exactly where the customer was — including mid-checkout.
+    openAuth({ mode })
   }
-  const handleGoHome = () => setCurrentPage('home')
   const location = useLocation()
 
   // Back/Forward returns the reader to the offset they left; a forward
@@ -280,15 +304,6 @@ function AppContent() {
           app's regular sonner toasts. */}
       <ConnectivityToaster />
       {!hideNav && <Navbar onOpenAuth={handleOpenAuth} />}
-      {/* Auth modal lives at the app root so it overlays whichever route is
-          currently rendered; AuthForm portals itself to <body>. */}
-      {(currentPage === 'signin' || currentPage === 'signup') && (
-        <AuthForm
-          initialMode={currentPage}
-          onBack={handleGoHome}
-          onAuthSuccess={handleGoHome}
-        />
-      )}
       {/* Route shell: keyed so navigation mounts a fresh subtree. Persistent
           app shells (the supplier dashboard and restaurant management) keep one
           key, so only their nested outlet changes. */}
@@ -438,11 +453,7 @@ function AppContent() {
               onAuthSuccess={() => navigate('/')}
             />
           } />
-          <Route path="/auth/callback" element={
-            <div style={{ minHeight: '60vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <div className="spinner" />
-            </div>
-          } />
+          <Route path="/auth/callback" element={<AuthCallbackRoute />} />
           {/* The placeholder /stories/* pages are gone; their published URLs
               now land on the closest real guide (or the blog hub). */}
           <Route path="/stories" element={<Navigate to="/blog" replace />} />
@@ -481,23 +492,25 @@ function App() {
           <CookieConsentProvider>
             <WishlistProvider>
               <AuthProvider>
-                <ContinuePlanningProvider>
-                  <LocationSearchProvider>
-                    <RestaurantViewHistoryProvider>
-                      <SearchInputProvider>
-                        <AppContent />
-                        {/* Signed-in only: offers guest bookings that match the
-                            verified account email. Outside the route tree so it
-                            fires after login, Google One Tap or the verify page. */}
-                        <GuestClaimPrompt />
-                        {/* Consent UI lives outside the route tree so a choice can
-                            be made (or revisited) on any page, including the dashboard. */}
-                        <CookieBanner />
-                        <CookiePreferences />
-                      </SearchInputProvider>
-                    </RestaurantViewHistoryProvider>
-                  </LocationSearchProvider>
-                </ContinuePlanningProvider>
+                <AuthModalProvider>
+                  <ContinuePlanningProvider>
+                    <LocationSearchProvider>
+                      <RestaurantViewHistoryProvider>
+                        <SearchInputProvider>
+                          <AppContent />
+                          {/* Signed-in only: offers guest bookings that match the
+                              verified account email. Outside the route tree so it
+                              fires after login, Google One Tap or the verify page. */}
+                          <GuestClaimPrompt />
+                          {/* Consent UI lives outside the route tree so a choice can
+                              be made (or revisited) on any page, including the dashboard. */}
+                          <CookieBanner />
+                          <CookiePreferences />
+                        </SearchInputProvider>
+                      </RestaurantViewHistoryProvider>
+                    </LocationSearchProvider>
+                  </ContinuePlanningProvider>
+                </AuthModalProvider>
               </AuthProvider>
             </WishlistProvider>
           </CookieConsentProvider>

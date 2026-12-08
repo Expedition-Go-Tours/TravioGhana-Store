@@ -409,3 +409,20 @@
     font-size: 12px;
   }
 }
+
+/* GIS renders its own fixed-width iframe; the slot keeps it centred and
+   flush with the dialog's padding on every breakpoint. */
+.auth-social-google {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  min-height: 44px;
+}
+
+.auth-promo {
+  margin: 6px 0 0;
+  color: var(--bv-muted, #667085);
+  font-size: 14px;
+  line-height: 1.5;
+  text-align: center;
+}

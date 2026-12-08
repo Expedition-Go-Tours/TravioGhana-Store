@@ -11,6 +11,7 @@ import { render, screen } from '@testing-library/react'
 
 const h = vi.hoisted(() => ({
   navigate: vi.fn(),
+  openAuth: vi.fn(),
   setAuthReturnTo: vi.fn(),
   search: '?token=ORDER-1',
   user: { email: 'buyer@example.com' } as { email: string } | null,
@@ -43,6 +44,7 @@ vi.mock('react-router-dom', () => ({
 
 vi.mock('../hooks/useAuthUser', () => ({ useAuthUser: () => h.user }))
 vi.mock('../lib/auth', () => ({ setAuthReturnTo: h.setAuthReturnTo }))
+vi.mock('../context/AuthModalContext', () => ({ useAuthModal: () => ({ openAuth: h.openAuth }) }))
 vi.mock('../hooks/useExpeditionBookings', () => ({
   useCapturePaypalPayment: () => h.capture,
   useBookingByPaypalOrder: () => h.poll,
@@ -103,12 +105,12 @@ describe('PaypalReturnPage', () => {
     expect(h.navigate).not.toHaveBeenCalled()
   })
 
-  it('routes a signed-out customer through login, preserving where they came from', () => {
+  it('asks a signed-out customer to sign in without leaving the return page', () => {
     h.user = null
     render(<PaypalReturnPage />)
 
-    expect(h.setAuthReturnTo).toHaveBeenCalledWith('/booking/paypal/return?token=ORDER-1')
-    expect(h.navigate).toHaveBeenCalledWith('/login', { replace: true })
+    expect(h.openAuth).toHaveBeenCalledWith({ mode: 'signin' })
+    expect(h.navigate).not.toHaveBeenCalledWith('/login', expect.anything())
     // Nothing may be captured without the booking owner's session.
     expect(h.capture.mutate).not.toHaveBeenCalled()
   })

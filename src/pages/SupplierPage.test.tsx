@@ -82,6 +82,7 @@ const review = {
 
 const state = vi.hoisted(() => ({
   authUser: null as null | { id: string },
+  openAuth: vi.fn(),
   supplierReviews: {
     summary: { rating: null as number | null, count: 0, distribution: null as Record<number, number> | null },
     reviews: [] as unknown[],
@@ -103,6 +104,7 @@ vi.mock('@/components/shared/OptimizedImage', () => ({
   default: ({ src, alt }: { src: string; alt?: string }) => <img src={src} alt={alt ?? ''} />,
 }))
 vi.mock('@/hooks/useAuthUser', () => ({ useAuthUser: () => state.authUser }))
+vi.mock('@/context/AuthModalContext', () => ({ useAuthModal: () => ({ openAuth: state.openAuth }) }))
 vi.mock('@/chat/chatApi', () => ({ getOrCreateConversation: vi.fn() }))
 vi.mock('@/hooks/useExternalReviews', () => ({
   useSupplierReviews: () => state.supplierReviews,
@@ -343,14 +345,14 @@ describe('SupplierPage — reviews', () => {
 })
 
 describe('SupplierPage — message provider', () => {
-  it('sends signed-out visitors to login', async () => {
+  it('asks signed-out visitors to sign in over the profile', async () => {
     mockApi()
     renderSupplier('/supplier/Kadelo%20Travels')
 
     await screen.findByText(businessInfo.description)
     screen.getByRole('button', { name: /Message provider/i }).click()
 
-    expect(await screen.findByText('LOGIN_PAGE')).toBeInTheDocument()
+    expect(state.openAuth).toHaveBeenCalledWith({ mode: 'signin' })
     expect(getOrCreateConversationMock).not.toHaveBeenCalled()
   })
 

@@ -17,6 +17,7 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => navigate }
 })
 vi.mock('../lib/api', () => ({ fetchWithAuth: vi.fn() }))
+vi.mock('../context/AuthModalContext', () => ({ useAuthModal: () => ({ openAuth: vi.fn() }) }))
 vi.mock('../lib/auth', () => ({
   refreshStoredUserFromBackend: vi.fn(),
   getStoredAuthUser: vi.fn(() => null),

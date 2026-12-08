@@ -7,12 +7,14 @@ import { AnimatePresence, motion, type Variants } from "framer-motion";
 import { toast } from "sonner";
 import { useComingSoon } from "../hooks/useComingSoon";
 import { useModalLock } from "../hooks/useModalLock";
+import { GoogleLogin, GoogleOAuthProvider } from "@react-oauth/google";
 import {
   identifyAccount,
-  signInWithGoogle,
   signInWithEmail,
   registerWithEmail,
-  setAuthReturnTo,
+  signInWithGoogleOneTap,
+  getGoogleClientId,
+  googleOneTapSupported,
   clearAuthReturnTo,
   getAuthReturnTo,
 } from "../lib/auth";
@@ -24,6 +26,14 @@ interface AuthFormProps {
   initialMode?: "signin" | "signup";
   /** Prefill only: the guest upsell carries the address they booked with. */
   initialEmail?: string;
+  /** Context line under the title, e.g. the checkout gate's reason. */
+  message?: string;
+  /**
+   * Modal usage: after a successful sign-in the dialog closes and the page the
+   * customer was on stays exactly as it was. The `/login` route leaves this
+   * false so its return-to navigation still works.
+   */
+  stayOnPage?: boolean;
   onBack?: () => void;
   onAuthSuccess?: () => void;
 }
@@ -57,9 +67,16 @@ const dialogVariants: Variants = {
 };
 
 /** After a successful sign-in/sign-up, honor a pending return path. */
-function useAuthSuccessRedirect(onAuthSuccess?: () => void) {
+function useAuthSuccessRedirect(onAuthSuccess?: () => void, stayOnPage = false) {
   const navigate = useNavigate()
   return () => {
+    // Modal usage: the customer stays exactly where they were. Any return-to
+    // left over from an earlier flow would yank them off the page, so drop it.
+    if (stayOnPage) {
+      clearAuthReturnTo()
+      onAuthSuccess?.()
+      return
+    }
     const returnTo = getAuthReturnTo()
     if (returnTo) {
       clearAuthReturnTo()
@@ -156,19 +173,89 @@ function FloatingField({ id, label, type = "text", autoComplete, value, onChange
   )
 }
 
-function GoogleButton({ onClick, loading }: { onClick?: () => void; loading?: boolean }) {
+function GoogleButton({
+  onCredential,
+  onUnavailable,
+}: {
+  onCredential: (credential: string) => void
+  onUnavailable: () => void
+}) {
   const { t } = useTranslation()
+  const hostRef = useRef<HTMLDivElement | null>(null)
+  const [width, setWidth] = useState(0)
+  const [gisFailed, setGisFailed] = useState(false)
+
+  // GIS renders its own fixed-width iframe. Measure the slot so the button
+  // matches the dialog on every screen instead of clipping on phones.
+  useEffect(() => {
+    const host = hostRef.current
+    if (!host) return
+    const measure = () => {
+      setWidth(Math.max(200, Math.min(400, Math.floor(host.clientWidth))))
+    }
+    measure()
+    if (typeof ResizeObserver === "undefined") return
+    const observer = new ResizeObserver(measure)
+    observer.observe(host)
+    return () => observer.disconnect()
+  }, [])
+
+  // GIS loads from Google's CDN. If a blocker or an unauthorised origin stops
+  // it, swap to the plain button so the dialog never shows an empty slot.
+  useEffect(() => {
+    if (!googleOneTapSupported() || gisFailed) return
+    const host = hostRef.current
+    if (!host) return
+    const timer = window.setTimeout(() => {
+      if (!host.querySelector("iframe")) setGisFailed(true)
+    }, 5000)
+    return () => window.clearTimeout(timer)
+  }, [gisFailed])
+
+  if (!googleOneTapSupported() || gisFailed) {
+    // Backend provider without a client ID (local dev, some environments):
+    // keep the affordance so the layout is honest, but explain instead of
+    // silently doing nothing.
+    return (
+      <button type="button" className="auth-social" onClick={onUnavailable}>
+        <GoogleG />
+        <span>{t("auth.google")}</span>
+      </button>
+    )
+  }
+
   return (
-    <button type="button" className="auth-social" onClick={onClick} disabled={loading}>
-      {loading ? <span className="auth-spinner auth-spinner--dark" /> : <GoogleG />}
-      <span>{loading ? t("auth.connecting") : t("auth.google")}</span>
-    </button>
+    <div className="auth-social-google" ref={hostRef}>
+      {width > 0 && (
+        <GoogleOAuthProvider clientId={getGoogleClientId()}>
+          <GoogleLogin
+            onSuccess={(response) => {
+              if (response?.credential) onCredential(response.credential)
+              else onUnavailable()
+            }}
+            onError={onUnavailable}
+            shape="pill"
+            theme="outline"
+            size="large"
+            text="continue_with"
+            logo_alignment="left"
+            width={String(width)}
+          />
+        </GoogleOAuthProvider>
+      )}
+    </div>
   )
 }
 
 /* --- Modal --- */
 
-export default function AuthForm({ initialEmail = "", onBack, onAuthSuccess }: AuthFormProps) {
+export default function AuthForm({
+  initialEmail = "",
+  message = "",
+  stayOnPage = false,
+  onBack,
+  onAuthSuccess,
+}: AuthFormProps) {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const comingSoon = useComingSoon()
@@ -181,8 +268,7 @@ export default function AuthForm({ initialEmail = "", onBack, onAuthSuccess }: A
   const [password, setPassword] = useState("")
   const [notice, setNotice] = useState("")
   const [loading, setLoading] = useState(false)
-  const [googleLoading, setGoogleLoading] = useState(false)
-  const handleSuccess = useAuthSuccessRedirect(onAuthSuccess)
+  const handleSuccess = useAuthSuccessRedirect(onAuthSuccess, stayOnPage)
 
   // Closing is staged so the exit animation plays before the parent unmounts
   // the modal. The lock (Lenis + html/body overflow + scrollbar compensation)
@@ -322,19 +408,18 @@ export default function AuthForm({ initialEmail = "", onBack, onAuthSuccess }: A
     }
   }
 
-  const handleGoogle = async () => {
-    if (!getAuthReturnTo()) setAuthReturnTo("/")
-    setGoogleLoading(true)
+  const handleGoogle = async (credential: string) => {
     try {
-      const result = await signInWithGoogle({ remember: true })
-      if (result && "redirected" in result && result.redirected) return
+      await signInWithGoogleOneTap(credential, { remember: true })
       toast.success(t("auth.signedIn"))
       handleSuccess()
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Google sign in failed")
-    } finally {
-      setGoogleLoading(false)
     }
+  }
+
+  const handleGoogleUnavailable = () => {
+    toast.error("Google sign-in is not available right now. Use your email instead.")
   }
 
   const title =
@@ -375,6 +460,9 @@ export default function AuthForm({ initialEmail = "", onBack, onAuthSuccess }: A
         </button>
 
         <h1 className="auth-title" id="auth-title">{title}</h1>
+        {message && (step === "email" || step === "signup") && (
+          <p className="auth-promo">{message}</p>
+        )}
 
         {step === "email" && (
           <form className="auth-form" onSubmit={handleIdentify}>
@@ -489,7 +577,7 @@ export default function AuthForm({ initialEmail = "", onBack, onAuthSuccess }: A
             {step === "email" && (
               <div className="auth-or"><span>{t("auth.or")}</span></div>
             )}
-            <GoogleButton onClick={handleGoogle} loading={googleLoading} />
+            <GoogleButton onCredential={handleGoogle} onUnavailable={handleGoogleUnavailable} />
           </>
         )}
 

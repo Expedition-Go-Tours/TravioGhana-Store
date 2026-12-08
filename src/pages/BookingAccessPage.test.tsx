@@ -15,6 +15,7 @@ vi.mock('react-router-dom', async () => {
 vi.mock('../lib/api', () => ({ fetchWithAuth: vi.fn() }))
 vi.mock('../lib/guestSession', () => ({ setGuestToken: vi.fn() }))
 vi.mock('../lib/auth', () => ({ setAuthReturnTo: vi.fn() }))
+vi.mock('../context/AuthModalContext', () => ({ useAuthModal: () => ({ openAuth: vi.fn() }) }))
 
 function renderAt(path: string) {
   return render(
