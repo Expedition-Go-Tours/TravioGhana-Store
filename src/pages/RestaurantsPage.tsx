@@ -22,7 +22,6 @@ import {
 } from 'lucide-react'
 import SEO from '../components/SEO'
 import Footer from '../components/Footer'
-import Hero from '../components/Hero'
 import VerticalPageTransition from '../components/VerticalPageTransition'
 import SectionHeading from '../components/SectionHeading'
 import StarRating from '../components/StarRating'
@@ -1174,7 +1173,6 @@ function RestaurantHome() {
         canonical="https://www.travioghana.com/restaurants"
       />
 
-      <Hero />
 
       <VerticalPageTransition className="vertical-page-content">
       <main className="restaurants-page__main">
@@ -1507,31 +1505,33 @@ function RestaurantResults() {
             <h1 ref={headingRef} tabIndex={-1}>{resultsHeading}</h1>
             <p>Narrow the list by city, cuisine, price and what diners reported.</p>
           </div>
-          <label className="rh-sort">
-            <span>Sort by</span>
-            <select
-              value={filters.sort ?? 'rating'}
-              onChange={(event) => updateParams({ sort: event.target.value || null })}
-            >
-              {SORTS.map((sort) => (
-                <option key={sort.value} value={sort.value}>
-                  {sort.label}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
+          <div className="rh-results-toolbar">
+            <label className="rh-sort">
+              <span>Sort by</span>
+              <select
+                value={filters.sort ?? 'rating'}
+                onChange={(event) => updateParams({ sort: event.target.value || null })}
+              >
+                {SORTS.map((sort) => (
+                  <option key={sort.value} value={sort.value}>
+                    {sort.label}
+                  </option>
+                ))}
+              </select>
+            </label>
 
-        <button
-          className="rh-mobile-filter-toggle"
-          type="button"
-          aria-expanded={mobileFiltersOpen}
-          onClick={() => setMobileFiltersOpen((open) => !open)}
-        >
-          <SlidersHorizontal size={16} aria-hidden="true" />
-          {mobileFiltersOpen ? 'Hide filters' : 'Show filters'}
-          {chips.length > 0 && <span>{chips.length}</span>}
-        </button>
+            <button
+              className="rh-mobile-filter-toggle"
+              type="button"
+              aria-expanded={mobileFiltersOpen}
+              onClick={() => setMobileFiltersOpen((open) => !open)}
+            >
+              <SlidersHorizontal size={16} aria-hidden="true" />
+              {mobileFiltersOpen ? 'Hide filters' : 'Show filters'}
+              {chips.length > 0 && <span>{chips.length}</span>}
+            </button>
+          </div>
+        </div>
 
         {chips.length > 0 && (
           <div className="rh-active-filters" aria-label="Active filters">

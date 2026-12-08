@@ -74,7 +74,7 @@ export default function PlaceContinuePlanningCard({ place }: { place: PlaceSumma
         <OptimizedImage
           src={place.image || FALLBACK_IMAGE}
           alt={place.name}
-          width={400}
+          width={150}
           sizes="150px"
           fit="crop"
         />

@@ -35,8 +35,6 @@
   align-self: stretch;
   align-items: center;
   justify-content: center;
-  padding-right: 11px;
-  border-right: 1px solid #e2e8f0;
   color: #334155;
 }
 
@@ -632,14 +630,16 @@ body.hero--search-sticky .hero-search-card {
   }
 }
 
-/* Phones: the field is a bordered rounded box with the pin split from the
-   text by a hairline, and the Search button spans the full card width below
-   it (matching the reference). */
+/* Phones: the field is a bordered rounded box with the pin and search glyphs
+   anchoring its ends (no dividers — whitespace carries the separation), and
+   the search submit collapses to a backgroundless icon button inside the
+   field's right edge (GetYourGuide/Booking pattern) — one line instead of a
+   stacked full-width button. */
 @media (max-width: 640px) {
   .hero-search-bar {
-    flex-direction: column;
+    position: relative;
     align-items: stretch;
-    gap: 9px;
+    gap: 0;
     min-height: 0;
     padding: 10px;
     border-radius: 0 0 18px 18px;
@@ -647,8 +647,8 @@ body.hero--search-sticky .hero-search-card {
 
   .hero-search-input-wrap {
     flex: 1 1 auto;
-    gap: 11px;
-    padding: 9px 12px;
+    gap: 9px;
+    padding: 9px 50px 9px 12px;
     border: 1px solid #e2e8f0;
     border-radius: 12px;
     background: #fff;
@@ -656,25 +656,65 @@ body.hero--search-sticky .hero-search-card {
 
   .hero-search-icon-slot {
     align-self: stretch;
-    padding-right: 11px;
-    border-right: 1px solid #e2e8f0;
+    padding-right: 0;
+  }
+
+  .hero-search-icon {
+    width: 18px;
+    height: 18px;
   }
 
   .hero-search-input-inner {
     gap: 2px;
   }
 
+  /* The submit mirrors the left pin: an icon anchored at the field's right
+     end, vertically centered on the input row. No divider — whitespace and a
+     press wash carry the affordance. */
   .hero-search-btn-wrap {
-    width: 100%;
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    bottom: 10px;
+    display: flex;
+    align-items: center;
+    width: auto;
     padding: 0;
-    flex-shrink: 1;
+    transform: none;
   }
 
+  /* Backgroundless icon button with a comfortable tap pad. */
   .hero-search-submit {
-    width: 100%;
-    height: 46px;
-    padding: 0 20px;
-    border-radius: 12px;
+    display: inline-flex;
+    width: auto;
+    height: auto;
+    padding: 7px;
+    border-radius: 10px;
+    background: transparent;
+  }
+
+  .hero-search-submit:hover {
+    background: rgba(23, 146, 55, 0.08);
+  }
+
+  .hero-search-submit:active {
+    background: rgba(23, 146, 55, 0.14);
+  }
+
+  .hero-search-submit-icon {
+    width: 19px;
+    height: 19px;
+    color: var(--bv-accent-strong, #15803d);
+  }
+
+  /* Keep the label for the accessible name; visually only the icon shows. */
+  .hero-search-submit > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
   }
 }
 
@@ -685,11 +725,7 @@ body.hero--search-sticky .hero-search-card {
 }
 
 @media (max-width: 400px) {
-  .hero-search-icon-slot {
-    padding-right: 10px;
-  }
-
-  .hero-search-submit {
-    height: 48px;
+  .hero-search-input-wrap {
+    padding-right: 48px;
   }
 }

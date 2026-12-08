@@ -125,8 +125,8 @@ export default function RestaurantContinuePlanningMobileCard({
               <OptimizedImage
                 src={image}
                 alt={venue.name}
-                width={600}
-                height={400}
+                width={300}
+                height={200}
                 fit="crop"
                 sizes="280px"
               />

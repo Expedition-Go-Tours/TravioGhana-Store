@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import VerticalShell from '../../components/VerticalShell'
 import { fireEvent, render, screen } from '@testing-library/react'
 import PlacesPage from './PlacesPage'
 import type { PlaceHomeCard, PlacesHomeData } from '../../hooks/usePlaces'
@@ -90,7 +91,11 @@ vi.mock('../../hooks/usePlaces', () => ({
 function renderPage(path = '/places') {
   return render(
     <MemoryRouter initialEntries={[path]}>
-      <PlacesPage />
+      <Routes>
+        <Route element={<VerticalShell />}>
+          <Route path="/places" element={<PlacesPage />} />
+        </Route>
+      </Routes>
     </MemoryRouter>,
   )
 }

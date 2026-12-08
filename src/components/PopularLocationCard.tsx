@@ -21,7 +21,7 @@ export default function PopularLocationCard({ title, tours, image, onClick }: Po
   return (
     <div className="popular-location-card" onClick={onClick} role="link" tabIndex={0} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick?.() } }}>
       <div className="popular-location-image">
-        <OptimizedImage src={image} alt={title} width={400} />
+        <OptimizedImage src={image} alt={title} width={300} sizes="(max-width: 640px) 80vw, 295px" />
         <div className="popular-location-gradient" />
         <button
           className={`popular-location-heart${liked ? ' liked' : ''}`}

@@ -149,6 +149,9 @@ export function usePlacesHome(enabled = true) {
     queryKey: ['places', 'home', lat, lng],
     queryFn: () => fetchPlacesHome(lat, lng),
     staleTime: 10 * 60_000,
+    // The location key changes once geolocation resolves; keep the rails on
+    // screen instead of flashing empty between the two keys.
+    placeholderData: keepPreviousData,
     enabled,
   })
 }

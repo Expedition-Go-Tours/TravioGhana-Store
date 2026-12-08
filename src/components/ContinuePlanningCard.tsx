@@ -236,7 +236,7 @@ export default function ContinuePlanningCard({
             <img src="/travio_logo.png" alt="Travio Africa" />
           </div>
         )}
-        <OptimizedImage src={item.imageUrl} alt={item.title} width={400} />
+        <OptimizedImage src={item.imageUrl} alt={item.title} width={300} sizes="(max-width: 640px) 78vw, 280px" />
         {categoryMeta && (
           <span className={`cp-card-type-badge cp-card-type-badge-${categoryMeta.variant}`}>
             <categoryMeta.Icon size={11} strokeWidth={2.4} />

@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen } from '@testing-library/react'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import VerticalShell from '../components/VerticalShell'
 import StaysPage from './StaysPage'
 
 vi.mock('../components/SEO', () => ({ default: () => null }))
@@ -22,7 +23,11 @@ function renderPage(path: string) {
   return render(
     <QueryClientProvider client={queryClient}>
       <MemoryRouter initialEntries={[path]}>
-        <StaysPage />
+        <Routes>
+          <Route element={<VerticalShell />}>
+            <Route path="/stays" element={<StaysPage />} />
+          </Route>
+        </Routes>
       </MemoryRouter>
     </QueryClientProvider>,
   )

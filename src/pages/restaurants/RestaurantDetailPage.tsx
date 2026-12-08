@@ -802,11 +802,12 @@ export default function RestaurantDetailPage() {
                     <OptimizedImage
                       src={images[0]}
                       alt={`${venue.name} photo 1`}
-                      width={900}
-                      height={560}
+                      width={650}
+                      height={400}
                       fit="crop"
                       sizes="(max-width: 900px) 92vw, 45vw"
                       priority
+                      lqip
                     />
                     {images.length > 1 && (
                       <span className="rd-gallery__count" aria-hidden="true">
@@ -831,8 +832,8 @@ export default function RestaurantDetailPage() {
                           <OptimizedImage
                             src={image}
                             alt=""
-                            width={300}
-                            height={220}
+                            width={220}
+                            height={160}
                             fit="crop"
                             sizes="(max-width: 900px) 30vw, 200px"
                           />

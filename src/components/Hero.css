@@ -132,7 +132,10 @@
 }
 
 @media (max-width: 480px) {
+  /* Phones: the card padding is what squeezes the tab labels — trim it so
+     "Restaurants" fits its column without truncation. */
   .hero-search-card {
+    padding: 5px;
     border-radius: 16px;
   }
 }
@@ -148,5 +151,13 @@
   .hero-search-card {
     padding: 8px;
     border-radius: 21px;
+  }
+}
+
+@media (max-width: 640px) {
+  /* Give the search card nearly the full width on phones. */
+  .hero-content {
+    padding-left: 12px;
+    padding-right: 12px;
   }
 }

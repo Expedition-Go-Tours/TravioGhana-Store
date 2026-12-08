@@ -167,17 +167,22 @@ export default function PlaceCard({ place, priority = false, section = 'places',
                     key={`${src}-${index}`}
                     className={`tour-card-slide${index === current ? ' tour-card-slide-active' : ''}`}
                   >
-                    <OptimizedImage
-                      src={src}
-                      alt={place.name}
-                      width={600}
-                      height={400}
-                      fit="crop"
-                      gravity="auto"
-                      sizes="(max-width: 640px) 90vw, (max-width: 1100px) 45vw, 295px"
-                      loading={priority && index === 0 ? 'eager' : 'lazy'}
-                      priority={priority && index === 0}
-                    />
+                    {/* Mount only the visible slide and its neighbours — a
+                        five-photo card used to fetch every photo up front. */}
+                    {Math.abs(index - current) <= 1 && (
+                      <OptimizedImage
+                        src={src}
+                        alt={place.name}
+                        width={300}
+                        height={200}
+                        fit="crop"
+                        gravity="auto"
+                        sizes="(max-width: 640px) 90vw, (max-width: 1100px) 45vw, 295px"
+                        loading={priority && index === 0 ? 'eager' : 'lazy'}
+                        priority={priority && index === 0}
+                        lqip={priority && index === 0}
+                      />
+                    )}
                   </div>
                 ))}
               </div>

@@ -69,7 +69,41 @@ export function transformImage(
     return `${base}${transforms.join(',')}/${version}${pathStr}`
   }
 
+  // Unsplash CDN: resize through URL params instead of shipping the stored
+  // original (place photos were saved at w=1400 for 295px cards).
+  if (url.includes('images.unsplash.com')) {
+    if (!opts.width && !opts.height) return url
+    const u = new URL(url)
+    if (opts.width) u.searchParams.set('w', String(opts.width))
+    if (opts.height && opts.width) {
+      u.searchParams.set('h', String(Math.round(opts.height)))
+      u.searchParams.set('fit', 'crop')
+    }
+    u.searchParams.set('auto', 'format')
+    const quality = unsplashQuality(opts.quality)
+    if (quality) u.searchParams.set('q', quality)
+    return u.toString()
+  }
+
+  // Wikimedia Special:FilePath supports proportional thumbnails via ?width=.
+  if (url.includes('commons.wikimedia.org') && url.includes('Special:FilePath')) {
+    if (!opts.width) return url
+    const u = new URL(url)
+    u.searchParams.set('width', String(opts.width))
+    return u.toString()
+  }
+
   return url
+}
+
+/** Map Cloudinary-style quality strings to an Unsplash q= value. */
+function unsplashQuality(quality?: string): string | null {
+  if (!quality) return '78'
+  if (quality === 'auto:low') return '45'
+  if (quality === 'auto:good') return '72'
+  if (quality === 'auto') return '78'
+  const n = Number(quality)
+  return Number.isFinite(n) && n > 0 ? String(Math.min(100, n)) : '78'
 }
 
 /**

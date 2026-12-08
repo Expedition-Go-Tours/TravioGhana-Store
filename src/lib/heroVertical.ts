@@ -16,3 +16,51 @@ export function heroVariantFromPath(pathname: string): HeroVariant {
 export function isVerticalPath(pathname: string): boolean {
   return pathname === '/' || heroVariantFromPath(pathname) !== 'tours'
 }
+
+/**
+ * Mirrors `hasStaySearchParams` from staysScope (inlined so the shared shell
+ * does not pull the stays dataset into the main bundle). Keep in sync.
+ */
+const STAYS_SEARCH_KEYS = [
+  'place',
+  'q',
+  'category',
+  'amenity',
+  'price',
+  'rating',
+  'sort',
+  'checkIn',
+  'checkOut',
+  'guests',
+]
+
+/**
+ * Whether the shared hero shell shows the hero on a vertical home route.
+ * Results views keep only their compact search, exactly as the pages did
+ * before the hero moved into the shell:
+ * - tours home (`/`): always
+ * - places: hidden when a directory filter is active
+ * - restaurants: hidden when any search param is present
+ * - stays: hidden when a stay search param is present
+ */
+export function heroVisibleForRoute(pathname: string, search: string): boolean {
+  const params = new URLSearchParams(search)
+  if (pathname === '/') return true
+  const variant = heroVariantFromPath(pathname)
+  if (variant === 'places') {
+    const hasFilter =
+      Boolean(params.get('q')) ||
+      Boolean(params.get('region')) ||
+      Boolean(params.get('category')) ||
+      Boolean(params.get('section')) ||
+      Number(params.get('minRating') ?? '0') > 0
+    return !hasFilter
+  }
+  if (variant === 'restaurants') {
+    return params.keys().next().done === true
+  }
+  if (variant === 'stays') {
+    return !STAYS_SEARCH_KEYS.some((key) => params.has(key))
+  }
+  return false
+}

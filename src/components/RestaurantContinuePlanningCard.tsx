@@ -107,7 +107,7 @@ export default function RestaurantContinuePlanningCard({
     >
       <div className="cp-card-media">
         {image ? (
-          <OptimizedImage src={image} alt={venue.name} width={400} sizes="150px" />
+          <OptimizedImage src={image} alt={venue.name} width={150} sizes="150px" />
         ) : (
           <span className="restaurant-cp-card__no-image">No photo yet</span>
         )}

@@ -381,8 +381,13 @@ export default function SearchBar({ variant = 'tours' }: SearchBarProps) {
 
   useEffect(() => {
     if (!dropdownOpen) return
+    // Dismiss only once the search bar itself leaves the viewport. Small
+    // swipes (and the scroll jostle from mobile keyboards) keep the dropdown
+    // open, matching the restaurants variant's behavior.
     const onScroll = () => {
-      if (window.scrollY > 8) {
+      const rect = containerRef.current?.getBoundingClientRect()
+      if (!rect) return
+      if (rect.bottom < 0 || rect.top > window.innerHeight) {
         setShowDropdown(false)
       }
     }

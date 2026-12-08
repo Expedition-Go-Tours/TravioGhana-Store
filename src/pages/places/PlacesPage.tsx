@@ -2,9 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Search, Sparkles } from 'lucide-react'
 import { trackPlaceFilter } from '../../lib/analytics'
-import Hero from '../../components/Hero'
 import VerticalPageTransition from '../../components/VerticalPageTransition'
 import PlaceCard from '../../components/PlaceCard'
+import OptimizedImage from '../../components/shared/OptimizedImage'
 import CardRail from '../../components/places/CardRail'
 import PlaceHistorySection from '../../components/places/PlaceHistorySection'
 import { AttractionCard } from '../../components/TopAttractionsNearbySection'
@@ -96,7 +96,16 @@ function RegionTile({ region }: { region: PlaceRegionSummary }) {
     >
       <div className="places-region-card__media">
         {region.image ? (
-          <img src={region.image} alt="" loading="lazy" decoding="async" />
+          <OptimizedImage
+            src={region.image}
+            alt=""
+            width={300}
+            height={380}
+            fit="crop"
+            gravity="auto"
+            sizes="(max-width: 640px) 80vw, 295px"
+            loading="lazy"
+          />
         ) : (
           <span className="places-region-card__fallback" aria-hidden="true" />
         )}
@@ -317,7 +326,6 @@ export default function PlacesPage() {
           ]
         })()}
       />
-      {!hasFilter && <Hero />}
       <VerticalPageTransition className="vertical-page-content places-page">
         <div className={`places-page__inner${hasFilter ? ' places-page__inner--results' : ''}`}>
           {isLoading && !hasFilter ? (
@@ -449,8 +457,12 @@ export default function PlacesPage() {
             </section>
           ) : sections ? (
             <>
-              {/* Explore Ghana by Region leads the page: the region tiles are
-                  the primary browse affordance on the places home. */}
+              {/* Continue Exploring: a returning visitor resumes where they
+                  left off. It renders nothing on a first visit, in which case
+                  the region tiles lead the page. */}
+              <PlaceHistorySection />
+
+              {/* Explore Ghana by Region — the primary browse affordance. */}
               <CardRail title="Explore Ghana by Region">
                 {sections.regions.map((entry) => (
                   <div className="card-rail__item" key={entry.name}>
@@ -458,10 +470,6 @@ export default function PlacesPage() {
                   </div>
                 ))}
               </CardRail>
-
-              {/* Recently Explored: a returning visitor resumes where they
-                  left off. It renders nothing on a first visit. */}
-              <PlaceHistorySection />
 
               {/* The discovery rails, in the requested order. */}
               {sections.rails.map((rail) => (

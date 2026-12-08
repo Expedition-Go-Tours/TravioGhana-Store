@@ -1,0 +1,155 @@
+/* Route-level Suspense fallback — a quiet skeleton of the shared storefront
+   shell (hero + search card + rails). Soft pulse; no spinner-on-white. */
+.route-skeleton {
+  min-height: 60vh;
+  background: #fff;
+  overflow: hidden;
+}
+
+.route-skeleton__hero {
+  background: linear-gradient(180deg, rgba(23, 146, 55, 0.08) 0%, rgba(23, 146, 55, 0.03) 40%, #ffffff 100%);
+  padding: 110px 20px 28px;
+}
+
+.route-skeleton__hero-inner {
+  display: flex;
+  max-width: 640px;
+  margin: 0 auto;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.route-skeleton__search-card {
+  display: flex;
+  width: min(100%, 560px);
+  margin-top: 14px;
+  padding: 10px;
+  border: 1px solid #e1e7e3;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.97);
+  box-shadow: 0 18px 48px rgba(17, 64, 40, 0.13);
+  flex-direction: column;
+  gap: 10px;
+}
+
+.route-skeleton__search-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.route-skeleton__search-tab {
+  height: 26px;
+  border-radius: 8px;
+}
+
+.route-skeleton__search-field {
+  height: 48px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+}
+
+.route-skeleton__body {
+  display: flex;
+  width: min(100%, 1200px);
+  margin: 26px auto 0;
+  padding: 0 20px 40px;
+  flex-direction: column;
+  gap: 30px;
+}
+
+.route-skeleton__rail {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.route-skeleton__cards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.route-skeleton__card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.route-skeleton__card-media {
+  aspect-ratio: 16 / 10;
+  border-radius: 14px;
+}
+
+.route-skeleton__card-copy {
+  display: flex;
+  padding: 0 2px;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.route-skeleton__line {
+  display: block;
+  height: 12px;
+  border-radius: 999px;
+}
+
+.route-skeleton__line--title {
+  width: min(420px, 70vw);
+  height: 26px;
+}
+
+.route-skeleton__line--tagline {
+  width: min(300px, 55vw);
+  height: 14px;
+}
+
+.route-skeleton__line--heading {
+  width: 220px;
+  height: 18px;
+}
+
+.route-skeleton__line--short {
+  width: 55%;
+}
+
+/* Shared shimmer: the pale blocks breathe instead of sitting dead grey. */
+.route-skeleton__line,
+.route-skeleton__search-tab,
+.route-skeleton__search-field,
+.route-skeleton__card-media {
+  background: linear-gradient(100deg, #eef1f4 30%, #f7f9fa 50%, #eef1f4 70%);
+  background-size: 200% 100%;
+  animation: routeSkeletonPulse 1.6s ease-in-out infinite;
+}
+
+@keyframes routeSkeletonPulse {
+  0% {
+    background-position: 100% 0;
+  }
+
+  100% {
+    background-position: -100% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .route-skeleton__line,
+  .route-skeleton__search-tab,
+  .route-skeleton__search-field,
+  .route-skeleton__card-media {
+    animation: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .route-skeleton__hero {
+    padding: 96px 14px 22px;
+  }
+
+  .route-skeleton__cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+}

@@ -167,15 +167,19 @@ export default function RestaurantCard({ venue, section, position }: RestaurantC
                 key={`${src}-${index}`}
                 className={`tour-card-slide${index === current ? ' tour-card-slide-active' : ''}`}
               >
-                <OptimizedImage
-                  src={src}
-                  alt={venue.name}
-                  width={600}
-                  height={400}
-                  fit="crop"
-                  sizes="(max-width: 640px) 78vw, (max-width: 900px) 48vw, (max-width: 1180px) 32vw, 23vw"
-                  loading={index === current && index === 0 ? 'eager' : 'lazy'}
-                />
+                {/* Mount only the visible slide and its neighbours — a
+                    five-photo card used to fetch every photo up front. */}
+                {Math.abs(index - current) <= 1 && (
+                  <OptimizedImage
+                    src={src}
+                    alt={venue.name}
+                    width={300}
+                    height={200}
+                    fit="crop"
+                    sizes="(max-width: 640px) 78vw, (max-width: 900px) 48vw, (max-width: 1180px) 32vw, 23vw"
+                    loading={index === current && index === 0 ? 'eager' : 'lazy'}
+                  />
+                )}
               </div>
             ))}
           </div>

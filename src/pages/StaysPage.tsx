@@ -3,7 +3,6 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { MapPin } from 'lucide-react'
 import SEO from '../components/SEO'
 import Footer from '../components/Footer'
-import Hero from '../components/Hero'
 import VerticalPageTransition from '../components/VerticalPageTransition'
 import SectionHeading from '../components/SectionHeading'
 import StayCard, { type StayCardBadge } from '../components/StayCard'
@@ -242,7 +241,6 @@ function StayHome() {
         keywords="Ghana hotels, Ghana stays, Accra hotels, beach resorts Ghana, apartments Ghana"
         canonical="https://www.travioghana.com/stays"
       />
-      <Hero />
       <VerticalPageTransition className="vertical-page-content">
         <main className="stays-main">
           <StayContinuePlanningSection />

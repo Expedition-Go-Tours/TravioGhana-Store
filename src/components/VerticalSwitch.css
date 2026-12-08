@@ -52,6 +52,12 @@
   min-width: 0;
 }
 
+/* Short labels are phone-only; the full label drives the desktop tabs and
+   the accessible name on wide screens. */
+.vertical-switch__label-short {
+  display: none;
+}
+
 /* ── Hero variant — a full-width tab bar inside the search card ──
    The tabs span exactly the same width as the search field and the button
    below (the card's inner width), split into equal columns. */
@@ -159,6 +165,44 @@
   }
 }
 
+/* Phones: compact one-line segmented tabs — small inline icon, short label. */
+@media (max-width: 640px) {
+  .vertical-switch--hero .vertical-switch__label-long {
+    display: none;
+  }
+
+  .vertical-switch--hero .vertical-switch__label-short {
+    display: inline;
+  }
+
+  /* Weighted columns: "Restaurants" is wider than "Tours"/"Stays", so equal
+     columns squeezed it. Column width follows the label. */
+  .vertical-switch--hero {
+    grid-template-columns: minmax(0, 0.92fr) minmax(0, 0.92fr) minmax(0, 1.3fr) minmax(0, 0.86fr);
+  }
+
+  .vertical-switch--hero .vertical-switch__option {
+    gap: 4px;
+    min-height: 40px;
+    padding: 8px 2px;
+    font-size: 11px;
+    white-space: nowrap;
+  }
+
+  .vertical-switch--hero .vertical-switch__icon {
+    width: 13px;
+    height: 13px;
+    flex-shrink: 0;
+  }
+
+  .vertical-switch--hero .vertical-switch__label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
 .vertical-switch__option--soon {
   cursor: not-allowed;
   color: var(--bv-muted);
@@ -181,11 +225,12 @@
   line-height: 1;
 }
 
-/* Tablets and phones: stack icon over a wrapped label in each equal column
-   (no horizontal scrolling, nothing hidden off-screen). Starting the column
-   at the top keeps every icon and label on the same line instead of letting
-   each tab centre its own differently-sized block. */
-@media (max-width: 900px) {
+/* Tablets: stack icon over a wrapped label in each equal column (no
+   horizontal scrolling, nothing hidden off-screen). Starting the column at
+   the top keeps every icon and label on the same line instead of letting
+   each tab centre its own differently-sized block. Phones use the compact
+   one-line tabs below. */
+@media (min-width: 641px) and (max-width: 900px) {
   .vertical-switch--hero .vertical-switch__option {
     flex-direction: column;
     justify-content: flex-start;
@@ -233,6 +278,17 @@
 
   .vertical-switch--hero {
     border-radius: 16px 16px 0 0;
+  }
+
+  /* Even at 360px the weighted columns keep "Restaurants" comfortable. */
+  .vertical-switch--hero .vertical-switch__option {
+    gap: 3px;
+    font-size: 10.5px;
+  }
+
+  .vertical-switch--hero .vertical-switch__icon {
+    width: 12px;
+    height: 12px;
   }
 }
 

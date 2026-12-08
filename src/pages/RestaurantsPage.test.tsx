@@ -2,7 +2,8 @@ import { useEffect } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, within } from '@testing-library/react'
-import { MemoryRouter, useLocation } from 'react-router-dom'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
+import VerticalShell from '../components/VerticalShell'
 import { LocationSearchProvider, useLocationSearch } from '../context/LocationSearchContext'
 import {
   RestaurantViewHistoryProvider,
@@ -273,7 +274,11 @@ function renderPage(
               <LocationHistoryProbe />
               {seedHistory && <LocationHistorySeed locations={seedLocations} />}
               {seedViewed && <ViewedRestaurantSeed />}
-              <RestaurantsPage />
+              <Routes>
+                <Route element={<VerticalShell />}>
+                  <Route path="/restaurants" element={<RestaurantsPage />} />
+                </Route>
+              </Routes>
             </SearchInputProvider>
           </RestaurantViewHistoryProvider>
         </LocationSearchProvider>

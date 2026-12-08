@@ -5,6 +5,8 @@ import { Toaster } from 'sonner'
 import Navbar from './components/Navbar'
 import PreviewBanner from './components/PreviewBanner'
 import RouteErrorBoundary from './components/RouteErrorBoundary'
+import RouteFallbackSkeleton from './components/RouteFallbackSkeleton'
+import VerticalShell from './components/VerticalShell'
 import SupportPageSkeleton from './components/support/SupportPageSkeleton'
 import ConnectivityToaster from './components/ConnectivityToaster'
 import { WishlistProvider } from './context/WishlistContext'
@@ -124,6 +126,16 @@ function routeShellKey(pathname: string): string {
   if (pathname.startsWith('/dashboard')) return '/dashboard'
   const restaurantManage = pathname.match(/^\/restaurants\/[^/]+\/manage(?:\/|$)/)?.[0]
   if (restaurantManage) return restaurantManage.replace(/\/$/, '')
+  // The four vertical homes share one shell: tab switches keep the hero and
+  // its chrome mounted and swap only the routed content below it.
+  if (
+    pathname === '/' ||
+    pathname === '/places' ||
+    pathname === '/restaurants' ||
+    pathname === '/stays'
+  ) {
+    return 'vertical'
+  }
   return pathname
 }
 
@@ -313,7 +325,7 @@ function AppContent() {
         style={{ isolation: 'isolate' }}
       >
         <RouteErrorBoundary>
-        <Suspense fallback={<div style={{ minHeight: '60vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><div className="spinner" /></div>}>
+        <Suspense fallback={<RouteFallbackSkeleton />}>
         <Routes>
           <Route path="/dashboard/*" element={<DashboardApp />} />
           <Route path="/tour/:tourId" element={
@@ -329,9 +341,6 @@ function AppContent() {
           <Route path="/tours" element={
             <AllToursPage />
           } />
-          {/* Placeholder until the restaurant catalogue ships. */}
-          <Route path="/restaurants" element={<RestaurantsPage />} />
-          <Route path="/places" element={<PlacesPage />} />
           <Route path="/places/:slug" element={<PlaceDetailPage />} />
           <Route path="/restaurants/manage/invite" element={<RestaurantInvitePage />} />
           <Route path="/restaurants/manage" element={<RestaurantManagePage />} />
@@ -354,7 +363,6 @@ function AppContent() {
             <Route path="settings" element={<DashboardSettingsPage />} />
           </Route>
           <Route path="/restaurants/:slug" element={<RestaurantDetailPage />} />
-          <Route path="/stays" element={<StaysPage />} />
           <Route path="/stays/bookings" element={<StayBookingsPage />} />
           <Route path="/stays/bookings/:id" element={<StayBookingPage />} />
           {/* PayPal appends its own token/PayerID to the backend return URL. */}
@@ -463,11 +471,18 @@ function AppContent() {
           {/* Admin-published articles (shared backend API). Declared ahead of
               /:tourId/booking so static "blog" wins the rank. */}
           <Route path="/blog/:slug" element={<BlogArticlePage />} />
-          {/* Home stays mounted behind the auth modal. The login dialog is a
-              real overlay (portalled to <body>) rendered at the app root, so
-              it can sit over any route and closing returns the customer to
-              the page and scroll position they came from. */}
-          <Route path="/" element={<HomePage />} />
+          {/* Persistent vertical chrome: the hero stays mounted while tab
+              clicks swap only the routed content below it. Home stays mounted
+              behind the auth modal. The login dialog is a real overlay
+              (portalled to <body>) rendered at the app root, so it can sit
+              over any route and closing returns the customer to the page and
+              scroll position they came from. */}
+          <Route element={<VerticalShell />}>
+            <Route path="/" element={<HomePage />} />
+            <Route path="/places" element={<PlacesPage />} />
+            <Route path="/restaurants" element={<RestaurantsPage />} />
+            <Route path="/stays" element={<StaysPage />} />
+          </Route>
           {/* Legacy auth URLs. The app opens the auth overlay on "/" (see
               handleOpenAuth), so /signin and /signup were dead paths: they fell
               through to the catch-all and rendered the homepage. Send them to

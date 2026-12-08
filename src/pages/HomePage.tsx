@@ -1,5 +1,4 @@
 import { useMemo, lazy, Suspense } from 'react'
-import Hero from '../components/Hero'
 import VerticalPageTransition from '../components/VerticalPageTransition'
 import ContinuePlanningSection from '../components/ContinuePlanningSection'
 import MoodSection from '../components/MoodSection'
@@ -79,7 +78,6 @@ export default function HomePage() {
         ]}
       />
       <GoogleOneTapPrompt />
-      <Hero />
       <VerticalPageTransition className="vertical-page-content">
         <ContinuePlanningSection />
         {/* Show history when no active search and user has previous locations */}

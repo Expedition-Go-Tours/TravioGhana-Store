@@ -26,7 +26,8 @@ interface OptimizedImageProps extends Omit<React.ImgHTMLAttributes<HTMLImageElem
 /**
  * Responsive srcSet widths for a given base width.
  * Two widths (1x/2x) cover the common DPRs without multiplying Cloudinary
- * transform variants (each unique width is an on-the-fly transform).
+ * transform variants (each unique width is an on-the-fly transform). Callers
+ * pass the 1x display box.
  */
 function buildBreakpoints(width: number): number[] {
   return [width, width * 2]
@@ -95,8 +96,16 @@ export default function OptimizedImage({
   const effectiveLoading = priority ? 'eager' : loading
   const fetchPriority = priority ? 'high' : undefined
 
-  // --- Non-optimized paths (non-Cloudinary, non-Google) ---
-  if (!src || (!src.includes('cloudinary') && !src.includes('googleusercontent'))) {
+  // Hosts whose URLs can be resized through params (Cloudinary transforms,
+  // Unsplash/Wikimedia URL rewrites in transformImage). Everything else goes
+  // through untouched.
+  const canTransform =
+    src?.includes('cloudinary') ||
+    src?.includes('images.unsplash.com') ||
+    (src?.includes('commons.wikimedia.org') && src?.includes('Special:FilePath'))
+
+  // --- Non-optimized paths (transform-incapable and Google hosts) ---
+  if (!src || (!canTransform && !src.includes('googleusercontent'))) {
     return (
       <img
         ref={imgRef}
@@ -136,7 +145,7 @@ export default function OptimizedImage({
     )
   }
 
-  // --- Cloudinary-optimized path ---
+  // --- Transform-optimized path (Cloudinary / Unsplash / Wikimedia) ---
   const transformOpts = {
     width: width ? width * 2 : undefined,
     height: height ? height * 2 : undefined,

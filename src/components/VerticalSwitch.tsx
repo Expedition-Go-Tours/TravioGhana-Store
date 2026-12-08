@@ -11,6 +11,8 @@ interface VerticalOption {
   to: string
   labelKey: string
   label: string
+  /** Phone-only compact label — the full label is kept for the a11y name. */
+  shortLabel: string
   icon: LucideIcon
 }
 
@@ -19,10 +21,10 @@ interface VerticalOption {
  * the location pin in the search field already owns the "place" metaphor.
  */
 const OPTIONS: VerticalOption[] = [
-  { id: 'tours', to: '/', labelKey: 'hero.verticalTours', label: 'Tours & Activities', icon: Map },
-  { id: 'places', to: '/places', labelKey: 'hero.verticalPlaces', label: 'Places', icon: Landmark },
-  { id: 'restaurants', to: '/restaurants', labelKey: 'hero.verticalRestaurants', label: 'Restaurants', icon: UtensilsCrossed },
-  { id: 'stays', to: '/stays', labelKey: 'hero.verticalHotels', label: 'Hotels & Stays', icon: BedDouble },
+  { id: 'tours', to: '/', labelKey: 'hero.verticalTours', label: 'Tours & Activities', shortLabel: 'Tours', icon: Map },
+  { id: 'places', to: '/places', labelKey: 'hero.verticalPlaces', label: 'Places', shortLabel: 'Places', icon: Landmark },
+  { id: 'restaurants', to: '/restaurants', labelKey: 'hero.verticalRestaurants', label: 'Restaurants', shortLabel: 'Restaurants', icon: UtensilsCrossed },
+  { id: 'stays', to: '/stays', labelKey: 'hero.verticalHotels', label: 'Hotels & Stays', shortLabel: 'Stays', icon: BedDouble },
 ]
 
 interface VerticalSwitchProps {
@@ -67,10 +69,15 @@ export default function VerticalSwitch({ variant = 'pill' }: VerticalSwitchProps
             key={option.id}
             to={option.to}
             replace
+            viewTransition
             className={`vertical-switch__option${isActive ? ' vertical-switch__option--active' : ''}`}
+            aria-label={t(option.labelKey, { defaultValue: option.label })}
             aria-current={isActive ? 'page' : undefined}
             onMouseEnter={!isActive ? prefetch : undefined}
             onFocus={!isActive ? prefetch : undefined}
+            // Finger-down is the earliest reliable intent signal on touch —
+            // warm the chunk before the click commits the navigation.
+            onPointerDown={!isActive ? prefetch : undefined}
             onClick={(event) => {
               // Let the browser handle new-tab / modified clicks as usual.
               if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
@@ -80,7 +87,12 @@ export default function VerticalSwitch({ variant = 'pill' }: VerticalSwitchProps
             <Icon className="vertical-switch__icon" size={isHero ? 20 : 16} aria-hidden="true" />
             <span className="vertical-switch__text">
               <span className="vertical-switch__label">
-                {t(option.labelKey, { defaultValue: option.label })}
+                <span className="vertical-switch__label-long">
+                  {t(option.labelKey, { defaultValue: option.label })}
+                </span>
+                <span className="vertical-switch__label-short">
+                  {option.shortLabel}
+                </span>
               </span>
             </span>
           </Link>
