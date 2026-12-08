@@ -722,7 +722,10 @@ async function fetchBackendBookingProperties(
   params: BookingSearchParams,
 ): Promise<{ ok: true; properties: SerpApiBookingPropertyRaw[] } | { ok: false; reason: BookingSearchFailure }> {
   const env = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env
-  const configured = env?.BOOKING_SEARCH_API_URL?.trim() || env?.VITE_API_URL?.trim() || 'https://api.travioghana.com'
+  // This storefront's platform API. Do not derive this from VITE_API_URL:
+  // older deployments point that at the Africa API, where this brand-scoped
+  // fallback route does not exist.
+  const configured = env?.BOOKING_SEARCH_API_URL?.trim() || 'https://api.travioghana.com'
   const origin = configured.replace(/\/api\/?$/, '').replace(/\/+$/, '')
   const query = new URLSearchParams({
     q: params.query,
