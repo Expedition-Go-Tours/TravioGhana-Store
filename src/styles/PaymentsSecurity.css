@@ -31,7 +31,7 @@
 /* -- App integration shell ----------------------------------- */
 .ps-page {
   /* Clear the fixed navbar — the prototype sat under a sticky one. */
-  padding-top: 64px;
+  padding-top: var(--navbar-height, 72px);
   /* The prototype relies on horizontal overflow for its jump nav. */
   overflow-x: clip;
   /* `:root` set letter-spacing .18px and optimizeLegibility; the
@@ -243,7 +243,7 @@ html:has(.ps-page) {
    viewport.
    ============================================================ */
 .ps-page .jump {
-  top: 64px;
+  top: var(--navbar-height, 72px);
 }
 
 /* ------------------------------------------------------------

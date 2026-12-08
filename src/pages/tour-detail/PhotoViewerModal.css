@@ -52,7 +52,7 @@
 /* Counter */
 .photo-viewer-counter {
   position: absolute;
-  top: 64px;
+  top: var(--navbar-height, 72px);
   right: 16px;
   background: rgba(0, 0, 0, 0.6);
   color: #fff;

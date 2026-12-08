@@ -14,7 +14,7 @@
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  padding-top: 64px;
+  padding-top: var(--navbar-height, 72px);
 }
 
 .hotel-hero-bg {

@@ -4,7 +4,7 @@
   width: 100%;
   min-height: 100vh;
   background: #f8f9fb;
-  padding-top: 64px;
+  padding-top: var(--navbar-height, 72px);
 }
 
 .all-tours-container {
@@ -225,7 +225,7 @@
 
 .filter-bar-sticky {
   position: sticky;
-  top: 64px;
+  top: var(--navbar-height, 72px);
   z-index: 20;
   background: #f8f9fb;
   margin-bottom: 32px;

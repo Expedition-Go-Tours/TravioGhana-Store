@@ -2,7 +2,7 @@
 
 .support-skeleton {
   min-height: 100vh;
-  padding-top: 64px;
+  padding-top: var(--navbar-height, 72px);
   background: #ffffff;
 }
 

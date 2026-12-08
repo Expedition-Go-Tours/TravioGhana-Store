@@ -289,7 +289,7 @@ html:has(.fnd-page){scroll-behavior:smooth}
    is offset by the navbar height — the same approach ListExperience.css
    uses. Everything below the navbar then matches the template. */
 .fnd-page {
-  padding-top: 64px;
+  padding-top: var(--navbar-height, 72px);
 }
 
 /* Anchor jumps (#impact, #get-involved, #request-help) must clear the

@@ -574,7 +574,7 @@ export default function PartnerApplicationForm({
 
       <div className="flex min-h-[600px] flex-col overflow-x-hidden lg:flex-row">
         {/* Left Sidebar — Step Indicator */}
-        <div className="w-full shrink-0 border-b border-slate-200 bg-slate-50 p-4 lg:sticky lg:top-[64px] lg:h-[calc(100vh-64px)] lg:w-60 lg:overflow-y-auto lg:overflow-x-hidden lg:border-b-0 lg:border-r lg:p-6">
+        <div className="w-full shrink-0 border-b border-slate-200 bg-slate-50 p-4 lg:sticky lg:top-[var(--navbar-height)] lg:h-[calc(100vh-var(--navbar-height))] lg:w-60 lg:overflow-y-auto lg:overflow-x-hidden lg:border-b-0 lg:border-r lg:p-6">
           {/* Mobile: compact grid that fits all steps */}
           <nav className="grid grid-cols-5 gap-1.5 lg:block lg:gap-1">
           {steps.map((s, idx) => {

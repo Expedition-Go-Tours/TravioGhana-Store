@@ -914,7 +914,7 @@
    ============================================================ */
 .sh-faq-nav {
   position: sticky;
-  top: 64px;
+  top: var(--navbar-height, 72px);
   z-index: 40;
   border-bottom: 1px solid var(--sh-line);
   background: rgba(246, 248, 247, .92);
@@ -3107,7 +3107,7 @@
   }
 
   .sh-faq-nav {
-    top: 64px;
+    top: var(--navbar-height, 72px);
   }
 
   .sh-faq-nav-inner {

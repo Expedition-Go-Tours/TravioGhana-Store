@@ -90,7 +90,7 @@
      past. Needs an opaque background so the article can pass underneath it, a
      z-index above .leg-content but below .navbar's 100, and a hairline rule so
      the pinned strip reads as a separate layer. */
-  .leg-sidebar{position:sticky;top:64px;z-index:40;height:auto;overflow:visible;padding:8px 0 10px;background:#f7f7f3;border-bottom:1px solid rgba(24,33,30,.07)}
+  .leg-sidebar{position:sticky;top:var(--navbar-height, 72px);z-index:40;height:auto;overflow:visible;padding:8px 0 10px;background:#f7f7f3;border-bottom:1px solid rgba(24,33,30,.07)}
   .leg-label{margin-bottom:6px}
   /* Rail of pills, matching .leg-tabs above. `align-items:stretch` (the flex
      default) made every chip as tall as the longest label, leaving ~67px of

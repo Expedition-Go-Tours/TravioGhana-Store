@@ -3,7 +3,7 @@
   min-height: 33vh;
   /* Reserve space for the fixed navbar (64px) so the headline/tagline can
      never slide under it and appear cut off. */
-  padding-top: 64px;
+  padding-top: var(--navbar-height, 72px);
   background: linear-gradient(180deg, rgba(23, 146, 55, 0.08) 0%, rgba(23, 146, 55, 0.03) 40%, #ffffff 100%);
 }
 

@@ -3,7 +3,7 @@
   top: 0;
   left: 0;
   width: 100%;
-  height: 64px;
+  height: var(--navbar-height, 72px);
   /* Align the logo (left) and the right-hand items (List an Experience,
      language/currency, Wishlist, Profile) with the homepage sections:
      the section headings sit inside a centered viewport of

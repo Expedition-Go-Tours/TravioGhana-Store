@@ -24,7 +24,7 @@
    ============================================================ */
 
 .le-page {
-  padding-top: 64px; /* clear the fixed navbar */
+  padding-top: var(--navbar-height, 72px); /* clear the fixed navbar */
   background: #fff;
   color: #10221a;
   /* Template body defaults (Tailwind preflight would otherwise let the

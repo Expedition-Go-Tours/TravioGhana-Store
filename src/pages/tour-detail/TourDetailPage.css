@@ -11,7 +11,7 @@
      And below 1025px the breadcrumb is `display: none`, so it contributes no
      height — the gallery (the first block of the stacked layout) landed at
      y=16 under the 64px navbar. Do not reduce this without re-measuring both. */
-  padding-top: 64px;
+  padding-top: var(--navbar-height, 72px);
   /* Defensive: clip any residual horizontal overflow so a stray wide child
      can never introduce a page-level horizontal scrollbar. `clip` does not
      create a scroll container, so sticky tabs/headers keep working. */
@@ -72,7 +72,7 @@
   width: 100%;
   background: #fff;
   min-height: 100vh;
-  padding-top: 64px;
+  padding-top: var(--navbar-height, 72px);
 }
 
 .tour-detail-skeleton .skeleton-block {

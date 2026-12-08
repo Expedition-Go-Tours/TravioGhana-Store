@@ -21,7 +21,7 @@
   position: relative;
   width: 100%;
   min-height: 100vh;
-  padding-top: 64px;
+  padding-top: var(--navbar-height, 72px);
   overflow-x: clip;
   color: var(--ab-ink);
   background: #fff;

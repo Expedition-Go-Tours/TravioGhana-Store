@@ -66,6 +66,10 @@
 }
 
 :root {
+  /* Height of the fixed storefront navbar. Desktop gets a little more
+     breathing room than the phone bar; every page that clears the navbar
+     reads this token instead of repeating the number. */
+  --navbar-height: 72px;
   /* Legacy aliases — map to the unified --bv-* / --dash-* tokens */
   --dash-accent: var(--bv-forest);
   --primary: var(--bv-accent);
@@ -465,3 +469,10 @@ html.lenis body {
   overflow: hidden;
 }
 
+
+/* Phones keep the compact 64px bar. */
+@media (max-width: 1024px) {
+  :root {
+    --navbar-height: 64px;
+  }
+}
