@@ -67,6 +67,18 @@ body:has(.ps-page) .navbar {
   padding-right: max(20px, calc((100% - 1200px) / 2));
 }
 
+/* Stays checkout: the page uses a 72rem column with 1rem/1.5rem gutters.
+   Match the navbar to the content's inner edges so the logo and the profile
+   item sit directly above the back link and booking cards. `body` already
+   reserves the preview-banner height, so only the content column is mirrored
+   here. */
+@media (min-width: 640px) {
+  body:has(.stay-checkout-shell) .navbar {
+    padding-left: max(1.5rem, calc((100% - 72rem) / 2 + 1.5rem));
+    padding-right: max(1.5rem, calc((100% - 72rem) / 2 + 1.5rem));
+  }
+}
+
 /* Hamburger - hidden on desktop */
 .nav-hamburger {
   display: none;

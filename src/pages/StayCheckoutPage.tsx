@@ -42,6 +42,7 @@ import {
   policyDetail,
   policyLabel,
 } from '../lib/staysFormat'
+import './StayCheckoutPage.css'
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
@@ -77,7 +78,11 @@ function initials(name: string | undefined): string {
 
 function CheckoutSteps({ step }: { step: 'details' | 'payment' }) {
   const activeIndex = step === 'details' ? 1 : 2
-  const steps = ['Your selection', 'Enter your details', 'Confirm your reservation']
+  const steps = [
+    { short: 'Selection', full: 'Your selection' },
+    { short: 'Details', full: 'Enter your details' },
+    { short: 'Payment', full: 'Confirm your reservation' },
+  ]
 
   return (
     <ol className="flex items-center gap-2 py-2 sm:gap-3" aria-label="Checkout progress">
@@ -85,7 +90,7 @@ function CheckoutSteps({ step }: { step: 'details' | 'payment' }) {
         const complete = index < activeIndex
         const active = index === activeIndex
         return (
-          <li key={label} className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
+          <li key={label.full} className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
             <span
               className={`grid h-7 w-7 shrink-0 place-items-center rounded-full border text-xs font-bold ${
                 complete
@@ -99,11 +104,12 @@ function CheckoutSteps({ step }: { step: 'details' | 'payment' }) {
               {complete ? <Check size={15} /> : index + 1}
             </span>
             <span
-              className={`truncate text-[11px] font-semibold sm:text-xs ${
+              className={`min-w-0 truncate text-[11px] font-semibold sm:text-xs ${
                 complete || active ? 'text-slate-800' : 'text-slate-400'
               }`}
             >
-              {label}
+              <span className="sm:hidden">{label.short}</span>
+              <span className="hidden sm:inline">{label.full}</span>
             </span>
             {index < steps.length - 1 && (
               <span className={`h-px flex-1 ${complete ? 'bg-emerald-500' : 'bg-slate-200'}`} />
@@ -154,7 +160,7 @@ function CheckoutSummary({
 
   return (
     <div className="space-y-4">
-      <section className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
+      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         {image && (
           <img
             src={image}
@@ -186,7 +192,7 @@ function CheckoutSummary({
         </div>
       </section>
 
-      <section className="rounded-3xl border border-slate-200 bg-white p-4 shadow-sm">
+      <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
         <h3 className="text-sm font-bold text-slate-900">Your booking details</h3>
         <dl className="mt-3 space-y-2.5 text-xs">
           <div>
@@ -213,7 +219,7 @@ function CheckoutSummary({
         </dl>
       </section>
 
-      <section className="rounded-3xl border border-slate-200 bg-white p-4 shadow-sm">
+      <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
         <h3 className="text-sm font-bold text-slate-900">Your price summary</h3>
         <div className="mt-3 flex justify-between gap-3 text-xs text-slate-600">
           <span>{room?.name || bookingRoomName || 'Room'}</span>
@@ -240,13 +246,13 @@ function CheckoutSummary({
         </div>
       </section>
 
-      <section className="rounded-3xl border border-slate-200 bg-white p-4 shadow-sm">
+      <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
         <h3 className="text-sm font-bold text-slate-900">How much will it cost to cancel?</h3>
         <p className="mt-2 text-xs font-semibold text-emerald-700">{policyLabel(policy)}</p>
         <p className="mt-1 text-[11px] leading-relaxed text-slate-500">{policyDetail(policy)}</p>
       </section>
 
-      <section className="rounded-3xl border border-slate-200 bg-white p-4 shadow-sm">
+      <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
         <h3 className="text-sm font-bold text-slate-900">Travio booking conditions</h3>
         <ul className="mt-2 space-y-1.5 text-[11px] leading-relaxed text-slate-600">
           <li className="flex items-start gap-1.5">
@@ -635,15 +641,17 @@ export default function StayCheckoutPage() {
         description={`Book ${stay.name} in ${stay.city || 'Ghana'} with live availability and secure USD payment.`}
         robots="noindex,nofollow"
       />
-      <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 lg:py-12">
+      <div className="stay-checkout-shell mx-auto w-full max-w-6xl px-4 pb-8 sm:px-6 lg:pb-12">
         <Link
           to={`/stays/${stay.slug}`}
-          className="inline-flex items-center gap-2 text-sm font-semibold text-slate-600 transition hover:text-slate-900"
+          title={`Back to ${stay.name}`}
+          className="inline-flex max-w-full min-w-0 items-center gap-2 text-sm font-semibold text-slate-600 transition hover:text-slate-900"
         >
-          <ArrowLeft size={16} /> Back to {stay.name}
+          <ArrowLeft size={16} className="shrink-0" />
+          <span className="truncate">Back to {stay.name}</span>
         </Link>
 
-        <div className="mt-5 rounded-3xl border border-emerald-100 bg-emerald-50/70 px-4 py-3 text-center text-sm font-semibold text-emerald-900">
+        <div className="mt-5 rounded-2xl border border-emerald-100 bg-emerald-50/70 px-4 py-3 text-center text-sm font-semibold text-emerald-900">
           {step === 'details'
             ? 'Great choice! You’re almost done.'
             : 'Almost there — complete your payment to confirm the reservation.'}
@@ -654,7 +662,7 @@ export default function StayCheckoutPage() {
         </div>
 
         <div className="mt-5 grid gap-6 lg:grid-cols-[0.72fr_1.28fr]">
-          <aside className="order-2 lg:order-1 lg:sticky lg:top-24 lg:self-start">
+          <aside className="lg:sticky lg:top-24 lg:self-start">
             <CheckoutSummary
               stay={stay}
               room={selectedRoom}
@@ -672,10 +680,10 @@ export default function StayCheckoutPage() {
             />
           </aside>
 
-          <div className="order-1 space-y-5 lg:order-2">
+          <div className="space-y-5">
             {step === 'details' ? (
               <form onSubmit={(event) => void handleDetailsNext(event)} className="space-y-5">
-                <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
+                <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                       <p className="text-xs font-semibold uppercase tracking-[0.16em] text-emerald-700">
@@ -688,7 +696,7 @@ export default function StayCheckoutPage() {
                     </div>
                   </div>
 
-                  <div className="mt-5 flex items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-4">
+                  <div className="mt-5 flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
                     <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-emerald-600 text-sm font-bold text-white">
                       {initials(user.name || user.email)}
                     </span>
@@ -703,7 +711,7 @@ export default function StayCheckoutPage() {
                     </div>
                   </div>
 
-                  <p className="mt-5 rounded-2xl border border-sky-100 bg-sky-50 px-4 py-3 text-sm text-sky-900">
+                  <p className="mt-5 rounded-xl border border-sky-100 bg-sky-50 px-4 py-3 text-sm text-sky-900">
                     Almost done! Just fill in the required info.
                   </p>
 
@@ -715,7 +723,7 @@ export default function StayCheckoutPage() {
                         value={guestFirstName}
                         onChange={(event) => setGuestFirstName(event.target.value)}
                         autoComplete="given-name"
-                        className="mt-2 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"
+                        className="mt-2 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"
                       />
                     </label>
                     <label className="block" htmlFor="stay-checkout-last-name">
@@ -725,7 +733,7 @@ export default function StayCheckoutPage() {
                         value={guestLastName}
                         onChange={(event) => setGuestLastName(event.target.value)}
                         autoComplete="family-name"
-                        className="mt-2 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"
+                        className="mt-2 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"
                       />
                     </label>
                     <label className="block sm:col-span-2" htmlFor="stay-checkout-email">
@@ -736,7 +744,7 @@ export default function StayCheckoutPage() {
                         value={guestEmail}
                         onChange={(event) => setGuestEmail(event.target.value)}
                         autoComplete="email"
-                        className="mt-2 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"
+                        className="mt-2 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"
                       />
                     </label>
                     <label className="block sm:col-span-2" htmlFor="stay-checkout-phone">
@@ -751,13 +759,13 @@ export default function StayCheckoutPage() {
                         autoComplete="tel"
                         maxLength={40}
                         placeholder="+233 …"
-                        className="mt-2 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"
+                        className="mt-2 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"
                       />
                     </label>
                   </div>
                 </section>
 
-                <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
+                <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
                   <div className="flex items-start justify-between gap-3">
                     <div>
                       <h2 className="text-lg font-bold text-slate-900">Your room</h2>
@@ -774,7 +782,7 @@ export default function StayCheckoutPage() {
 
                   <div className="mt-4 space-y-4">
                     {availability.rooms.map((room) => (
-                      <div key={room.id} className="rounded-2xl border border-slate-200 p-4">
+                      <div key={room.id} className="rounded-xl border border-slate-200 p-4">
                         <div className="flex flex-wrap items-start justify-between gap-2">
                           <div>
                             <h3 className="font-semibold text-slate-900">{room.name}</h3>
@@ -803,7 +811,7 @@ export default function StayCheckoutPage() {
                                   setSelectedRoomId(room.id)
                                   setSelectedPlanId(plan.ratePlanId || '')
                                 }}
-                                className={`flex w-full flex-wrap items-center justify-between gap-3 rounded-xl border p-3 text-left transition ${
+                                className={`flex w-full flex-wrap items-center justify-between gap-3 rounded-lg border p-3 text-left transition ${
                                   active
                                     ? 'border-emerald-500 bg-emerald-50'
                                     : 'border-slate-200 hover:border-slate-300'
@@ -846,19 +854,19 @@ export default function StayCheckoutPage() {
                   </div>
 
                   {availability.rooms.every((room) => !room.available) ? (
-                    <div className="mt-5 rounded-2xl bg-amber-50 p-4 text-sm text-amber-900">
+                    <div className="mt-5 rounded-xl bg-amber-50 p-4 text-sm text-amber-900">
                       No rooms are available for these dates. Try different dates or another stay.
                     </div>
                   ) : null}
                 </section>
 
-                <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
+                <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
                   <h2 className="text-lg font-bold text-slate-900">Payment timing</h2>
                   <div className="mt-4 grid gap-3 sm:grid-cols-2">
                     <button
                       type="button"
                       onClick={() => setPaymentTiming('now')}
-                      className={`rounded-2xl border p-4 text-left transition ${
+                      className={`rounded-xl border p-4 text-left transition ${
                         paymentTiming === 'now'
                           ? 'border-emerald-500 bg-emerald-50'
                           : 'border-slate-200 hover:border-slate-300'
@@ -875,7 +883,7 @@ export default function StayCheckoutPage() {
                       type="button"
                       onClick={() => payLaterOk && setPaymentTiming('later')}
                       disabled={!payLaterOk}
-                      className={`rounded-2xl border p-4 text-left transition ${
+                      className={`rounded-xl border p-4 text-left transition ${
                         paymentTiming === 'later'
                           ? 'border-emerald-500 bg-emerald-50'
                           : 'border-slate-200 hover:border-slate-300'
@@ -893,7 +901,7 @@ export default function StayCheckoutPage() {
                   </div>
                 </section>
 
-                <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
+                <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
                   <div className="flex items-start justify-between gap-3">
                     <div>
                       <h2 className="text-lg font-bold text-slate-900">Special requests</h2>
@@ -909,7 +917,7 @@ export default function StayCheckoutPage() {
                     rows={4}
                     maxLength={1000}
                     placeholder="Please write your requests in English."
-                    className="mt-3 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"
+                    className="mt-3 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"
                   />
                 </section>
 
@@ -942,7 +950,7 @@ export default function StayCheckoutPage() {
               </form>
             ) : (
               <div className="space-y-5">
-                <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
+                <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
                   <p className="text-xs font-semibold uppercase tracking-[0.16em] text-emerald-700">
                     Step 3
                   </p>
@@ -952,7 +960,7 @@ export default function StayCheckoutPage() {
                       ? 'Your room is held. Complete payment before the deadline below.'
                       : 'Choose a payment method and complete your booking securely.'}
                   </p>
-                  <div className="mt-4 grid gap-3 rounded-2xl border border-slate-100 bg-slate-50 p-4 text-xs sm:grid-cols-2">
+                  <div className="mt-4 grid gap-3 rounded-xl border border-slate-100 bg-slate-50 p-4 text-xs sm:grid-cols-2">
                     <div>
                       <span className="text-slate-500">Guest</span>
                       <p className="font-semibold text-slate-900">{booking?.guestName}</p>
@@ -975,7 +983,7 @@ export default function StayCheckoutPage() {
                 </section>
 
                 {paymentTiming === 'later' ? (
-                  <section className="rounded-3xl border border-emerald-200 bg-emerald-50 p-6">
+                  <section className="rounded-2xl border border-emerald-200 bg-emerald-50 p-6">
                     <div className="flex items-start gap-3">
                       <Sparkles size={20} className="mt-0.5 shrink-0 text-emerald-700" />
                       <div>
@@ -1019,7 +1027,7 @@ export default function StayCheckoutPage() {
                   />
                 ) : null}
 
-                <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
+                <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
                   <h2 className="text-sm font-bold text-slate-900">Before you confirm</h2>
                   <ul className="mt-3 space-y-2 text-xs leading-relaxed text-slate-600">
                     <li className="flex items-start gap-2">

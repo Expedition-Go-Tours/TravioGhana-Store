@@ -117,7 +117,7 @@ export default function StayPaymentPanel({
 
   if (paid) {
     return (
-      <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-5 text-sm text-emerald-900">
+      <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-5 text-sm text-emerald-900">
         <p className="flex items-center gap-2 font-semibold">
           <Lock size={16} /> {paymentStatusLabel(booking.paymentStatus)}
         </p>
@@ -131,14 +131,14 @@ export default function StayPaymentPanel({
 
   if (cancelled) {
     return (
-      <div className="rounded-2xl border border-slate-200 bg-slate-50 p-5 text-sm text-slate-700">
+      <div className="rounded-xl border border-slate-200 bg-slate-50 p-5 text-sm text-slate-700">
         This booking was cancelled, so online payment is closed.
       </div>
     )
   }
 
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+    <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h3 className="text-base font-semibold text-slate-900">
@@ -161,7 +161,7 @@ export default function StayPaymentPanel({
             type="button"
             onClick={() => { setProvider('STRIPE'); if (!clientSecret) void startCard() }}
             disabled={state !== 'idle'}
-            className={`flex items-center justify-between rounded-xl border p-4 text-left transition ${
+            className={`flex items-center justify-between rounded-lg border p-4 text-left transition ${
               provider === 'STRIPE' ? 'border-emerald-500 bg-emerald-50' : 'border-slate-200 hover:border-slate-300'
             } disabled:opacity-60`}
           >
@@ -174,7 +174,7 @@ export default function StayPaymentPanel({
             type="button"
             onClick={() => { setProvider('PAYPAL'); void startPaypal() }}
             disabled={state !== 'idle'}
-            className={`flex items-center justify-between rounded-xl border p-4 text-left transition ${
+            className={`flex items-center justify-between rounded-lg border p-4 text-left transition ${
               provider === 'PAYPAL' ? 'border-emerald-500 bg-emerald-50' : 'border-slate-200 hover:border-slate-300'
             } disabled:opacity-60`}
           >
@@ -213,7 +213,7 @@ export default function StayPaymentPanel({
       )}
 
       {error && (
-        <p role="alert" className="mt-4 rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-700">
+        <p role="alert" className="mt-4 rounded-lg bg-rose-50 px-4 py-3 text-sm text-rose-700">
           {error}
         </p>
       )}

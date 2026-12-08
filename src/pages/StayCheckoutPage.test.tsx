@@ -126,6 +126,26 @@ beforeEach(() => {
 })
 
 describe('StayCheckoutPage', () => {
+  it('links back to the property and keeps both progress label variants', async () => {
+    render(
+      <MemoryRouter initialEntries={['/stays/test-stay/book?checkIn=2026-12-20&checkOut=2026-12-22&adults=2&children=0&rooms=1']}>
+        <Routes>
+          <Route path="/stays/:slug/book" element={<StayCheckoutPage />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+
+    expect(await screen.findByRole('heading', { name: 'Enter your details' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Back to Test Stay' })).toHaveAttribute(
+      'href',
+      '/stays/test-stay',
+    )
+    expect(screen.getAllByText('Your selection').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('Selection').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('Confirm your reservation').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('Payment').length).toBeGreaterThan(0)
+  })
+
   it('moves from guest details to the payment step and creates the hold', async () => {
     render(
       <MemoryRouter initialEntries={['/stays/test-stay/book?checkIn=2026-12-20&checkOut=2026-12-22&adults=2&children=0&rooms=1']}>

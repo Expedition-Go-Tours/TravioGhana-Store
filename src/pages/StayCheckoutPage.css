@@ -1,0 +1,12 @@
+/* Checkout sits under the fixed storefront navbar. Reserve the navbar's
+   height here so the back link is never hidden behind it; `body` already
+   handles the optional preview-banner offset. */
+.stay-checkout-shell {
+  padding-top: calc(var(--navbar-height, 64px) + 1.5rem);
+}
+
+@media (min-width: 1024px) {
+  .stay-checkout-shell {
+    padding-top: calc(var(--navbar-height, 64px) + 3rem);
+  }
+}
