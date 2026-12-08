@@ -808,6 +808,12 @@
   line-height: 1.5;
 }
 
+.rh-results-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
 .rh-sort {
   display: flex;
   align-items: center;
@@ -833,7 +839,6 @@
   display: none;
   align-items: center;
   gap: 8px;
-  margin-bottom: 16px;
   padding: 10px 14px;
   border: 1px solid var(--bv-line, #d8dfda);
   border-radius: 999px;
@@ -1287,10 +1292,10 @@
 
   .rh-filters {
     position: sticky;
-    top: calc(72px + var(--preview-banner-height, 0px));
+    top: calc(var(--navbar-height, 64px) + var(--preview-banner-height, 0px));
     z-index: 20;
     display: none;
-    max-height: calc(100vh - 80px - var(--preview-banner-height, 0px));
+    max-height: calc(100vh - var(--navbar-height, 64px) - 16px - var(--preview-banner-height, 0px));
   }
 
   .rh-filters--open {
@@ -1381,14 +1386,80 @@
     gap: 12px;
   }
 
+  /* Compact results header: the heading block dissolves so the h1 stacks
+     directly above a sticky toolbar row (sort + filters). The subtitle is
+     desktop-only chrome on phones. */
   .rh-results-heading {
-    align-items: start;
-    flex-direction: column;
+    display: contents;
+  }
+
+  .rh-results-heading > div:first-child {
+    margin-bottom: 12px;
+  }
+
+  .rh-results-heading p {
+    display: none;
+  }
+
+  .rh-results-toolbar {
+    position: sticky;
+    top: calc(var(--navbar-height, 64px) + var(--preview-banner-height, 0px));
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+    padding: 8px 0;
+    /* No white bar: the page shows through, and the controls carry their own
+       white fill + border. The blur keeps scrolling cards from fighting the
+       pill text without painting a strip. */
+    background: transparent;
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
   }
 
   .rh-sort {
+    flex: 1;
+  }
+
+  /* The visible pill is the select itself; keep "Sort by" for the label. */
+  .rh-sort > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .rh-sort select {
     width: 100%;
-    justify-content: space-between;
+    min-height: 42px;
+    padding: 8px 14px;
+    border-radius: 999px;
+  }
+
+  .rh-mobile-filter-toggle {
+    flex: 1;
+    justify-content: center;
+    min-height: 42px;
+    border-radius: 999px;
+  }
+
+  /* One swipeable row of chips instead of a wrapping stack. */
+  .rh-active-filters {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin-bottom: 12px;
+    scrollbar-width: none;
+  }
+
+  .rh-active-filters::-webkit-scrollbar {
+    display: none;
+  }
+
+  .rh-active-filters button {
+    flex: 0 0 auto;
   }
 }
 

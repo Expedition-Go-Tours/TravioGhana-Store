@@ -66,6 +66,9 @@
 }
 
 :root {
+  /* Fixed navbar height (Navbar.css). Sticky sub-bars offset by this, not by
+     a hardcoded number, so a change to the chrome can't reopen a gap. */
+  --navbar-height: 64px;
   /* Legacy aliases — map to the unified --bv-* / --dash-* tokens */
   --dash-accent: var(--bv-forest);
   --primary: var(--bv-accent);
@@ -486,3 +489,40 @@ html.lenis body {
 /* Vertical tab switches are animated by framer-motion on the route shell
    (see App.tsx). Nothing to do here: the shell is keyed by pathname and uses
    the `vertical-switch-enter` flag as its one-shot trigger. */
+
+/* Tab switches also opt into the View Transitions API (viewTransition on the
+   switch links): the shell cross-fades while the hero stays put, so the swap
+   never shows an empty frame. Reduced motion gets an instant switch. */
+.route-shell {
+  view-transition-name: route-shell;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-old(route-shell) {
+    animation: routeShellFadeOut 140ms ease both;
+  }
+
+  ::view-transition-new(route-shell) {
+    animation: routeShellFadeIn 220ms ease both;
+  }
+}
+
+@keyframes routeShellFadeOut {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes routeShellFadeIn {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(route-shell),
+  ::view-transition-old(route-shell),
+  ::view-transition-new(route-shell) {
+    animation: none;
+  }
+}
