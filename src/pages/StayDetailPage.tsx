@@ -1,9 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { AnimatePresence } from 'framer-motion'
 import { ArrowLeft, Check, ExternalLink, Images, ShieldCheck } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import type { DateRange } from 'react-day-picker'
 import { toast } from 'sonner'
+import { useStayAvailability } from '../hooks/useStayAvailability'
 import SEO, { buildBreadcrumbSchema } from '../components/SEO'
 import Footer from '../components/Footer'
 import FormattedPrice from '../components/FormattedPrice'
@@ -56,12 +58,24 @@ const STAY_TABS = [
   { key: 'supplier', label: 'Supplier' },
 ]
 
-/**
- * The public Stays checkout ships separately from the read-only catalogue.
- * Until `VITE_STAYS_CHECKOUT_ENABLED=true`, live cards keep the request flow
- * instead of linking to a `/book` page whose API routes are not deployed yet.
- */
-const STAYS_CHECKOUT_ENABLED = import.meta.env.VITE_STAYS_CHECKOUT_ENABLED === 'true'
+// Live Stays checkout is live; an explicit `false` remains a rollout kill
+// switch for environments where the checkout API or payment keys are missing.
+const STAYS_CHECKOUT_ENABLED = import.meta.env.VITE_STAYS_CHECKOUT_ENABLED !== 'false'
+
+// Same transition used by the tour detail booking widget. It is lazy so the
+// Lottie dependency stays out of the property-detail route chunk.
+const BookingTransition = lazy(() => import('../components/BookingTransition'))
+
+function warmStayCheckoutTransition(): void {
+  void import('../components/BookingTransition')
+    .then((mod) => mod.warmBookingTransition())
+    .catch(() => {
+      /* best-effort: the transition still loads on click */
+    })
+  void import('./StayCheckoutPage').catch(() => {
+    /* best-effort: the checkout route still loads normally */
+  })
+}
 
 function StayNotFound() {
   return (
@@ -272,6 +286,8 @@ function noAvailabilityMessage(checkIn: string, checkOut: string): string {
   return `No rooms are available for ${formatStayDate(checkIn)} – ${formatStayDate(checkOut)}. Try different dates.`
 }
 
+const DETAIL_SKELETON_MIN_MS = 500
+
 export default function StayDetailPage() {
   const { slug } = useParams<{ slug: string }>()
   const { stay, loading: stayLoading } = useStay(slug)
@@ -290,6 +306,13 @@ export default function StayDetailPage() {
   const [activeTab, setActiveTab] = useState('overview')
   const [requested, setRequested] = useState(false)
   const [selectedRoomName, setSelectedRoomName] = useState<string | null>(null)
+  const [showCheckoutTransition, setShowCheckoutTransition] = useState(false)
+  const pendingCheckoutUrlRef = useRef<string | null>(null)
+  const checkoutCommittedRef = useRef(false)
+  const liveAvailabilityKeyRef = useRef<string | null>(null)
+  // Cached live inventory can resolve in a frame, which makes the skeleton
+  // flash rather than register. Keep it visible for a short minimum window.
+  const [skeletonReadySlug, setSkeletonReadySlug] = useState<string | null>(null)
   const today = todayIsoDate()
   const [dateRange, setDateRange] = useState<DateRange | undefined>(() => {
     const from = detailDateFromIso(searchParams.get('checkIn'))
@@ -301,6 +324,14 @@ export default function StayDetailPage() {
   )
   const noAvailabilityKeyRef = useRef<string | null>(null)
   const viewedStayId = stay?.id
+
+  useEffect(() => {
+    if (!slug) return
+    const timer = window.setTimeout(() => setSkeletonReadySlug(slug), DETAIL_SKELETON_MIN_MS)
+    return () => window.clearTimeout(timer)
+  }, [slug])
+
+  const skeletonWindowOpen = Boolean(slug) && skeletonReadySlug !== slug
 
   useEffect(() => {
     if (searchParams.get('payment') === 'cancelled') {
@@ -333,6 +364,11 @@ export default function StayDetailPage() {
     isFetching: isRateFetching,
     refetch: refetchRate,
   } = useStayBooking(stay, debouncedBookingQuery)
+  const liveAvailability = useStayAvailability(
+    stay,
+    debouncedBookingQuery,
+    STAYS_CHECKOUT_ENABLED,
+  )
   const liveRoomName = view?.rate.room?.name ?? null
   // The live room is selected by default. A user-selected name only sticks
   // while it still matches the room the latest live query returned.
@@ -365,6 +401,71 @@ export default function StayDetailPage() {
     noAvailabilityKeyRef.current = key
     toast.error(noAvailabilityMessage(checkInIso, checkOutIso))
   }, [stay, checkInIso, checkOutIso, guestSelection, isRateFetching, bookingStatus])
+
+  // Live Travio inventory gets the same sold-out toast, but from the Stays
+  // availability endpoint rather than Booking.com.
+  useEffect(() => {
+    if (!stay || stay.source !== 'live-api' || !STAYS_CHECKOUT_ENABLED) return
+    if (!checkInIso || !checkOutIso || !guestSelection) return
+    if (liveAvailability.isChecking || liveAvailability.isError || !liveAvailability.data) return
+
+    if (liveAvailability.hasAvailability) {
+      liveAvailabilityKeyRef.current = null
+      return
+    }
+
+    const key = [
+      stay.id,
+      checkInIso,
+      checkOutIso,
+      guestSelection.adults,
+      guestSelection.children,
+      guestSelection.rooms,
+    ].join('|')
+    if (liveAvailabilityKeyRef.current === key) return
+    liveAvailabilityKeyRef.current = key
+    toast.error(noAvailabilityMessage(checkInIso, checkOutIso))
+  }, [
+    stay,
+    checkInIso,
+    checkOutIso,
+    guestSelection,
+    liveAvailability.isChecking,
+    liveAvailability.isError,
+    liveAvailability.data,
+    liveAvailability.hasAvailability,
+  ])
+
+  const finishCheckoutNavigation = useCallback(() => {
+    if (checkoutCommittedRef.current) return
+    checkoutCommittedRef.current = true
+    const url = pendingCheckoutUrlRef.current
+    if (url) navigate(url)
+    else setShowCheckoutTransition(false)
+  }, [navigate])
+
+  // Safety net matching the tour booking transition: if the lazy animation
+  // stalls, complete the navigation instead of stranding the guest.
+  useEffect(() => {
+    if (!showCheckoutTransition) return
+    const watchdog = window.setTimeout(finishCheckoutNavigation, 6000)
+    return () => window.clearTimeout(watchdog)
+  }, [showCheckoutTransition, finishCheckoutNavigation])
+
+  // Warm the transition and checkout chunk while the guest is still browsing.
+  useEffect(() => {
+    if (!stay || stay.source !== 'live-api' || !STAYS_CHECKOUT_ENABLED) return
+    const idleWindow = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number
+      cancelIdleCallback?: (id: number) => void
+    }
+    if (typeof idleWindow.requestIdleCallback === 'function') {
+      const id = idleWindow.requestIdleCallback(warmStayCheckoutTransition, { timeout: 2500 })
+      return () => idleWindow.cancelIdleCallback?.(id)
+    }
+    const id = window.setTimeout(warmStayCheckoutTransition, 1200)
+    return () => window.clearTimeout(id)
+  }, [stay])
 
   // Feed the stays home's "Continue where you left off" rail, matching how
   // viewing a tour records it for the tours homepage.
@@ -428,10 +529,9 @@ export default function StayDetailPage() {
     }
   }, [stay?.id])
 
-  if (!stay) {
-    if (stayLoading) return <StayDetailSkeleton />
-    return <StayNotFound />
-  }
+  if (stayLoading || skeletonWindowOpen) return <StayDetailSkeleton />
+
+  if (!stay) return <StayNotFound />
 
   const detail = view ?? buildStayDetailView({
     stay,
@@ -447,6 +547,24 @@ export default function StayDetailPage() {
   const liveApiStay = stay.source === 'live-api'
   const travioLive = liveApiStay && STAYS_CHECKOUT_ENABLED
   const checkoutOpeningSoon = liveApiStay && !STAYS_CHECKOUT_ENABLED
+  const bookingButtonLabel = liveApiStay && STAYS_CHECKOUT_ENABLED
+    ? (!hasBookingSelection
+        ? 'Select dates & guests'
+        : liveAvailability.isChecking
+          ? 'Checking availability…'
+          : liveAvailability.isError
+            ? 'Check availability'
+            : liveAvailability.hasAvailability
+              ? 'Book Reservation'
+              : 'No rooms available')
+    : (travioLive ? 'Check live availability & book' : 'Request this stay')
+  const bookingButtonDisabled = liveApiStay && STAYS_CHECKOUT_ENABLED
+    ? (
+        !hasBookingSelection
+        || liveAvailability.isChecking
+        || (!liveAvailability.hasAvailability && !liveAvailability.isError)
+      )
+    : false
   const displayNightlyUsd = detail.rate.nightlyUsd ?? stayPriceUsd(stay)
   const saved = isSaved(stay.id)
   const stayReviews = STAY_REVIEWS.filter((review) => review.stayId === stay.id)
@@ -797,6 +915,33 @@ export default function StayDetailPage() {
                 if (guestSelection.childAges.length) {
                   params.set('childAges', guestSelection.childAges.join(','))
                 }
+                if (liveApiStay && STAYS_CHECKOUT_ENABLED) {
+                  if (liveAvailability.isError) {
+                    liveAvailability.refetch()
+                    return
+                  }
+                  if (!liveAvailability.hasAvailability) {
+                    toast.error(noAvailabilityMessage(checkInIso, checkOutIso))
+                    return
+                  }
+                  const preferredRoom = liveAvailability.availableRooms[0]
+                  if (preferredRoom) {
+                    params.set('roomId', preferredRoom.id)
+                    params.set('room', preferredRoom.name)
+                    const preferredPlan = preferredRoom.ratePlans.find(
+                      (plan) => plan.available && plan.ratePlanId,
+                    )
+                    if (preferredPlan?.ratePlanId) {
+                      params.set('ratePlanId', preferredPlan.ratePlanId)
+                    }
+                  }
+                  const checkoutUrl = `/stays/${stay.slug}/book?${params.toString()}`
+                  pendingCheckoutUrlRef.current = checkoutUrl
+                  checkoutCommittedRef.current = false
+                  warmStayCheckoutTransition()
+                  setShowCheckoutTransition(true)
+                  return
+                }
                 if (!travioLive) {
                   setRequested(true)
                   return
@@ -823,8 +968,15 @@ export default function StayDetailPage() {
                   summary={guests}
                 />
               </div>
-              <button className="td-check" type="submit">
-                {travioLive ? 'Check live availability & book' : 'Request this stay'}
+              <button
+                className="td-check"
+                type="submit"
+                disabled={bookingButtonDisabled}
+                onPointerEnter={liveApiStay && STAYS_CHECKOUT_ENABLED ? warmStayCheckoutTransition : undefined}
+                onFocus={liveApiStay && STAYS_CHECKOUT_ENABLED ? warmStayCheckoutTransition : undefined}
+                onTouchStart={liveApiStay && STAYS_CHECKOUT_ENABLED ? warmStayCheckoutTransition : undefined}
+              >
+                {bookingButtonLabel}
               </button>
             </form>
 
@@ -972,6 +1124,17 @@ export default function StayDetailPage() {
       </main>
 
       <Footer />
+
+      <AnimatePresence>
+        {showCheckoutTransition && (
+          <Suspense fallback={null}>
+            <BookingTransition
+              onDone={finishCheckoutNavigation}
+              caption="Preparing your reservation"
+            />
+          </Suspense>
+        )}
+      </AnimatePresence>
       </div>
     </>
   )

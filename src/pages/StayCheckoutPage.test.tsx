@@ -1,0 +1,176 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import type { ApiAvailability, ApiQuote, ApiStay, ApiStayBooking } from '../lib/staysApi'
+import StayCheckoutPage from './StayCheckoutPage'
+
+const api = vi.hoisted(() => ({
+  getStay: vi.fn(),
+  getAvailability: vi.fn(),
+  quoteStay: vi.fn(),
+  createStayBooking: vi.fn(),
+  getStayBooking: vi.fn(),
+}))
+
+vi.mock('../lib/staysApi', () => api)
+vi.mock('../hooks/useStays', () => ({ useStaysVersion: () => 0 }))
+vi.mock('../hooks/useAuthUser', () => ({
+  useAuthUser: () => ({ id: 'user-1', name: 'Test Guest', email: 'guest@example.com' }),
+}))
+vi.mock('../context/AuthContext', () => ({
+  useAuthContext: () => ({ promptSignIn: vi.fn() }),
+}))
+vi.mock('../components/stays/StayPaymentPanel', () => ({
+  default: () => <div>PAYMENT PANEL</div>,
+}))
+vi.mock('../components/SEO', () => ({ default: () => null }))
+vi.mock('sonner', () => ({
+  toast: { error: vi.fn(), success: vi.fn() },
+}))
+
+const stay: ApiStay = {
+  id: 'stay-1',
+  slug: 'test-stay',
+  name: 'Test Stay',
+  type: 'Hotel',
+  city: 'Accra',
+  area: 'Ridge',
+  country: 'Ghana',
+  address: '1 Test Road',
+  photos: [],
+  coverPhoto: null,
+  features: ['Free Wi-Fi'],
+  categories: ['hotels'],
+  priceGhs: 1550,
+  priceUsd: 100,
+  roomCount: 1,
+  maxGuests: 2,
+}
+
+const availability: ApiAvailability = {
+  propertyId: 'stay-1',
+  slug: 'test-stay',
+  checkIn: '2026-12-20',
+  checkOut: '2026-12-22',
+  nights: 2,
+  travellers: { adults: 2, childAges: [], totalGuests: 2 },
+  rooms: [{
+    id: 'room-1',
+    name: 'Standard Room',
+    kind: 'Standard',
+    adults: 2,
+    children: 0,
+    available: true,
+    ratePlans: [{
+      ratePlanId: 'plan-1',
+      ratePlanName: 'Flexible rate',
+      available: true,
+      amount: 200,
+      sourceAmount: 3100,
+      sourceCurrency: 'GHS',
+      fxRate: 15.5,
+      cancellationPolicy: { cancellation: 'Free cancellation', freeCancellationHours: 24 },
+    }],
+  }],
+  currency: 'USD',
+}
+
+const quote: ApiQuote = {
+  propertyId: 'stay-1',
+  slug: 'test-stay',
+  roomId: 'room-1',
+  roomName: 'Standard Room',
+  ratePlanId: 'plan-1',
+  ratePlanName: 'Flexible rate',
+  checkIn: '2026-12-20',
+  checkOut: '2026-12-22',
+  nights: 2,
+  total: 3100,
+  currency: 'USD',
+  sourceCurrency: 'GHS',
+  sourceAmount: 3100,
+  amount: 200,
+  fxRate: 15.5,
+  cancellationPolicy: { cancellation: 'Free cancellation', freeCancellationHours: 24 },
+}
+
+const booking: ApiStayBooking = {
+  id: 'booking-1',
+  bookingNumber: 'TRG-S-1',
+  propertyId: 'stay-1',
+  propertyName: 'Test Stay',
+  guestName: 'Test Guest',
+  guestEmail: 'guest@example.com',
+  roomId: 'room-1',
+  roomName: 'Standard Room',
+  ratePlanId: 'plan-1',
+  ratePlanName: 'Flexible rate',
+  checkIn: '2026-12-20',
+  checkOut: '2026-12-22',
+  nights: 2,
+  guests: 2,
+  amount: 200,
+  currency: 'USD',
+  status: 'NEW',
+  paymentStatus: 'PENDING',
+  paymentTiming: 'now',
+}
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  api.getStay.mockResolvedValue(stay)
+  api.getAvailability.mockResolvedValue(availability)
+  api.quoteStay.mockResolvedValue(quote)
+  api.createStayBooking.mockResolvedValue({ booking, paymentLink: null })
+  api.getStayBooking.mockResolvedValue(booking)
+})
+
+describe('StayCheckoutPage', () => {
+  it('moves from guest details to the payment step and creates the hold', async () => {
+    render(
+      <MemoryRouter initialEntries={['/stays/test-stay/book?checkIn=2026-12-20&checkOut=2026-12-22&adults=2&children=0&rooms=1']}>
+        <Routes>
+          <Route path="/stays/:slug/book" element={<StayCheckoutPage />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+
+    expect(await screen.findByRole('heading', { name: 'Enter your details' })).toBeInTheDocument()
+
+    fireEvent.change(screen.getByLabelText('First name *'), { target: { value: 'Test' } })
+    fireEvent.change(screen.getByLabelText('Last name *'), { target: { value: 'Guest' } })
+    fireEvent.change(screen.getByLabelText('Email address *'), { target: { value: 'guest@example.com' } })
+    fireEvent.change(screen.getByLabelText('Telephone (mobile preferred)'), { target: { value: '+233200000000' } })
+    const next = screen.getByRole('button', { name: /Next: Final details/ })
+    await waitFor(() => expect(next).toBeEnabled())
+    fireEvent.click(next)
+
+    await waitFor(() => expect(api.createStayBooking).toHaveBeenCalledTimes(1))
+    expect(api.createStayBooking).toHaveBeenCalledWith(expect.objectContaining({
+      guestFirstName: 'Test',
+      guestLastName: 'Guest',
+      guestEmail: 'guest@example.com',
+      guestPhone: '+233200000000',
+      paymentTiming: 'now',
+    }))
+
+    expect(await screen.findByText('PAYMENT PANEL')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Confirm your reservation' })).toBeInTheDocument()
+  })
+
+  it('resumes an existing reservation and uses its dates on the payment step', async () => {
+    render(
+      <MemoryRouter initialEntries={['/stays/test-stay/book?bookingId=booking-1']}>
+        <Routes>
+          <Route path="/stays/:slug/book" element={<StayCheckoutPage />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+
+    expect(await screen.findByRole('heading', { name: 'Confirm your reservation' })).toBeInTheDocument()
+    expect(api.getStayBooking).toHaveBeenCalledWith('booking-1')
+    expect(screen.getByText('Sun, 20 Dec 2026')).toBeInTheDocument()
+    expect(screen.getByText('Tue, 22 Dec 2026')).toBeInTheDocument()
+    expect(await screen.findByText('PAYMENT PANEL')).toBeInTheDocument()
+  })
+})

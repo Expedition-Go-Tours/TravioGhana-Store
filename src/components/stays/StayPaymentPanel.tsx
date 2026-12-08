@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { CreditCard, Loader2, Lock, Wallet } from 'lucide-react'
 import { toast } from 'sonner'
@@ -16,6 +16,8 @@ interface StayPaymentPanelProps {
   onRefresh?: () => void
   /** Copy shown above the payment options, e.g. a pay-later deadline. */
   note?: string | null
+  /** Checkout step layout: auto-open card fields and label the final action. */
+  checkout?: boolean
 }
 
 /**
@@ -25,7 +27,12 @@ interface StayPaymentPanelProps {
  * panel only turns the existing row into a charge. PayPal leaves the app for
  * approval and returns through /stays/payment/paypal/return.
  */
-export default function StayPaymentPanel({ booking, onRefresh, note }: StayPaymentPanelProps) {
+export default function StayPaymentPanel({
+  booking,
+  onRefresh,
+  note,
+  checkout = false,
+}: StayPaymentPanelProps) {
   const navigate = useNavigate()
   const { promptSignIn } = useAuthContext()
   const [provider, setProvider] = useState<'STRIPE' | 'PAYPAL'>('STRIPE')
@@ -84,6 +91,16 @@ export default function StayPaymentPanel({ booking, onRefresh, note }: StayPayme
     }
   }
 
+  const autoStartedRef = useRef(false)
+  useEffect(() => {
+    if (!checkout || autoStartedRef.current) return
+    autoStartedRef.current = true
+    void startCard()
+    // The auto-open is a one-shot for the checkout step; provider changes are
+    // user-driven from here.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [checkout])
+
   const confirmCard = async () => {
     const handle = handleRef.current
     if (!handle) return
@@ -124,9 +141,13 @@ export default function StayPaymentPanel({ booking, onRefresh, note }: StayPayme
     <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h3 className="text-base font-semibold text-slate-900">Pay for your stay</h3>
+          <h3 className="text-base font-semibold text-slate-900">
+            {checkout ? 'How do you want to pay?' : 'Pay for your stay'}
+          </h3>
           <p className="mt-1 text-sm text-slate-600">
-            {note || 'Pay securely by card or PayPal. The amount is charged in USD.'}
+            {note || (checkout
+              ? 'Choose a payment method to complete your reservation. The amount is charged in USD.'
+              : 'Pay securely by card or PayPal. The amount is charged in USD.')}
           </p>
         </div>
         <div className="rounded-full bg-slate-100 px-3 py-1 text-sm font-semibold text-slate-900">
@@ -134,11 +155,11 @@ export default function StayPaymentPanel({ booking, onRefresh, note }: StayPayme
         </div>
       </div>
 
-      {!clientSecret && (
+      {(!clientSecret || checkout) && (
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
           <button
             type="button"
-            onClick={() => { setProvider('STRIPE'); void startCard() }}
+            onClick={() => { setProvider('STRIPE'); if (!clientSecret) void startCard() }}
             disabled={state !== 'idle'}
             className={`flex items-center justify-between rounded-xl border p-4 text-left transition ${
               provider === 'STRIPE' ? 'border-emerald-500 bg-emerald-50' : 'border-slate-200 hover:border-slate-300'
@@ -183,7 +204,7 @@ export default function StayPaymentPanel({ booking, onRefresh, note }: StayPayme
             className="flex w-full items-center justify-center gap-2 rounded-full bg-emerald-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {state === 'confirming' ? <Loader2 size={16} className="animate-spin" /> : <Lock size={16} />}
-            Pay {formatUsd(amount)}
+            {checkout ? 'Complete booking' : `Pay ${formatUsd(amount)}`}
           </button>
           <p className="text-center text-xs text-slate-500">
             Card details are handled by Stripe. Travio never stores them.

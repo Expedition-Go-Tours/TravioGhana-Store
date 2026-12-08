@@ -81,11 +81,11 @@ const liveProperty: BookingProperty = {
 const DEFAULT_PATH =
   '/stays/kempinski-hotel-gold-coast-city?checkIn=2026-12-08&checkOut=2026-12-11&guests=1%20room%20%C2%B7%202%20guests'
 
-function renderPage(path = DEFAULT_PATH) {
+async function renderPage(path = DEFAULT_PATH) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   })
-  return render(
+  const result = render(
     <QueryClientProvider client={queryClient}>
       <MemoryRouter initialEntries={[path]}>
         <Routes>
@@ -94,6 +94,12 @@ function renderPage(path = DEFAULT_PATH) {
       </MemoryRouter>
     </QueryClientProvider>,
   )
+  await screen.findByRole(
+    'heading',
+    { level: 1, name: 'Kempinski Hotel Gold Coast City' },
+    { timeout: 3000 },
+  )
+  return result
 }
 
 beforeEach(() => {
@@ -123,7 +129,7 @@ afterEach(() => {
 
 describe('StayDetailPage', () => {
   it('renders the Booking.com-style sections and live rate state', async () => {
-    renderPage()
+    await renderPage()
 
     expect(screen.getByRole('heading', { level: 1, name: 'Kempinski Hotel Gold Coast City' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Property highlights' })).toBeInTheDocument()
@@ -137,14 +143,14 @@ describe('StayDetailPage', () => {
 
   it('shows an indicative fallback when live Booking.com data is unavailable', async () => {
     fetchBookingMock.mockResolvedValue({ status: 'unavailable', property: null })
-    renderPage()
+    await renderPage()
 
     expect((await screen.findAllByText('Indicative rate', {}, { timeout: 3000 })).length).toBeGreaterThan(0)
     expect(screen.getByText(/Live Booking.com rates are unavailable/)).toBeInTheDocument()
   })
 
-  it('starts with empty dates and guests and no availability warning', () => {
-    renderPage('/stays/kempinski-hotel-gold-coast-city')
+  it('starts with empty dates and guests and no availability warning', async () => {
+    await renderPage('/stays/kempinski-hotel-gold-coast-city')
 
     expect(screen.getAllByText('Select dates').length).toBeGreaterThan(0)
     expect(screen.getAllByText('Select guests').length).toBeGreaterThan(0)
@@ -157,7 +163,7 @@ describe('StayDetailPage', () => {
   })
 
   it('keeps the request-ready state for a reference-catalogue card', async () => {
-    renderPage()
+    await renderPage()
 
     const request = await screen.findByRole('button', { name: 'Request this stay' })
     const status = screen.getByText(/Stay request ready/).closest('[role="status"]')
@@ -167,7 +173,7 @@ describe('StayDetailPage', () => {
   })
 
   it('removes the booking-card manage and Booking.com links but keeps the source link', async () => {
-    renderPage()
+    await renderPage()
 
     const card = document.querySelector('.td-book-card')
     expect(card).not.toBeNull()
@@ -197,7 +203,7 @@ describe('StayDetailPage', () => {
         soldOut: true,
       },
     })
-    renderPage()
+    await renderPage()
 
     expect(await screen.findByText('No Booking.com rate for these dates', {}, { timeout: 3000 }))
       .toBeInTheDocument()
@@ -210,7 +216,7 @@ describe('StayDetailPage', () => {
   })
 
   it('renders the Key Info, Reviews and Supplier tabs', async () => {
-    renderPage()
+    await renderPage()
 
     const tabs = screen.getAllByRole('button')
     const keyInfo = tabs.find((button) => button.textContent === 'Key Info')
