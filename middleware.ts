@@ -713,6 +713,59 @@ async function fetchBookingSearch(
   return { ok: true, body }
 }
 
+/**
+ * Vercel Preview may not have the SerpApi key. The platform API does, so ask
+ * it for the raw city inventory and keep all normalisation here. The key never
+ * reaches the browser.
+ */
+async function fetchBackendBookingProperties(
+  params: BookingSearchParams,
+): Promise<{ ok: true; properties: SerpApiBookingPropertyRaw[] } | { ok: false; reason: BookingSearchFailure }> {
+  const env = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env
+  const configured = env?.BOOKING_SEARCH_API_URL?.trim() || env?.VITE_API_URL?.trim() || 'https://api.travioghana.com'
+  const origin = configured.replace(/\/api\/?$/, '').replace(/\/+$/, '')
+  const query = new URLSearchParams({
+    q: params.query,
+    city: params.city,
+    checkIn: params.checkIn,
+    checkOut: params.checkOut,
+    adults: String(params.adults),
+    children: String(params.children),
+    rooms: String(params.rooms),
+  })
+  if (params.children > 0 && params.childAges.length > 0) {
+    query.set('childAges', params.childAges.join(','))
+  }
+
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), BOOKING_TIMEOUT_MS)
+  let response: Response
+  try {
+    response = await fetch(`${origin}/api/travioghana/booking-search?${query.toString()}`, {
+      signal: controller.signal,
+      headers: { accept: 'application/json' },
+    })
+  } catch {
+    return { ok: false, reason: 'upstream' }
+  } finally {
+    clearTimeout(timer)
+  }
+
+  if (!response.ok) {
+    if (response.status === 429) return { ok: false, reason: 'quota' }
+    if (response.status === 503) return { ok: false, reason: 'not_configured' }
+    return { ok: false, reason: 'upstream' }
+  }
+
+  const body = (await response.json().catch(() => null)) as
+    | { status?: string; data?: { properties?: unknown } }
+    | null
+  if (!body || body.status !== 'success' || !Array.isArray(body.data?.properties)) {
+    return { ok: false, reason: 'upstream' }
+  }
+  return { ok: true, properties: body.data.properties as SerpApiBookingPropertyRaw[] }
+}
+
 function prefersSecondMatch(
   first: BookingProperty | null,
   second: BookingProperty | null,
@@ -733,7 +786,12 @@ export async function searchBookingProperty(
   params: BookingSearchParams,
   apiKey: string,
 ): Promise<BookingSearchResult> {
-  if (!apiKey) return { ok: false, reason: 'not_configured' }
+  if (!apiKey) {
+    const fallback = await fetchBackendBookingProperties(params)
+    if (!fallback.ok) return { ok: false, reason: fallback.reason }
+    const match = pickBookingMatch(fallback.properties, params)
+    return match ? { ok: true, property: match } : { ok: false, reason: 'not_found' }
+  }
 
   let cityMatch: BookingProperty | null = null
   if (params.city) {
@@ -806,20 +864,26 @@ export async function searchBookingProperties(
   params: BookingSearchParams,
   apiKey: string,
 ): Promise<BookingListSearchResult> {
-  if (!apiKey) return { ok: false, reason: 'not_configured' }
+  let rawProperties: SerpApiBookingPropertyRaw[] = []
+  if (!apiKey) {
+    const fallback = await fetchBackendBookingProperties(params)
+    if (!fallback.ok) return { ok: false, reason: fallback.reason }
+    rawProperties = fallback.properties
+  } else {
+    const base = (params.city || params.query).trim()
+    if (!base) return { ok: false, reason: 'invalid' }
+    const query = /ghana/i.test(base) ? base : `${base}, Ghana`
 
-  const base = (params.city || params.query).trim()
-  if (!base) return { ok: false, reason: 'invalid' }
-  const query = /ghana/i.test(base) ? base : `${base}, Ghana`
-
-  const result = await fetchBookingSearch(
-    bookingQueryString(query, params, apiKey, BOOKING_CITY_RESULT_LIMIT),
-  )
-  if (!result.ok) return { ok: false, reason: result.reason }
+    const result = await fetchBookingSearch(
+      bookingQueryString(query, params, apiKey, BOOKING_CITY_RESULT_LIMIT),
+    )
+    if (!result.ok) return { ok: false, reason: result.reason }
+    rawProperties = result.body.properties || []
+  }
 
   const seen = new Set<string>()
   const properties: BookingProperty[] = []
-  for (const raw of result.body.properties || []) {
+  for (const raw of rawProperties) {
     const normalised = normaliseBookingProperty(raw)
     if (!normalised || !isGhanaBookingProperty(normalised)) continue
 

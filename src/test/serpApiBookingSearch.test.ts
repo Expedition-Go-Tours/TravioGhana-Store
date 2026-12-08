@@ -231,12 +231,13 @@ describe('searchBookingProperty', () => {
     })
   })
 
-  it('never calls SerpApi without a key', async () => {
+  it('falls back to the platform API when the booking key is missing', async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse({}, 503))
     expect(await searchBookingProperty(params, '')).toEqual({
       ok: false,
       reason: 'not_configured',
     })
-    expect(fetchMock).not.toHaveBeenCalled()
+    expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 })
 
@@ -319,6 +320,23 @@ describe('searchBookingProperties', () => {
     fetchMock.mockResolvedValueOnce(new Response('', { status: 429 }))
     const result = await searchBookingProperties(params, 'test-key')
     expect(result).toEqual({ ok: false, reason: 'quota' })
+  })
+
+  it('falls back to the platform API when the Vercel runtime has no key', async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse({
+      status: 'success',
+      data: { properties: [property()] },
+    }))
+
+    const result = await searchBookingProperties(params, '')
+
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+    expect(result.properties[0].name).toBe('The Signature Hotel Apartment Accra Ghana')
+    const called = new URL(fetchMock.mock.calls[0][0] as string)
+    expect(called.pathname).toBe('/api/travioghana/booking-search')
+    expect(called.searchParams.get('q')).toBe(params.query)
+    expect(called.searchParams.get('checkIn')).toBe('2026-12-12')
   })
 })
 
