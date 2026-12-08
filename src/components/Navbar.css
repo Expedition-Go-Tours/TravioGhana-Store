@@ -73,6 +73,7 @@ body:has(.ps-page) .navbar {
    reserves the preview-banner height, so only the content column is mirrored
    here. */
 @media (min-width: 640px) {
+  body.page-stay-checkout .navbar,
   body:has(.stay-checkout-shell) .navbar {
     padding-left: max(1.5rem, calc((100% - 72rem) / 2 + 1.5rem));
     padding-right: max(1.5rem, calc((100% - 72rem) / 2 + 1.5rem));

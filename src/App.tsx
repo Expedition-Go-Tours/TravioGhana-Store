@@ -277,6 +277,9 @@ function AppContent() {
     ]
     const match = classMap.find(([prefix]) => path.startsWith(prefix))
     const classes = (match?.[1] ?? '').split(' ').filter(Boolean)
+    // The checkout shell needs the navbar gutters before its lazy chunk
+    // resolves; `:has()` alone would shift the fixed navbar after mount.
+    if (/^\/stays\/[^/]+\/book\/?$/.test(path)) classes.push('page-stay-checkout')
 
     document.body.className = document.body.className
       .replace(/page-\S+/g, '')
