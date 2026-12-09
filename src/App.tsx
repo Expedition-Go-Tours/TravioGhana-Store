@@ -29,7 +29,6 @@ import { shouldIdlePrefetch } from './lib/perfProfile'
 import LenisProvider from './lib/LenisProvider'
 import { useScrollRestoration } from './lib/useScrollRestoration'
 import { useVerticalScrollReset } from './lib/useVerticalScrollReset'
-import { hasStaySearchParams } from './lib/staysScope'
 import HomePage from './pages/HomePage'
 import GuestClaimPrompt from '@/components/account/GuestClaimPrompt'
 import { resolveStoryRedirect } from './lib/storyRedirects'
@@ -290,11 +289,6 @@ function AppContent() {
     // The checkout shell needs the navbar gutters before its lazy chunk
     // resolves; `:has()` alone would shift the fixed navbar after mount.
     if (/^\/stays\/[^/]+\/book\/?$/.test(path)) classes.push('page-stay-checkout')
-    // The Stays results shell is narrower than the homepage grid; align the
-    // navbar to that column before the lazy results page mounts.
-    if (path === '/stays' && hasStaySearchParams(new URLSearchParams(location.search))) {
-      classes.push('page-stays-results')
-    }
 
     document.body.className = document.body.className
       .replace(/page-\S+/g, '')
@@ -306,7 +300,7 @@ function AppContent() {
         .replace(/page-\S+/g, '')
         .trim()
     }
-  }, [location.pathname, location.search])
+  }, [location.pathname])
 
   const isBookingConfirmation = location.pathname.startsWith('/booking/confirmation')
   // The confirmation receipt is a normal page (keeps the navbar + footer). The

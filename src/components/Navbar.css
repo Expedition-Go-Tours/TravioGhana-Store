@@ -80,16 +80,6 @@ body:has(.ps-page) .navbar {
   }
 }
 
-/* Stays search results use a 1450px shell with 32px gutters, which is
-   narrower than the homepage grid. Keep the logo and right-side actions on
-   the same content edges as the results page. */
-@media (min-width: 769px) {
-  body.page-stays-results .navbar {
-    padding-left: max(32px, calc((100% - 1450px) / 2 + 32px));
-    padding-right: max(32px, calc((100% - 1450px) / 2 + 32px));
-  }
-}
-
 /* Hamburger - hidden on desktop */
 .nav-hamburger {
   display: none;
