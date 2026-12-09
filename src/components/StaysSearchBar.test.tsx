@@ -27,6 +27,10 @@ vi.mock('../hooks/useSearchAutocomplete', () => ({
   useSearchAutocomplete: () => ({ suggestions: [], isSearching: false }),
 }))
 
+vi.mock('sonner', () => ({
+  toast: { error: vi.fn() },
+}))
+
 beforeEach(() => {
   vi.clearAllMocks()
   Object.defineProperty(window, 'matchMedia', {
@@ -71,10 +75,41 @@ describe('StaysSearchBar', () => {
     )
 
     fireEvent.focus(screen.getByRole('combobox', { name: 'Destination' }))
+    expect(screen.getByRole('button', { name: 'Search stays' })).toBeEnabled()
     fireEvent.mouseDown(screen.getByRole('option', { name: /The Pelican Hotel Cantonments Accra/ }))
 
     expect(navigate).toHaveBeenCalledWith(
       '/stays/the-pelican-hotel?checkIn=2027-01-10&checkOut=2027-01-12&guests=2+rooms+%C2%B7+3+guests',
+    )
+  })
+
+  it('keeps Search disabled until a date range and guests are selected', () => {
+    render(
+      <MemoryRouter>
+        <StaysSearchBar initialDestination="Accra" />
+      </MemoryRouter>,
+    )
+
+    expect(screen.getByRole('button', { name: 'Search stays' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Search stays' })).toHaveAttribute(
+      'title',
+      'Select dates and rooms & guests to search stays.',
+    )
+  })
+
+  it('does not open a stay suggestion until dates and guests are selected', () => {
+    render(
+      <MemoryRouter>
+        <StaysSearchBar initialDestination="Pelican" />
+      </MemoryRouter>,
+    )
+
+    fireEvent.focus(screen.getByRole('combobox', { name: 'Destination' }))
+    fireEvent.mouseDown(screen.getByRole('option', { name: /The Pelican Hotel Cantonments Accra/ }))
+
+    expect(navigate).not.toHaveBeenCalled()
+    expect(screen.getByRole('combobox', { name: 'Destination' })).toHaveValue(
+      'The Pelican Hotel Cantonments Accra',
     )
   })
 })

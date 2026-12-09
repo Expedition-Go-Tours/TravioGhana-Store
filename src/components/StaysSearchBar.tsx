@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { BedDouble, MapPin, Search } from 'lucide-react'
 import type { DateRange } from 'react-day-picker'
+import { toast } from 'sonner'
 import { searchStayPlaces, searchStaySuggestions, type Stay } from '../data/stays'
 import { useSearchAutocomplete } from '../hooks/useSearchAutocomplete'
 import { useStays } from '../hooks/useStays'
@@ -82,6 +83,7 @@ export default function StaysSearchBar({
     useSearchAutocomplete(destination, { enabled: open && destination.trim().length >= 2 })
 
   const guests = guestSelection ? guestSummaryLabel(guestSelection) : 'Select guests'
+  const searchReady = Boolean(dateRange?.from && dateRange?.to && guestSelection)
   const todayDate = dateFromIso(today) ?? new Date()
   const checkIn = dateRange?.from ? isoFromDate(dateRange.from) : ''
   const checkOut = dateRange?.to ? isoFromDate(dateRange.to) : ''
@@ -122,6 +124,14 @@ export default function StaysSearchBar({
 
   function choosePlace(place: DestinationSuggestion) {
     if (place.kind === 'stay' && place.stay) {
+      if (!searchReady) {
+        setDestination(place.name)
+        setOpen(false)
+        setHighlighted(-1)
+        inputRef.current?.blur()
+        toast.error('Select dates and rooms & guests to search this stay.')
+        return
+      }
       navigate(buildStayDetailHref(place.stay.slug, { checkIn, checkOut, guests }))
       setOpen(false)
       setHighlighted(-1)
@@ -135,6 +145,7 @@ export default function StaysSearchBar({
   }
 
   function submit() {
+    if (!searchReady) return
     const place = destination.trim()
     const selectedGuests = guestSelection ? guestSummaryLabel(guestSelection) : ''
     navigate(
@@ -281,7 +292,12 @@ export default function StaysSearchBar({
           summary={guests}
         />
 
-        <button className="stays-search__submit" type="submit">
+        <button
+          className="stays-search__submit"
+          type="submit"
+          disabled={!searchReady}
+          title={!searchReady ? 'Select dates and rooms & guests to search stays.' : undefined}
+        >
           <Search size={17} strokeWidth={2.4} aria-hidden="true" />
           Search stays
         </button>

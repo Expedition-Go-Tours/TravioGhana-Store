@@ -245,15 +245,15 @@ describe('shared Hero', () => {
     expect(screen.getByRole('link', { name: 'Hotels & Stays' })).toHaveAttribute('aria-current', 'page')
   })
 
-  it('submits the stays search without inventing dates or guests', () => {
+  it('does not submit the stays search until dates and guests are selected', () => {
     renderHero('/stays')
     const input = screen.getByLabelText('Destination')
+    const search = screen.getByRole('button', { name: 'Search stays' })
 
     fireEvent.change(input, { target: { value: 'Accra' } })
+    expect(search).toBeDisabled()
     fireEvent.submit(screen.getByRole('search'))
 
-    expect(screen.getByTestId('location')).toHaveTextContent('/stays?place=Accra')
-    expect(screen.getByTestId('location')).not.toHaveTextContent('checkIn=')
-    expect(screen.getByTestId('location')).not.toHaveTextContent('guests=')
+    expect(screen.getByTestId('location')).not.toHaveTextContent('place=Accra')
   })
 })
