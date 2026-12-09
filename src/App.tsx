@@ -6,6 +6,7 @@ import Navbar from './components/Navbar'
 import PreviewBanner from './components/PreviewBanner'
 import RouteErrorBoundary from './components/RouteErrorBoundary'
 import RouteFallbackSkeleton from './components/RouteFallbackSkeleton'
+import TourDetailSkeleton from './components/tour-detail/TourDetailSkeleton'
 import VerticalShell from './components/VerticalShell'
 import SupportPageSkeleton from './components/support/SupportPageSkeleton'
 import ConnectivityToaster from './components/ConnectivityToaster'
@@ -330,14 +331,18 @@ function AppContent() {
         <Routes>
           <Route path="/dashboard/*" element={<DashboardApp />} />
           <Route path="/tour/:tourId" element={
-            <TourDetailPage />
+            <Suspense fallback={<TourDetailSkeleton />}>
+              <TourDetailPage />
+            </Suspense>
           } />
           {/* Canonical tour form: /tour/{id}/{slug}. The id is the identity (so a
               title change can never break an existing link) and the slug is
               decorative/readable. The single-segment route above stays for the
               links already out in the wild. */}
           <Route path="/tour/:tourId/:tourSlug" element={
-            <TourDetailPage />
+            <Suspense fallback={<TourDetailSkeleton />}>
+              <TourDetailPage />
+            </Suspense>
           } />
           <Route path="/tours" element={
             <AllToursPage />

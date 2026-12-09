@@ -13,13 +13,6 @@ import './RestaurantCard.css'
 
 const MAX_PHOTO_DOTS = 5
 
-const PRICE_LABELS: Record<number, string> = {
-  1: 'Budget',
-  2: 'Mid-range',
-  3: 'Upscale',
-  4: 'Fine dining',
-}
-
 function locationLabel(venue: RestaurantVenue): string {
   return [venue.neighbourhood, venue.city, venue.region]
     .filter((part): part is string => Boolean(part))
@@ -329,17 +322,6 @@ export default function RestaurantCard({ venue, section, position }: RestaurantC
               <span className="tour-card-rating-reviews">({venue.reviewCount})</span>
             )}
           </div>
-          {venue.priceBand ? (
-            <div
-              className="stay-card__price"
-              title={PRICE_LABELS[venue.priceBand] ?? undefined}
-            >
-              <span className="stay-card__price-prefix">Price</span>
-              <span className="stay-card__price-value restaurant-card__price-value">
-                {'$'.repeat(Math.min(venue.priceBand, 4))}
-              </span>
-            </div>
-          ) : null}
         </div>
       </div>
     </div>
