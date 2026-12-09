@@ -62,7 +62,7 @@ export default function StaysSearchBar({
 }: StaysSearchBarProps = {}) {
   const navigate = useNavigate()
   const today = todayIsoDate()
-  const [destination, setDestination] = useState(initialDestination || 'Accra')
+  const [destination, setDestination] = useState(initialDestination || '')
   const [dateRange, setDateRange] = useState<DateRange | undefined>(() => {
     const fallbackIn = addDaysIso(today, 1)
     const requestedIn = initialCheckIn || fallbackIn
@@ -140,12 +140,12 @@ export default function StaysSearchBar({
   }
 
   function submit() {
-    const place = destination.trim() || 'Accra'
+    const place = destination.trim()
     const safeCheckIn = checkIn || addDaysIso(today, 1)
     const safeCheckOut = checkOut > safeCheckIn ? checkOut : addDaysIso(safeCheckIn, 3)
     navigate(
       buildStaySearchHref({
-        place,
+        place: place || undefined,
         checkIn: safeCheckIn,
         checkOut: safeCheckOut,
         guests,
