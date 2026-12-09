@@ -65,6 +65,14 @@ export interface PlaceDetailRecord {
   avgRating: number | null
   totalBookings: number
   startingPrice: number | null
+  /**
+   * Travio reviews written for the place itself. Distinct from `avgRating`,
+   * which is tour-derived: the detail header shows the Travio mean once
+   * `reviewCount > 0` and falls back to the tour mean until then.
+   * Optional because prerendered payloads can predate the reviews feature.
+   */
+  reviewCount?: number
+  reviewAvgRating?: number | null
   tags?: PlaceTag[]
   /** Attributed gallery media, rights-cleared for public display. */
   gallery?: { url: string; credit: string | null; license: string | null }[]

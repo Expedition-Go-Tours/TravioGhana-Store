@@ -54,9 +54,11 @@ export interface PlaceReviewInput {
   visitedAt?: string
 }
 
-export interface AuthorPlaceReview extends PlaceReviewInput {
+export interface AuthorPlaceReview extends Omit<PlaceReviewInput, 'visitedAt'> {
   id: string
   status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'FLAGGED' | 'ARCHIVED' | 'REMOVED'
+  // The author's own row is read back from the server, where an unset visit
+  // date is null rather than an absent key — wider than the create payload.
   visitedAt?: string | null
   verified?: boolean
 }

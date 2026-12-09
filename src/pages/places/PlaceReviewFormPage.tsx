@@ -194,7 +194,7 @@ function PlaceReviewFormBody({ slug, reviewId, isEdit, place, initial }: FormBod
           <div className="rvf-block__head">
             <h2>Your rating</h2>
           </div>
-          <StarRatingInput value={rating} onChange={setRating} />
+          <StarRatingInput label="Your overall rating" value={rating} onChange={setRating} />
         </section>
 
         <section className="rvf-block">
@@ -265,18 +265,28 @@ function PlaceReviewFormBody({ slug, reviewId, isEdit, place, initial }: FormBod
         <details className="rvf-details">
           <summary>Rate the details (optional)</summary>
           <div className="rvf-details__grid">
-            <label className="rvf-detail-rating">
-              Scenery
-              <StarRatingInput value={sceneryRating} onChange={setSceneryRating} compact />
-            </label>
-            <label className="rvf-detail-rating">
-              History &amp; culture
-              <StarRatingInput value={historyRating} onChange={setHistoryRating} compact />
-            </label>
-            <label className="rvf-detail-rating">
-              Value
-              <StarRatingInput value={valueRating} onChange={setValueRating} compact />
-            </label>
+            <div className="rvf-detail-rating">
+              <span>Scenery</span>
+              <StarRatingInput
+                label="Scenery rating"
+                value={sceneryRating}
+                onChange={setSceneryRating}
+                compact
+              />
+            </div>
+            <div className="rvf-detail-rating">
+              <span>History &amp; culture</span>
+              <StarRatingInput
+                label="History and culture rating"
+                value={historyRating}
+                onChange={setHistoryRating}
+                compact
+              />
+            </div>
+            <div className="rvf-detail-rating">
+              <span>Value</span>
+              <StarRatingInput label="Value rating" value={valueRating} onChange={setValueRating} compact />
+            </div>
           </div>
         </details>
 

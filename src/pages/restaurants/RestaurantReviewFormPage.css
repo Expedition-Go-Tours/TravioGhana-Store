@@ -133,6 +133,18 @@
   white-space: nowrap;
 }
 
+/* Compact sub-ratings already print their name in the row, so the fieldset's
+   legend is for screen readers only (the star row must not gain a bold title
+   mid-column). */
+.rvf-detail-rating .star-input legend {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
 .rvf-stars .star-input__row {
   gap: 5px;
 }
