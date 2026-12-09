@@ -83,10 +83,10 @@ export default function StaysSearchBar({
     useSearchAutocomplete(destination, { enabled: open && destination.trim().length >= 2 })
 
   const guests = guestSelection ? guestSummaryLabel(guestSelection) : 'Select guests'
-  const searchReady = Boolean(dateRange?.from && dateRange?.to && guestSelection)
   const todayDate = dateFromIso(today) ?? new Date()
   const checkIn = dateRange?.from ? isoFromDate(dateRange.from) : ''
   const checkOut = dateRange?.to ? isoFromDate(dateRange.to) : ''
+  const searchReady = Boolean(checkIn && checkOut && checkOut > checkIn && guestSelection)
 
   const suggestions = useMemo<DestinationSuggestion[]>(() => {
     const local = searchStayPlaces(destination, 5).map((place) => ({
