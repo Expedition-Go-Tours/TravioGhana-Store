@@ -481,12 +481,34 @@ async function renderRoute(browser, origin, route, { apiOrigins = new Set(), req
     // than thrown, because a missing API should still produce an auditable
     // capture that routeProblems() rejects by card count — not an exception
     // that reads as a browser crash.
+    //
+    // Watching a static page was not enough. A build whose API answered in >1s
+    // per call finished the walk before the first rail's data landed, then sat
+    // still for the whole budget and failed the gate on a perfectly healthy
+    // page. So this re-walks while the count is still 0: a rail that the walk
+    // skipped past gets another chance to observe, fetch and mount.
     if (requireCards) {
-      await page
-        .waitForFunction(() => document.querySelectorAll('.tour-card').length > 0, {
-          timeout: CARD_TIMEOUT_MS,
+      const deadline = Date.now() + CARD_TIMEOUT_MS
+      while (Date.now() < deadline) {
+        const cards = await page.evaluate(() => document.querySelectorAll('.tour-card').length)
+        if (cards > 0) break
+        await page.evaluate(async () => {
+          const root = document.documentElement
+          const previous = root.style.scrollBehavior
+          root.style.scrollBehavior = 'auto'
+          try {
+            const step = Math.round(window.innerHeight * 0.8)
+            for (let y = 0; y < document.body.scrollHeight; y += step) {
+              window.scrollTo(0, y)
+              await new Promise((r) => setTimeout(r, 150))
+            }
+            window.scrollTo(0, 0)
+          } finally {
+            root.style.scrollBehavior = previous
+          }
         })
-        .catch(() => {})
+        await new Promise((r) => setTimeout(r, 600))
+      }
     }
 
     // Diagnostic: sample the product inventory over time, so a run tells us
