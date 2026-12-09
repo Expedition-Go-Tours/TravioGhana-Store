@@ -40,6 +40,40 @@
   position: static;
 }
 
+/* Fields are a two-row grid: icon on the left, label above value/input. This
+   removes the extra copy wrapper while keeping the same visual rhythm. */
+.stays-search__field--primary,
+.stays-search__field--dates,
+.stays-search__field--guests {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  align-items: center;
+  column-gap: 10px;
+  row-gap: 2px;
+}
+
+.stays-search__field--primary > .stays-search__icon,
+.stays-search__field--dates > .stays-search__icon,
+.stays-search__field--guests > .stays-search__icon {
+  grid-row: 1 / span 2;
+  grid-column: 1;
+}
+
+.stays-search__field--primary > .stays-search__label,
+.stays-search__field--dates > .stays-search__label,
+.stays-search__field--guests > .stays-search__label {
+  grid-row: 1;
+  grid-column: 2;
+}
+
+.stays-search__field--primary > .stays-search__input,
+.stays-search__field--dates > .stays-search__value,
+.stays-search__field--guests > .stays-search__value {
+  grid-row: 2;
+  grid-column: 2;
+}
+
 .stays-search__field:last-of-type {
   flex: 1.1 1 0;
   border-right: 0;
@@ -48,14 +82,6 @@
 .stays-search__icon {
   flex: none;
   color: #16a34a;
-}
-
-.stays-search__copy {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  flex: 1;
-  gap: 2px;
 }
 
 .stays-search__label {

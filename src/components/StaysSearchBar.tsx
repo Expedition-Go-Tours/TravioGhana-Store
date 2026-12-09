@@ -189,35 +189,33 @@ export default function StaysSearchBar({
       >
         <div className={`stays-search__field stays-search__field--primary${open ? ' is-open' : ''}`}>
           <MapPin size={20} strokeWidth={1.9} className="stays-search__icon" aria-hidden="true" />
-          <div className="stays-search__copy">
-            <label className="stays-search__label" htmlFor="stays-destination">
-              Destination
-            </label>
-            <input
-              ref={inputRef}
-              id="stays-destination"
-              className="stays-search__input"
-              type="text"
-              value={destination}
-              placeholder="Where do you want to stay?"
-              autoComplete="off"
-              role="combobox"
-              aria-expanded={open}
-              aria-controls="stays-destination-list"
-              aria-autocomplete="list"
-              aria-busy={isDestinationSearching}
-              onChange={(event) => {
-                setDestination(event.target.value)
-                setOpen(true)
-                setHighlighted(-1)
-              }}
-              onFocus={() => setOpen(true)}
-              onBlur={() => {
-                window.setTimeout(() => setOpen(false), 120)
-              }}
-              onKeyDown={handleKeyDown}
-            />
-          </div>
+          <label className="stays-search__label" htmlFor="stays-destination">
+            Destination
+          </label>
+          <input
+            ref={inputRef}
+            id="stays-destination"
+            className="stays-search__input"
+            type="text"
+            value={destination}
+            placeholder="Where do you want to stay?"
+            autoComplete="off"
+            role="combobox"
+            aria-expanded={open}
+            aria-controls="stays-destination-list"
+            aria-autocomplete="list"
+            aria-busy={isDestinationSearching}
+            onChange={(event) => {
+              setDestination(event.target.value)
+              setOpen(true)
+              setHighlighted(-1)
+            }}
+            onFocus={() => setOpen(true)}
+            onBlur={() => {
+              window.setTimeout(() => setOpen(false), 120)
+            }}
+            onKeyDown={handleKeyDown}
+          />
 
           {open && (suggestions.length > 0 || isDestinationSearching || destination.trim().length >= 2) && (
             <ul className="stays-search__suggestions" id="stays-destination-list" role="listbox">

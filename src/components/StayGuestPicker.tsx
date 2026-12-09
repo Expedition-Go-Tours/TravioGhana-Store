@@ -161,10 +161,8 @@ export default function StayGuestPicker({
             aria-label="Rooms & guests"
           >
             <Users size={20} strokeWidth={1.9} className="stays-search__icon" aria-hidden="true" />
-            <span className="stays-search__copy">
-              <span className="stays-search__label">Rooms &amp; guests</span>
-              <span className="stays-search__value">{summary}</span>
-            </span>
+            <span className="stays-search__label">Rooms &amp; guests</span>
+            <span className="stays-search__value">{summary}</span>
           </button>
         )}
       </PopoverTrigger>
