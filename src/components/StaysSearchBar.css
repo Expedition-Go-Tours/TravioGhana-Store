@@ -156,13 +156,15 @@
   background: var(--bv-forest, #065f46);
 }
 
-.stays-search__submit:disabled {
+.stays-search__submit:disabled,
+.stays-search__submit[aria-disabled='true'] {
   cursor: not-allowed;
   opacity: 0.55;
   box-shadow: none;
 }
 
-.stays-search__submit:disabled:hover {
+.stays-search__submit:disabled:hover,
+.stays-search__submit[aria-disabled='true']:hover {
   background: var(--bv-accent, #16a34a);
 }
 

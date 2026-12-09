@@ -129,7 +129,6 @@ export default function StaysSearchBar({
         setOpen(false)
         setHighlighted(-1)
         inputRef.current?.blur()
-        toast.error('Select dates and rooms & guests to search this stay.')
         return
       }
       const url = buildStayDetailHref(place.stay.slug, { checkIn, checkOut, guests })
@@ -146,7 +145,13 @@ export default function StaysSearchBar({
   }
 
   function submit() {
-    if (!searchReady) return
+    if (!searchReady) {
+      const missing: string[] = []
+      if (!checkIn || !checkOut || checkOut <= checkIn) missing.push('check-in and check-out dates')
+      if (!guestSelection) missing.push('rooms & guests')
+      toast.error(`Select ${missing.join(' and ')} to search stays.`)
+      return
+    }
     const place = destination.trim()
     const selectedGuests = guestSelection ? guestSummaryLabel(guestSelection) : ''
     navigate(
@@ -296,7 +301,7 @@ export default function StaysSearchBar({
         <button
           className="stays-search__submit"
           type="submit"
-          disabled={!searchReady}
+          aria-disabled={!searchReady}
           title={!searchReady ? 'Select dates and rooms & guests to search stays.' : undefined}
         >
           <Search size={17} strokeWidth={2.4} aria-hidden="true" />

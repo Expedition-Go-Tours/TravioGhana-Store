@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
+import { toast } from 'sonner'
 import StaysSearchBar from './StaysSearchBar'
 
 const navigate = vi.hoisted(() => vi.fn())
@@ -91,18 +92,36 @@ describe('StaysSearchBar', () => {
     expect(navigate).not.toHaveBeenCalled()
   })
 
-  it('keeps Search disabled until a date range and guests are selected', () => {
+  it('marks Search unavailable until a date range and guests are selected', () => {
     render(
       <MemoryRouter>
         <StaysSearchBar initialDestination="Accra" />
       </MemoryRouter>,
     )
 
-    expect(screen.getByRole('button', { name: 'Search stays' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Search stays' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    )
     expect(screen.getByRole('button', { name: 'Search stays' })).toHaveAttribute(
       'title',
       'Select dates and rooms & guests to search stays.',
     )
+  })
+
+  it('shows the validation toast only when Search is submitted', () => {
+    render(
+      <MemoryRouter>
+        <StaysSearchBar initialDestination="Accra" />
+      </MemoryRouter>,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Search stays' }))
+
+    expect(toast.error).toHaveBeenCalledWith(
+      'Select check-in and check-out dates and rooms & guests to search stays.',
+    )
+    expect(navigate).not.toHaveBeenCalled()
   })
 
   it('does not open a stay suggestion until dates and guests are selected', () => {
@@ -116,6 +135,7 @@ describe('StaysSearchBar', () => {
     fireEvent.mouseDown(screen.getByRole('option', { name: /The Pelican Hotel Cantonments Accra/ }))
 
     expect(navigate).not.toHaveBeenCalled()
+    expect(toast.error).not.toHaveBeenCalled()
     expect(screen.getByRole('combobox', { name: 'Destination' })).toHaveValue(
       'The Pelican Hotel Cantonments Accra',
     )

@@ -251,7 +251,7 @@ describe('shared Hero', () => {
     const search = screen.getByRole('button', { name: 'Search stays' })
 
     fireEvent.change(input, { target: { value: 'Accra' } })
-    expect(search).toBeDisabled()
+    expect(search).toHaveAttribute('aria-disabled', 'true')
     fireEvent.submit(screen.getByRole('search'))
 
     expect(screen.getByTestId('location')).not.toHaveTextContent('place=Accra')
