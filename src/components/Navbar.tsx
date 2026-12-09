@@ -477,8 +477,9 @@ export default function Navbar({ onOpenAuth }: NavbarProps) {
     setNavSearchValue('')
     setNavIsFocused(false)
     navInputRef.current?.blur()
-    navigate(buildStayDetailHref(stay.slug, currentStaySearchContext(location.search)))
-  }, [location.search, navigate, setNavSearchValue])
+    const url = buildStayDetailHref(stay.slug, currentStaySearchContext(location.search))
+    window.open(url, '_blank', 'noopener')
+  }, [location.search, setNavSearchValue])
 
   const navigateToStayOption = useCallback((option: NavStayOption) => {
     if (option.kind === 'stay') navigateToStay(option.stay)

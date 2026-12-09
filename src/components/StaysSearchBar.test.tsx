@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import StaysSearchBar from './StaysSearchBar'
@@ -48,6 +48,10 @@ beforeEach(() => {
   })
 })
 
+afterEach(() => {
+  vi.restoreAllMocks()
+})
+
 describe('StaysSearchBar', () => {
   it('suggests matching stay names alongside destinations', () => {
     render(
@@ -62,7 +66,8 @@ describe('StaysSearchBar', () => {
       .toBeInTheDocument()
   })
 
-  it('opens a stay suggestion with the selected dates and guests', () => {
+  it('opens a stay suggestion in a new tab with the selected dates and guests', () => {
+    const open = vi.spyOn(window, 'open').mockImplementation(() => null)
     render(
       <MemoryRouter>
         <StaysSearchBar
@@ -78,9 +83,12 @@ describe('StaysSearchBar', () => {
     expect(screen.getByRole('button', { name: 'Search stays' })).toBeEnabled()
     fireEvent.mouseDown(screen.getByRole('option', { name: /The Pelican Hotel Cantonments Accra/ }))
 
-    expect(navigate).toHaveBeenCalledWith(
+    expect(open).toHaveBeenCalledWith(
       '/stays/the-pelican-hotel?checkIn=2027-01-10&checkOut=2027-01-12&guests=2+rooms+%C2%B7+3+guests',
+      '_blank',
+      'noopener',
     )
+    expect(navigate).not.toHaveBeenCalled()
   })
 
   it('keeps Search disabled until a date range and guests are selected', () => {

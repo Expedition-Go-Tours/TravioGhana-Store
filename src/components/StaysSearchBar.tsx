@@ -132,7 +132,8 @@ export default function StaysSearchBar({
         toast.error('Select dates and rooms & guests to search this stay.')
         return
       }
-      navigate(buildStayDetailHref(place.stay.slug, { checkIn, checkOut, guests }))
+      const url = buildStayDetailHref(place.stay.slug, { checkIn, checkOut, guests })
+      window.open(url, '_blank', 'noopener')
       setOpen(false)
       setHighlighted(-1)
       inputRef.current?.blur()
