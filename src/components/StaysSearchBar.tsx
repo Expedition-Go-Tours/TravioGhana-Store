@@ -6,17 +6,19 @@ import { searchStayPlaces, searchStaySuggestions, type Stay } from '../data/stay
 import { useSearchAutocomplete } from '../hooks/useSearchAutocomplete'
 import { useStays } from '../hooks/useStays'
 import {
-  addDaysIso,
   buildStaySearchHref,
   todayIsoDate,
 } from '../lib/staysScope'
 import {
   buildStayDetailHref,
-  DEFAULT_STAY_GUESTS,
   parseStayGuestSummary,
 } from '../lib/staySearchContext'
 import StayDateRangePicker from './StayDateRangePicker'
-import StayGuestPicker, { guestSummaryLabel, type GuestSelection } from './StayGuestPicker'
+import StayGuestPicker, {
+  DEFAULT_GUEST_SELECTION,
+  guestSummaryLabel,
+  type GuestSelection,
+} from './StayGuestPicker'
 import './StaysSearchBar.css'
 
 interface DestinationSuggestion {
@@ -64,19 +66,12 @@ export default function StaysSearchBar({
   const today = todayIsoDate()
   const [destination, setDestination] = useState(initialDestination || '')
   const [dateRange, setDateRange] = useState<DateRange | undefined>(() => {
-    const fallbackIn = addDaysIso(today, 1)
-    const requestedIn = initialCheckIn || fallbackIn
-    const fallbackOut = addDaysIso(requestedIn, 3)
-    const requestedOut = initialCheckOut && initialCheckOut > requestedIn
-      ? initialCheckOut
-      : fallbackOut
-    return {
-      from: dateFromIso(requestedIn) ?? dateFromIso(fallbackIn),
-      to: dateFromIso(requestedOut) ?? dateFromIso(fallbackOut),
-    }
+    const initialFrom = dateFromIso(initialCheckIn)
+    const initialTo = dateFromIso(initialCheckOut)
+    return initialFrom && initialTo ? { from: initialFrom, to: initialTo } : undefined
   })
-  const [guestSelection, setGuestSelection] = useState<GuestSelection>(() => (
-    initialGuests ? parseStayGuestSummary(initialGuests) : parseStayGuestSummary(DEFAULT_STAY_GUESTS)
+  const [guestSelection, setGuestSelection] = useState<GuestSelection | null>(() => (
+    initialGuests ? parseStayGuestSummary(initialGuests) : null
   ))
   const [open, setOpen] = useState(false)
   const [highlighted, setHighlighted] = useState(-1)
@@ -86,7 +81,7 @@ export default function StaysSearchBar({
   const { suggestions: apiSuggestions, isSearching: isDestinationSearching } =
     useSearchAutocomplete(destination, { enabled: open && destination.trim().length >= 2 })
 
-  const guests = guestSummaryLabel(guestSelection)
+  const guests = guestSelection ? guestSummaryLabel(guestSelection) : 'Select guests'
   const todayDate = dateFromIso(today) ?? new Date()
   const checkIn = dateRange?.from ? isoFromDate(dateRange.from) : ''
   const checkOut = dateRange?.to ? isoFromDate(dateRange.to) : ''
@@ -141,14 +136,13 @@ export default function StaysSearchBar({
 
   function submit() {
     const place = destination.trim()
-    const safeCheckIn = checkIn || addDaysIso(today, 1)
-    const safeCheckOut = checkOut > safeCheckIn ? checkOut : addDaysIso(safeCheckIn, 3)
+    const selectedGuests = guestSelection ? guestSummaryLabel(guestSelection) : ''
     navigate(
       buildStaySearchHref({
         place: place || undefined,
-        checkIn: safeCheckIn,
-        checkOut: safeCheckOut,
-        guests,
+        checkIn: checkIn || undefined,
+        checkOut: checkOut && checkOut > checkIn ? checkOut : undefined,
+        guests: selectedGuests || undefined,
       }),
     )
   }
@@ -284,7 +278,7 @@ export default function StaysSearchBar({
         />
 
         <StayGuestPicker
-          value={guestSelection}
+          value={guestSelection ?? DEFAULT_GUEST_SELECTION}
           onChange={setGuestSelection}
           summary={guests}
         />

@@ -240,16 +240,20 @@ describe('shared Hero', () => {
     )
     expect(screen.getByRole('button', { name: 'Select dates' })).toBeInTheDocument()
     expect(screen.getByLabelText('Rooms & guests')).toBeInTheDocument()
+    expect(screen.getByText('Select guests')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Search stays' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Hotels & Stays' })).toHaveAttribute('aria-current', 'page')
   })
 
-  it('submits the stays search to the stays results URL', () => {
+  it('submits the stays search without inventing dates or guests', () => {
     renderHero('/stays')
+    const input = screen.getByLabelText('Destination')
 
+    fireEvent.change(input, { target: { value: 'Accra' } })
     fireEvent.submit(screen.getByRole('search'))
-    expect(screen.getByTestId('location')).toHaveTextContent('/stays?checkIn=')
-    expect(screen.getByTestId('location')).not.toHaveTextContent('place=Accra')
-    expect(screen.getByTestId('location')).toHaveTextContent('guests=1+room+%C2%B7+2+guests')
+
+    expect(screen.getByTestId('location')).toHaveTextContent('/stays?place=Accra')
+    expect(screen.getByTestId('location')).not.toHaveTextContent('checkIn=')
+    expect(screen.getByTestId('location')).not.toHaveTextContent('guests=')
   })
 })
