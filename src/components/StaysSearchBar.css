@@ -35,6 +35,9 @@
   flex: 1 1 0;
   min-width: 170px;
   border-radius: 18px 0 0 18px;
+  /* Anchor the suggestion panel to .stays-search, not just this field, so it
+     spans the full four-field search container. */
+  position: static;
 }
 
 .stays-search__field:last-of-type {
@@ -136,9 +139,12 @@
 .stays-search__suggestions {
   position: absolute;
   top: calc(100% + 8px);
+  right: 0;
   left: 0;
   z-index: 120;
-  width: min(610px, 90vw);
+  width: 100%;
+  max-height: min(420px, 60vh);
+  overflow-y: auto;
   margin: 0;
   padding: 8px;
   list-style: none;
@@ -146,6 +152,7 @@
   border-radius: 14px;
   background: #fff;
   box-shadow: 0 15px 34px rgba(17, 24, 39, 0.14);
+  box-sizing: border-box;
 }
 
 .stays-search__suggestion {
@@ -284,7 +291,7 @@
 
   .stays-search__suggestions {
     top: calc(100% + 4px);
-    left: -8px;
-    width: calc(100vw - 44px);
+    left: 0;
+    width: 100%;
   }
 }

@@ -374,6 +374,24 @@ describe('Navbar wishlist entry', () => {
     expect(state.navigate).toHaveBeenCalledWith('/dashboard/wishlist?tab=stays')
   })
 
+  it('keeps the stay date and guest context when searching from the navbar', () => {
+    state.navigate.mockClear()
+    const container = renderNavbarAt('/stays')
+    const input = screen.getByPlaceholderText('Search stays, cities or regions')
+
+    fireEvent.change(input, { target: { value: 'Kumasi' } })
+    fireEvent.submit(input.closest('form') as HTMLFormElement)
+
+    expect(state.navigate).toHaveBeenCalledTimes(1)
+    const url = new URL(state.navigate.mock.calls[0][0] as string, 'https://www.travioghana.com')
+    expect(url.pathname).toBe('/stays')
+    expect(url.searchParams.get('place')).toBe('Kumasi')
+    expect(url.searchParams.get('checkIn')).toBeTruthy()
+    expect(url.searchParams.get('checkOut')).toBeTruthy()
+    expect(url.searchParams.get('guests')).toBe('1 room · 2 guests')
+    expect(container.querySelector('.navbar')).not.toBeNull()
+  })
+
   it('hides the badge when the contextual half is empty', () => {
     state.tourWishlistCount = 0
     const container = renderNavbarAt('/tours')

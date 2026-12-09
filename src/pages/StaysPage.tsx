@@ -7,6 +7,7 @@ import VerticalPageTransition from '../components/VerticalPageTransition'
 import SectionHeading from '../components/SectionHeading'
 import StayCard, { type StayCardBadge } from '../components/StayCard'
 import BookingStayCard from '../components/BookingStayCard'
+import StaysSearchBar from '../components/StaysSearchBar'
 import StayContinuePlanningSection from '../components/StayContinuePlanningSection'
 import {
   STAYS,
@@ -461,6 +462,16 @@ function StayResults() {
             </div>
           </header>
 
+          <div className="stays-results__search">
+            <StaysSearchBar
+              key={`${place}|${q}|${checkIn}|${checkOut}|${guests}`}
+              initialDestination={place || q || undefined}
+              initialCheckIn={checkIn || undefined}
+              initialCheckOut={checkOut || undefined}
+              initialGuests={guests || undefined}
+            />
+          </div>
+
           {(place || q || dateLabel || guests || filters.category || filters.priceBand || filters.minRating) && (
             <div className="stays-criteria-row">
               {q && <CriteriaChip onRemove={() => update({ q: null })}>Search: {q}</CriteriaChip>}
@@ -563,6 +574,13 @@ function StayResults() {
             shown separately below when a destination and dates are selected; completing those
             bookings opens Booking.com.
           </p>
+
+          {checkIn && checkOut && (
+            <p className="stays-results__date-note">
+              Travio catalogue stays are shown for discovery. Booking.com results below reflect
+              your selected dates and guests.
+            </p>
+          )}
 
           {stays.length > 0 ? (
             <div className="stays-grid">

@@ -4,6 +4,7 @@ import {
   type BookingProperty,
   type BookingSearchStatus,
 } from '../lib/serpApiBooking'
+import { parseStayGuestSummary } from '../lib/staySearchContext'
 
 export interface BookingStaySearchInput {
   query: string
@@ -14,34 +15,13 @@ export interface BookingStaySearchInput {
   enabled: boolean
 }
 
-interface GuestSummary {
-  adults: number
-  children: number
-  childAges: number[]
-  rooms: number
-}
-
-function parseGuestSummary(value: string): GuestSummary {
-  const roomsMatch = /(\d+)\s+rooms?/i.exec(value)
-  const guestsMatch = /(\d+)\s+guests?/i.exec(value)
-  const rooms = Math.max(1, Number(roomsMatch?.[1]) || 1)
-  const guests = Math.max(1, Number(guestsMatch?.[1]) || 2)
-  const adults = Math.min(30, guests)
-  return {
-    adults,
-    children: 0,
-    childAges: [],
-    rooms: Math.min(rooms, adults),
-  }
-}
-
 /**
  * Live Booking.com inventory for the stays results page. This is separate from
  * `useStayBooking`, which resolves one property for a detail page.
  */
 export function useBookingStaySearch(input: BookingStaySearchInput) {
   const query = input.query.trim()
-  const guests = parseGuestSummary(input.guests)
+  const guests = parseStayGuestSummary(input.guests)
   const enabled = Boolean(
     input.enabled
     && query.length >= 3

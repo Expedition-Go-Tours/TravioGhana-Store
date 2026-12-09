@@ -118,6 +118,7 @@ describe('StaysPage', () => {
     renderPage('/stays?q=beach')
 
     expect(screen.getByRole('heading', { name: 'Stays matching “beach”' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Destination')).toHaveValue('beach')
     expect(screen.getByRole('button', { name: 'Beach Resorts' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Clear all filters' })).toBeInTheDocument()
   })

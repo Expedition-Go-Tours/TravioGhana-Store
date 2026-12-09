@@ -872,3 +872,27 @@
     font-size: 21px;
   }
 }
+
+/* The results page keeps the destination/date/guest editor instead of sending
+   the traveller back to the hero. */
+.stays-results__search {
+  margin: 0 0 20px;
+}
+
+.stays-results__search .stays-search {
+  width: 100%;
+}
+
+.stays-results__date-note {
+  margin: -8px 0 20px;
+  color: #667085;
+  font-family: var(--font-body);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+@media (max-width: 768px) {
+  .stays-results__search {
+    margin-bottom: 16px;
+  }
+}
