@@ -1,13 +1,17 @@
+import { useLocation } from 'react-router-dom'
+import StaysHomeSkeleton from './StaysHomeSkeleton'
 import './RouteFallbackSkeleton.css'
 
 /**
  * Route-level Suspense fallback. This is what a visitor sees while a lazily
  * loaded page chunk arrives — so it must read as "the page is arriving", never
- * as a blank screen. The blocks mirror the shared storefront shell (hero band
- * with search card, then content rails) closely enough to feel continuous with
- * every vertical.
+ * as a blank screen. The Stays homepage gets its own composition because its
+ * hero search and card rails have a different shape from the tours shell.
  */
 export default function RouteFallbackSkeleton() {
+  const { pathname, search } = useLocation()
+  if (pathname === '/stays' && !search) return <StaysHomeSkeleton />
+
   return (
     <div className="route-skeleton" aria-busy="true" aria-label="Loading page" role="status">
       <div className="route-skeleton__hero">
