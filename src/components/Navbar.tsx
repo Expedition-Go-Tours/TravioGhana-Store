@@ -203,6 +203,9 @@ export default function Navbar({ onOpenAuth }: NavbarProps) {
   // Stays searches the Ghana place index, not the tour catalogue. Only its
   // city/area/region rows are useful: picking one lands on /stays.
   const isStaysPath = location.pathname === '/stays' || location.pathname.startsWith('/stays/')
+  // The logo is the home link for the storefront the traveller is in. On any
+  // Stays route it returns to the Stays home instead of the Tours home.
+  const logoHref = isStaysPath ? '/stays' : '/'
   const { suggestions: navAllSuggestions, isSearching: navIsSearching } = useSearchAutocomplete(
     navSearchValue,
     { enabled: !isStaysPath },
@@ -801,7 +804,7 @@ export default function Navbar({ onOpenAuth }: NavbarProps) {
     <nav className={`navbar${isOverHero ? ' navbar--over-hero' : ''}${searchBarSticky ? ' scrolled' : ''}${elevated ? ' navbar--elevated' : ''}${isTourDetailPage ? ' navbar--tour-detail' : ''}`}>
       <div className="nav-left">
         <div className="nav-logo">
-          <a href="/" onClick={(e) => { e.preventDefault(); navigate('/') }}>
+          <a href={logoHref} onClick={(e) => { e.preventDefault(); navigate(logoHref) }}>
             <img src={logoSrc} alt="Travio Ghana" className="nav-logo-img" />
           </a>
         </div>

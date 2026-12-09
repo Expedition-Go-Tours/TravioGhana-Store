@@ -327,6 +327,45 @@ describe('Navbar route classes', () => {
   })
 })
 
+describe('Navbar logo destination', () => {
+  beforeEach(() => {
+    state.approved = false
+    state.navigate.mockClear()
+    window.localStorage.clear()
+    cleanup()
+  })
+
+  const logoLink = (container: HTMLElement) =>
+    container.querySelector('.nav-logo a') as HTMLAnchorElement
+
+  it('points the logo at the Stays home from the Stays home page', () => {
+    const container = renderNavbarAt('/stays')
+    const link = logoLink(container)
+
+    expect(link).toHaveAttribute('href', '/stays')
+    fireEvent.click(link)
+    expect(state.navigate).toHaveBeenCalledWith('/stays')
+  })
+
+  it('points the logo at the Stays home from a Stays property page', () => {
+    const container = renderNavbarAt('/stays/the-excellent-suite-apartment')
+    const link = logoLink(container)
+
+    expect(link).toHaveAttribute('href', '/stays')
+    fireEvent.click(link)
+    expect(state.navigate).toHaveBeenCalledWith('/stays')
+  })
+
+  it('still points the logo at the Tours home outside Stays', () => {
+    const container = renderNavbarAt('/')
+    const link = logoLink(container)
+
+    expect(link).toHaveAttribute('href', '/')
+    fireEvent.click(link)
+    expect(state.navigate).toHaveBeenCalledWith('/')
+  })
+})
+
 /**
  * The wishlist entry point is contextual to the storefront: on tours pages it
  * counts (and opens) saved tours, on restaurant pages saved restaurants. The
