@@ -85,13 +85,54 @@ describe('StayCard', () => {
   it('uses the Booking.com thumbnail for replaced cards', () => {
     const replaced = STAYS.find((entry) => entry.id === 'accra-luxury-apartments-gallery')
     expect(replaced?.coverPhoto).toBeTruthy()
-    render(
+    const { container } = render(
       <MemoryRouter>
         <StayCard stay={replaced!} />
       </MemoryRouter>,
     )
-    const image = screen.getByRole('img', { name: replaced!.name })
-    expect(image.getAttribute('src')).toContain('bstatic.com')
+    const image = container.querySelector('.tour-card-slide-active img')
+    expect(image?.getAttribute('src')).toContain('bstatic.com')
+  })
+
+  it('shows photo arrows and dots when a stay has multiple photos', () => {
+    const { container } = renderCard()
+
+    expect(screen.getByRole('button', { name: 'Previous photo' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Next photo' })).toBeInTheDocument()
+    expect(container.querySelectorAll('.tour-card-dot').length).toBeGreaterThan(0)
+    expect(container.querySelector('.tour-card-slide-active img')).not.toBeNull()
+  })
+
+  it('advances the carousel without opening the property', () => {
+    const open = vi.spyOn(window, 'open').mockImplementation(() => null)
+    const { container } = renderCard()
+    const slides = container.querySelector('.tour-card-slides') as HTMLElement
+
+    fireEvent.click(screen.getByRole('button', { name: 'Next photo' }))
+
+    expect(slides.style.transform).toBe('translateX(-100%)')
+    expect(screen.getByRole('button', { name: 'Go to photo 2' })).toHaveClass(
+      'tour-card-dot-active',
+    )
+    expect(open).not.toHaveBeenCalled()
+  })
+
+  it('renders a plain image without carousel controls for a single-photo stay', () => {
+    const single = {
+      ...stay,
+      photos: [],
+      coverPhoto: 'https://example.com/single-photo.jpg',
+    }
+
+    render(
+      <MemoryRouter>
+        <StayCard stay={single} />
+      </MemoryRouter>,
+    )
+
+    expect(screen.queryByRole('button', { name: 'Previous photo' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Next photo' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Go to photo/ })).not.toBeInTheDocument()
   })
 
   it('opens the property detail in a new tab when the card is clicked', () => {

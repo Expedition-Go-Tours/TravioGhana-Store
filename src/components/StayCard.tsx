@@ -1,3 +1,4 @@
+import { useCallback, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { BedDouble, ExternalLink, Heart, MapPin, Star } from 'lucide-react'
 import { toast } from 'sonner'
@@ -12,6 +13,8 @@ import './TourCard.css'
 import './StayCard.css'
 
 export type StayCardBadge = 'urgent' | 'offer' | 'new'
+
+const MAX_PHOTO_DOTS = 5
 
 const BADGE_LABELS: Record<StayCardBadge, string> = {
   urgent: 'Likely To Sell Out',
@@ -68,15 +71,88 @@ export default function StayCard({ stay, badge, priority = false }: StayCardProp
   const bookingMatch = allowsBookingCom(stay) ? lookupStayBookingMatch(stay) : null
   const bookingUrl = bookingMatch?.status === 'matched' ? bookingMatch.bookingUrl : null
 
+  // Property photo carousel — mirrors the Tour & Attractions cards: cover photo
+  // first, then the property gallery, with no duplicate URLs.
+  const slides = useMemo(() => {
+    const leadImage = stay.coverPhoto ?? bookingMatch?.thumbnail ?? stay.photos?.[0]
+    const list = [leadImage, ...(Array.isArray(stay.photos) ? stay.photos : [])]
+    const seen = new Set<string>()
+    return list.filter((src): src is string => {
+      if (typeof src !== 'string' || src.length === 0) return false
+      if (seen.has(src)) return false
+      seen.add(src)
+      return true
+    })
+  }, [stay.coverPhoto, stay.photos, bookingMatch?.thumbnail])
+  const isCarousel = slides.length > 1
+  const [current, setCurrent] = useState(0)
+
+  // Reset to the first photo whenever the card's image set changes.
+  const slidesKey = slides.join('|')
+  const [prevSlidesKey, setPrevSlidesKey] = useState(slidesKey)
+  if (prevSlidesKey !== slidesKey) {
+    setPrevSlidesKey(slidesKey)
+    setCurrent(0)
+  }
+
+  // Keep the indicator to five dots; the window slides with the active photo.
+  const dotStart = Math.max(
+    0,
+    Math.min(
+      current - Math.floor(MAX_PHOTO_DOTS / 2),
+      slides.length - MAX_PHOTO_DOTS,
+    ),
+  )
+  const visibleDots = slides
+    .slice(dotStart, dotStart + MAX_PHOTO_DOTS)
+    .map((_, index) => dotStart + index)
+
+  const goPrev = useCallback(() => {
+    setCurrent((index) => (index - 1 + slides.length) % slides.length)
+  }, [slides.length])
+  const goNext = useCallback(() => {
+    setCurrent((index) => (index + 1) % slides.length)
+  }, [slides.length])
+
+  // Mobile swipe on the image area. Vertical page scrolling stays native.
+  const touchStartX = useRef<number | null>(null)
+  const swipeJustHappened = useRef(false)
+  const onImageTouchStart = (event: React.TouchEvent): void => {
+    if (!isCarousel) return
+    touchStartX.current = event.touches[0]?.clientX ?? null
+  }
+  const onImageTouchEnd = (event: React.TouchEvent): void => {
+    if (!isCarousel) return
+    const start = touchStartX.current
+    touchStartX.current = null
+    if (start == null) return
+    const end = event.changedTouches[0]?.clientX ?? start
+    const dx = end - start
+    if (Math.abs(dx) > 40) {
+      swipeJustHappened.current = true
+      if (dx > 0) goPrev()
+      else goNext()
+    }
+  }
+
   // Property cards open in a new tab, matching the tours & attractions cards.
   // The title keeps a real <a href> so crawlers and native new-tab gestures
   // still work.
   const openStay = () => {
+    // A horizontal swipe on the carousel ends with a click — don't navigate.
+    if (swipeJustHappened.current) {
+      swipeJustHappened.current = false
+      return
+    }
     window.open(to, '_blank', 'noopener')
   }
 
   const handleTitleClick = (event: React.MouseEvent) => {
     event.stopPropagation()
+    if (swipeJustHappened.current) {
+      swipeJustHappened.current = false
+      event.preventDefault()
+    }
   }
 
   const handleWishlist = (event: React.MouseEvent) => {
@@ -107,23 +183,43 @@ export default function StayCard({ stay, badge, priority = false }: StayCardProp
       onKeyDown={handleKeyDown}
       aria-label={`View ${stay.name}`}
     >
-      <div className="tour-card-image">
+      <div className={`tour-card-image${isCarousel ? ' tour-card-has-carousel' : ''}`}>
         {badge && (
           <span className={`stay-card__badge stay-card__badge--${badge}`}>
             {BADGE_LABELS[badge]}
           </span>
         )}
 
-        <OptimizedImage
-          src={stay.coverPhoto ?? stay.photos[0]}
-          alt={stay.name}
-          width={600}
-          height={400}
-          fit="crop"
-          sizes="(max-width: 600px) 280px, (max-width: 900px) 72vw, (max-width: 1250px) 25vw, 20vw"
-          loading={priority ? 'eager' : 'lazy'}
-          priority={priority}
-        />
+        <div
+          className="tour-card-slides"
+          style={{ transform: `translateX(-${current * 100}%)` }}
+          onTouchStart={onImageTouchStart}
+          onTouchEnd={onImageTouchEnd}
+        >
+          {slides.map((src, index) => {
+            const isActive = index === current
+            const isAdjacent = Math.abs(index - current) === 1
+            return (
+              <div
+                key={`${src}-${index}`}
+                className={`tour-card-slide${isActive ? ' tour-card-slide-active' : ''}`}
+              >
+                {isActive || isAdjacent ? (
+                  <OptimizedImage
+                    src={src}
+                    alt={stay.name}
+                    width={600}
+                    height={400}
+                    fit="crop"
+                    sizes="(max-width: 600px) 280px, (max-width: 900px) 72vw, (max-width: 1250px) 25vw, 20vw"
+                    loading={priority && index === 0 ? 'eager' : 'lazy'}
+                    priority={priority && index === 0}
+                  />
+                ) : null}
+              </div>
+            )
+          })}
+        </div>
 
         <div className="tour-card-image-fade" />
 
@@ -131,6 +227,52 @@ export default function StayCard({ stay, badge, priority = false }: StayCardProp
           <BedDouble size={12} strokeWidth={2.4} aria-hidden="true" />
           {stay.type}
         </span>
+
+        {isCarousel && (
+          <>
+            <button
+              type="button"
+              className="tour-card-arrow tour-card-arrow-prev"
+              aria-label="Previous photo"
+              onClick={(event) => {
+                event.stopPropagation()
+                goPrev()
+              }}
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <polyline points="15 18 9 12 15 6" />
+              </svg>
+            </button>
+            <button
+              type="button"
+              className="tour-card-arrow tour-card-arrow-next"
+              aria-label="Next photo"
+              onClick={(event) => {
+                event.stopPropagation()
+                goNext()
+              }}
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <polyline points="9 18 15 12 9 6" />
+              </svg>
+            </button>
+            <div className="tour-card-dots">
+              {visibleDots.map((index) => (
+                <button
+                  key={index}
+                  type="button"
+                  className={`tour-card-dot${index === current ? ' tour-card-dot-active' : ''}`}
+                  aria-label={`Go to photo ${index + 1}`}
+                  aria-current={index === current}
+                  onClick={(event) => {
+                    event.stopPropagation()
+                    setCurrent(index)
+                  }}
+                />
+              ))}
+            </div>
+          </>
+        )}
 
         <button
           type="button"
