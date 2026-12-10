@@ -867,7 +867,7 @@ export async function searchBookingProperties(
   params: BookingSearchParams,
   apiKey: string,
 ): Promise<BookingListSearchResult> {
-  let rawProperties: SerpApiBookingPropertyRaw[] = []
+  let rawProperties: SerpApiBookingPropertyRaw[]
   if (!apiKey) {
     const fallback = await fetchBackendBookingProperties(params)
     if (!fallback.ok) return { ok: false, reason: fallback.reason }
@@ -997,6 +997,238 @@ export async function handleBookingSearch(request: Request): Promise<Response> {
   return bookingJsonResponse(result)
 }
 
+/* --------------------------------------------------------------------------
+ * Booking.com reviews (SearchApi.io — SerpApi's Booking engine only exposes
+ * aggregate scores, not review text).
+ *
+ * The property URL comes from the SerpApi booking response. This route keeps
+ * the SearchApi key server-side, filters to recent positive reviews, strips
+ * reviewer avatars/profile links, and caches the normalized payload briefly so
+ * the section can refresh without spending a credit on every render.
+ * ------------------------------------------------------------------------ */
+
+const BOOKING_REVIEWS_PATH = '/api/booking-reviews'
+const SEARCHAPI_SEARCH_ENDPOINT = 'https://www.searchapi.io/api/v1/search'
+const BOOKING_REVIEWS_TIMEOUT_MS = 10_000
+const BOOKING_REVIEWS_CACHE_TTL_MS = 5 * 60_000
+const BOOKING_REVIEWS_MAX_URL_LENGTH = 600
+const BOOKING_REVIEWS_MAX_ITEMS = 6
+
+export interface BookingReviewCategory {
+  label: string
+  score: number
+}
+
+export interface BookingReviewQuote {
+  id: string
+  title: string | null
+  quote: string
+  score: number
+  date: string | null
+  author: string | null
+  country: string | null
+  travellerType: string | null
+  stayDate: string | null
+}
+
+export interface BookingReviewsData {
+  propertyName: string | null
+  rating: number | null
+  reviewsCount: number | null
+  categories: BookingReviewCategory[]
+  reviews: BookingReviewQuote[]
+}
+
+export type BookingReviewsOutcome =
+  | { ok: true; data: BookingReviewsData }
+  | { ok: false; reason: 'invalid' | 'not_configured' | 'quota' | 'unavailable' }
+
+interface SearchApiBookingReviewsResponse {
+  search_metadata?: { status?: string }
+  place_result?: {
+    name?: string
+    rating?: number
+    reviews_count?: number
+    category_scores?: Array<{ name?: string; score?: number }>
+  }
+  reviews?: Array<{
+    review_id?: string
+    title?: string
+    liked?: string
+    rating?: number
+    date?: string
+    travel_type?: string
+    author?: { name?: string; country?: string; is_anonymous?: boolean }
+    stay?: { check_in_date?: string }
+  }>
+}
+
+const bookingReviewsCache = new Map<string, { expiresAt: number; data: BookingReviewsData }>()
+
+/** Clears the in-memory review cache (tests, forced refresh). */
+export function clearBookingReviewsCache(): void {
+  bookingReviewsCache.clear()
+}
+
+function getSearchApiKey(): string {
+  const env = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env
+  return env?.SEARCHAPI_KEY?.trim() || env?.SEARCH_API_KEY?.trim() || ''
+}
+
+function parseBookingReviewsUrl(
+  url: URL,
+): { ok: true; propertyUrl: string } | { ok: false } {
+  const raw = (url.searchParams.get('url') || '').trim()
+  if (!raw || raw.length > BOOKING_REVIEWS_MAX_URL_LENGTH) return { ok: false }
+  try {
+    const parsed = new URL(raw)
+    if (parsed.protocol !== 'https:') return { ok: false }
+    if (parsed.hostname !== 'booking.com' && !parsed.hostname.endsWith('.booking.com')) {
+      return { ok: false }
+    }
+    if (!parsed.pathname.startsWith('/hotel/')) return { ok: false }
+    return { ok: true, propertyUrl: `${parsed.origin}${parsed.pathname}` }
+  } catch {
+    return { ok: false }
+  }
+}
+
+function normaliseBookingReviews(body: SearchApiBookingReviewsResponse): BookingReviewsData {
+  const place = body.place_result ?? {}
+  const categories = (Array.isArray(place.category_scores) ? place.category_scores : [])
+    .map((category): BookingReviewCategory | null => {
+      const label = typeof category.name === 'string' ? category.name.trim() : ''
+      const score = finiteNumber(category.score)
+      return label && score !== null ? { label, score } : null
+    })
+    .filter((category): category is BookingReviewCategory => category !== null)
+    .slice(0, BOOKING_REVIEWS_MAX_ITEMS)
+
+  const reviews = (Array.isArray(body.reviews) ? body.reviews : [])
+    .map((raw, index): BookingReviewQuote | null => {
+      const quote = typeof raw.liked === 'string' ? raw.liked.trim() : ''
+      const score = finiteNumber(raw.rating)
+      if (!quote || score === null || score < 9) return null
+      const author = raw.author?.is_anonymous === true
+        ? null
+        : stringValue(raw.author?.name)
+      return {
+        id: stringValue(raw.review_id) ?? `booking-review-${index}`,
+        title: stringValue(raw.title),
+        quote,
+        score,
+        date: stringValue(raw.date),
+        author,
+        country: stringValue(raw.author?.country),
+        travellerType: stringValue(raw.travel_type),
+        stayDate: stringValue(raw.stay?.check_in_date),
+      }
+    })
+    .filter((review): review is BookingReviewQuote => review !== null)
+    .slice(0, BOOKING_REVIEWS_MAX_ITEMS)
+
+  return {
+    propertyName: stringValue(place.name),
+    rating: finiteNumber(place.rating),
+    reviewsCount: finiteNumber(place.reviews_count),
+    categories,
+    reviews,
+  }
+}
+
+export async function searchBookingReviews(
+  propertyUrl: string,
+  apiKey: string,
+): Promise<BookingReviewsOutcome> {
+  if (!apiKey.trim()) return { ok: false, reason: 'not_configured' }
+
+  const cached = bookingReviewsCache.get(propertyUrl)
+  if (cached && cached.expiresAt > Date.now()) {
+    return { ok: true, data: cached.data }
+  }
+
+  const search = new URLSearchParams({
+    engine: 'booking_reviews',
+    url: propertyUrl,
+    sort_by: 'newest',
+    score: 'wonderful',
+    languages: 'en',
+    page: '1',
+    language: 'en-us',
+    api_key: apiKey,
+  })
+
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), BOOKING_REVIEWS_TIMEOUT_MS)
+  let response: Response
+  try {
+    response = await fetch(`${SEARCHAPI_SEARCH_ENDPOINT}?${search.toString()}`, {
+      signal: controller.signal,
+      headers: { accept: 'application/json' },
+    })
+  } catch {
+    return { ok: false, reason: 'unavailable' }
+  } finally {
+    clearTimeout(timer)
+  }
+
+  if (!response.ok) {
+    if (response.status === 429) return { ok: false, reason: 'quota' }
+    if (response.status === 401 || response.status === 403) {
+      return { ok: false, reason: 'not_configured' }
+    }
+    return { ok: false, reason: 'unavailable' }
+  }
+
+  const body = (await response.json().catch(() => null)) as SearchApiBookingReviewsResponse | null
+  if (!body || body.search_metadata?.status === 'Error') {
+    return { ok: false, reason: 'unavailable' }
+  }
+
+  const data = normaliseBookingReviews(body)
+  if (bookingReviewsCache.size >= 50) {
+    const oldest = bookingReviewsCache.keys().next().value
+    if (oldest) bookingReviewsCache.delete(oldest)
+  }
+  bookingReviewsCache.set(propertyUrl, {
+    expiresAt: Date.now() + BOOKING_REVIEWS_CACHE_TTL_MS,
+    data,
+  })
+  return { ok: true, data }
+}
+
+function bookingReviewsJsonResponse(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': status >= 400 ? 'no-store' : 'public, max-age=300, s-maxage=600',
+    },
+  })
+}
+
+export async function handleBookingReviews(
+  request: Request,
+  apiKey = getSearchApiKey(),
+): Promise<Response> {
+  if (request.method !== 'GET') {
+    return bookingReviewsJsonResponse({ ok: false, reason: 'invalid' }, 405)
+  }
+
+  const parsed = parseBookingReviewsUrl(new URL(request.url))
+  if (!parsed.ok) {
+    return bookingReviewsJsonResponse({ ok: false, reason: 'invalid' }, 400)
+  }
+
+  const result = await searchBookingReviews(parsed.propertyUrl, apiKey)
+  if (result.ok) return bookingReviewsJsonResponse({ ok: true, data: result.data })
+
+  return bookingReviewsJsonResponse(
+    { ok: false, reason: result.reason },
+    result.reason === 'quota' ? 429 : result.reason === 'not_configured' ? 503 : 502,
+  )
+}
+
 export default async function middleware(request: Request) {
   const url = new URL(request.url)
   const pathname = url.pathname
@@ -1005,6 +1237,9 @@ export default async function middleware(request: Request) {
   // SerpApi-backed Booking.com search proxy — handled before every rewrite so
   // it can never be SPA-rewritten or served the bot prerender.
   if (pathname === BOOKING_SEARCH_PATH) return handleBookingSearch(request)
+
+  // Booking.com review text proxy (SearchApi.io) — same rule as above.
+  if (pathname === BOOKING_REVIEWS_PATH) return handleBookingReviews(request)
 
   // SerpApi-backed Google Maps search proxy — handled before every rewrite so
   // it can never be SPA-rewritten or served the bot prerender.

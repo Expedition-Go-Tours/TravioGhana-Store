@@ -84,7 +84,7 @@
 .sd-review-bars {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 11px 24px;
+  gap: 13px 28px;
   align-content: center;
 }
 
@@ -98,20 +98,40 @@
 
 .sd-review-bar {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 44px;
+  grid-template-columns: 26px minmax(0, 1fr) 44px;
+  grid-template-rows: auto auto;
   align-items: center;
-  gap: 3px 8px;
+  gap: 4px 8px;
+}
+
+.sd-review-bar-icon {
+  display: grid;
+  place-items: center;
+  grid-column: 1;
+  grid-row: 1 / 3;
+  align-self: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: #edf8f1;
+  color: #129f45;
 }
 
 .sd-review-bar-label {
+  grid-column: 2;
+  grid-row: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
   color: #374151;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 700;
+  line-height: 1.3;
 }
 
 .sd-review-bar-track {
-  grid-column: 1;
-  height: 7px;
+  grid-column: 2;
+  grid-row: 2;
+  height: 8px;
   overflow: hidden;
   border-radius: 999px;
   background: #e4ebe7;
@@ -125,13 +145,30 @@
 }
 
 .sd-review-bar-score {
-  grid-column: 2;
+  grid-column: 3;
   grid-row: 1 / 3;
   align-self: center;
   color: #15201b;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 800;
+  line-height: 1.2;
   text-align: right;
+}
+
+@media (min-width: 768px) {
+  .sd-review-bar {
+    grid-template-columns: 28px minmax(0, 1fr) 46px;
+  }
+
+  .sd-review-bar-icon {
+    width: 28px;
+    height: 28px;
+  }
+
+  .sd-review-bar-label,
+  .sd-review-bar-score {
+    font-size: 15px;
+  }
 }
 
 .sd-reviews-note {
@@ -139,44 +176,6 @@
   color: #8a93a0;
   font-size: 10.5px;
   line-height: 1.5;
-}
-
-.sd-review-topics {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 7px;
-  margin: 17px 0 14px;
-}
-
-.sd-review-topic {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  border: 1px solid #dce4df;
-  border-radius: 999px;
-  background: #fff;
-  color: #4b5563;
-  padding: 6px 10px;
-  font-family: var(--font-body, 'DM Sans', sans-serif);
-  font-size: 11.5px;
-  font-weight: 750;
-  cursor: pointer;
-}
-
-.sd-review-topic span {
-  color: #8a93a0;
-  font-size: 10px;
-}
-
-.sd-review-topic:hover {
-  border-color: #b8d8c4;
-  background: #f7fcf8;
-}
-
-.sd-review-topic.is-active {
-  border-color: #119f45;
-  background: #edf8f1;
-  color: #126c3b;
 }
 
 .sd-review-list {

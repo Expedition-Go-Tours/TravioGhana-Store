@@ -18,8 +18,15 @@ export type StayFeatureIcon =
   | 'star'
   | 'deal'
   | 'calendar'
+  | 'clock'
+  | 'cancel'
   | 'card'
+  | 'age'
+  | 'noSmoking'
+  | 'pet'
+  | 'party'
   | 'location'
+  | 'city'
   | 'shield'
   | 'check'
 
@@ -71,7 +78,7 @@ const FEATURE_COPY: Array<{ pattern: RegExp; subtitle: string; icon: StayFeature
   { pattern: /pool/i, subtitle: 'Take a dip and unwind', icon: 'pool' },
   { pattern: /spa|wellness/i, subtitle: 'Relax and recharge', icon: 'spa' },
   { pattern: /private beach|beach|oceanfront|riverfront/i, subtitle: 'Waterfront access', icon: 'view' },
-  { pattern: /city cent|central location|central accra/i, subtitle: 'Close to the action', icon: 'location' },
+  { pattern: /city cent|central location|central accra/i, subtitle: 'Close to the action', icon: 'city' },
   { pattern: /breakfast/i, subtitle: 'Start the day right', icon: 'food' },
   { pattern: /wi-?fi/i, subtitle: 'Stay connected', icon: 'wifi' },
   { pattern: /parking/i, subtitle: 'Park with ease', icon: 'parking' },
@@ -149,7 +156,7 @@ const GROUP_DEFINITIONS: Array<{ id: string; title: string; icon: StayFeatureIco
   { id: 'outdoors', title: 'Outdoors & views', icon: 'view', test: /pool|beach|garden|view|terrace|riverfront|oceanfront|mountain|patio|balcony|rooftop/i },
   { id: 'food', title: 'Food & drink', icon: 'food', test: /breakfast|restaurant|bar|dining|coffee|meal|room service/i },
   { id: 'wellness', title: 'Wellness & fitness', icon: 'fitness', test: /spa|fitness|gym|massage|wellness|sauna/i },
-  { id: 'transport', title: 'Getting around', icon: 'parking', test: /airport|shuttle|parking|car|taxi|transfer/i },
+  { id: 'transport', title: 'Getting around', icon: 'parking', test: /airport|shuttle|parking|\bcar\b|car rental|car hire|taxi|transfer/i },
   { id: 'services', title: 'Services', icon: 'shield', test: /conference|business|event|front desk|laundry|housekeeping|luggage|concierge|24-hour/i },
   { id: 'safety', title: 'Safety & security', icon: 'shield', test: /.*/ },
   { id: 'general', title: 'General', icon: 'check', test: /.*/ },
@@ -489,13 +496,13 @@ export function getStayHouseRules(stay: Stay, booking: BookingProperty | null): 
       label: 'Check-in',
       value: `From ${checkIn}`,
       note: 'Let the property know your arrival time in advance.',
-      icon: 'calendar',
+      icon: 'clock',
     },
     {
       id: 'check-out',
       label: 'Check-out',
       value: `Until ${checkOut}`,
-      icon: 'calendar',
+      icon: 'clock',
     },
     {
       id: 'cancellation',
@@ -504,7 +511,7 @@ export function getStayHouseRules(stay: Stay, booking: BookingProperty | null): 
         ? `Free cancellation until ${cancellationUntil || 'check-in'}${bookingData.noPrepayment ? ' · no prepayment needed' : ''}.`
         : 'Policies vary by room type. The property confirms rooms and the final rate before payment.',
       note: bookingData?.freeCancellation ? 'Terms shown by Booking.com for your selected dates.' : undefined,
-      icon: 'card',
+      icon: 'cancel',
     },
     {
       id: 'meals',
@@ -523,7 +530,7 @@ export function getStayHouseRules(stay: Stay, booking: BookingProperty | null): 
       id: 'age',
       label: 'Age restriction',
       value: 'No age restriction for check-in.',
-      icon: 'check',
+      icon: 'age',
     },
     {
       id: 'smoking',
@@ -531,19 +538,19 @@ export function getStayHouseRules(stay: Stay, booking: BookingProperty | null): 
       value: stay.features.some((feature) => /non-smoking|non smoking/i.test(feature))
         ? 'Non-smoking throughout.'
         : 'Smoking is not permitted in the rooms.',
-      icon: 'shield',
+      icon: 'noSmoking',
     },
     {
       id: 'pets',
       label: 'Pets',
       value: 'Pets are not allowed at this property.',
-      icon: 'check',
+      icon: 'pet',
     },
     {
       id: 'parties',
       label: 'Parties and events',
       value: 'Parties and events are not allowed.',
-      icon: 'check',
+      icon: 'party',
     },
     {
       id: 'payment',

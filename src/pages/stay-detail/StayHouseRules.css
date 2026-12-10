@@ -13,11 +13,11 @@
 }
 
 .sd-house-rules-heading p {
-  max-width: 680px;
-  margin: 5px 0 16px;
+  max-width: 720px;
+  margin: 7px 0 18px;
   color: #6b7280;
-  font-size: 13px;
-  line-height: 1.55;
+  font-size: 14px;
+  line-height: 1.6;
 }
 
 .sd-house-rules-card {
@@ -29,10 +29,10 @@
 
 .sd-house-rule {
   display: grid;
-  grid-template-columns: minmax(180px, 0.9fr) minmax(0, 2fr);
-  gap: 22px;
+  grid-template-columns: minmax(190px, 0.9fr) minmax(0, 2fr);
+  gap: 24px;
   border-top: 1px solid #eef1f3;
-  padding: 15px 18px;
+  padding: 18px 20px;
 }
 
 .sd-house-rule:first-child {
@@ -42,9 +42,9 @@
 .sd-house-rule-label {
   display: flex;
   align-items: flex-start;
-  gap: 9px;
+  gap: 10px;
   color: #172033;
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 800;
   line-height: 1.45;
 }
@@ -53,9 +53,9 @@
   display: grid;
   place-items: center;
   flex: none;
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
   background: #f3f7f4;
   color: #129f45;
 }
@@ -63,16 +63,34 @@
 .sd-house-rule-value p {
   margin: 0;
   color: #4f5b6b;
-  font-size: 13px;
-  line-height: 1.55;
+  font-size: 15px;
+  line-height: 1.6;
 }
 
 .sd-house-rule-value span {
   display: block;
-  margin-top: 3px;
+  margin-top: 4px;
   color: #8a93a0;
-  font-size: 11.5px;
-  line-height: 1.45;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+@media (min-width: 768px) {
+  .sd-house-rules-heading p {
+    font-size: 15px;
+  }
+
+  .sd-house-rule-label {
+    font-size: 16px;
+  }
+
+  .sd-house-rule-value p {
+    font-size: 16px;
+  }
+
+  .sd-house-rule-value span {
+    font-size: 14px;
+  }
 }
 
 .sd-fine-print {
@@ -133,7 +151,7 @@
 
   .sd-house-rule {
     grid-template-columns: 1fr;
-    gap: 5px;
-    padding: 13px 14px;
+    gap: 6px;
+    padding: 16px;
   }
 }

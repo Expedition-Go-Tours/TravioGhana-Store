@@ -134,7 +134,6 @@ describe('StayDetailPage', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Kempinski Hotel Gold Coast City' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Property highlights' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'About this property' })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Availability' })).toBeInTheDocument()
     expect(await screen.findByText('Live Booking.com rate', {}, { timeout: 3000 })).toBeInTheDocument()
     expect((await screen.findAllByText('Deluxe Room')).length).toBeGreaterThan(0)
     expect(screen.getAllByText('Breakfast included').length).toBeGreaterThan(0)
@@ -153,8 +152,7 @@ describe('StayDetailPage', () => {
     await renderPage('/stays/kempinski-hotel-gold-coast-city')
 
     expect(screen.getAllByText('Select dates').length).toBeGreaterThan(0)
-    expect(screen.getAllByText('Select guests').length).toBeGreaterThan(0)
-    expect(screen.getByText('Select your stay dates')).toBeInTheDocument()
+    expect(screen.getAllByText('Rooms & guests').length).toBeGreaterThan(0)
     expect(
       screen.queryByText(/No availability|No rooms are available|temporarily unavailable/i),
     ).not.toBeInTheDocument()
@@ -207,7 +205,6 @@ describe('StayDetailPage', () => {
 
     expect(await screen.findByText('No Booking.com rate for these dates', {}, { timeout: 3000 }))
       .toBeInTheDocument()
-    expect(screen.getByText('No availability on Booking.com for these dates')).toBeInTheDocument()
     await waitFor(() => {
       expect(toast.error).toHaveBeenCalledWith(
         expect.stringContaining('No rooms are available for Tue, 8 Dec – Fri, 11 Dec'),

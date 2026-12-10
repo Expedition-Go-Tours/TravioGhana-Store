@@ -12,7 +12,7 @@ export default function StayHighlights({ highlights }: { highlights: StayHighlig
         {highlights.map((highlight) => (
           <div className="sd-highlight" key={`${highlight.title}-${highlight.subtitle}`}>
             <span className="sd-highlight-icon" aria-hidden="true">
-              <StayIcon icon={highlight.icon} size={19} />
+              <StayIcon icon={highlight.icon} size={20} />
             </span>
             <div className="sd-highlight-copy">
               <span className="sd-highlight-title">{highlight.title}</span>

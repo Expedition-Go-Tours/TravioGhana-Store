@@ -176,13 +176,23 @@
   min-width: 0;
 }
 
-.stay-detail-page .td-tab-content {
+.stay-detail-page .stay-tab-stack {
   min-width: 0;
+}
+
+.stay-detail-page .stay-tab-panel {
+  min-width: 0;
+  scroll-margin-top: calc(var(--navbar-offset, 64px) + 72px);
+}
+
+.stay-detail-page .stay-tab-panel:first-child {
   margin-top: 24px;
 }
 
-.stay-detail-page .td-tab-content .td-section:first-of-type {
-  border-top: 0;
+.stay-detail-page .stay-tab-panel + .stay-tab-panel {
+  margin-top: 32px;
+  border-top: 1px solid #eaedf0;
+  padding-top: 32px;
 }
 
 .stay-detail-page .td-tab-note {
@@ -984,4 +994,34 @@
 
 .stay-skeleton-content {
   margin-top: 24px;
+}
+
+/* Tour-parity section headings: use the tour detail page's Manrope
+   .tour-section-title typography for every heading inside the property tabs.
+   Component-specific margins stay intact so headings with subtitles keep
+   their existing spacing. */
+.stay-detail-page .stay-tab-stack h2 {
+  font-family: var(--font-heading, 'Manrope', sans-serif);
+  font-size: 20px;
+  font-weight: 700;
+  color: #1a1a1a;
+  letter-spacing: normal;
+}
+
+@media (min-width: 768px) {
+  .stay-detail-page .stay-tab-stack h2 {
+    font-size: 24px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .stay-detail-page .stay-tab-stack h2 {
+    font-size: 28px;
+  }
+}
+
+@media (min-width: 1400px) {
+  .stay-detail-page .stay-tab-stack h2 {
+    font-size: 30px;
+  }
 }

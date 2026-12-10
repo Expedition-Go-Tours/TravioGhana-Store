@@ -4,7 +4,7 @@
 
 .sd-about-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 300px;
+  grid-template-columns: minmax(0, 1fr) 320px;
   gap: 24px;
   align-items: start;
 }
@@ -18,9 +18,9 @@
 }
 
 .sd-about-copy p {
-  margin: 0 0 11px;
+  margin: 0 0 13px;
   color: #4f5b6b;
-  font-size: 14px;
+  font-size: 15px;
   line-height: 1.7;
 }
 
@@ -28,30 +28,30 @@
   margin-bottom: 0;
 }
 
-.sd-about-note {
-  color: #8a93a0 !important;
-  font-size: 11px !important;
-  line-height: 1.55 !important;
+.sd-about-copy .sd-about-note {
+  color: #8a93a0;
+  font-size: 13px;
+  line-height: 1.55;
 }
 
 .sd-good-to-know {
   border: 1px solid #dcebe2;
   border-radius: 14px;
   background: #f4fbf6;
-  padding: 16px;
+  padding: 18px;
 }
 
 .sd-good-to-know h3 {
-  margin: 0 0 11px;
+  margin: 0 0 13px;
   color: #151a23;
   font-family: var(--font-heading, 'Manrope', sans-serif);
-  font-size: 16px;
+  font-size: 18px;
   font-weight: 800;
 }
 
 .sd-good-to-know ul {
   display: grid;
-  gap: 11px;
+  gap: 13px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -60,16 +60,16 @@
 .sd-good-to-know li {
   display: flex;
   align-items: flex-start;
-  gap: 9px;
+  gap: 10px;
 }
 
 .sd-good-icon {
   display: grid;
   place-items: center;
   flex: none;
-  width: 30px;
-  height: 30px;
-  border-radius: 8px;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
   background: #e4f5ea;
   color: #129f45;
 }
@@ -77,29 +77,61 @@
 .sd-good-to-know li div {
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  gap: 2px;
   min-width: 0;
 }
 
 .sd-good-to-know li b {
   color: #172033;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 800;
   line-height: 1.4;
 }
 
 .sd-good-to-know li span:last-child {
   color: #5f6b7a;
-  font-size: 11px;
-  line-height: 1.45;
+  font-size: 13px;
+  line-height: 1.5;
 }
 
 .sd-good-source {
-  margin: 12px 0 0;
+  margin: 14px 0 0;
   border-top: 1px solid #dcebe2;
-  padding-top: 9px;
+  padding-top: 11px;
   color: #8a93a0;
-  font-size: 10px;
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+
+@media (min-width: 768px) {
+  .sd-about-copy p {
+    font-size: 16px;
+  }
+
+  .sd-about-copy .sd-about-note {
+    font-size: 14px;
+  }
+
+  .sd-good-to-know h3 {
+    font-size: 19px;
+  }
+
+  .sd-good-to-know li b {
+    font-size: 15px;
+  }
+
+  .sd-good-to-know li span:last-child {
+    font-size: 14px;
+  }
+
+  .sd-good-icon {
+    width: 36px;
+    height: 36px;
+  }
+
+  .sd-good-source {
+    font-size: 12.5px;
+  }
 }
 
 @media (max-width: 860px) {

@@ -1,38 +1,5 @@
-import {
-  BedDouble,
-  Briefcase,
-  Car,
-  Check,
-  Coffee,
-  Dumbbell,
-  Mountain,
-  Plane,
-  Sparkles,
-  Trees,
-  Utensils,
-  Waves,
-  Wifi,
-} from 'lucide-react'
+import FacilityIcon from './FacilityIcon'
 import './StayFacilities.css'
-
-function FacilityIcon({ label }: { label: string }) {
-  const value = label.toLowerCase()
-  if (/pool|beach|water|riverfront|oceanfront/.test(value)) {
-    return <Waves size={18} strokeWidth={2.2} />
-  }
-  if (/spa|wellness/.test(value)) return <Sparkles size={18} strokeWidth={2.2} />
-  if (/wi-?fi/.test(value)) return <Wifi size={18} strokeWidth={2.2} />
-  if (/parking/.test(value)) return <Car size={18} strokeWidth={2.2} />
-  if (/airport|shuttle/.test(value)) return <Plane size={18} strokeWidth={2.2} />
-  if (/fitness|gym/.test(value)) return <Dumbbell size={18} strokeWidth={2.2} />
-  if (/restaurant|dining/.test(value)) return <Utensils size={18} strokeWidth={2.2} />
-  if (/breakfast/.test(value)) return <Coffee size={18} strokeWidth={2.2} />
-  if (/apartment|suite|kitchen|room/.test(value)) return <BedDouble size={18} strokeWidth={2.2} />
-  if (/business|conference|event/.test(value)) return <Briefcase size={18} strokeWidth={2.2} />
-  if (/garden|wildlife|safari/.test(value)) return <Trees size={18} strokeWidth={2.2} />
-  if (/view|mountain|terrace/.test(value)) return <Mountain size={18} strokeWidth={2.2} />
-  return <Check size={18} strokeWidth={2.2} />
-}
 
 function FacilityItem({ label }: { label: string }) {
   return (

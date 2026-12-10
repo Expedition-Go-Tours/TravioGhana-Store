@@ -24,7 +24,6 @@ import StayGuestPicker, {
 } from '../components/StayGuestPicker'
 import StayHighlights from './stay-detail/StayHighlights'
 import StayAbout from './stay-detail/StayAbout'
-import StayAvailability from './stay-detail/StayAvailability'
 import StayFacilitiesSection from './stay-detail/StayFacilitiesSection'
 import StayHouseRules from './stay-detail/StayHouseRules'
 import StayReviewsSection from './stay-detail/StayReviewsSection'
@@ -57,6 +56,13 @@ const STAY_TABS = [
   { key: 'reviews', label: 'Reviews' },
   { key: 'supplier', label: 'Supplier' },
 ]
+
+const STAY_TAB_IDS: Record<string, string> = {
+  overview: 'stay-tab-overview',
+  'key-info': 'stay-tab-key-info',
+  reviews: 'stay-tab-reviews',
+  supplier: 'stay-tab-supplier',
+}
 
 // Live Stays checkout is live; an explicit `false` remains a rollout kill
 // switch for environments where the checkout API or payment keys are missing.
@@ -298,14 +304,19 @@ export default function StayDetailPage() {
   // The booking card only needs its Lenis opt-out while it is the scrollable
   // sticky sidebar. Below 1024px it is relative and overflow-visible.
   const isStickyBookingCard = useMediaQuery('(min-width: 1024px)')
-  const isMobileLayout = useMediaQuery('(max-width: 1023px)')
   const titleRowRef = useRef<HTMLDivElement>(null)
-  const bookingCardRef = useRef<HTMLElement>(null)
+  const tabPanelRefs = useRef<Record<string, HTMLElement | null>>({
+    overview: null,
+    'key-info': null,
+    reviews: null,
+    supplier: null,
+  })
+  const tabScrollLockRef = useRef(false)
+  const tabScrollReleaseRef = useRef<(() => void) | null>(null)
   const [showStickyTitle, setShowStickyTitle] = useState(false)
   const [tabsStuck, setTabsStuck] = useState(false)
   const [activeTab, setActiveTab] = useState('overview')
   const [requested, setRequested] = useState(false)
-  const [selectedRoomName, setSelectedRoomName] = useState<string | null>(null)
   const [showCheckoutTransition, setShowCheckoutTransition] = useState(false)
   const pendingCheckoutUrlRef = useRef<string | null>(null)
   const checkoutCommittedRef = useRef(false)
@@ -362,19 +373,12 @@ export default function StayDetailPage() {
     view,
     status: bookingStatus,
     isFetching: isRateFetching,
-    refetch: refetchRate,
   } = useStayBooking(stay, debouncedBookingQuery)
   const liveAvailability = useStayAvailability(
     stay,
     debouncedBookingQuery,
     STAYS_CHECKOUT_ENABLED,
   )
-  const liveRoomName = view?.rate.room?.name ?? null
-  // The live room is selected by default. A user-selected name only sticks
-  // while it still matches the room the latest live query returned.
-  const activeSelectedRoom = selectedRoomName && selectedRoomName === liveRoomName
-    ? selectedRoomName
-    : liveRoomName
 
   // Sold-out dates deserve a toast as soon as the live lookup answers, but only
   // once per selected range. Live Travio inventory has no detail-page
@@ -476,6 +480,7 @@ export default function StayDetailPage() {
   useEffect(() => {
     let shown = false
     let lastStuck = false
+    let lastActive = 'overview'
     // The navbar is static for the life of the page; query it once instead of
     // on every scroll event.
     const navbar = document.querySelector<HTMLElement>('.navbar')
@@ -487,6 +492,23 @@ export default function StayDetailPage() {
       if (tabsReached !== lastStuck) {
         lastStuck = tabsReached
         setTabsStuck(tabsReached)
+      }
+
+      // Scrollspy: the active tab follows the section whose top has crossed
+      // the line just below the sticky tab bar. That boundary is the end of
+      // the previous section, so the tabs advance as the traveller reads.
+      // Suppressed while a clicked tab's smooth scroll is in flight.
+      if (!tabScrollLockRef.current && tabs && tabs.offsetHeight > 0) {
+        const line = navbarBottom + tabs.offsetHeight + 8
+        let current = STAY_TABS[0].key
+        for (const tab of STAY_TABS) {
+          const panel = tabPanelRefs.current[tab.key]
+          if (panel && panel.getBoundingClientRect().top <= line) current = tab.key
+        }
+        if (current !== lastActive) {
+          lastActive = current
+          setActiveTab(current)
+        }
       }
 
       // Like the tour page, the sticky title bar is a phone/tablet affordance:
@@ -611,21 +633,38 @@ export default function StayDetailPage() {
     }
   }
 
+  const lockTabScroll = () => {
+    tabScrollReleaseRef.current?.()
+    tabScrollLockRef.current = true
+    let timer: number | null = null
+    const release = () => {
+      if (timer != null) window.clearTimeout(timer)
+      window.removeEventListener('scrollend', release)
+      if (tabScrollReleaseRef.current === release) tabScrollReleaseRef.current = null
+      tabScrollLockRef.current = false
+    }
+    tabScrollReleaseRef.current = release
+    window.addEventListener('scrollend', release, { once: true })
+    timer = window.setTimeout(release, 1500)
+  }
+
   const scrollToTabContent = (tab: string, targetId?: string) => {
+    lockTabScroll()
     setActiveTab(tab)
-    // Two frames: the first commits the tab, the second lets the browser lay
-    // out the newly mounted section before we measure its offset.
+    // All four panels are rendered, so their offsets are stable. One frame is
+    // enough to let the indicator update before the smooth scroll starts.
     window.requestAnimationFrame(() => {
-      window.requestAnimationFrame(() => {
-        const tabsEl = document.querySelector<HTMLElement>('.tour-detail-tabs')
-        const targetEl = targetId
-          ? document.getElementById(targetId)
-          : document.querySelector<HTMLElement>('.td-tab-content')
-        if (!tabsEl || !targetEl) return
-        const tabsHeight = tabsEl.offsetHeight
-        const targetTop = targetEl.getBoundingClientRect().top + window.scrollY
-        window.scrollTo({ top: targetTop - tabsHeight - 64, behavior: 'smooth' })
-      })
+      const tabsEl = document.querySelector<HTMLElement>('.tour-detail-tabs')
+      const targetEl = targetId
+        ? document.getElementById(targetId)
+        : tabPanelRefs.current[tab]
+      if (!tabsEl || !targetEl) {
+        tabScrollReleaseRef.current?.()
+        return
+      }
+      const tabsHeight = tabsEl.offsetHeight
+      const targetTop = targetEl.getBoundingClientRect().top + window.scrollY
+      window.scrollTo({ top: targetTop - tabsHeight - 64, behavior: 'smooth' })
     })
   }
 
@@ -634,27 +673,14 @@ export default function StayDetailPage() {
   const handleShowMap = () => scrollToTabContent('key-info', 'stay-location')
   const handleReviewsClick = () => scrollToTabContent('reviews')
 
-  const handleSelectRoom = (roomName: string) => {
-    setSelectedRoomName(roomName)
-    setRequested(false)
-    toast.success('Room selected — check your dates and request the stay.')
-    if (isMobileLayout) {
-      window.requestAnimationFrame(() => {
-        bookingCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-      })
-    }
-  }
-
   const handleDatesChange = (range: DateRange | undefined) => {
     setDateRange(range)
-    setSelectedRoomName(null)
     setRequested(false)
     noAvailabilityKeyRef.current = null
   }
 
   const handleGuestsChange = (value: GuestSelection) => {
     setGuestSelection(value)
-    setSelectedRoomName(null)
     setRequested(false)
     noAvailabilityKeyRef.current = null
   }
@@ -770,7 +796,6 @@ export default function StayDetailPage() {
 
           <aside
             className={`td-book-card td-book-card--${detail.rate.status}`}
-            ref={bookingCardRef}
             data-lenis-prevent={isStickyBookingCard ? '' : undefined}
           >
             <div className="td-book-source-row">
@@ -946,7 +971,6 @@ export default function StayDetailPage() {
                   setRequested(true)
                   return
                 }
-                if (selectedRoomName) params.set('room', selectedRoomName)
                 navigate(`/stays/${stay.slug}/book?${params.toString()}`)
               }}
             >
@@ -998,8 +1022,12 @@ export default function StayDetailPage() {
               showBack={tabsStuck}
             />
 
-            {activeTab === 'overview' && (
-              <div className="td-tab-content stay-tab-panel">
+            <div className="stay-tab-stack">
+            <section
+              id={STAY_TAB_IDS['overview']}
+              ref={(el) => { tabPanelRefs.current['overview'] = el }}
+              className="stay-tab-panel"
+            >
                 <StayHighlights highlights={highlights} />
                 <StayAbout view={detail} />
                 <StayFacilities
@@ -1007,24 +1035,13 @@ export default function StayDetailPage() {
                   maxItems={6}
                   onSeeAll={handleSeeAllFacilities}
                 />
-                <StayAvailability
-                  view={detail}
-                  dateRange={dateRange}
-                  onDateChange={handleDatesChange}
-                  guestSelection={guestSelection}
-                  onGuestChange={handleGuestsChange}
-                  minDate={todayDate}
-                  guestSummary={guests}
-                  selectedRoomName={activeSelectedRoom}
-                  onSelectRoom={handleSelectRoom}
-                  isFetching={isRateFetching}
-                  onRefresh={() => { void refetchRate() }}
-                />
-              </div>
-            )}
+            </section>
 
-            {activeTab === 'key-info' && (
-              <div className="td-tab-content stay-tab-panel">
+            <section
+              id={STAY_TAB_IDS['key-info']}
+              ref={(el) => { tabPanelRefs.current['key-info'] = el }}
+              className="stay-tab-panel"
+            >
                 <StayFacilitiesSection
                   groups={facilityGroups}
                   stayName={stay.name}
@@ -1041,22 +1058,26 @@ export default function StayDetailPage() {
                     final rate before payment.
                   </p>
                 </section>
-              </div>
-            )}
+            </section>
 
-            {activeTab === 'reviews' && (
-              <div className="td-tab-content stay-tab-panel">
+            <section
+              id={STAY_TAB_IDS['reviews']}
+              ref={(el) => { tabPanelRefs.current['reviews'] = el }}
+              className="stay-tab-panel"
+            >
                 <StayReviewsSection
                   view={detail}
                   reviews={stayReviews}
                   categoryScores={categoryScores}
                 />
                 <StayFaqSection faqs={faqs} />
-              </div>
-            )}
+            </section>
 
-            {activeTab === 'supplier' && (
-              <div className="td-tab-content stay-tab-panel">
+            <section
+              id={STAY_TAB_IDS['supplier']}
+              ref={(el) => { tabPanelRefs.current['supplier'] = el }}
+              className="stay-tab-panel"
+            >
                 <section className="td-section">
                   <h2>Supplier</h2>
                   <div className="td-supplier-card">
@@ -1117,8 +1138,8 @@ export default function StayDetailPage() {
                     </p>
                   </div>
                 </section>
-              </div>
-            )}
+            </section>
+            </div>
           </div>
         </div>
       </main>

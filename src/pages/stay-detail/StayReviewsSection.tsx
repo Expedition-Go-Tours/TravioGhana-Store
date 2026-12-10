@@ -1,9 +1,35 @@
-import { useMemo, useState } from 'react'
-import { ChevronDown, ExternalLink, MessageSquare, Star } from 'lucide-react'
+import { useState } from 'react'
+import {
+  BedDouble,
+  Building2,
+  BrushCleaning,
+  ChevronDown,
+  ExternalLink,
+  MapPin,
+  MessageSquare,
+  Star,
+  Users,
+  Wallet,
+} from 'lucide-react'
 import type { StayReview } from '../../data/stays'
 import type { StayCategoryScore } from '../../lib/stayDetail'
 import type { StayDetailView } from '../../lib/stayDetailView'
+import { useStayBookingReviews } from '../../hooks/useStayBookingReviews'
+import StayGuestLoved from './StayGuestLoved'
 import './StayReviewsSection.css'
+
+function CategoryIcon({ label }: { label: string }) {
+  const value = label.toLowerCase()
+  const props = { size: 15, strokeWidth: 2.2, 'aria-hidden': true as const }
+
+  if (/staff/.test(value)) return <Users {...props} />
+  if (/facilit/.test(value)) return <Building2 {...props} />
+  if (/clean/.test(value)) return <BrushCleaning {...props} />
+  if (/comfort/.test(value)) return <BedDouble {...props} />
+  if (/value|money/.test(value)) return <Wallet {...props} />
+  if (/location/.test(value)) return <MapPin {...props} />
+  return <Star {...props} />
+}
 
 function reviewScoreLabel(score: number, scale: 5 | 10): string {
   if (scale === 10) {
@@ -75,30 +101,15 @@ export default function StayReviewsSection({
   reviews: StayReview[]
   categoryScores: StayCategoryScore[]
 }) {
-  const [activeTopic, setActiveTopic] = useState<string | null>(null)
   const [showAll, setShowAll] = useState(false)
   const liveApiStay = view.stay.source === 'live-api'
   const rating = view.rating
   const reviewLink = view.bookingUrl
   const hasRatings = rating.count > 0 && rating.value > 0
+  const guestLoved = useStayBookingReviews(reviewLink)
 
-  const topics = useMemo(() => {
-    const counts = new Map<string, number>()
-    for (const review of reviews) {
-      for (const topic of review.topics ?? []) {
-        counts.set(topic, (counts.get(topic) ?? 0) + 1)
-      }
-    }
-    return Array.from(counts.entries()).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-  }, [reviews])
-
-  const filteredReviews = useMemo(() => {
-    if (!activeTopic) return reviews
-    return reviews.filter((review) => (review.topics ?? []).includes(activeTopic))
-  }, [reviews, activeTopic])
-
-  const visibleReviews = showAll ? filteredReviews : filteredReviews.slice(0, 3)
-  const canShowMore = filteredReviews.length > 3
+  const visibleReviews = showAll ? reviews : reviews.slice(0, 3)
+  const canShowMore = reviews.length > 3
 
   return (
     <section className="sd-reviews" id="stay-reviews" aria-labelledby="stay-reviews-title">
@@ -141,6 +152,9 @@ export default function StayReviewsSection({
           <div className="sd-review-bars" aria-label="Guest score breakdown">
             {categoryScores.map((category) => (
               <div className="sd-review-bar" key={category.label}>
+                <span className="sd-review-bar-icon" aria-hidden="true">
+                  <CategoryIcon label={category.label} />
+                </span>
                 <span className="sd-review-bar-label">{category.label}</span>
                 <span
                   className="sd-review-bar-track"
@@ -161,10 +175,19 @@ export default function StayReviewsSection({
         )}
       </div>
 
+      <StayGuestLoved
+        reviews={guestLoved.data?.status === 'ok' ? guestLoved.data.data?.reviews ?? [] : []}
+        categories={guestLoved.data?.status === 'ok' ? guestLoved.data.data?.categories ?? [] : []}
+        fallbackCategories={categoryScores}
+        isLoading={guestLoved.isLoading}
+        sourceUrl={reviewLink}
+        hasRatings={hasRatings}
+      />
+
       <p className="sd-reviews-note">
         {hasRatings
           ? (rating.source === 'Booking.com'
-            ? 'The overall score is live from Booking.com. Category bars are estimated from that score while review-category feeds are connected.'
+            ? 'The overall score is live from Booking.com. Review highlights come from Booking.com when available; category bars are estimated from the score.'
             : 'Ratings and review cards are illustrative while partner review feeds are being connected.')
           : liveApiStay
             ? 'This property is newly listed. Reviews will appear here as guests share their stays.'
@@ -173,34 +196,6 @@ export default function StayReviewsSection({
 
       {reviews.length > 0 ? (
         <>
-          {topics.length > 0 && (
-            <div className="sd-review-topics" role="group" aria-label="Filter reviews by topic">
-              <button
-                type="button"
-                className={`sd-review-topic${activeTopic === null ? ' is-active' : ''}`}
-                onClick={() => {
-                  setActiveTopic(null)
-                  setShowAll(false)
-                }}
-              >
-                All reviews <span>{reviews.length}</span>
-              </button>
-              {topics.map(([topic, count]) => (
-                <button
-                  key={topic}
-                  type="button"
-                  className={`sd-review-topic${activeTopic === topic ? ' is-active' : ''}`}
-                  onClick={() => {
-                    setActiveTopic(topic)
-                    setShowAll(false)
-                  }}
-                >
-                  {topic} <span>{count}</span>
-                </button>
-              ))}
-            </div>
-          )}
-
           <div className="sd-review-list">
             {visibleReviews.map((review) => (
               <ReviewCard key={review.id} review={review} />
@@ -209,7 +204,7 @@ export default function StayReviewsSection({
 
           {canShowMore && (
             <button type="button" className="sd-reviews-more" onClick={() => setShowAll((current) => !current)}>
-              {showAll ? 'Show fewer reviews' : `Read all ${filteredReviews.length} Travio reviews`}
+              {showAll ? 'Show fewer reviews' : `Read all ${reviews.length} Travio reviews`}
             </button>
           )}
         </>

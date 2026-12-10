@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Car, Coffee, MapPin, Plane, ShieldCheck, Waves } from 'lucide-react'
+import { Car, Coffee, MapPin, Plane, ShieldCheck, WavesLadder } from 'lucide-react'
 import type { StayDetailView } from '../../lib/stayDetailView'
 import './StayAbout.css'
 
@@ -17,13 +17,13 @@ export default function StayAbout({ view }: { view: StayDetailView }) {
 
   if (rating.source === 'Booking.com' && location.locationRating !== null && location.locationRating >= 8.5) {
     facts.push({
-      icon: <MapPin size={17} />,
+      icon: <MapPin size={18} />,
       title: 'Top location',
       detail: `Rated ${location.locationRating.toFixed(1)}/10 by recent guests`,
     })
   } else {
     facts.push({
-      icon: <MapPin size={17} />,
+      icon: <MapPin size={18} />,
       title: 'Well located',
       detail: `${location.area && location.area !== location.city ? `${location.area}, ` : ''}${location.city}`,
     })
@@ -31,13 +31,13 @@ export default function StayAbout({ view }: { view: StayDetailView }) {
 
   if (booking?.mealPlan) {
     facts.push({
-      icon: <Coffee size={17} />,
+      icon: <Coffee size={18} />,
       title: 'Meal plan',
       detail: booking.mealPlan,
     })
   } else if (hasFeature(/breakfast/i)) {
     facts.push({
-      icon: <Coffee size={17} />,
+      icon: <Coffee size={18} />,
       title: 'Breakfast',
       detail: 'Available at the property',
     })
@@ -45,7 +45,7 @@ export default function StayAbout({ view }: { view: StayDetailView }) {
 
   if (hasFeature(/pool/i)) {
     facts.push({
-      icon: <Waves size={17} />,
+      icon: <WavesLadder size={18} />,
       title: 'Pool',
       detail: 'Listed among the property facilities',
     })
@@ -53,7 +53,7 @@ export default function StayAbout({ view }: { view: StayDetailView }) {
 
   if (hasFeature(/parking/i)) {
     facts.push({
-      icon: <Car size={17} />,
+      icon: <Car size={18} />,
       title: 'Parking',
       detail: 'Available at the property',
     })
@@ -61,7 +61,7 @@ export default function StayAbout({ view }: { view: StayDetailView }) {
 
   if (hasFeature(/airport|shuttle/i)) {
     facts.push({
-      icon: <Plane size={17} />,
+      icon: <Plane size={18} />,
       title: 'Airport access',
       detail: 'Add your arrival details to the request',
     })
@@ -69,7 +69,7 @@ export default function StayAbout({ view }: { view: StayDetailView }) {
 
   if (facts.length < 4 && booking?.freeCancellation) {
     facts.push({
-      icon: <ShieldCheck size={17} />,
+      icon: <ShieldCheck size={18} />,
       title: 'Flexible booking',
       detail: 'Free cancellation shown on Booking.com',
     })

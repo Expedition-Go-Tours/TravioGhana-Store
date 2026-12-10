@@ -70,6 +70,11 @@ describe('stay detail helpers', () => {
     expect(highlights.some((item) => item.title === 'Free cancellation')).toBe(true)
     expect(highlights.some((item) => item.title === 'Breakfast included')).toBe(true)
     expect(highlights.length).toBeLessThanOrEqual(6)
+
+    // Highlight icons should reflect the feature, not a generic pin or sparkle.
+    expect(highlights.find((item) => item.title === 'Outdoor pool')?.icon).toBe('pool')
+    expect(highlights.find((item) => item.title === 'Spa')?.icon).toBe('spa')
+    expect(highlights.find((item) => item.title === 'City centre')?.icon).toBe('city')
   })
 
   it('groups facilities and keeps every item once', () => {
@@ -79,6 +84,13 @@ describe('stay detail helpers', () => {
     expect(new Set(items.map((item) => item.toLowerCase())).size).toBe(items.length)
     expect(items).toContain('Free Wi-Fi')
     expect(groups.some((group) => group.id === 'outdoors')).toBe(true)
+
+    // "Key card access" used to match the `car` inside "card" and land under
+    // Getting around. It belongs in Safety & security.
+    const safety = groups.find((group) => group.id === 'safety')
+    const transport = groups.find((group) => group.id === 'transport')
+    expect(safety?.items).toContain('Key card access')
+    expect(transport?.items ?? []).not.toContain('Key card access')
   })
 
   it('uses live cancellation and meal policy in house rules', () => {
@@ -88,6 +100,16 @@ describe('stay detail helpers', () => {
     expect(cancellation?.value).toContain('Free cancellation until')
     expect(cancellation?.value).toContain('no prepayment')
     expect(meals?.value).toBe('Breakfast included')
+
+    const icons = new Map(rules.map((rule) => [rule.id, rule.icon]))
+    expect(icons.get('check-in')).toBe('clock')
+    expect(icons.get('check-out')).toBe('clock')
+    expect(icons.get('cancellation')).toBe('cancel')
+    expect(icons.get('age')).toBe('age')
+    expect(icons.get('smoking')).toBe('noSmoking')
+    expect(icons.get('pets')).toBe('pet')
+    expect(icons.get('parties')).toBe('party')
+    expect(icons.get('payment')).toBe('card')
   })
 
   it('derives category scores inside the rating scale', () => {

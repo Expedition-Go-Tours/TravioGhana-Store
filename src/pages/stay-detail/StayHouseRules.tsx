@@ -26,7 +26,7 @@ export default function StayHouseRules({
           <div className="sd-house-rule" key={rule.id}>
             <div className="sd-house-rule-label">
               <span className="sd-house-rule-icon" aria-hidden="true">
-                <StayIcon icon={rule.icon} size={17} />
+                <StayIcon icon={rule.icon} size={18} />
               </span>
               <span>{rule.label}</span>
             </div>
