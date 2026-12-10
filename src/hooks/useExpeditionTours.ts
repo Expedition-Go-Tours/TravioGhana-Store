@@ -3,6 +3,13 @@ import type { TourDetail, TravelerPricing, GroupSizeBand, PricingTier, Itinerary
 import { fetchWithAuth } from '../lib/api'
 import type { PickupAreaShape, PickupLocationShape } from '../lib/pickupZone'
 import { lowestAdultRetailPrice } from '../lib/startingPrice'
+import { mapSpecialOffers, mergeOffersIntoTours } from './tourOffers'
+import type { SpecialOfferData } from './tourOffers'
+
+// Re-exported for the many card/widget imports that already read the offer
+// type and mapper from this module.
+export { mapSpecialOffers }
+export type { SpecialOfferData }
 
 /**
  * `bypassCache` skips the browser's HTTP cache for this request. The tour
@@ -37,78 +44,6 @@ function parseJsonMaybe(value: unknown): any {
     try { return JSON.parse(value) } catch { return {} }
   }
   return value
-}
-
-/** Customer-facing special offer, projected by GET /tours/:id (the backend
-    already filters to ACTIVE offers whose date window includes today).
-    Mirrors the supplier's offer builder (TravioAfrica-Supplier special-offers):
-    every term the customer-facing promo flow needs — the promo code, the
-    offer's valid weekdays, capacity, thresholds and stackability. */
-export interface SpecialOfferData {
-  id: string
-  name: string
-  offerType: 'LIMITED_TIME' | 'EARLY_BIRD' | 'LAST_MINUTE'
-  discountType: 'PERCENTAGE' | 'FIXED_AMOUNT'
-  discountPercentage: number | null
-  fixedDiscountValue: number | null
-  startDate: string | null
-  endDate: string | null
-  /** The code customers must enter to redeem this offer (null when the offer
-      auto-applies without a code). */
-  promoCode: string | null
-  /** ALL_DAYS or SPECIFIC_WEEKDAYS — which days of the week the offer applies. */
-  timeSlotMode: 'ALL_DAYS' | 'SPECIFIC_WEEKDAYS'
-  /** Lowercase weekday names the offer is valid on when timeSlotMode is
-      SPECIFIC_WEEKDAYS (e.g. ['monday', 'friday']). */
-  specificWeekdays: string[]
-  capacityType: 'UNLIMITED' | 'CAPPED'
-  maxSpots: number | null
-  /** How many traveler slots have already redeemed the offer (CAPPED only). */
-  spotsSold: number | null
-  minQuantity: number | null
-  minSpendAmount: number | null
-  maxRedemptionsPerCustomer: number | null
-  stackable: boolean
-  earlyBirdAdvanceDays: number | null
-  lastMinuteWindowHours: number | null
-  /** Tours/options this offer is scoped to (for display). */
-  targets: { tourId: string; tourOptionKey: string | null; tourOptionLabel: string | null }[]
-}
-
-export function mapSpecialOffers(rawTour: any): SpecialOfferData[] | undefined {
-  const offers = rawTour?.specialOffers
-  if (!Array.isArray(offers) || offers.length === 0) return undefined
-  return offers
-    .filter((o: any) => o && typeof o === 'object')
-    .map((o: any) => ({
-      id: o.id,
-      name: o.name || '',
-      offerType: o.offerType,
-      discountType: o.discountType,
-      discountPercentage: o.discountPercentage != null ? Number(o.discountPercentage) : null,
-      fixedDiscountValue: o.fixedDiscountValue != null ? Number(o.fixedDiscountValue) : null,
-      startDate: o.startDate || null,
-      endDate: o.endDate || null,
-      promoCode: o.promoCode || null,
-      timeSlotMode: o.timeSlotMode === 'SPECIFIC_WEEKDAYS' ? 'SPECIFIC_WEEKDAYS' : 'ALL_DAYS',
-      specificWeekdays: Array.isArray(o.specificWeekdays) ? o.specificWeekdays : [],
-      capacityType: o.capacityType === 'CAPPED' ? 'CAPPED' : 'UNLIMITED',
-      maxSpots: o.maxSpots != null ? Number(o.maxSpots) : null,
-      spotsSold: o.spotsSold != null ? Number(o.spotsSold) : null,
-      minQuantity: o.minQuantity != null ? Number(o.minQuantity) : null,
-      minSpendAmount: o.minSpendAmount != null ? Number(o.minSpendAmount) : null,
-      maxRedemptionsPerCustomer: o.maxRedemptionsPerCustomer != null ? Number(o.maxRedemptionsPerCustomer) : null,
-      stackable: o.stackable === true,
-      earlyBirdAdvanceDays: o.earlyBirdAdvanceDays != null ? Number(o.earlyBirdAdvanceDays) : null,
-      lastMinuteWindowHours: o.lastMinuteWindowHours != null ? Number(o.lastMinuteWindowHours) : null,
-      targets: Array.isArray(o.targets)
-        ? o.targets.map((t: any) => ({
-            tourId: t.tourId,
-            tourOptionKey: t.tourOptionKey ?? null,
-            tourOptionLabel: t.tourOptionLabel ?? null,
-          }))
-        : [],
-    }))
 }
 
 export function formatDuration(minutes: number | null): string {
@@ -1148,6 +1083,10 @@ function mapToListing(tour: ExpeditionTourRecord['tour']): TourCardData {
     // Curated records carry the enriched backfill (tour.accommodationIncluded);
     // raw records (e.g. a direct /tours fetch) read the categorization blob.
     accommodationIncluded: tour.accommodationIncluded === true || extractAccommodationIncluded(tour),
+    // Some listing endpoints (the similar/recommended rails) don't project
+    // specialOffers, but when they do, keep them on the card. Rails that don't
+    // get them from here merge the live offers list in afterwards.
+    specialOffers: mapSpecialOffers(tour),
     durationMinutes: effectiveDuration ?? tour.durationMinutes ?? null,
     priceValue: effectivePrice != null ? effectivePrice : null,
     ratingValue: tour.averageRating != null ? Number(tour.averageRating) : null,
@@ -2475,7 +2414,9 @@ export function useSimilarTours(slug: string | undefined) {
         // from the public tour endpoint and fall back to a live query.
         const rawTour = await fetchRawTourBySlugOrId(slug!)
         if (!rawTour) return []
-        return fetchSimilarToursFallback(rawTour.id, rawTour.category || null, rawTour.city || null, rawTour.country || null)
+        return mergeOffersIntoTours(
+          await fetchSimilarToursFallback(rawTour.id, rawTour.category || null, rawTour.city || null, rawTour.country || null),
+        )
       }
 
       const records: ExpeditionTourRecord[] = payload.data?.tours ?? []
@@ -2485,7 +2426,9 @@ export function useSimilarTours(slug: string | undefined) {
         // the live tour listing so a "similar experiences" section still shows.
         const rawTour = await fetchRawTourBySlugOrId(slug!)
         if (rawTour) {
-          return fetchSimilarToursFallback(rawTour.id, rawTour.category || null, rawTour.city || null, rawTour.country || null)
+          return mergeOffersIntoTours(
+            await fetchSimilarToursFallback(rawTour.id, rawTour.category || null, rawTour.city || null, rawTour.country || null),
+          )
         }
         return []
       }
@@ -2583,7 +2526,7 @@ export function useSimilarTours(slug: string | undefined) {
         }
       }
 
-      const mapped = records.map((r) => mapToListing(r.tour))
+      const mapped = await mergeOffersIntoTours(records.map((r) => mapToListing(r.tour)))
       if (mapped.length >= SIMILAR_TOURS_LIMIT) return mapped.slice(0, SIMILAR_TOURS_LIMIT)
 
       // The curated endpoint caps its suggestions at four, so top the row up
@@ -2598,7 +2541,7 @@ export function useSimilarTours(slug: string | undefined) {
           rawTour.city || null,
           rawTour.country || null,
         )
-        return mergeSimilarTours(mapped, extras, SIMILAR_TOURS_LIMIT)
+        return mergeOffersIntoTours(mergeSimilarTours(mapped, extras, SIMILAR_TOURS_LIMIT))
       } catch {
         return mapped
       }
