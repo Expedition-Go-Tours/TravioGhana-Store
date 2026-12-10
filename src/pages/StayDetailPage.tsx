@@ -48,6 +48,7 @@ import {
   getStayNearby,
 } from '../lib/stayDetail'
 import { buildStayDetailView } from '../lib/stayDetailView'
+import { lookupStayGallery } from '../lib/stayGallery'
 import './StayDetailPage.css'
 
 const STAY_TABS = [
@@ -160,6 +161,8 @@ function StayDetailSkeleton() {
 
 function StayGallery({
   stay,
+  photos = stay.photos,
+  photosAreLive = false,
   onBack,
   hideBack = false,
   isSaved = false,
@@ -167,6 +170,8 @@ function StayGallery({
   onShare,
 }: {
   stay: Stay
+  photos?: string[]
+  photosAreLive?: boolean
   onBack?: () => void
   hideBack?: boolean
   isSaved?: boolean
@@ -183,9 +188,9 @@ function StayGallery({
           The five-tile grid below handles tablet and desktop. */}
       <div className="td-gallery-mobile">
         <TourImageGallery
-          images={stay.photos}
+          images={photos}
           title={stay.name}
-          fallbackImage={stay.photos[0]}
+          fallbackImage={photos[0]}
           onBack={onBack}
           hideBack={hideBack}
           isSaved={isSaved}
@@ -206,11 +211,11 @@ function StayGallery({
           </button>
         )}
 
-        {stay.photos.map((photo, index) => (
+        {photos.slice(0, 5).map((photo, index) => (
           <figure key={`${photo}-${index}`}>
             <OptimizedImage
               src={photo}
-              alt={`${stay.name} illustrative photo ${index + 1}`}
+              alt={photosAreLive ? `${stay.name} photo ${index + 1}` : `${stay.name} illustrative photo ${index + 1}`}
               width={900}
               height={600}
               fit="crop"
@@ -230,6 +235,10 @@ function StayGallery({
           </figure>
         ))}
 
+        {photosAreLive && (
+          <span className="td-gallery-source">Photos from Booking.com</span>
+        )}
+
         <button
           type="button"
           className="td-gallery-show-all"
@@ -238,8 +247,8 @@ function StayGallery({
           <Images size={18} strokeWidth={2} aria-hidden="true" />
           <span>
             {t('gallery.viewAllPhotos', {
-              count: stay.photos.length,
-              defaultValue: `View all ${stay.photos.length} photos`,
+              count: photos.length,
+              defaultValue: `View all ${photos.length} photos`,
             })}
           </span>
         </button>
@@ -252,9 +261,9 @@ function StayGallery({
           onOpenChange={(open) => {
             if (!open) setLightboxIndex(null)
           }}
-          images={stay.photos}
+          images={photos}
           initialIndex={lightboxIndex}
-          fallbackImage={stay.photos[0]}
+          fallbackImage={photos[0]}
         />
       )}
     </>
@@ -555,6 +564,13 @@ export default function StayDetailPage() {
 
   if (!stay) return <StayNotFound />
 
+  const precomputedGallery = lookupStayGallery(stay.id)
+  const galleryPhotos = precomputedGallery?.images?.length
+    ? precomputedGallery.images
+    : stay.photos
+  const galleryIsLive = Boolean(precomputedGallery?.images?.length)
+  const galleryCover = galleryPhotos[0] ?? stay.coverPhoto ?? stay.photos[0]
+
   const detail = view ?? buildStayDetailView({
     stay,
     booking: null,
@@ -691,7 +707,7 @@ export default function StayDetailPage() {
       '@type': stay.categories.includes('apartments') ? 'Apartment' : 'Hotel',
       name: stay.name,
       description: stay.description,
-      image: stay.photos.map((photo) =>
+      image: galleryPhotos.slice(0, 10).map((photo) =>
         photo.startsWith('http') ? photo : `https://www.travioghana.com${photo}`,
       ),
       address: {
@@ -756,8 +772,8 @@ export default function StayDetailPage() {
       <SEO
         title={`${stay.name} | Stays in Ghana`}
         description={stay.description}
-        image={stay.photos[0]}
-        preloadImage={stay.photos[0]}
+        image={galleryCover}
+        preloadImage={galleryCover}
         canonical={`https://www.travioghana.com/stays/${stay.slug}`}
         type="product"
         price={{ amount: String(displayNightlyUsd), currency: 'USD' }}
@@ -773,6 +789,8 @@ export default function StayDetailPage() {
           <div className="td-gallery-col">
             <StayGallery
               stay={stay}
+              photos={galleryPhotos}
+              photosAreLive={galleryIsLive}
               onBack={handleBack}
               hideBack={showStickyTitle || tabsStuck}
               isSaved={saved}
