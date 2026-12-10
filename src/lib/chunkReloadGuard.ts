@@ -38,7 +38,14 @@ const CHUNK_RELOAD_KEY = 'expedition.chunkReloadedAt'
 export const CHUNK_RELOAD_COOLDOWN_MS = 10_000
 
 type StorageLike = Pick<Storage, 'getItem' | 'setItem'>
-type WindowLike = Pick<Window, 'addEventListener' | 'location'>
+/**
+ * The slice of `window` this module needs. Kept structural so tests can pass a
+ * plain object instead of a real browser window.
+ */
+export interface WindowLike {
+  addEventListener: (type: string, listener: EventListener) => void
+  location: { reload: () => void }
+}
 
 function readStorage(): StorageLike | null {
   try {
@@ -106,7 +113,82 @@ export function installChunkReloadGuard(
 
     // Only silence Vite once we are certain we are about to recover.
     ;(event as { preventDefault?: () => void }).preventDefault?.()
-    markChunkReload(storage, now)
-    win.location.reload()
+    void recoverFromStaleChunk({ win, storage, now })
   }) as EventListener)
+}
+
+/**
+ * Drop the service worker and every cache it owns.
+ *
+ * This is the part that actually breaks the loop. A reload is a navigation, and
+ * a navigation is answered by the ACTIVE worker from its precache — which holds
+ * the problem build's `index.html`. So the tab reloads onto the same stale
+ * manifest, requests the same dead chunks, and lands back in this handler inside
+ * the cooldown, where it used to show the crash screen. Unregistering (and
+ * clearing Cache Storage) means the next navigation goes to the network.
+ */
+export async function clearServiceWorkerAndCaches(): Promise<void> {
+  try {
+    const container = typeof navigator !== 'undefined' ? navigator.serviceWorker : undefined
+    const registrations = container ? await container.getRegistrations() : []
+    await Promise.all(registrations.map((registration) => registration.unregister()))
+  } catch {
+    // Best effort: a reload without eviction is still better than a dead end.
+  }
+
+  try {
+    const storage = typeof caches !== 'undefined' ? caches : undefined
+    const keys = storage ? await storage.keys() : []
+    await Promise.all(keys.map((key) => storage!.delete(key)))
+  } catch {
+    // Cache Storage can be unavailable in private modes; ignore.
+  }
+}
+
+/** Eviction must never hold the reload hostage on a slow API. */
+const EVICT_BUDGET_MS = 2_000
+
+async function withBudget(promise: Promise<unknown>, budgetMs: number): Promise<void> {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  try {
+    await Promise.race([
+      promise,
+      new Promise<void>((resolve) => {
+        timer = setTimeout(resolve, budgetMs)
+      }),
+    ])
+  } catch {
+    // Callers treat eviction as best effort.
+  } finally {
+    if (timer) clearTimeout(timer)
+  }
+}
+
+export interface RecoveryOptions {
+  win?: WindowLike
+  storage?: StorageLike | null
+  now?: () => number
+  /** Injected by tests; defaults to clearing the real worker + caches. */
+  evict?: () => Promise<void>
+}
+
+/**
+ * Recover from a stale-deploy chunk failure: evict the worker and its caches,
+ * then reload so the tab fetches the manifest the site is actually serving.
+ *
+ * Shared by the `vite:preloadError` handler and the route error boundary's
+ * Reload button, so both paths do the same thing and neither can reload onto
+ * the stale precache.
+ */
+export async function recoverFromStaleChunk(options: RecoveryOptions = {}): Promise<void> {
+  const win = options.win ?? (typeof window !== 'undefined' ? window : undefined)
+  const storage = options.storage ?? readStorage()
+  const now = options.now ?? Date.now
+  const evict = options.evict ?? clearServiceWorkerAndCaches
+
+  // Record first: if the reload is delayed or interrupted, the cooldown must
+  // still know an attempt is in flight, or a failing import could reload-loop.
+  markChunkReload(storage, now)
+  await withBudget(evict(), EVICT_BUDGET_MS)
+  win?.location.reload()
 }

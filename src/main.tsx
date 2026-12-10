@@ -7,6 +7,7 @@ import './index.css'
 import './i18n/config'
 import { queryClient } from './lib/queryClient'
 import { installChunkReloadGuard } from './lib/chunkReloadGuard'
+import { installServiceWorkerRefresh } from './lib/serviceWorkerRefresh'
 import { initGoogleAnalytics } from './lib/googleAnalytics'
 import { CurrencyProvider } from './contexts/CurrencyContext'
 import { registerSW } from 'virtual:pwa-register'
@@ -27,10 +28,14 @@ initGoogleAnalytics()
 // offline. autoUpdate activates a new build's worker in the background — the
 // running page keeps the code it already loaded until the next navigation, and
 // installChunkReloadGuard (above) covers the one visible symptom of an update
-// landing mid-session. Skipped in dev and behind the VITE_ENABLE_PWA=0 kill
-// switch (the worker itself then unregisters; see vite.config.ts).
+// landing mid-session. installServiceWorkerRefresh asks for that update on
+// every return to the tab, so a tab left open for hours does not keep serving
+// a build whose chunks have already been replaced. Skipped in dev and behind
+// the VITE_ENABLE_PWA=0 kill switch (the worker itself then unregisters; see
+// vite.config.ts).
 if (import.meta.env.PROD && import.meta.env.VITE_ENABLE_PWA !== '0') {
   registerSW({ immediate: true })
+  installServiceWorkerRefresh()
 }
 
 // Light, app-wide map warm-up after first paint was removed: fetching the
