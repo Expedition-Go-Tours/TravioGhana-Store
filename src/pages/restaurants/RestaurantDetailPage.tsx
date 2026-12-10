@@ -40,6 +40,7 @@ import {
 import { toast } from 'sonner'
 import SEO, { SITE_URL } from '../../components/SEO'
 import Footer from '../../components/Footer'
+import { prefetchLightboxImages } from '../../lib/prefetchImages'
 import RestaurantDetailSkeleton from './RestaurantDetailSkeleton'
 import GalleryDialog from '../tour-detail/GalleryDialog'
 import OptimizedImage from '../../components/shared/OptimizedImage'
@@ -527,6 +528,10 @@ export default function RestaurantDetailPage() {
   const mealTypes = venue?.mealTypes ?? []
   const nearbyQuery = useRestaurantVenues({ city: venue?.city ?? undefined, sort: 'rating' })
   const images = useMemo(() => (venue ? galleryImages(venue) : []), [venue])
+
+  // Warm the photo viewer while idle so "next" in full screen paints from
+  // cache, matching the tours gallery.
+  useEffect(() => prefetchLightboxImages(images), [images])
   const reviews = useMemo(
     () => reviewsQuery.data?.pages.flatMap((page) => page.reviews) ?? [],
     [reviewsQuery.data],

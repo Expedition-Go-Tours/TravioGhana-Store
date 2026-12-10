@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   ArrowRight,
@@ -128,6 +128,30 @@ export default function PlaceCard({ place, priority = false, section = 'places',
     setCurrent((index) => (index + direction + slides.length) % slides.length)
   }
 
+  // Swipe the photo strip to move between images. Same contract as the tour
+  // card: read start/end positions only (touch-action: pan-y keeps the page
+  // scrolling), and swallow the click the browser fires after a swipe so it
+  // cannot open the place while the user is browsing photos.
+  const touchStartX = useRef<number | null>(null)
+  const swipeJustHappened = useRef(false)
+  const onImageTouchStart = (e: React.TouchEvent) => {
+    if (!isCarousel) return
+    touchStartX.current = e.touches[0]?.clientX ?? null
+  }
+  const onImageTouchEnd = (e: React.TouchEvent) => {
+    if (!isCarousel) return
+    const start = touchStartX.current
+    touchStartX.current = null
+    if (start == null) return
+    const end = e.changedTouches[0]?.clientX ?? start
+    const dx = end - start
+    if (Math.abs(dx) > 40) {
+      swipeJustHappened.current = true
+      if (dx > 0) goTo(-1)
+      else goTo(1)
+    }
+  }
+
   const town = place.city || place.region
   const location = [town, place.region && town !== place.region ? place.region : null]
     .filter(Boolean)
@@ -153,7 +177,14 @@ export default function PlaceCard({ place, priority = false, section = 'places',
       <Link
         to={href}
         className={`tour-card place-card${clean ? ' tour-card-clean' : ''}`}
-        onClick={() => trackPlaceClick(itemId, section, position, place.category, place.region)}
+        onClick={(event) => {
+          if (swipeJustHappened.current) {
+            swipeJustHappened.current = false
+            event.preventDefault()
+            return
+          }
+          trackPlaceClick(itemId, section, position, place.category, place.region)
+        }}
       >
         <div className="tour-card-image place-card__image">
           {slides.length > 0 ? (
@@ -161,6 +192,8 @@ export default function PlaceCard({ place, priority = false, section = 'places',
               <div
                 className="tour-card-slides"
                 style={{ transform: `translateX(-${current * 100}%)` }}
+                onTouchStart={onImageTouchStart}
+                onTouchEnd={onImageTouchEnd}
               >
                 {slides.map((src, index) => (
                   <div

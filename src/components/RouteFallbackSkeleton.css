@@ -154,6 +154,188 @@
   }
 }
 
+/* ── Detail shape ─────────────────────────────────────────────────────
+   Breadcrumb, media, title block, body copy beside a card. Matches the
+   geometry of the tour/place/restaurant/stay detail screens, so the swap into
+   the real page does not move anything. */
+
+.route-skeleton--detail {
+  min-height: 80vh;
+  padding-top: 64px;
+}
+
+.route-skeleton__crumb {
+  padding: 12px 20px;
+  border-bottom: 1px solid #eef1f4;
+}
+
+.route-skeleton__line--crumb {
+  width: 240px;
+  max-width: 60%;
+  height: 14px;
+}
+
+.route-skeleton__detail {
+  width: min(100%, 1400px);
+  margin: 0 auto;
+  padding: 20px 20px 48px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.route-skeleton__media {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  max-height: 420px;
+  border-radius: 16px;
+}
+
+.route-skeleton__detail-head {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.route-skeleton__line--detail-title {
+  width: min(560px, 80%);
+  height: 30px;
+}
+
+.route-skeleton__line--detail-meta {
+  width: min(300px, 45%);
+  height: 15px;
+}
+
+.route-skeleton__line--detail-meta-short {
+  width: min(180px, 30%);
+  height: 15px;
+}
+
+.route-skeleton__detail-body {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 24px;
+}
+
+.route-skeleton__detail-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.route-skeleton__detail-card {
+  display: flex;
+  padding: 20px;
+  border: 1px solid #e6eaee;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 5%);
+  flex-direction: column;
+  gap: 12px;
+}
+
+.route-skeleton__line--card-title {
+  width: 60%;
+  height: 22px;
+}
+
+.route-skeleton__line--card-field {
+  height: 42px;
+  border-radius: 12px;
+}
+
+.route-skeleton__line--card-cta {
+  height: 46px;
+  margin-top: 6px;
+  border-radius: 12px;
+}
+
+@media (min-width: 1024px) {
+  .route-skeleton__detail-body {
+    grid-template-columns: minmax(0, 1fr) 360px;
+    gap: 32px;
+  }
+}
+
+/* ── Form shape ───────────────────────────────────────────────────────
+   One centred card. Used for checkout, auth, booking and the review/claim
+   forms, where a hero + search tabs would read as the wrong page. */
+
+.route-skeleton--form {
+  min-height: 80vh;
+  padding: 96px 20px 60px;
+}
+
+.route-skeleton__form {
+  display: flex;
+  width: min(100%, 480px);
+  margin: 0 auto;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.route-skeleton__line--form-title {
+  width: 60%;
+  height: 28px;
+  margin: 0 auto;
+}
+
+.route-skeleton__line--form-sub {
+  width: 40%;
+  height: 14px;
+  margin: 0 auto 10px;
+}
+
+.route-skeleton__form-card {
+  display: flex;
+  padding: 22px;
+  border: 1px solid #e6eaee;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 12px 36px rgb(17 64 40 / 8%);
+  flex-direction: column;
+  gap: 10px;
+}
+
+.route-skeleton__line--form-label {
+  width: 34%;
+  height: 11px;
+  margin-top: 6px;
+}
+
+.route-skeleton__line--form-input {
+  height: 44px;
+  border-radius: 12px;
+}
+
+.route-skeleton__line--form-button {
+  height: 48px;
+  margin-top: 10px;
+  border-radius: 12px;
+}
+
+/* Shimmer applies to the detail/form blocks too. */
+.route-skeleton__media,
+.route-skeleton__line--card-field,
+.route-skeleton__line--card-cta,
+.route-skeleton__line--form-input,
+.route-skeleton__line--form-button {
+  background: linear-gradient(100deg, #eef1f4 30%, #f7f9fa 50%, #eef1f4 70%);
+  background-size: 200% 100%;
+  animation: routeSkeletonPulse 1.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .route-skeleton__media,
+  .route-skeleton__line--card-field,
+  .route-skeleton__line--card-cta,
+  .route-skeleton__line--form-input,
+  .route-skeleton__line--form-button {
+    animation: none;
+  }
+}
+
 /* ===== STAYS PROPERTY DETAIL ROUTE FALLBACK =====
    StayDetailPage is lazy; this mirrors its shell so a new tab never flashes
    the homepage-shaped hero/rails fallback before the detail skeleton mounts. */

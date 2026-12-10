@@ -207,14 +207,16 @@ describe('RestaurantCard (stays surface)', () => {
     expect(screen.getByText('Vegetarian')).toBeTruthy()
   })
 
-  it('shows the rating and price band in the stays footer', () => {
+  it('shows the rating but no price band in the footer', () => {
     const { container } = renderCard()
 
     expect(container.querySelector('.tour-card-rating-value')?.textContent).toBe('4.6')
     expect(screen.getByText('(42)')).toBeTruthy()
-    const price = container.querySelector('.restaurant-card__price-value')
-    expect(price?.textContent).toBe('$$')
-    expect(price?.parentElement).toHaveAttribute('title', 'Mid-range')
+    // The band came from an external listing's price *bucket*, not the venue's
+    // own menu, and read as a real price next to the rating. Removed on request;
+    // the fixture still carries `priceBand: 2`, so this proves it stays hidden.
+    expect(container.querySelector('.restaurant-card__price-value')).toBeNull()
+    expect(container.querySelector('.stay-card__price')).toBeNull()
   })
 
   it('keeps the external review feed on the detail page, not the card', () => {

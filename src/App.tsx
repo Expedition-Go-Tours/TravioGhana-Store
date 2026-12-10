@@ -6,6 +6,7 @@ import Navbar from './components/Navbar'
 import PreviewBanner from './components/PreviewBanner'
 import RouteErrorBoundary from './components/RouteErrorBoundary'
 import RouteFallbackSkeleton from './components/RouteFallbackSkeleton'
+import TourDetailSkeleton from './components/tour-detail/TourDetailSkeleton'
 import VerticalShell from './components/VerticalShell'
 import SupportPageSkeleton from './components/support/SupportPageSkeleton'
 import ConnectivityToaster from './components/ConnectivityToaster'
@@ -64,6 +65,7 @@ const StayPaypalReturnPage = lazy(() => import('./pages/StayPaypalReturnPage'))
 const SearchResultsPage = lazy(() => import('./pages/SearchResultsPage'))
 const PlacesPage = lazy(() => import('./pages/places/PlacesPage'))
 const PlaceDetailPage = lazy(() => import('./pages/places/PlaceDetailPage'))
+const PlaceReviewFormPage = lazy(() => import('./pages/places/PlaceReviewFormPage'))
 const RestaurantsPage = lazy(() => import('./pages/RestaurantsPage'))
 const SharedWishlistPage = lazy(() => import('./pages/SharedWishlistPage'))
 const AllReviewsPage = lazy(() => import('./pages/AllReviewsPage'))
@@ -341,19 +343,25 @@ function AppContent() {
         <Routes>
           <Route path="/dashboard/*" element={<DashboardApp />} />
           <Route path="/tour/:tourId" element={
-            <TourDetailPage />
+            <Suspense fallback={<TourDetailSkeleton />}>
+              <TourDetailPage />
+            </Suspense>
           } />
           {/* Canonical tour form: /tour/{id}/{slug}. The id is the identity (so a
               title change can never break an existing link) and the slug is
               decorative/readable. The single-segment route above stays for the
               links already out in the wild. */}
           <Route path="/tour/:tourId/:tourSlug" element={
-            <TourDetailPage />
+            <Suspense fallback={<TourDetailSkeleton />}>
+              <TourDetailPage />
+            </Suspense>
           } />
           <Route path="/tours" element={
             <AllToursPage />
           } />
           <Route path="/places/:slug" element={<PlaceDetailPage />} />
+          <Route path="/places/:slug/review" element={<PlaceReviewFormPage />} />
+          <Route path="/places/:slug/reviews/:reviewId/edit" element={<PlaceReviewFormPage />} />
           <Route path="/restaurants/manage/invite" element={<RestaurantInvitePage />} />
           <Route path="/restaurants/manage" element={<RestaurantManagePage />} />
           <Route path="/restaurants/:slug/review" element={<RestaurantReviewFormPage />} />

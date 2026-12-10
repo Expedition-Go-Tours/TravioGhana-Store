@@ -34,3 +34,29 @@ export function scrollToPosition(y: number): void {
   }
   window.scrollTo(0, target)
 }
+
+/**
+ * Scroll to an in-page section by id.
+ *
+ * Native `href="#id"` jumps are unreliable once Lenis owns the scroll — the
+ * browser sets a native offset that Lenis then re-applies over. Driving Lenis
+ * directly lands the section under the fixed navbar (respecting the element's
+ * own `scroll-margin-top`), and native `scrollTo` covers tests/pre-mount.
+ */
+export function scrollToSection(id: string): void {
+  if (typeof document === 'undefined') return
+  const element = document.getElementById(id)
+  if (!element) {
+    window.location.hash = id
+    return
+  }
+  const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  const margin = Number.parseFloat(getComputedStyle(element).scrollMarginTop) || 88
+  const top = Math.max(0, element.getBoundingClientRect().top + window.scrollY - margin)
+  const lenis = getLenis()
+  if (lenis) {
+    lenis.scrollTo(top, { immediate: Boolean(reduced), force: true })
+    return
+  }
+  window.scrollTo({ top, behavior: reduced ? 'auto' : 'smooth' })
+}

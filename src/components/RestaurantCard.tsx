@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { MapPin, Star, UtensilsCrossed } from 'lucide-react'
 import { toast } from 'sonner'
@@ -12,13 +12,6 @@ import './StayCard.css'
 import './RestaurantCard.css'
 
 const MAX_PHOTO_DOTS = 5
-
-const PRICE_LABELS: Record<number, string> = {
-  1: 'Budget',
-  2: 'Mid-range',
-  3: 'Upscale',
-  4: 'Fine dining',
-}
 
 function locationLabel(venue: RestaurantVenue): string {
   return [venue.neighbourhood, venue.city, venue.region]
@@ -81,6 +74,29 @@ export default function RestaurantCard({ venue, section, position }: RestaurantC
     setCurrent((index) => (index + direction + photos.length) % photos.length)
   }
 
+  // Swipe the photo strip to move between images — the tour card's contract:
+  // read start/end positions only (touch-action: pan-y keeps the page
+  // scrolling) and swallow the post-swipe click so it cannot open the venue.
+  const touchStartX = useRef<number | null>(null)
+  const swipeJustHappened = useRef(false)
+  const onImageTouchStart = (e: React.TouchEvent) => {
+    if (!isCarousel) return
+    touchStartX.current = e.touches[0]?.clientX ?? null
+  }
+  const onImageTouchEnd = (e: React.TouchEvent) => {
+    if (!isCarousel) return
+    const start = touchStartX.current
+    touchStartX.current = null
+    if (start == null) return
+    const end = e.changedTouches[0]?.clientX ?? start
+    const dx = end - start
+    if (Math.abs(dx) > 40) {
+      swipeJustHappened.current = true
+      if (dx > 0) goTo(-1)
+      else goTo(1)
+    }
+  }
+
   const trackActivation = () => {
     trackRestaurantClick(
       venue.id,
@@ -92,6 +108,10 @@ export default function RestaurantCard({ venue, section, position }: RestaurantC
   }
 
   const handleCardClick = (event?: React.MouseEvent) => {
+    if (swipeJustHappened.current) {
+      swipeJustHappened.current = false
+      return
+    }
     trackActivation()
     const wantsNewTab =
       event != null && (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button === 1)
@@ -161,6 +181,8 @@ export default function RestaurantCard({ venue, section, position }: RestaurantC
           <div
             className="tour-card-slides"
             style={{ transform: `translateX(-${current * 100}%)` }}
+            onTouchStart={onImageTouchStart}
+            onTouchEnd={onImageTouchEnd}
           >
             {photos.map((src, index) => (
               <div
@@ -300,17 +322,6 @@ export default function RestaurantCard({ venue, section, position }: RestaurantC
               <span className="tour-card-rating-reviews">({venue.reviewCount})</span>
             )}
           </div>
-          {venue.priceBand ? (
-            <div
-              className="stay-card__price"
-              title={PRICE_LABELS[venue.priceBand] ?? undefined}
-            >
-              <span className="stay-card__price-prefix">Price</span>
-              <span className="stay-card__price-value restaurant-card__price-value">
-                {'$'.repeat(Math.min(venue.priceBand, 4))}
-              </span>
-            </div>
-          ) : null}
         </div>
       </div>
     </div>

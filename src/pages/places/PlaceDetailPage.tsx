@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useState } from 'react'
+import { Fragment, useEffect, useMemo, useState, type MouseEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import {
   ArrowLeft,
@@ -25,6 +25,9 @@ import { useAttractionTours, mapToTourCard } from '../../hooks/useHomepageSectio
 import { useAllExpeditionTours } from '../../hooks/useExpeditionTours'
 import type { TourCardData } from '../../hooks/useExpeditionTours'
 import { recordRecentPlace } from '../../lib/placeHistory'
+import PlaceReviewsSection from '../../components/place-reviews/PlaceReviewsSection'
+import { scrollToSection } from '../../lib/scrollToTop'
+import { prefetchLightboxImages } from '../../lib/prefetchImages'
 import { addressLines, parsePlaceHours, placeOpenStatus, usefulNotes } from '../../lib/placeVisitInfo'
 import { toPlaceWishlistItem, useOptionalWishlist } from '../../context/WishlistContext'
 import './PlaceDetailPage.css'
@@ -153,6 +156,24 @@ function SaveButton({ place }: { place: PlaceDetail['place'] }) {
   )
 }
 
+/** Route in-page links through the Lenis-aware scroller (native hash jumps
+ * are re-applied over by Lenis, so "#section" links appear to do nothing). */
+function handleInPageLink(event: MouseEvent<HTMLAnchorElement>, id: string) {
+  if (
+    event.defaultPrevented ||
+    event.button !== 0 ||
+    event.metaKey ||
+    event.ctrlKey ||
+    event.shiftKey ||
+    event.altKey
+  ) {
+    return
+  }
+  event.preventDefault()
+  scrollToSection(id)
+  window.history.replaceState(null, '', `#${id}`)
+}
+
 function PlaceGallery({
   place,
   gallery = [],
@@ -170,6 +191,10 @@ function PlaceGallery({
       .filter((value): value is string => typeof value === 'string' && value.length > 0)
     return [...new Set(all)]
   }, [gallery, place.heroImage])
+
+  // Warm the viewer's full-size photos while idle: the first "next" click then
+  // paints from cache instead of starting a fresh CDN request.
+  useEffect(() => prefetchLightboxImages(images), [images])
 
   const credits = useMemo(() => {
     const seen = new Set<string>()
@@ -521,6 +546,9 @@ export default function PlaceDetailPage() {
       : {}),
   }
 
+  // Review mean once reviews exist; tour-derived rating until then.
+  const displayRating = place.reviewCount && place.reviewAvgRating != null ? place.reviewAvgRating : place.avgRating
+
   return (
     <>
       <SEO
@@ -561,14 +589,20 @@ export default function PlaceDetailPage() {
                 {place.category && <span className="place-detail__badge">{place.category}</span>}
               </div>
               <div className="place-detail__meta">
-                {place.avgRating != null && place.avgRating > 0 && (
+                {displayRating != null && displayRating > 0 && (
                   <span className="place-detail__rating">
                     <Star size={15} aria-hidden="true" />
-                    <strong>{place.avgRating.toFixed(1)}</strong>
-                    {place.visit?.tripadvisor?.reviews != null && (
+                    <strong>{displayRating.toFixed(1)}</strong>
+                    {place.reviewCount ? (
                       <span className="place-detail__rating-count">
-                        ({place.visit.tripadvisor.reviews.toLocaleString()})
+                        ({place.reviewCount.toLocaleString()} Travio {place.reviewCount === 1 ? 'review' : 'reviews'})
                       </span>
+                    ) : (
+                      place.visit?.tripadvisor?.reviews != null && (
+                        <span className="place-detail__rating-count">
+                          ({place.visit.tripadvisor.reviews.toLocaleString()})
+                        </span>
+                      )
                     )}
                   </span>
                 )}
@@ -604,6 +638,7 @@ export default function PlaceDetailPage() {
               <a
                 key={id}
                 href={`#${id}`}
+                onClick={(event) => handleInPageLink(event, id)}
                 className={activeSection === id ? 'is-active' : undefined}
                 aria-current={activeSection === id ? 'location' : undefined}
               >
@@ -762,6 +797,8 @@ export default function PlaceDetailPage() {
                 </section>
               )}
 
+              <PlaceReviewsSection slug={place.slug} />
+
             </div>
             <aside className="place-detail__aside" aria-label="Plan your visit">
               <section className="place-detail__side-card place-detail__side-card--cta">
@@ -773,6 +810,11 @@ export default function PlaceDetailPage() {
                 </p>
                 <a
                   href={includingTours.length > 0 ? '#place-tours' : '/tours'}
+                  onClick={
+                    includingTours.length > 0
+                      ? (event) => handleInPageLink(event, 'place-tours')
+                      : undefined
+                  }
                   className="place-detail__side-button place-detail__side-button--primary"
                 >
                   {includingTours.length > 0 ? 'See options' : 'See all tours'}
@@ -922,6 +964,11 @@ export default function PlaceDetailPage() {
           </div>
           <a
             href={includingTours.length > 0 ? '#place-tours' : '/tours'}
+            onClick={
+              includingTours.length > 0
+                ? (event) => handleInPageLink(event, 'place-tours')
+                : undefined
+            }
             className="place-detail__mobile-cta__button"
           >
             {includingTours.length > 0 ? 'View tours' : 'Browse all tours'}

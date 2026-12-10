@@ -1,6 +1,7 @@
 import { useLocation } from 'react-router-dom'
-import StaysHomeSkeleton from './StaysHomeSkeleton'
 import './RouteFallbackSkeleton.css'
+
+import StaysHomeSkeleton from './StaysHomeSkeleton'
 
 const STAY_DETAIL_RESERVED_SLUGS = new Set(['bookings', 'payment'])
 
@@ -72,19 +73,81 @@ function StayDetailRouteSkeleton() {
   )
 }
 
+export type FallbackVariant = 'listing' | 'detail' | 'form'
+
+/**
+ * Which shape the route fallback should take for a given pathname.
+ *
+ * The storefront has ~70 lazy routes behind ONE Suspense boundary, so a single
+ * fallback shape is wrong by construction: the home page's hero band with
+ * search tabs used to flash on tour, place, restaurant and stay detail pages,
+ * and on checkout. Matching the destination is the difference between "the page
+ * is arriving" and "the wrong page is arriving".
+ *
+ * Heuristic on purpose — a route table would need editing in two places for
+ * every new page, and a wrong guess only ever costs a slightly different grey
+ * skeleton. Anything unmatched keeps the listing shape, which is the safe
+ * default because most routes are listings or marketing pages.
+ */
+export function fallbackVariantFor(pathname: string): FallbackVariant {
+  const path = `/${String(pathname || '')}`.replace(/\/{2,}/g, '/').replace(/\/$/, '') || '/'
+
+  // Task screens: checkout, auth, booking, the review/claim forms and the
+  // restaurant management shell. A catalogue hero with search tabs would read
+  // as the wrong page, and on checkout it would look like a lost basket.
+  if (
+    /^\/(login|verify-email|booking|checkout|cancellation-choice|dashboard)(\/|$)/.test(path) ||
+    /^\/stays\/(bookings|payment)(\/|$)/.test(path) ||
+    /^\/stays\/[^/]+\/book(\/|$)/.test(path) ||
+    /^\/(supplier\/register|supplier\/list-experience)(\/|$)/.test(path) ||
+    /^\/partners\/[^/]+\/apply(\/|$)/.test(path) ||
+    /^\/(places|restaurants)\/[^/]+\/(review|claim)(\/|$)/.test(path) ||
+    /^\/(places|restaurants)\/[^/]+\/reviews\/[^/]+\/edit(\/|$)/.test(path) ||
+    /^\/restaurants\/(manage|[^/]+\/manage)(\/|$)/.test(path)
+  ) {
+    return 'form'
+  }
+
+  // Detail pages: one place, venue, stay, article or supplier owns the screen,
+  // so the fallback is breadcrumb + media + title + sidebar — never card rails.
+  if (/^\/(places|restaurants|stays|blog|supplier)\/[^/]+(\/|$)/.test(path)) return 'detail'
+  if (/^\/review\/[^/]+(\/|$)/.test(path)) return 'detail'
+
+  return 'listing'
+}
+
 /**
  * Route-level Suspense fallback. This is what a visitor sees while a lazily
  * loaded page chunk arrives — so it must read as "the page is arriving", never
- * as a blank screen. The Stays homepage gets its own composition because its
- * hero search and card rails have a different shape from the tours shell.
+ * as a blank screen and never as a different page. Shapes mirror the shared
+ * storefront shell closely enough to feel continuous with every vertical.
  */
 export default function RouteFallbackSkeleton() {
   const { pathname, search } = useLocation()
+
+  // Stays owns two screens with their own shape: the home (search + rails) and
+  // the property detail (gallery + booking card). Both are more precise than the
+  // generic variants below, so they win first.
   if (pathname === '/stays' && !search) return <StaysHomeSkeleton />
   if (isStayDetailPath(pathname)) return <StayDetailRouteSkeleton />
 
+  const variant = fallbackVariantFor(pathname)
+
   return (
-    <div className="route-skeleton" aria-busy="true" aria-label="Loading page" role="status">
+    <div
+      className={`route-skeleton route-skeleton--${variant}`}
+      aria-busy="true"
+      aria-label="Loading page"
+      role="status"
+    >
+      {variant === 'detail' ? <DetailShape /> : variant === 'form' ? <FormShape /> : <ListingShape />}
+    </div>
+  )
+}
+
+function ListingShape() {
+  return (
+    <>
       <div className="route-skeleton__hero">
         <div className="route-skeleton__hero-inner">
           <span className="route-skeleton__line route-skeleton__line--title" />
@@ -118,6 +181,61 @@ export default function RouteFallbackSkeleton() {
             </div>
           </div>
         ))}
+      </div>
+    </>
+  )
+}
+
+/**
+ * Detail page: breadcrumb, media, title block, then body copy beside a sticky
+ * card — the geometry shared by tour/place/restaurant/stay detail screens.
+ */
+function DetailShape() {
+  return (
+    <>
+      <div className="route-skeleton__crumb">
+        <span className="route-skeleton__line route-skeleton__line--crumb" />
+      </div>
+      <div className="route-skeleton__detail">
+        <div className="route-skeleton__media" />
+        <div className="route-skeleton__detail-head">
+          <span className="route-skeleton__line route-skeleton__line--detail-title" />
+          <span className="route-skeleton__line route-skeleton__line--detail-meta" />
+          <span className="route-skeleton__line route-skeleton__line--detail-meta-short" />
+        </div>
+        <div className="route-skeleton__detail-body">
+          <div className="route-skeleton__detail-copy">
+            {[0, 1, 2, 3, 4].map((line) => (
+              <span className="route-skeleton__line" key={line} />
+            ))}
+            <span className="route-skeleton__line route-skeleton__line--short" />
+          </div>
+          <div className="route-skeleton__detail-card">
+            <span className="route-skeleton__line route-skeleton__line--card-title" />
+            <span className="route-skeleton__line route-skeleton__line--card-field" />
+            <span className="route-skeleton__line route-skeleton__line--card-field" />
+            <span className="route-skeleton__line route-skeleton__line--card-cta" />
+          </div>
+        </div>
+      </div>
+    </>
+  )
+}
+
+/** Task screen: one centred card (form, checkout, auth, management shell). */
+function FormShape() {
+  return (
+    <div className="route-skeleton__form">
+      <span className="route-skeleton__line route-skeleton__line--form-title" />
+      <span className="route-skeleton__line route-skeleton__line--form-sub" />
+      <div className="route-skeleton__form-card">
+        <span className="route-skeleton__line route-skeleton__line--form-label" />
+        <span className="route-skeleton__line route-skeleton__line--form-input" />
+        <span className="route-skeleton__line route-skeleton__line--form-label" />
+        <span className="route-skeleton__line route-skeleton__line--form-input" />
+        <span className="route-skeleton__line route-skeleton__line--form-label" />
+        <span className="route-skeleton__line route-skeleton__line--form-input" />
+        <span className="route-skeleton__line route-skeleton__line--form-button" />
       </div>
     </div>
   )
