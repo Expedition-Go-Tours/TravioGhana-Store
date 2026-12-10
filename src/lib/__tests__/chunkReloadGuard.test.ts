@@ -4,6 +4,7 @@ import {
   canAttemptChunkReload,
   installChunkReloadGuard,
   markChunkReload,
+  recoverFromStaleChunk,
 } from '../chunkReloadGuard'
 
 function makeStorage(initial: Record<string, string> = {}) {
@@ -26,9 +27,11 @@ function makeWindow() {
       location: { reload },
     },
     /** Dispatch a chunk error and report whether the handler silenced Vite. */
-    fire() {
+    async fire() {
       const event = { preventDefault: vi.fn() }
       listener?.(event as unknown as Event)
+      // Recovery evicts before it reloads, so `reload` lands a tick later.
+      await new Promise((resolve) => setTimeout(resolve, 0))
       return { prevented: event.preventDefault.mock.calls.length > 0 }
     },
     reload,
@@ -36,69 +39,111 @@ function makeWindow() {
 }
 
 describe('installChunkReloadGuard', () => {
-  it('reloads and silences Vite on the first stale chunk', () => {
+  it('reloads and silences Vite on the first stale chunk', async () => {
     const storage = makeStorage()
     const w = makeWindow()
-    installChunkReloadGuard(w.win as never, storage, () => 1_000)
+    installChunkReloadGuard(w.win, storage, () => 1_000)
 
-    const { prevented } = w.fire()
+    const { prevented } = await w.fire()
 
     expect(prevented).toBe(true)
     expect(w.reload).toHaveBeenCalledTimes(1)
     expect(storage.map.get('expedition.chunkReloadedAt')).toBe('1000')
   })
 
-  it('does not silence Vite when it cannot recover, so the error surfaces', () => {
+  it('does not silence Vite when it cannot recover, so the error surfaces', async () => {
     // Reloaded 2s ago and the chunk is still missing: reloading again would
     // loop. Leaving the event un-prevented makes Vite reject, which the route
     // boundary reports — instead of handing React an undefined module.
     const storage = makeStorage({ 'expedition.chunkReloadedAt': '1000' })
     const w = makeWindow()
-    installChunkReloadGuard(w.win as never, storage, () => 1_000 + 2_000)
+    installChunkReloadGuard(w.win, storage, () => 1_000 + 2_000)
 
-    const { prevented } = w.fire()
+    const { prevented } = await w.fire()
 
     expect(prevented).toBe(false)
     expect(w.reload).not.toHaveBeenCalled()
   })
 
-  it('recovers again after the cooldown, so a later deploy is not stuck', () => {
+  it('recovers again after the cooldown, so a later deploy is not stuck', async () => {
     // Regression: the old guard stored a one-shot flag that was never cleared,
     // so every stale chunk after the first reload the tab session was silenced
     // without recovery — which is exactly what crashed the route.
     const storage = makeStorage({ 'expedition.chunkReloadedAt': '1000' })
     const w = makeWindow()
     const later = 1_000 + CHUNK_RELOAD_COOLDOWN_MS + 1
-    installChunkReloadGuard(w.win as never, storage, () => later)
+    installChunkReloadGuard(w.win, storage, () => later)
 
-    const { prevented } = w.fire()
+    const { prevented } = await w.fire()
 
     expect(prevented).toBe(true)
     expect(w.reload).toHaveBeenCalledTimes(1)
     expect(storage.map.get('expedition.chunkReloadedAt')).toBe(String(later))
   })
 
-  it('still reloads when storage is unavailable', () => {
+  it('still reloads when storage is unavailable', async () => {
     const w = makeWindow()
-    installChunkReloadGuard(w.win as never, null, () => 5_000)
+    installChunkReloadGuard(w.win, null, () => 5_000)
 
-    const { prevented } = w.fire()
+    const { prevented } = await w.fire()
 
     expect(prevented).toBe(true)
     expect(w.reload).toHaveBeenCalledTimes(1)
   })
 
-  it('ignores a corrupt stored timestamp instead of skipping recovery', () => {
+  it('ignores a corrupt stored timestamp instead of skipping recovery', async () => {
     const storage = makeStorage({ 'expedition.chunkReloadedAt': 'not-a-number' })
     const w = makeWindow()
-    installChunkReloadGuard(w.win as never, storage, () => 1_000)
+    installChunkReloadGuard(w.win, storage, () => 1_000)
 
-    expect(w.fire().prevented).toBe(true)
+    expect((await w.fire()).prevented).toBe(true)
     expect(w.reload).toHaveBeenCalledTimes(1)
   })
 
   it('does nothing without a window', () => {
     expect(() => installChunkReloadGuard(undefined, null)).not.toThrow()
+  })
+})
+
+describe('recoverFromStaleChunk', () => {
+  it('evicts the worker and its caches BEFORE reloading', async () => {
+    // The order is the whole fix. A reload first is a navigation, and the old
+    // worker answers it from the precache holding the previous index.html — so
+    // the tab lands on the same dead chunk names and the cooldown turns a
+    // recoverable stale deploy into the crash screen.
+    const sequence: string[] = []
+    const evict = vi.fn(async () => {
+      sequence.push('evict')
+    })
+    const win = {
+      addEventListener: () => {},
+      location: {
+        reload: () => {
+          sequence.push('reload')
+        },
+      },
+    }
+
+    await recoverFromStaleChunk({ win, storage: makeStorage(), now: () => 1_000, evict })
+
+    expect(evict).toHaveBeenCalledTimes(1)
+    expect(sequence).toEqual(['evict', 'reload'])
+  })
+
+  it('reloads even when eviction throws', async () => {
+    const reload = vi.fn()
+    const win = { addEventListener: () => {}, location: { reload } }
+
+    await recoverFromStaleChunk({
+      win,
+      storage: makeStorage(),
+      now: () => 1_000,
+      evict: async () => {
+        throw new Error('service worker API unavailable')
+      },
+    })
+
+    expect(reload).toHaveBeenCalledTimes(1)
   })
 })
 
