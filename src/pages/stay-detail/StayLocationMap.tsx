@@ -21,8 +21,29 @@ export default function StayLocationMap({
 }) {
   const containerRef = useRef<HTMLDivElement>(null)
   const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading')
+  // The Key Info panel is always mounted now that sections are stacked, so
+  // defer the MapLibre instance until the map approaches the viewport.
+  const [visible, setVisible] = useState(() => typeof IntersectionObserver === 'undefined')
 
   useEffect(() => {
+    if (visible) return
+    const element = containerRef.current
+    if (!element) return
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          observer.disconnect()
+          setVisible(true)
+        }
+      },
+      { rootMargin: '400px' },
+    )
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [visible])
+
+  useEffect(() => {
+    if (!visible) return
     const element = containerRef.current
     if (!element) return
     warmMapResources()
@@ -32,7 +53,9 @@ export default function StayLocationMap({
       style: TILE_STYLE,
       center: [lng, lat],
       zoom: 13,
-      interactive: false,
+      // Keep normal page scrolling intact: wheel zoom needs Ctrl/Cmd, while
+      // drag, double-click, pinch and the +/- controls still zoom normally.
+      cooperativeGestures: true,
       attributionControl: false,
     })
 
@@ -41,6 +64,11 @@ export default function StayLocationMap({
       setState('error')
       return
     }
+
+    createdMap.addControl(
+      new maplibregl.NavigationControl({ showCompass: false }),
+      'top-right',
+    )
 
     const timeout = window.setTimeout(() => {
       if (!settled) {
@@ -73,27 +101,31 @@ export default function StayLocationMap({
         createdMap.remove()
       }
     }
-  }, [lat, lng])
+  }, [lat, lng, visible])
 
   const href = `https://www.google.com/maps?q=${lat},${lng}`
 
   return (
-    <div className="sd-map">
-      <a href={href} target="_blank" rel="noopener noreferrer" aria-label={`Open ${label} in Google Maps`}>
-        <div ref={containerRef} className="sd-map-canvas" />
-        {state === 'loading' && (
-          <span className="sd-map-overlay">
-            <span className="sd-map-spinner" aria-hidden="true" /> Loading map…
-          </span>
-        )}
-        {state === 'error' && (
-          <span className="sd-map-overlay sd-map-overlay--fallback">
-            <MapPin size={24} aria-hidden="true" /> View the location in Google Maps
-          </span>
-        )}
-        <span className="sd-map-hint">
-          <ExternalLink size={13} aria-hidden="true" /> Open in Google Maps
+    <div className="sd-map" role="region" aria-label={`Map showing ${label}`}>
+      <div ref={containerRef} className="sd-map-canvas" />
+      {state === 'loading' && (
+        <span className="sd-map-overlay">
+          <span className="sd-map-spinner" aria-hidden="true" /> Loading map…
         </span>
+      )}
+      {state === 'error' && (
+        <span className="sd-map-overlay sd-map-overlay--fallback">
+          <MapPin size={24} aria-hidden="true" /> View the location in Google Maps
+        </span>
+      )}
+      <a
+        className="sd-map-hint"
+        href={href}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label={`Open ${label} in Google Maps`}
+      >
+        <ExternalLink size={13} aria-hidden="true" /> Open in Google Maps
       </a>
     </div>
   )
