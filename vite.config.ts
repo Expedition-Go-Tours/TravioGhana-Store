@@ -304,16 +304,33 @@ export default defineConfig(({ mode }) => ({
       registerType: 'autoUpdate',
       selfDestroying: !pwaEnabled,
       workbox: {
-        // Code, fonts and icons only: a tour site's images are megabytes and
-        // there are hundreds of them, so they are cached on first view (below)
-        // rather than downloaded before the app is even usable.
-        globPatterns: ['**/*.{js,css,html,ico,svg,woff2}'],
+        // The SHELL is precached; route chunks are cached on demand (see the
+        // runtimeCaching entry for /assets/*).
+        //
+        // Precaching every emitted JS/CSS file made the worker's install
+        // all-or-nothing across ~290 entries: a deploy that landed while an
+        // install was running 404'd one route chunk, the whole install aborted
+        // with `bad-precaching-response`, and the tab kept the previous
+        // worker — which then served a stale shell pointing at deleted chunks
+        // (the MIME-type/404 console storm). A small shell manifest installs in
+        // one round trip and almost never straddles a deploy.
+        //
+        // App shell only: HTML (for navigateFallback), icons, fonts, and the
+        // entry graph that index.html imports directly. Everything else is
+        // content-hashed and CacheFirst at runtime, so it is cached the first
+        // time a visitor opens that page.
+        globPatterns: [
+          '**/*.{html,ico,svg,woff2}',
+          'assets/index-*.js',
+          'assets/index-*.css',
+          'assets/vendor-*.js',
+          'assets/rolldown-runtime-*.js',
+        ],
         // __seo/ is the crawler-only prerender; the map workers are huge and
         // useless offline (tiles and the API need the network).
-        // Locale chunks are fetched on demand. Precaching all 40 would add
+        // Locale chunks are fetched on demand: precaching all 40 would add
         // several megabytes to the install payload for languages a visitor
-        // may never open; the browser's HTTP cache keeps whichever one they
-        // actually use. If an offline switch cannot fetch a locale chunk,
+        // may never open. If an offline switch cannot fetch a locale chunk,
         // i18n falls back to English instead of breaking.
         globIgnores: [
           '**/__seo/**',
@@ -326,6 +343,18 @@ export default defineConfig(({ mode }) => ({
         clientsClaim: true,
         skipWaiting: true,
         runtimeCaching: [
+          {
+            // Content-hashed bundles: the same name is the same bytes, so a
+            // CacheFirst hit can never be stale. Filled on demand instead of
+            // precached, which keeps the install manifest to the shell.
+            urlPattern: ({ url, sameOrigin }: { url: URL; sameOrigin: boolean }) =>
+              sameOrigin && /^\/assets\/[^/]+\.(?:js|css)$/.test(url.pathname),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'app-bundles',
+              expiration: { maxEntries: 220, maxAgeSeconds: 60 * 60 * 24 * 30 },
+            },
+          },
           {
             // Prices, availability and auth are never cached. A stale price in
             // an installed app is a support ticket and a chargeback. Cross-origin

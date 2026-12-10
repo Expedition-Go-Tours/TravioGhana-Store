@@ -21,7 +21,7 @@ interface RouteErrorBoundaryState {
  * Those are recoverable with a plain reload; render bugs are not.
  */
 const CHUNK_LOAD_ERROR =
-  /Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module|Loading (?:CSS )?chunk \d+ failed|failed to fetch dynamically imported module/i
+  /Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module|Loading (?:CSS )?chunk \d+ failed|failed to fetch dynamically imported module|Unable to preload (?:CSS )?[^\s]* for/i
 
 export function isChunkLoadError(error: unknown): boolean {
   if (!(error instanceof Error)) return false
