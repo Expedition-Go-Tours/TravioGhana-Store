@@ -32,6 +32,12 @@ describe('isChunkLoadError', () => {
     expect(isChunkLoadError(new TypeError('Importing a module script failed.'))).toBe(true)
   })
 
+  it('matches a failed CSS preload, which is the same stale-deploy failure', () => {
+    // Vite's __vitePreload rejects with this when a lazy route's stylesheet is
+    // gone; the boundary used to treat it as a render bug and skip recovery.
+    expect(isChunkLoadError(new Error('Unable to preload CSS for /assets/RestaurantCard-DfAFWaC-.css'))).toBe(true)
+  })
+
   it('does not match ordinary render/runtime errors', () => {
     expect(isChunkLoadError(new Error('Cannot read properties of undefined'))).toBe(false)
     expect(isChunkLoadError(undefined)).toBe(false)
