@@ -18,6 +18,10 @@ const mocks = vi.hoisted(() => {
     addTo() {
       return this
     }
+
+    remove() {
+      return this
+    }
   }
 
   const map = {
@@ -25,6 +29,9 @@ const mocks = vi.hoisted(() => {
       if (event === 'load') handler()
     }),
     resize: vi.fn(),
+    jumpTo: vi.fn((options: unknown) => {
+      void options
+    }),
     addControl: vi.fn((control: unknown, position?: string) => {
       void control
       void position
@@ -60,6 +67,9 @@ vi.mock('../../lib/mapUtils', () => ({
 
 import StayLocationMap from './StayLocationMap'
 
+const GOOGLE_MAPS_URL =
+  'https://www.google.com/maps/search/?api=1&query=Okumani+Apartments&query_place_id=ChIJmSVbwLqb3w8RyfuN7FQ2_Mc'
+
 describe('StayLocationMap', () => {
   beforeEach(() => {
     cleanup()
@@ -68,7 +78,14 @@ describe('StayLocationMap', () => {
   })
 
   it('creates an interactive map with cooperative gestures and zoom controls', () => {
-    render(<StayLocationMap lat={5.6037} lng={-0.187} label="The Excellent Suite Apartment" />)
+    render(
+      <StayLocationMap
+        lat={5.6037}
+        lng={-0.187}
+        label="The Excellent Suite Apartment"
+        googleMapsUrl={GOOGLE_MAPS_URL}
+      />,
+    )
 
     expect(mocks.createMapLibreMap).toHaveBeenCalledTimes(1)
     const options = mocks.createMapLibreMap.mock.calls[0][1] ?? {}
@@ -84,9 +101,28 @@ describe('StayLocationMap', () => {
     expect(position).toBe('top-right')
   })
 
+  it('does not create the map until the section is active', () => {
+    render(
+      <StayLocationMap
+        lat={5.6037}
+        lng={-0.187}
+        label="The Excellent Suite Apartment"
+        googleMapsUrl={GOOGLE_MAPS_URL}
+        active={false}
+      />,
+    )
+
+    expect(mocks.createMapLibreMap).not.toHaveBeenCalled()
+  })
+
   it('keeps the map outside the Google Maps link and exposes a separate hint link', () => {
     const { container } = render(
-      <StayLocationMap lat={5.6037} lng={-0.187} label="The Excellent Suite Apartment" />,
+      <StayLocationMap
+        lat={5.6037}
+        lng={-0.187}
+        label="The Excellent Suite Apartment"
+        googleMapsUrl={GOOGLE_MAPS_URL}
+      />,
     )
 
     const canvas = container.querySelector('.sd-map-canvas')
@@ -100,8 +136,33 @@ describe('StayLocationMap', () => {
     const hint = screen.getByRole('link', {
       name: 'Open The Excellent Suite Apartment in Google Maps',
     })
-    expect(hint).toHaveAttribute('href', 'https://www.google.com/maps?q=5.6037,-0.187')
+    expect(hint).toHaveAttribute('href', GOOGLE_MAPS_URL)
     expect(hint).toHaveAttribute('target', '_blank')
     expect(hint).toHaveTextContent('Open in Google Maps')
+  })
+
+  it('moves the existing map when the resolved place coordinates change', () => {
+    const { rerender } = render(
+      <StayLocationMap
+        lat={5.6037}
+        lng={-0.187}
+        label="The Excellent Suite Apartment"
+        googleMapsUrl={GOOGLE_MAPS_URL}
+      />,
+    )
+
+    rerender(
+      <StayLocationMap
+        lat={5.6082616}
+        lng={-0.1951376}
+        label="The Excellent Suite Apartment"
+        googleMapsUrl={GOOGLE_MAPS_URL}
+      />,
+    )
+
+    expect(mocks.map.jumpTo).toHaveBeenCalledWith({
+      center: [-0.1951376, 5.6082616],
+    })
+    expect(mocks.createMapLibreMap).toHaveBeenCalledTimes(1)
   })
 })
