@@ -43,6 +43,20 @@ describe('transformImage', () => {
       `${PREFIX}c_limit,w_600,h_400${SUFFIX}`,
     )
   })
+
+  it('rewrites Booking.com CDN folders to the requested tile size', () => {
+    const bookingUrl = 'https://cf.bstatic.com/xdata/images/hotel/max1024x768/683730121.jpg?k=token&o='
+
+    expect(transformImage(bookingUrl, { width: 300 })).toBe(
+      'https://cf.bstatic.com/xdata/images/hotel/max300/683730121.jpg?k=token&o=',
+    )
+    expect(transformImage(bookingUrl, { width: 500 })).toBe(
+      'https://cf.bstatic.com/xdata/images/hotel/max500/683730121.jpg?k=token&o=',
+    )
+    expect(transformImage(bookingUrl, { width: 1200 })).toBe(
+      'https://cf.bstatic.com/xdata/images/hotel/max1024x768/683730121.jpg?k=token&o=',
+    )
+  })
 })
 
 describe('getSrcSet', () => {
@@ -72,6 +86,15 @@ describe('getSrcSet', () => {
 
   it('returns an empty string without a url', () => {
     expect(getSrcSet('', [400])).toBe('')
+  })
+
+  it('builds Booking.com size candidates for responsive tiles', () => {
+    const bookingUrl = 'https://cf.bstatic.com/xdata/images/hotel/max1024x768/683730121.jpg?k=token&o='
+    const srcSet = getSrcSet(bookingUrl, [300, 500, 1024], { width: 900, height: 600 })
+
+    expect(srcSet).toContain('/max300/683730121.jpg?k=token&o= 300w')
+    expect(srcSet).toContain('/max500/683730121.jpg?k=token&o= 500w')
+    expect(srcSet).toContain('/max1024x768/683730121.jpg?k=token&o= 1024w')
   })
 })
 

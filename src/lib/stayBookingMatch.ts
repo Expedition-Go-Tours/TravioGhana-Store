@@ -107,6 +107,18 @@ export function isStayBookingMatched(
   return match?.status === 'matched' && Boolean(match.propertyId)
 }
 
+/**
+ * Booking.com main photo for a reference stay. Used as the card cover and as
+ * the immediate detail-page image while the full gallery request is in flight.
+ * Live Travio inventory never borrows a Booking.com photo.
+ */
+export function bookingThumbnailForStay(
+  stay: { name: string; city?: string; id?: string; source?: 'reference' | 'live-api' } | null | undefined,
+): string | null {
+  const match = lookupStayBookingMatch(stay)
+  return match?.status === 'matched' ? match.thumbnail ?? null : null
+}
+
 export function stayBookingSourceFromMatch(
   match: StayBookingMatch | null | undefined,
 ): { propertyId: number; slug?: string; query?: string } | null {

@@ -137,6 +137,9 @@ export default function SEO({
       {keywords && <meta name="keywords" content={keywords} />}
       <link rel="canonical" href={canonicalUrl} />
       <meta name="robots" content={robots} />
+      {selectedImage?.includes('bstatic.com') && (
+        <link rel="preconnect" href="https://cf.bstatic.com" />
+      )}
       {/* Discovered at head-parse time rather than when the <img> mounts. */}
       {preloadImage && <link rel="preload" as="image" href={preloadImage} fetchPriority="high" />}
 

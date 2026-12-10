@@ -17,6 +17,8 @@
     "vercel:dev": "vercel dev",
     "perf:mobile": "node scripts/perf/audit-mobile.mjs",
     "stays:match": "node --env-file-if-exists=.env scripts/match-stays-booking.mjs",
+    "stays:match:google": "node --env-file-if-exists=.env scripts/match-stays-google.mjs",
+    "stays:galleries": "node --env-file-if-exists=.env scripts/sync-stay-galleries.mjs",
     "generate-favicons": "node generate-favicons.js",
     "extract": "i18next-parser",
     "translate:locales": "node scripts/i18n/translate-locales.mjs",

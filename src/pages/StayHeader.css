@@ -40,17 +40,31 @@
   border-radius: 3px;
 }
 
-.stay-header-rating-source {
-  margin-top: 1px;
-  color: #98a2b3;
-  font-family: var(--font-body, 'DM Sans', sans-serif);
-  font-size: 9.5px;
-  font-weight: 650;
-  letter-spacing: 0.02em;
-}
-
 .stay-header-info-icon-type {
   color: #129f45;
+}
+
+/* Property detail: a shorter facts card than the tour header. Scoped so the
+   tour page keeps its roomier three-cell layout. */
+.stay-detail-page .tour-header-info-item {
+  gap: 3px;
+  padding: 11px 10px;
+}
+
+.stay-detail-page .tour-header-info-icon {
+  margin-bottom: 0;
+}
+
+@media (min-width: 640px) {
+  .stay-detail-page .tour-header-info-item {
+    padding: 12px 14px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .stay-detail-page .tour-header-info-item {
+    padding: 13px 16px;
+  }
 }
 
 .stay-header-reviews-btn {

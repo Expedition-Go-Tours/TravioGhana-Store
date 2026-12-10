@@ -31,6 +31,7 @@ import StayLocation from './stay-detail/StayLocation'
 import StayFaqSection from './stay-detail/StayFaqSection'
 import { useStay } from '../hooks/useStays'
 import { useStayBooking } from '../hooks/useStayBooking'
+import { useStayBookingGallery } from '../hooks/useStayBookingGallery'
 import { useSavedStays } from '../hooks/useSavedStays'
 import { useBackNavigation } from '../hooks/useBackNavigation'
 import useDebouncedValue from '../hooks/useDebouncedValue'
@@ -48,6 +49,8 @@ import {
   getStayNearby,
 } from '../lib/stayDetail'
 import { buildStayDetailView } from '../lib/stayDetailView'
+import { allowsBookingCom, lookupStayBookingMatch } from '../lib/stayBookingMatch'
+import { googleReviewsUrl, lookupStayGoogleMatch } from '../lib/stayGoogleMatch'
 import { lookupStayGallery } from '../lib/stayGallery'
 import './StayDetailPage.css'
 
@@ -179,27 +182,34 @@ function StayGallery({
   onShare?: () => void
 }) {
   const { t } = useTranslation()
+  const isMobileGallery = useMediaQuery('(max-width: 768px)')
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null)
+  const singlePhoto = photos.length <= 1
 
   return (
     <>
       {/* Phones use the exact Tour detail gallery: page-per-swipe carousel,
           pagination dots, floating save/share and the "View all" final page.
-          The five-tile grid below handles tablet and desktop. */}
-      <div className="td-gallery-mobile">
-        <TourImageGallery
-          images={photos}
-          title={stay.name}
-          fallbackImage={photos[0]}
-          onBack={onBack}
-          hideBack={hideBack}
-          isSaved={isSaved}
-          onToggleSave={onToggleSave}
-          onShare={onShare}
-        />
-      </div>
+          Only one gallery is mounted at a time so the hidden mobile carousel
+          cannot prefetch images behind the desktop grid. */}
+      {isMobileGallery && (
+        <div className="td-gallery-mobile">
+          <TourImageGallery
+            images={photos}
+            title={stay.name}
+            fallbackImage={photos[0]}
+            onBack={onBack}
+            hideBack={hideBack}
+            isSaved={isSaved}
+            onToggleSave={onToggleSave}
+            onShare={onShare}
+            prefetchLimit={6}
+          />
+        </div>
+      )}
 
-      <div className="td-gallery">
+      {!isMobileGallery && (
+      <div className={`td-gallery${singlePhoto ? ' td-gallery--single' : ''}`}>
         {onBack && !hideBack && (
           <button
             type="button"
@@ -215,7 +225,9 @@ function StayGallery({
           <figure key={`${photo}-${index}`}>
             <OptimizedImage
               src={photo}
-              alt={photosAreLive ? `${stay.name} photo ${index + 1}` : `${stay.name} illustrative photo ${index + 1}`}
+              alt={photosAreLive
+                ? `${stay.name} photo ${index + 1}`
+                : `${stay.name} illustrative photo ${index + 1}`}
               width={900}
               height={600}
               fit="crop"
@@ -239,20 +251,23 @@ function StayGallery({
           <span className="td-gallery-source">Photos from Booking.com</span>
         )}
 
-        <button
-          type="button"
-          className="td-gallery-show-all"
-          onClick={() => setLightboxIndex(0)}
-        >
-          <Images size={18} strokeWidth={2} aria-hidden="true" />
-          <span>
-            {t('gallery.viewAllPhotos', {
-              count: photos.length,
-              defaultValue: `View all ${photos.length} photos`,
-            })}
-          </span>
-        </button>
+        {!singlePhoto && (
+          <button
+            type="button"
+            className="td-gallery-show-all"
+            onClick={() => setLightboxIndex(0)}
+          >
+            <Images size={18} strokeWidth={2} aria-hidden="true" />
+            <span>
+              {t('gallery.viewAllPhotos', {
+                count: photos.length,
+                defaultValue: `View all ${photos.length} photos`,
+              })}
+            </span>
+          </button>
+        )}
       </div>
+      )}
 
       {lightboxIndex !== null && (
         <GalleryDialog
@@ -388,6 +403,15 @@ export default function StayDetailPage() {
     debouncedBookingQuery,
     STAYS_CHECKOUT_ENABLED,
   )
+  const stayBookingMatch = stay && allowsBookingCom(stay) ? lookupStayBookingMatch(stay) : null
+  const stayGoogleMatch = stay ? lookupStayGoogleMatch(stay) : null
+  const precomputedGallery = stay ? lookupStayGallery(stay.id) : null
+  const hasPrecomputedGallery = (precomputedGallery?.images.length ?? 0) > 0
+  const galleryPropertyName = stay && allowsBookingCom(stay) && !hasPrecomputedGallery
+    ? stay.name
+    : null
+  const galleryCity = stay && allowsBookingCom(stay) && !hasPrecomputedGallery ? stay.city : null
+  const bookingGallery = useStayBookingGallery(galleryPropertyName, galleryCity)
 
   // Sold-out dates deserve a toast as soon as the live lookup answers, but only
   // once per selected range. Live Travio inventory has no detail-page
@@ -564,13 +588,6 @@ export default function StayDetailPage() {
 
   if (!stay) return <StayNotFound />
 
-  const precomputedGallery = lookupStayGallery(stay.id)
-  const galleryPhotos = precomputedGallery?.images?.length
-    ? precomputedGallery.images
-    : stay.photos
-  const galleryIsLive = Boolean(precomputedGallery?.images?.length)
-  const galleryCover = galleryPhotos[0] ?? stay.coverPhoto ?? stay.photos[0]
-
   const detail = view ?? buildStayDetailView({
     stay,
     booking: null,
@@ -579,6 +596,20 @@ export default function StayDetailPage() {
     checkOut: checkOutIso,
     rooms: guestSelection?.rooms ?? 1,
   })
+  const precomputedGalleryPhotos = precomputedGallery?.images ?? []
+  const liveGalleryPhotos = bookingGallery.data?.status === 'ok'
+    ? bookingGallery.data.data?.images ?? []
+    : []
+  const galleryPhotos = precomputedGalleryPhotos.length > 0
+    ? precomputedGalleryPhotos
+    : liveGalleryPhotos.length > 0
+      ? liveGalleryPhotos
+      : stay.photos
+  const galleryIsLive = precomputedGalleryPhotos.length > 0 || liveGalleryPhotos.length > 0
+  const galleryCover = galleryPhotos[0]
+    ?? stay.coverPhoto
+    ?? stayBookingMatch?.thumbnail
+    ?? stay.photos[0]
   // The detail page presents the Booking.com live rate. A live Travio
   // supplier listing keeps its own rate on the card and confirms it on the
   // checkout page; TravioCheckout remains the source of record.
@@ -707,7 +738,7 @@ export default function StayDetailPage() {
       '@type': stay.categories.includes('apartments') ? 'Apartment' : 'Hotel',
       name: stay.name,
       description: stay.description,
-      image: galleryPhotos.slice(0, 10).map((photo) =>
+      image: galleryPhotos.map((photo) =>
         photo.startsWith('http') ? photo : `https://www.travioghana.com${photo}`,
       ),
       address: {
@@ -1087,6 +1118,12 @@ export default function StayDetailPage() {
                   view={detail}
                   reviews={stayReviews}
                   categoryScores={categoryScores}
+                  googleReview={stayGoogleMatch
+                    ? {
+                        propertyToken: stayGoogleMatch.propertyToken,
+                        reviewsUrl: googleReviewsUrl(stayGoogleMatch),
+                      }
+                    : null}
                 />
                 <StayFaqSection faqs={faqs} />
             </section>

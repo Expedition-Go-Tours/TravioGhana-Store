@@ -1,0 +1,266 @@
+{
+  "generatedAt": "2026-12-10T14:11:17.316Z",
+  "source": "google_hotels",
+  "matches": [
+    {
+      "localId": "accra-marriott",
+      "localName": "Accra Marriott Hotel",
+      "city": "Accra",
+      "googleName": "Accra Marriott Hotel",
+      "propertyToken": "ChoItq3ap8_kvaSaARoNL2cvMTFiejBzNWh5NxAB",
+      "rating": 4.5,
+      "reviews": 17313,
+      "matchScore": 1000
+    },
+    {
+      "localId": "kempinski-accra",
+      "localName": "Kempinski Hotel Gold Coast City",
+      "city": "Accra",
+      "googleName": "Kempinski Hotel Gold Coast City Accra",
+      "propertyToken": "ChgIl__FyJP_vIxqGgwvZy8xcTZqNDJ3a2oQAQ",
+      "rating": 4.7,
+      "reviews": 12228,
+      "matchScore": 731
+    },
+    {
+      "localId": "kwarleyz-residence",
+      "localName": "Kwarleyz Residence",
+      "city": "Accra",
+      "googleName": "Kwarleyz Residence, Accra",
+      "propertyToken": "ChoIh-j-vfzEhre7ARoNL2cvMTFienozMTdiaxAB",
+      "rating": 4.6,
+      "reviews": 742,
+      "matchScore": 718
+    },
+    {
+      "localId": "labadi-beach-hotel",
+      "localName": "Labadi Beach Hotel",
+      "city": "Accra",
+      "googleName": "Labadi Beach Hotel",
+      "propertyToken": "ChcI5Nvoj7TIqPNoGgsvZy8xdGdubmZtdhAB",
+      "rating": 4.5,
+      "reviews": 11184,
+      "matchScore": 1000
+    },
+    {
+      "localId": "cape-coast-travellers-inn",
+      "localName": "Cape Coast Travellers' Inn",
+      "city": "Cape Coast",
+      "googleName": "Cape Coast Travellers' Inn",
+      "propertyToken": "ChoIhvGK2Z6C8-OnARoNL2cvMTF2ajR3dDFzcRAB",
+      "rating": 4.7,
+      "reviews": 15,
+      "matchScore": 1000
+    },
+    {
+      "localId": "maaha-beach",
+      "localName": "Maaha Beach Resort",
+      "city": "Ellembelle",
+      "googleName": "Maaha Beach Resort",
+      "propertyToken": "ChkI-pewpp-u7dFaGg0vZy8xMWNzcDgxbXJ3EAE",
+      "rating": 4.3,
+      "reviews": 1445,
+      "matchScore": 1000
+    },
+    {
+      "localId": "anomansa-beach-resort-elmina",
+      "localName": "AnoMansa Beach Resort at Elmina Bay",
+      "city": "Elmina",
+      "googleName": "AnoMansa Beach Resort at Elmina Bay",
+      "propertyToken": "ChcIz6jS2uDItdccGgsvZy8xdGRrejB5eBAB",
+      "rating": 4.3,
+      "reviews": 181,
+      "matchScore": 1000
+    },
+    {
+      "localId": "lemon-beach",
+      "localName": "Lemon Beach Resort",
+      "city": "Elmina",
+      "googleName": "Lemon Beach Resort",
+      "propertyToken": "ChkI9PGcmvb-t-IsGg0vZy8xMWY2MjIwa2g2EAE",
+      "rating": 4.6,
+      "reviews": 1477,
+      "matchScore": 1000
+    },
+    {
+      "localId": "brymac-hotel",
+      "localName": "BryMac Hotel",
+      "city": "Koforidua",
+      "googleName": "BryMac Hotel",
+      "propertyToken": "ChkInfPn5NKSgc4tGg0vZy8xMXY5bGg3ZzVzEAE",
+      "rating": 4.7,
+      "reviews": 76,
+      "matchScore": 1000
+    },
+    {
+      "localId": "mvh-apartment-sunyani",
+      "localName": "MVH Apartment - 2 Bedroom Unit",
+      "city": "Sunyani",
+      "googleName": "MVH Apartment -1 Bedroom Unit",
+      "propertyToken": "ChkQ3Mjsuu_Jx_x1Gg0vZy8xMXo0c2hoZmRyEAI",
+      "rating": 4.8,
+      "reviews": 22,
+      "matchScore": 503
+    },
+    {
+      "localId": "aburi-emerald-garden-retreat",
+      "localName": "Aburi Emerald Garden Retreat",
+      "city": "Aburi",
+      "googleName": "Aburi Emerald Garden Retreat",
+      "propertyToken": "ChoQ_v26_66On_qeARoNL2cvMTF6eWgzdHJuNBAC",
+      "rating": null,
+      "reviews": null,
+      "matchScore": 1000
+    },
+    {
+      "localId": "accra-luxury-apartments-the-edge",
+      "localName": "Accra Luxury Apartments at The Edge",
+      "city": "Accra",
+      "googleName": "Accra Luxury Apartments at The Edge",
+      "propertyToken": "ChkI7Piphen8pvo4Gg0vZy8xMWowamwyOTl6EAE",
+      "rating": 4.2,
+      "reviews": 5,
+      "matchScore": 1000
+    },
+    {
+      "localId": "alisa-north-ridge",
+      "localName": "Alisa Hotel North Ridge",
+      "city": "Accra",
+      "googleName": "Alisa Hotel North Ridge",
+      "propertyToken": "ChkIveX99a_VrOAqGg0vZy8xMWR4a2ZuMnNjEAE",
+      "rating": 4.5,
+      "reviews": 8223,
+      "matchScore": 1000
+    },
+    {
+      "localId": "movenpick-accra",
+      "localName": "Mövenpick Ambassador Hotel Accra",
+      "city": "Accra",
+      "googleName": "Movenpick Ambassador Hotel Accra",
+      "propertyToken": "ChgIvZKGvdv2oYzsARoLL2cvMXRncGNtc3EQAQ",
+      "rating": 4.6,
+      "reviews": 13525,
+      "matchScore": 1000
+    },
+    {
+      "localId": "roots-hotel-apartment",
+      "localName": "Roots Hotel Apartment",
+      "city": "Accra",
+      "googleName": "Roots Hotel Apartment",
+      "propertyToken": "ChkIq8jniI2chtzvARoML2cvMXlmaF9rMnp4EAE",
+      "rating": 4.3,
+      "reviews": 852,
+      "matchScore": 1000
+    },
+    {
+      "localId": "the-cabin-hotel",
+      "localName": "The Cabin Hotel",
+      "city": "Accra",
+      "googleName": "The Cabin Hotel",
+      "propertyToken": "ChkIzqfqq83WkdIkGg0vZy8xMWdzOF9rMjNwEAE",
+      "rating": 4.2,
+      "reviews": 201,
+      "matchScore": 1000
+    },
+    {
+      "localId": "the-ritzz-exclusive-guest-house",
+      "localName": "The Ritzz Exclusive Guest House",
+      "city": "Accra",
+      "googleName": "The Ritzz Exclusive Guest House",
+      "propertyToken": "ChkI4KetgpvZg5VaGg0vZy8xMWYwOTB0cnZ2EAE",
+      "rating": 4.2,
+      "reviews": 66,
+      "matchScore": 1000
+    },
+    {
+      "localId": "signature-hotel-apartment",
+      "localName": "The Signature Hotel Apartment Accra Ghana",
+      "city": "Accra",
+      "googleName": "Accra Luxury Apartments at The Signature",
+      "propertyToken": "ChkIovuNi_b03r5gGg0vZy8xMWh6OGxmdnJ5EAE",
+      "rating": 4.9,
+      "reviews": 731,
+      "matchScore": 550
+    },
+    {
+      "localId": "peace-holiday-resort",
+      "localName": "Peace Holiday Resort",
+      "city": "Ada",
+      "googleName": "Peace Holiday Resort",
+      "propertyToken": "ChkI2_vvo-HW3LOJARoML2cvMXB0eTRfZHlwEAE",
+      "rating": 4,
+      "reviews": 524,
+      "matchScore": 1000
+    },
+    {
+      "localId": "volta-serene",
+      "localName": "Volta Serene Hotel",
+      "city": "Ho",
+      "googleName": "Volta Serene Hotel",
+      "propertyToken": "ChoI-tzkir6sr6zrARoNL2cvMTFja2ZxenJycRAB",
+      "rating": 4.4,
+      "reviews": 2430,
+      "matchScore": 1000
+    },
+    {
+      "localId": "kumasi-luxury-apartments-fairview",
+      "localName": "Kumasi Luxury Apartments @ The Fairview",
+      "city": "Kumasi",
+      "googleName": "Africa Luxury Apartments at The Fairview",
+      "propertyToken": "ChoI95Oqu6f1oePDARoNL2cvMTF6ZjRsM3Z2dhAB",
+      "rating": 1,
+      "reviews": 1,
+      "matchScore": 550
+    },
+    {
+      "localId": "oak-plaza-kumasi",
+      "localName": "Oak Plaza Suites",
+      "city": "Kumasi",
+      "googleName": "Oak Plaza Suites, Kumasi",
+      "propertyToken": "ChkIoa2Ij6K8htYSGg0vZy8xMWJ6c2dsemd5EAE",
+      "rating": 4.5,
+      "reviews": 391,
+      "matchScore": 716
+    },
+    {
+      "localId": "zaina-lodge",
+      "localName": "Zaina Lodge",
+      "city": "Mole",
+      "googleName": "Zaina Lodge",
+      "propertyToken": "ChkItbaGwaT97KYjGg0vZy8xMWJ3aDVjc3ExEAE",
+      "rating": 4.5,
+      "reviews": 379,
+      "matchScore": 1000
+    },
+    {
+      "localId": "jeyads-lodge",
+      "localName": "Jeyads Lodge",
+      "city": "Tamale",
+      "googleName": "Jeyads Lodge",
+      "propertyToken": "ChoI_c77z5fc_umFARoNL2cvMTFmN2IzaF80MBAB",
+      "rating": 4.1,
+      "reviews": 354,
+      "matchScore": 1000
+    },
+    {
+      "localId": "fiesta-residences-boutique-hotel",
+      "localName": "Fiesta Residences Boutique Hotel and Serviced Apartments",
+      "city": "Accra",
+      "googleName": "Fiesta Residences Boutique Hotel & Serviced Apartments",
+      "propertyToken": "ChkIm7ml4tzbluhZGg0vZy8xMWJ0djY3ZjJ4EAE",
+      "rating": 4.5,
+      "reviews": 1169,
+      "matchScore": 1000
+    },
+    {
+      "localId": "villa-fafa",
+      "localName": "Villa Fafa",
+      "city": "Ho",
+      "googleName": "Villa Fafa — Comfort in style",
+      "propertyToken": "ChkQ_o3o7cz5l_94Gg0vZy8xMV8wc204NzVrEAI",
+      "rating": 4,
+      "reviews": 1,
+      "matchScore": 710
+    }
+  ]
+}

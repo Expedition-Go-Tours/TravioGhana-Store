@@ -1,41 +1,23 @@
-import { Quote, Sparkles } from 'lucide-react'
-import type { BookingReviewCategory, BookingReviewQuote } from '../../lib/bookingReviews'
+import { ExternalLink, Quote, Sparkles } from 'lucide-react'
+import type { GoogleReviewQuote } from '../../lib/googleReviews'
 import type { StayCategoryScore } from '../../lib/stayDetail'
 import './StayGuestLoved.css'
 
-function formatReviewDate(value: string | null): string | null {
-  if (!value) return null
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return value
-  return date.toLocaleDateString('en-GB', { month: 'short', year: 'numeric' })
-}
-
-function sentenceCase(value: string): string {
-  return value.charAt(0).toUpperCase() + value.slice(1)
-}
-
-function ReviewCard({ review }: { review: BookingReviewQuote }) {
-  const date = formatReviewDate(review.date)
-  const meta = [review.country, date].filter(Boolean).join(' · ')
-
+function ReviewCard({ review }: { review: GoogleReviewQuote }) {
   return (
     <li className="sd-loved-card">
       <div className="sd-loved-card-top">
         <span className="sd-loved-quote-icon" aria-hidden="true">
           <Quote size={16} />
         </span>
-        <span className="sd-loved-score">{review.score.toFixed(1)}/10</span>
+        <span className="sd-loved-score">{review.score.toFixed(1)}/5</span>
       </div>
-      {review.title && <b className="sd-loved-title">{review.title}</b>}
       <blockquote>
         <p>{review.quote}</p>
       </blockquote>
       <footer className="sd-loved-footer">
-        <cite className="sd-loved-author">{review.author ?? 'Verified guest'}</cite>
-        {meta && <span className="sd-loved-meta">{meta}</span>}
-        {review.travellerType && (
-          <span className="sd-loved-traveller">{sentenceCase(review.travellerType)}</span>
-        )}
+        <cite className="sd-loved-author">{review.author ?? 'Google reviewer'}</cite>
+        {review.date && <span className="sd-loved-meta">{review.date}</span>}
       </footer>
     </li>
   )
@@ -43,26 +25,23 @@ function ReviewCard({ review }: { review: BookingReviewQuote }) {
 
 export default function StayGuestLoved({
   reviews,
-  categories,
   fallbackCategories,
   isLoading,
-  sourceUrl,
+  reviewsUrl,
   hasRatings,
 }: {
-  reviews: BookingReviewQuote[]
-  categories: BookingReviewCategory[]
+  reviews: GoogleReviewQuote[]
   fallbackCategories: StayCategoryScore[]
   isLoading: boolean
-  sourceUrl: string | null
+  reviewsUrl: string | null
   hasRatings: boolean
 }) {
-  if (!sourceUrl) return null
+  if (!reviewsUrl) return null
 
   const quotes = reviews.slice(0, 3)
-  const topCategories = (categories.length > 0
-    ? [...categories].sort((a, b) => b.score - a.score)
-    : [...fallbackCategories].sort((a, b) => b.score - a.score)
-  ).slice(0, 3)
+  const topCategories = [...fallbackCategories]
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 3)
 
   if (!isLoading && quotes.length === 0 && (!hasRatings || topCategories.length === 0)) {
     return null
@@ -77,13 +56,25 @@ export default function StayGuestLoved({
           <h3 id="stay-loved-title">See what guests loved the most:</h3>
           <p>
             {isLoading
-              ? 'Loading recent Booking.com guest reviews…'
+              ? 'Loading recent Google reviews…'
               : showingQuotes
-                ? 'Recent 9+ reviews from Booking.com guests.'
-                : 'The categories guests rated highest in the Booking.com guest score.'}
+                ? '5-star Google reviews.'
+                : 'The categories guests rated highest in the guest score.'}
           </p>
         </div>
-        <span className="sd-loved-source">Booking.com</span>
+        {showingQuotes ? (
+          <a
+            className="sd-loved-source sd-loved-source--link"
+            href={reviewsUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Google reviews
+            <ExternalLink size={11} aria-hidden="true" />
+          </a>
+        ) : (
+          <span className="sd-loved-source">Guest score</span>
+        )}
       </div>
 
       {isLoading ? (

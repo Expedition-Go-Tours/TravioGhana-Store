@@ -1,19 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import StayGuestLoved from './StayGuestLoved'
-import type { BookingReviewQuote } from '../../lib/bookingReviews'
+import type { GoogleReviewQuote } from '../../lib/googleReviews'
 import type { StayCategoryScore } from '../../lib/stayDetail'
 
-const quote: BookingReviewQuote = {
-  id: 'review-1',
-  title: 'Exceptional',
+const quote: GoogleReviewQuote = {
+  id: 'google-review-0',
   quote: 'The staff were wonderful and the pool was beautiful.',
-  score: 10,
-  date: '2026-11-02T10:00:00Z',
+  score: 5,
+  date: 'a week ago',
   author: 'Ama',
-  country: 'Ghana',
-  travellerType: 'Couple',
-  stayDate: '2026-10-28',
 }
 
 const categories: StayCategoryScore[] = [
@@ -25,30 +21,30 @@ const categories: StayCategoryScore[] = [
 
 const baseProps = {
   reviews: [],
-  categories: [],
   fallbackCategories: categories,
   isLoading: false,
-  sourceUrl: 'https://www.booking.com/hotel/gh/kempinski-gold-coast-city.html',
+  reviewsUrl: 'https://www.google.com/maps/search/?api=1&query=Kempinski%20Hotel%20Accra',
   hasRatings: true,
 }
 
 describe('StayGuestLoved', () => {
-  it('renders live Booking.com review quotes', () => {
+  it('renders live Google review quotes', () => {
     render(<StayGuestLoved {...baseProps} reviews={[quote]} />)
 
     expect(
       screen.getByRole('heading', { name: 'See what guests loved the most:' }),
     ).toBeInTheDocument()
-    expect(screen.getByText('Recent 9+ reviews from Booking.com guests.')).toBeInTheDocument()
-    expect(screen.getByText('Exceptional')).toBeInTheDocument()
+    expect(screen.getByText('5-star Google reviews.')).toBeInTheDocument()
     expect(screen.getByText(quote.quote)).toBeInTheDocument()
     expect(screen.getByText('Ama')).toBeInTheDocument()
-    expect(screen.getByText('10.0/10')).toBeInTheDocument()
-    expect(screen.getByText('Couple')).toBeInTheDocument()
-    expect(screen.getByText('Booking.com')).toBeInTheDocument()
+    expect(screen.getByText('5.0/5')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Google reviews/i })).toHaveAttribute(
+      'href',
+      baseProps.reviewsUrl,
+    )
   })
 
-  it('falls back to the highest guest categories when review text is unavailable', () => {
+  it('falls back to the highest guest categories when Google reviews are unavailable', () => {
     render(<StayGuestLoved {...baseProps} />)
 
     expect(screen.getByText('Location')).toBeInTheDocument()
@@ -56,19 +52,20 @@ describe('StayGuestLoved', () => {
     expect(screen.getByText('Cleanliness')).toBeInTheDocument()
     expect(screen.queryByText('Facilities')).not.toBeInTheDocument()
     expect(
-      screen.getByText('The categories guests rated highest in the Booking.com guest score.'),
+      screen.getByText('The categories guests rated highest in the guest score.'),
     ).toBeInTheDocument()
+    expect(screen.getByText('Guest score')).toBeInTheDocument()
   })
 
   it('shows a loading state instead of stale content', () => {
     render(<StayGuestLoved {...baseProps} isLoading />)
 
-    expect(screen.getByText('Loading recent Booking.com guest reviews…')).toBeInTheDocument()
+    expect(screen.getByText('Loading recent Google reviews…')).toBeInTheDocument()
     expect(screen.queryByText('Location')).not.toBeInTheDocument()
   })
 
-  it('renders nothing without a Booking.com property link', () => {
-    const { container } = render(<StayGuestLoved {...baseProps} sourceUrl={null} />)
+  it('renders nothing without a Google reviews link', () => {
+    const { container } = render(<StayGuestLoved {...baseProps} reviewsUrl={null} />)
     expect(container).toBeEmptyDOMElement()
   })
 

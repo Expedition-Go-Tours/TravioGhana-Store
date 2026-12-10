@@ -998,171 +998,165 @@ export async function handleBookingSearch(request: Request): Promise<Response> {
 }
 
 /* --------------------------------------------------------------------------
- * Booking.com reviews (SearchApi.io — SerpApi's Booking engine only exposes
- * aggregate scores, not review text).
+ * Google-backed imagery and reviews for reference properties.
  *
- * The property URL comes from the SerpApi booking response. This route keeps
- * the SearchApi key server-side, filters to recent positive reviews, strips
- * reviewer avatars/profile links, and caches the normalized payload briefly so
- * the section can refresh without spending a credit on every render.
+ * SerpApi's Booking engine returns one thumbnail and no review text. Google
+ * Images indexes the actual cf.bstatic.com photos from the Booking listing,
+ * and Google Hotels exposes property reviews through a precomputed token.
+ * Both routes keep the SerpApi key server-side and cache briefly.
  * ------------------------------------------------------------------------ */
 
-const BOOKING_REVIEWS_PATH = '/api/booking-reviews'
-const SEARCHAPI_SEARCH_ENDPOINT = 'https://www.searchapi.io/api/v1/search'
-const BOOKING_REVIEWS_TIMEOUT_MS = 10_000
-const BOOKING_REVIEWS_CACHE_TTL_MS = 5 * 60_000
-const BOOKING_REVIEWS_MAX_URL_LENGTH = 600
-const BOOKING_REVIEWS_MAX_ITEMS = 6
+const BOOKING_GALLERY_PATH = '/api/booking-gallery'
+const GOOGLE_REVIEWS_PATH = '/api/google-reviews'
+const GOOGLE_IMAGES_TIMEOUT_MS = 12_000
+const GOOGLE_REVIEWS_TIMEOUT_MS = 12_000
+const GALLERY_CACHE_TTL_MS = 10 * 60_000
+const REVIEWS_CACHE_TTL_MS = 10 * 60_000
+const GALLERY_MAX_IMAGES = 40
+const REVIEWS_MAX_ITEMS = 6
 
-export interface BookingReviewCategory {
-  label: string
-  score: number
+export interface BookingGalleryData {
+  propertyName: string | null
+  images: string[]
+  thumbnail: string | null
 }
 
-export interface BookingReviewQuote {
+export type BookingGalleryOutcome =
+  | { ok: true; data: BookingGalleryData }
+  | { ok: false; reason: 'invalid' | 'not_configured' | 'quota' | 'unavailable' }
+
+interface SerpApiGoogleImagesResponse {
+  search_metadata?: { status?: string }
+  images_results?: Array<{
+    link?: string
+    source?: string
+    original?: string
+    thumbnail?: string
+  }>
+}
+
+export interface GoogleReviewQuote {
   id: string
-  title: string | null
   quote: string
   score: number
   date: string | null
   author: string | null
-  country: string | null
-  travellerType: string | null
-  stayDate: string | null
 }
 
-export interface BookingReviewsData {
-  propertyName: string | null
-  rating: number | null
-  reviewsCount: number | null
-  categories: BookingReviewCategory[]
-  reviews: BookingReviewQuote[]
+export interface GoogleReviewsData {
+  reviews: GoogleReviewQuote[]
 }
 
-export type BookingReviewsOutcome =
-  | { ok: true; data: BookingReviewsData }
+export type GoogleReviewsOutcome =
+  | { ok: true; data: GoogleReviewsData }
   | { ok: false; reason: 'invalid' | 'not_configured' | 'quota' | 'unavailable' }
 
-interface SearchApiBookingReviewsResponse {
+interface SerpApiGoogleReviewsResponse {
   search_metadata?: { status?: string }
-  place_result?: {
-    name?: string
-    rating?: number
-    reviews_count?: number
-    category_scores?: Array<{ name?: string; score?: number }>
-  }
   reviews?: Array<{
-    review_id?: string
-    title?: string
-    liked?: string
     rating?: number
+    snippet?: string
     date?: string
-    travel_type?: string
-    author?: { name?: string; country?: string; is_anonymous?: boolean }
-    stay?: { check_in_date?: string }
+    user?: { name?: string }
   }>
 }
 
-const bookingReviewsCache = new Map<string, { expiresAt: number; data: BookingReviewsData }>()
+const galleryCache = new Map<string, { expiresAt: number; data: BookingGalleryData }>()
+const googleReviewsCache = new Map<string, { expiresAt: number; data: GoogleReviewsData }>()
 
-/** Clears the in-memory review cache (tests, forced refresh). */
-export function clearBookingReviewsCache(): void {
-  bookingReviewsCache.clear()
+/** Clears the in-memory gallery cache (tests, forced refresh). */
+export function clearBookingGalleryCache(): void {
+  galleryCache.clear()
 }
 
-function getSearchApiKey(): string {
-  const env = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env
-  return env?.SEARCHAPI_KEY?.trim() || env?.SEARCH_API_KEY?.trim() || ''
+/** Clears the in-memory Google review cache (tests, forced refresh). */
+export function clearGoogleReviewsCache(): void {
+  googleReviewsCache.clear()
 }
 
-function parseBookingReviewsUrl(
-  url: URL,
-): { ok: true; propertyUrl: string } | { ok: false } {
-  const raw = (url.searchParams.get('url') || '').trim()
-  if (!raw || raw.length > BOOKING_REVIEWS_MAX_URL_LENGTH) return { ok: false }
+function isBookingImageUrl(value: unknown): value is string {
+  if (typeof value !== 'string' || !value.startsWith('https://')) return false
   try {
-    const parsed = new URL(raw)
-    if (parsed.protocol !== 'https:') return { ok: false }
-    if (parsed.hostname !== 'booking.com' && !parsed.hostname.endsWith('.booking.com')) {
-      return { ok: false }
-    }
-    if (!parsed.pathname.startsWith('/hotel/')) return { ok: false }
-    return { ok: true, propertyUrl: `${parsed.origin}${parsed.pathname}` }
+    const host = new URL(value).hostname
+    return host === 'bstatic.com'
+      || host.endsWith('.bstatic.com')
+      || host === 'booking.com'
+      || host.endsWith('.booking.com')
   } catch {
-    return { ok: false }
+    return false
   }
 }
 
-function normaliseBookingReviews(body: SearchApiBookingReviewsResponse): BookingReviewsData {
-  const place = body.place_result ?? {}
-  const categories = (Array.isArray(place.category_scores) ? place.category_scores : [])
-    .map((category): BookingReviewCategory | null => {
-      const label = typeof category.name === 'string' ? category.name.trim() : ''
-      const score = finiteNumber(category.score)
-      return label && score !== null ? { label, score } : null
-    })
-    .filter((category): category is BookingReviewCategory => category !== null)
-    .slice(0, BOOKING_REVIEWS_MAX_ITEMS)
+function bookingPhotoId(value: string): string {
+  try {
+    const path = new URL(value).pathname
+    const match = /\/xdata\/images\/hotel\/[^/]+\/([^/.]+)\./.exec(path)
+    return match?.[1] ?? value
+  } catch {
+    return value
+  }
+}
 
-  const reviews = (Array.isArray(body.reviews) ? body.reviews : [])
-    .map((raw, index): BookingReviewQuote | null => {
-      const quote = typeof raw.liked === 'string' ? raw.liked.trim() : ''
-      const score = finiteNumber(raw.rating)
-      if (!quote || score === null || score < 9) return null
-      const author = raw.author?.is_anonymous === true
-        ? null
-        : stringValue(raw.author?.name)
-      return {
-        id: stringValue(raw.review_id) ?? `booking-review-${index}`,
-        title: stringValue(raw.title),
-        quote,
-        score,
-        date: stringValue(raw.date),
-        author,
-        country: stringValue(raw.author?.country),
-        travellerType: stringValue(raw.travel_type),
-        stayDate: stringValue(raw.stay?.check_in_date),
-      }
-    })
-    .filter((review): review is BookingReviewQuote => review !== null)
-    .slice(0, BOOKING_REVIEWS_MAX_ITEMS)
+function imageQuality(value: string): number {
+  if (value.includes('/max1024x768/')) return 4
+  if (value.includes('/max500/')) return 3
+  if (value.includes('/max300/')) return 2
+  if (value.includes('/square600/')) return 1
+  return 0
+}
 
+function normaliseBookingGallery(
+  body: SerpApiGoogleImagesResponse,
+  propertyName: string,
+): BookingGalleryData {
+  const byPhoto = new Map<string, string>()
+  for (const result of Array.isArray(body.images_results) ? body.images_results : []) {
+    const original = result.original
+    if (!isBookingImageUrl(original)) continue
+    const source = `${result.source ?? ''} ${result.link ?? ''}`.toLowerCase()
+    if (!source.includes('booking.com')) continue
+    const photoId = bookingPhotoId(original)
+    const current = byPhoto.get(photoId)
+    if (!current || imageQuality(original) > imageQuality(current)) {
+      byPhoto.set(photoId, original)
+    }
+  }
+  const images = [...byPhoto.values()].slice(0, GALLERY_MAX_IMAGES)
   return {
-    propertyName: stringValue(place.name),
-    rating: finiteNumber(place.rating),
-    reviewsCount: finiteNumber(place.reviews_count),
-    categories,
-    reviews,
+    propertyName,
+    images,
+    thumbnail: images[0] ?? null,
   }
 }
 
-export async function searchBookingReviews(
-  propertyUrl: string,
+export async function searchBookingGallery(
+  propertyName: string,
+  city: string,
   apiKey: string,
-): Promise<BookingReviewsOutcome> {
+): Promise<BookingGalleryOutcome> {
   if (!apiKey.trim()) return { ok: false, reason: 'not_configured' }
 
-  const cached = bookingReviewsCache.get(propertyUrl)
+  const cacheKey = `${propertyName}|${city}`.trim().toLowerCase()
+  const cached = galleryCache.get(cacheKey)
   if (cached && cached.expiresAt > Date.now()) {
     return { ok: true, data: cached.data }
   }
 
+  const safeName = propertyName.replace(/"/g, ' ').trim()
+  const query = `site:booking.com "${safeName}" ${city}`.trim()
   const search = new URLSearchParams({
-    engine: 'booking_reviews',
-    url: propertyUrl,
-    sort_by: 'newest',
-    score: 'wonderful',
-    languages: 'en',
-    page: '1',
-    language: 'en-us',
+    engine: 'google_images',
+    q: query,
+    hl: 'en',
+    gl: 'gh',
     api_key: apiKey,
   })
 
   const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), BOOKING_REVIEWS_TIMEOUT_MS)
+  const timer = setTimeout(() => controller.abort(), GOOGLE_IMAGES_TIMEOUT_MS)
   let response: Response
   try {
-    response = await fetch(`${SEARCHAPI_SEARCH_ENDPOINT}?${search.toString()}`, {
+    response = await fetch(`${SERPAPI_SEARCH_ENDPOINT}?${search.toString()}`, {
       signal: controller.signal,
       headers: { accept: 'application/json' },
     })
@@ -1180,24 +1174,141 @@ export async function searchBookingReviews(
     return { ok: false, reason: 'unavailable' }
   }
 
-  const body = (await response.json().catch(() => null)) as SearchApiBookingReviewsResponse | null
+  const body = (await response.json().catch(() => null)) as SerpApiGoogleImagesResponse | null
   if (!body || body.search_metadata?.status === 'Error') {
     return { ok: false, reason: 'unavailable' }
   }
 
-  const data = normaliseBookingReviews(body)
-  if (bookingReviewsCache.size >= 50) {
-    const oldest = bookingReviewsCache.keys().next().value
-    if (oldest) bookingReviewsCache.delete(oldest)
+  const data = normaliseBookingGallery(body, propertyName)
+  if (galleryCache.size >= 50) {
+    const oldest = galleryCache.keys().next().value
+    if (oldest) galleryCache.delete(oldest)
   }
-  bookingReviewsCache.set(propertyUrl, {
-    expiresAt: Date.now() + BOOKING_REVIEWS_CACHE_TTL_MS,
+  galleryCache.set(cacheKey, {
+    expiresAt: Date.now() + GALLERY_CACHE_TTL_MS,
     data,
   })
   return { ok: true, data }
 }
 
-function bookingReviewsJsonResponse(body: unknown, status = 200): Response {
+function bookingGalleryJsonResponse(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': status >= 400 ? 'no-store' : 'public, max-age=600, s-maxage=3600',
+    },
+  })
+}
+
+export async function handleBookingGallery(
+  request: Request,
+  apiKey = getSerpApiKey(),
+): Promise<Response> {
+  if (request.method !== 'GET') {
+    return bookingGalleryJsonResponse({ ok: false, reason: 'invalid' }, 405)
+  }
+
+  const url = new URL(request.url)
+  const propertyName = (url.searchParams.get('name') || '').trim()
+  const city = (url.searchParams.get('city') || '').trim()
+  if (
+    propertyName.length < 3
+    || propertyName.length > 160
+    || city.length < 2
+    || city.length > 80
+  ) {
+    return bookingGalleryJsonResponse({ ok: false, reason: 'invalid' }, 400)
+  }
+
+  const result = await searchBookingGallery(propertyName, city, apiKey)
+  if (result.ok) return bookingGalleryJsonResponse({ ok: true, data: result.data })
+
+  return bookingGalleryJsonResponse(
+    { ok: false, reason: result.reason },
+    result.reason === 'quota' ? 429 : result.reason === 'not_configured' ? 503 : 502,
+  )
+}
+
+function normaliseGoogleReviews(body: SerpApiGoogleReviewsResponse): GoogleReviewsData {
+  const reviews = (Array.isArray(body.reviews) ? body.reviews : [])
+    .map((raw, index): GoogleReviewQuote | null => {
+      const quote = typeof raw.snippet === 'string' ? raw.snippet.trim() : ''
+      const score = finiteNumber(raw.rating)
+      if (!quote || score === null || score < 4.5) return null
+      return {
+        id: `google-review-${index}`,
+        quote,
+        score,
+        date: stringValue(raw.date),
+        author: stringValue(raw.user?.name),
+      }
+    })
+    .filter((review): review is GoogleReviewQuote => review !== null)
+    .slice(0, REVIEWS_MAX_ITEMS)
+
+  return { reviews }
+}
+
+export async function searchGoogleReviews(
+  propertyToken: string,
+  apiKey: string,
+): Promise<GoogleReviewsOutcome> {
+  if (!apiKey.trim()) return { ok: false, reason: 'not_configured' }
+
+  const cached = googleReviewsCache.get(propertyToken)
+  if (cached && cached.expiresAt > Date.now()) {
+    return { ok: true, data: cached.data }
+  }
+
+  const search = new URLSearchParams({
+    engine: 'google_hotels_reviews',
+    property_token: propertyToken,
+    hl: 'en',
+    sort_by: '1',
+    api_key: apiKey,
+  })
+
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), GOOGLE_REVIEWS_TIMEOUT_MS)
+  let response: Response
+  try {
+    response = await fetch(`${SERPAPI_SEARCH_ENDPOINT}?${search.toString()}`, {
+      signal: controller.signal,
+      headers: { accept: 'application/json' },
+    })
+  } catch {
+    return { ok: false, reason: 'unavailable' }
+  } finally {
+    clearTimeout(timer)
+  }
+
+  if (!response.ok) {
+    if (response.status === 429) return { ok: false, reason: 'quota' }
+    if (response.status === 401 || response.status === 403) {
+      return { ok: false, reason: 'not_configured' }
+    }
+    return { ok: false, reason: 'unavailable' }
+  }
+
+  const body = (await response.json().catch(() => null)) as SerpApiGoogleReviewsResponse | null
+  if (!body || body.search_metadata?.status === 'Error') {
+    return { ok: false, reason: 'unavailable' }
+  }
+
+  const data = normaliseGoogleReviews(body)
+  if (googleReviewsCache.size >= 50) {
+    const oldest = googleReviewsCache.keys().next().value
+    if (oldest) googleReviewsCache.delete(oldest)
+  }
+  googleReviewsCache.set(propertyToken, {
+    expiresAt: Date.now() + REVIEWS_CACHE_TTL_MS,
+    data,
+  })
+  return { ok: true, data }
+}
+
+function googleReviewsJsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
     status,
     headers: {
@@ -1207,23 +1318,23 @@ function bookingReviewsJsonResponse(body: unknown, status = 200): Response {
   })
 }
 
-export async function handleBookingReviews(
+export async function handleGoogleReviews(
   request: Request,
-  apiKey = getSearchApiKey(),
+  apiKey = getSerpApiKey(),
 ): Promise<Response> {
   if (request.method !== 'GET') {
-    return bookingReviewsJsonResponse({ ok: false, reason: 'invalid' }, 405)
+    return googleReviewsJsonResponse({ ok: false, reason: 'invalid' }, 405)
   }
 
-  const parsed = parseBookingReviewsUrl(new URL(request.url))
-  if (!parsed.ok) {
-    return bookingReviewsJsonResponse({ ok: false, reason: 'invalid' }, 400)
+  const propertyToken = (new URL(request.url).searchParams.get('propertyToken') || '').trim()
+  if (propertyToken.length < 8 || propertyToken.length > 600) {
+    return googleReviewsJsonResponse({ ok: false, reason: 'invalid' }, 400)
   }
 
-  const result = await searchBookingReviews(parsed.propertyUrl, apiKey)
-  if (result.ok) return bookingReviewsJsonResponse({ ok: true, data: result.data })
+  const result = await searchGoogleReviews(propertyToken, apiKey)
+  if (result.ok) return googleReviewsJsonResponse({ ok: true, data: result.data })
 
-  return bookingReviewsJsonResponse(
+  return googleReviewsJsonResponse(
     { ok: false, reason: result.reason },
     result.reason === 'quota' ? 429 : result.reason === 'not_configured' ? 503 : 502,
   )
@@ -1238,8 +1349,11 @@ export default async function middleware(request: Request) {
   // it can never be SPA-rewritten or served the bot prerender.
   if (pathname === BOOKING_SEARCH_PATH) return handleBookingSearch(request)
 
-  // Booking.com review text proxy (SearchApi.io) — same rule as above.
-  if (pathname === BOOKING_REVIEWS_PATH) return handleBookingReviews(request)
+  // Booking.com gallery via SerpApi Google Images — same rule as above.
+  if (pathname === BOOKING_GALLERY_PATH) return handleBookingGallery(request)
+
+  // Google Hotels review text proxy — same rule as above.
+  if (pathname === GOOGLE_REVIEWS_PATH) return handleGoogleReviews(request)
 
   // SerpApi-backed Google Maps search proxy — handled before every rewrite so
   // it can never be SPA-rewritten or served the bot prerender.

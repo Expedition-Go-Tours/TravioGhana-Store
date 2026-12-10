@@ -97,9 +97,10 @@ export default function OptimizedImage({
   const fetchPriority = priority ? 'high' : undefined
 
   // Hosts whose URLs can be resized through params (Cloudinary transforms,
-  // Unsplash/Wikimedia URL rewrites in transformImage). Everything else goes
-  // through untouched.
+  // Unsplash/Wikimedia URL rewrites, and Booking.com CDN size folders).
+  const isBooking = Boolean(src?.includes('bstatic.com'))
   const canTransform =
+    isBooking ||
     src?.includes('cloudinary') ||
     src?.includes('images.unsplash.com') ||
     (src?.includes('commons.wikimedia.org') && src?.includes('Special:FilePath'))
@@ -156,7 +157,11 @@ export default function OptimizedImage({
     ...(gravity ? { gravity } : {}),
   }
 
-  const srcSetWidths = width ? buildBreakpoints(width) : undefined
+  const srcSetWidths = isBooking
+    ? [300, 500, 1024]
+    : width
+      ? buildBreakpoints(width)
+      : undefined
   const transformed = transformImage(src, transformOpts)
   const srcSet = srcSetWidths ? getSrcSet(src, srcSetWidths, transformOpts) : undefined
   const sizes = sizesProp ?? (width ? widthToSizes(width) : undefined)

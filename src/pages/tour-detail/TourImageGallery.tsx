@@ -20,6 +20,8 @@ interface TourImageGalleryProps {
   onToggleSave?: () => void
   /** Mobile only: share the page (navigator.share with a clipboard fallback). */
   onShare?: () => void
+  /** Cap the idle lightbox prefetch (stays can expose 12 external images). */
+  prefetchLimit?: number
 }
 
 type Size = { w: number; h: number }
@@ -138,8 +140,21 @@ export function buildMobilePages(count: number): GalleryPage[] {
     index += 1
   }
 
-  if (index < count) {
-    pages.push({ kind: 'single', indexes: [index] })
+  // Keep adding pages until every photo has a place in the carousel. The
+  // previous single trailing page silently dropped photos 8+ once a stay
+  // gallery grew past the original reference set.
+  while (index < count) {
+    const remaining = count - index
+    if (remaining >= 3) {
+      pages.push({ kind: 'stacked', indexes: [index, index + 1, index + 2] })
+      index += 3
+    } else if (remaining === 2) {
+      pages.push({ kind: 'twoUp', indexes: [index, index + 1] })
+      index += 2
+    } else {
+      pages.push({ kind: 'single', indexes: [index] })
+      index += 1
+    }
   }
 
   // A "View all" page is only useful once the photo pages cannot show
@@ -163,6 +178,7 @@ export default function TourImageGallery({
   isSaved = false,
   onToggleSave,
   onShare,
+  prefetchLimit,
 }: TourImageGalleryProps) {
   const { t } = useTranslation()
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null)
@@ -233,10 +249,13 @@ export default function TourImageGallery({
 
   // Warm the viewer's photos while the page is idle: the first "next" click in
   // "View all photos" then paints from cache instead of waiting on Cloudinary.
-  useEffect(
-    () => prefetchLightboxImages(images.map((image) => image || fallbackImage)),
-    [images, fallbackImage],
-  )
+  // Stays can pass a cap so a 12-image property does not warm every photo.
+  useEffect(() => {
+    const sources = prefetchLimit && prefetchLimit > 0
+      ? images.slice(0, prefetchLimit)
+      : images
+    return prefetchLightboxImages(sources.map((image) => image || fallbackImage))
+  }, [images, fallbackImage, prefetchLimit])
 
   // Snap the strip back only when the photo set changes. The page index is
   // reset above, during render.

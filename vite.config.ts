@@ -6,7 +6,7 @@ import path from 'path'
 import { copyFileSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { resolve } from 'node:path'
-import { handleBookingReviews, parseBookingSearchParams, searchBookingProperty, searchGhanaPlaces } from './middleware.ts'
+import { handleBookingGallery, handleGoogleReviews, parseBookingSearchParams, searchBookingProperty, searchGhanaPlaces } from './middleware.ts'
 import { noClientSerpKeyPlugin } from './server/noClientSerpKey.ts'
 
 // Read the catalogue as data rather than importing the TS module: the Node
@@ -172,7 +172,6 @@ function serpApiMapsDevRoute(): Plugin {
 // sees this proxy's normalized property response.
 function serpApiBookingDevRoute(): Plugin {
   let apiKey = ''
-  let searchApiKey = ''
   return {
     name: 'serpapi-booking-dev-route',
     configResolved(config) {
@@ -183,21 +182,28 @@ function serpApiBookingDevRoute(): Plugin {
         process.env.VITE_SERP_API_KEY ||
         process.env.SERPAPI_API_KEY ||
         ''
-      searchApiKey =
-        env.SEARCHAPI_KEY ||
-        env.SEARCH_API_KEY ||
-        process.env.SEARCHAPI_KEY ||
-        process.env.SEARCH_API_KEY ||
-        ''
     },
     configureServer(server) {
       server.middlewares.use((req, res, next) => {
         const url = new URL(req.url || '/', 'http://localhost')
-        if (url.pathname === '/api/booking-reviews') {
+        if (url.pathname === '/api/booking-gallery') {
           void (async () => {
-            const response = await handleBookingReviews(
+            const response = await handleBookingGallery(
               new Request(`http://localhost${req.url || '/'}`, { method: req.method || 'GET' }),
-              searchApiKey,
+              apiKey,
+            )
+            res.statusCode = response.status
+            res.setHeader('Content-Type', 'application/json; charset=utf-8')
+            res.setHeader('Cache-Control', response.headers.get('Cache-Control') || 'no-store')
+            res.end(await response.text())
+          })()
+          return
+        }
+        if (url.pathname === '/api/google-reviews') {
+          void (async () => {
+            const response = await handleGoogleReviews(
+              new Request(`http://localhost${req.url || '/'}`, { method: req.method || 'GET' }),
+              apiKey,
             )
             res.statusCode = response.status
             res.setHeader('Content-Type', 'application/json; charset=utf-8')
@@ -273,7 +279,7 @@ function devApiProxy(mode: string): Record<string, ProxyOptions> | undefined {
   return {
     // Leave the SerpApi routes to their dev plugins: they serve the searches
     // themselves and must not be forwarded to the platform API.
-    '^/api/(?!(?:maps-search|booking-search|booking-reviews)(?:[/?]|$))': { target, changeOrigin: true, secure },
+    '^/api/(?!(?:maps-search|booking-search|booking-gallery|google-reviews)(?:[/?]|$))': { target, changeOrigin: true, secure },
     // Chat connects to the realtime API. Route its WebSocket through the same
     // target so local dev does not depend on cross-origin socket rules.
     '^/socket\\.io': { target, changeOrigin: true, secure, ws: true, rewriteWsOrigin: true },

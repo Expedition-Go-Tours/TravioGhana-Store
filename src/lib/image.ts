@@ -21,6 +21,15 @@ export function transformImage(
 
   if (url.includes('googleusercontent.com') || url.includes('googleapis.com')) return url
 
+  // Booking.com CDN images expose named size folders. The signed token is
+  // size-independent, so a 300/500px tile can avoid downloading the 1024px
+  // original.
+  if (url.includes('bstatic.com')) {
+    if (!opts.width) return url
+    const size = opts.width <= 300 ? 'max300' : opts.width <= 500 ? 'max500' : 'max1024x768'
+    return url.replace(/\/xdata\/images\/hotel\/[^/]+\//, `/xdata/images/hotel/${size}/`)
+  }
+
   if (url.includes('res.cloudinary.com')) {
     const marker = '/upload/'
     const idx = url.indexOf(marker)

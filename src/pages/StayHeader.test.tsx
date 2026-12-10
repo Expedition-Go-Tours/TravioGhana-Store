@@ -23,7 +23,7 @@ describe('StayHeader', () => {
     expect(screen.getByText(stay.type)).toBeInTheDocument()
   })
 
-  it('shows the live address and Booking.com score when provided', () => {
+  it('shows the live address and score without the source label', () => {
     const onShowMap = vi.fn()
     render(
       <StayHeader
@@ -39,7 +39,8 @@ describe('StayHeader', () => {
 
     expect(screen.getByText('10 Boundary Road, Accra, Ghana')).toBeInTheDocument()
     expect(screen.getByText('8.1/10')).toBeInTheDocument()
-    expect(screen.getByText('Booking.com')).toBeInTheDocument()
+    expect(screen.queryByText('Booking.com')).not.toBeInTheDocument()
+    expect(screen.queryByText('Travio Ghana')).not.toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'Show map' }))
     expect(onShowMap).toHaveBeenCalledTimes(1)

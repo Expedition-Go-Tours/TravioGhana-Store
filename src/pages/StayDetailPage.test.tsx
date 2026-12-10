@@ -7,10 +7,22 @@ import StayDetailPage from './StayDetailPage'
 import type { BookingProperty } from '../lib/serpApiBooking'
 
 const fetchBookingMock = vi.hoisted(() => vi.fn())
+const fetchBookingGalleryMock = vi.hoisted(() => vi.fn())
+const fetchGoogleReviewsMock = vi.hoisted(() => vi.fn())
+const lookupStayGalleryMock = vi.hoisted(() => vi.fn())
 
 vi.mock('../lib/serpApiBooking', () => ({
   fetchBookingProperty: fetchBookingMock,
   clearSerpApiBookingCache: vi.fn(),
+}))
+vi.mock('../lib/bookingGallery', () => ({
+  fetchBookingGallery: fetchBookingGalleryMock,
+}))
+vi.mock('../lib/googleReviews', () => ({
+  fetchGoogleReviews: fetchGoogleReviewsMock,
+}))
+vi.mock('../lib/stayGallery', () => ({
+  lookupStayGallery: lookupStayGalleryMock,
 }))
 vi.mock('../components/SEO', () => ({
   default: () => null,
@@ -105,6 +117,12 @@ async function renderPage(path = DEFAULT_PATH) {
 beforeEach(() => {
   fetchBookingMock.mockReset()
   fetchBookingMock.mockResolvedValue({ status: 'ok', property: liveProperty })
+  fetchBookingGalleryMock.mockReset()
+  fetchBookingGalleryMock.mockResolvedValue({ status: 'unavailable', data: null })
+  fetchGoogleReviewsMock.mockReset()
+  fetchGoogleReviewsMock.mockResolvedValue({ status: 'unavailable', data: null })
+  lookupStayGalleryMock.mockReset()
+  lookupStayGalleryMock.mockReturnValue(null)
   vi.mocked(toast.error).mockClear()
   vi.mocked(toast.success).mockClear()
   Object.defineProperty(window, 'matchMedia', {
@@ -138,6 +156,43 @@ describe('StayDetailPage', () => {
     expect((await screen.findAllByText('Deluxe Room')).length).toBeGreaterThan(0)
     expect(screen.getAllByText('Breakfast included').length).toBeGreaterThan(0)
     expect(screen.getByText('FOOTER')).toBeInTheDocument()
+  })
+
+  it('renders the Booking.com gallery and caps the desktop tiles at five', async () => {
+    const images = Array.from(
+      { length: 7 },
+      (_, index) => `https://cf.bstatic.com/xdata/images/hotel/max1024x768/${index + 1}.jpg?k=photo-${index + 1}`,
+    )
+    fetchBookingGalleryMock.mockResolvedValue({
+      status: 'ok',
+      data: {
+        propertyName: 'Kempinski Hotel Gold Coast City',
+        images,
+        thumbnail: images[0],
+      },
+    })
+
+    await renderPage()
+
+    expect(await screen.findByText('View all 7 photos')).toBeInTheDocument()
+    expect(document.querySelectorAll('.td-gallery figure')).toHaveLength(5)
+    expect(screen.getByText('Photos from Booking.com')).toBeInTheDocument()
+    expect(document.querySelector('.td-gallery figure img')?.getAttribute('alt')).toBe(
+      'Kempinski Hotel Gold Coast City photo 1',
+    )
+  })
+
+  it('renders a single precomputed Booking image without a view-all button', async () => {
+    lookupStayGalleryMock.mockReturnValue({
+      propertyName: 'Kempinski Hotel Gold Coast City',
+      images: ['https://cf.bstatic.com/xdata/images/hotel/max1024x768/683730121.jpg?k=solo'],
+    })
+
+    await renderPage()
+
+    expect(document.querySelector('.td-gallery--single')).not.toBeNull()
+    expect(document.querySelectorAll('.td-gallery figure')).toHaveLength(1)
+    expect(screen.queryByText(/View all .* photos/)).not.toBeInTheDocument()
   })
 
   it('shows an indicative fallback when live Booking.com data is unavailable', async () => {

@@ -14,7 +14,7 @@ import {
 import type { StayReview } from '../../data/stays'
 import type { StayCategoryScore } from '../../lib/stayDetail'
 import type { StayDetailView } from '../../lib/stayDetailView'
-import { useStayBookingReviews } from '../../hooks/useStayBookingReviews'
+import { useStayGoogleReviews } from '../../hooks/useStayGoogleReviews'
 import StayGuestLoved from './StayGuestLoved'
 import './StayReviewsSection.css'
 
@@ -96,17 +96,19 @@ export default function StayReviewsSection({
   view,
   reviews,
   categoryScores,
+  googleReview,
 }: {
   view: StayDetailView
   reviews: StayReview[]
   categoryScores: StayCategoryScore[]
+  googleReview?: { propertyToken: string; reviewsUrl: string } | null
 }) {
   const [showAll, setShowAll] = useState(false)
   const liveApiStay = view.stay.source === 'live-api'
   const rating = view.rating
   const reviewLink = view.bookingUrl
   const hasRatings = rating.count > 0 && rating.value > 0
-  const guestLoved = useStayBookingReviews(reviewLink)
+  const guestLoved = useStayGoogleReviews(googleReview?.propertyToken ?? null)
 
   const visibleReviews = showAll ? reviews : reviews.slice(0, 3)
   const canShowMore = reviews.length > 3
@@ -177,17 +179,16 @@ export default function StayReviewsSection({
 
       <StayGuestLoved
         reviews={guestLoved.data?.status === 'ok' ? guestLoved.data.data?.reviews ?? [] : []}
-        categories={guestLoved.data?.status === 'ok' ? guestLoved.data.data?.categories ?? [] : []}
         fallbackCategories={categoryScores}
         isLoading={guestLoved.isLoading}
-        sourceUrl={reviewLink}
+        reviewsUrl={googleReview?.reviewsUrl ?? null}
         hasRatings={hasRatings}
       />
 
       <p className="sd-reviews-note">
         {hasRatings
           ? (rating.source === 'Booking.com'
-            ? 'The overall score is live from Booking.com. Review highlights come from Booking.com when available; category bars are estimated from the score.'
+            ? 'The overall score is live from Booking.com. Review highlights come from Google when available; category bars are estimated from the score.'
             : 'Ratings and review cards are illustrative while partner review feeds are being connected.')
           : liveApiStay
             ? 'This property is newly listed. Reviews will appear here as guests share their stays.'

@@ -207,6 +207,14 @@ describe('buildMobilePages', () => {
     expect(pages[3].indexes).toEqual([7])
   })
 
+  it('keeps every photo in the carousel when a stay gallery grows past eight', () => {
+    const pages = buildMobilePages(12)
+    const indexes = pages.flatMap((page) => page.indexes)
+
+    expect(indexes).toEqual(Array.from({ length: 12 }, (_, index) => index))
+    expect(pages.at(-1)?.kind).toBe('viewAll')
+  })
+
   it('stops when the photos run out instead of repeating one to pad the count', () => {
     expect(buildMobilePages(1).map((page) => page.kind)).toEqual(['single'])
     expect(buildMobilePages(2).map((page) => page.kind)).toEqual(['twoUp'])

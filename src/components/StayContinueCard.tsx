@@ -5,6 +5,7 @@ import FormattedPrice from './FormattedPrice'
 import OptimizedImage from './shared/OptimizedImage'
 import { stayPriceUsd, type Stay } from '../data/stays'
 import { stayCardLocation } from '../lib/staysScope'
+import { bookingThumbnailForStay } from '../lib/stayBookingMatch'
 import { useSavedStays } from '../hooks/useSavedStays'
 import './ContinuePlanningCard.css'
 import './StayContinueCard.css'
@@ -20,6 +21,7 @@ export default function StayContinueCard({ stay }: { stay: Stay }) {
   const saved = isSaved(stay.id)
   const to = `/stays/${stay.slug}`
   const features = stay.features.slice(0, 3)
+  const coverPhoto = stay.coverPhoto ?? bookingThumbnailForStay(stay) ?? stay.photos[0]
 
   // Property cards open in a new tab, matching the tours & attractions cards.
   const openStay = () => {
@@ -60,7 +62,7 @@ export default function StayContinueCard({ stay }: { stay: Stay }) {
     >
       <div className="cp-card-media">
         <OptimizedImage
-          src={stay.coverPhoto ?? stay.photos[0]}
+          src={coverPhoto}
           alt={stay.name}
           width={400}
           height={300}

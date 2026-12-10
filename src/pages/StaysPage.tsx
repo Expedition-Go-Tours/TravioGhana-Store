@@ -16,6 +16,7 @@ import {
 } from '../data/stays'
 import { useStays } from '../hooks/useStays'
 import { buildStaySearchHref, hasStaySearchParams, newestStaysFirst } from '../lib/staysScope'
+import { bookingThumbnailForStay } from '../lib/stayBookingMatch'
 import StayResults from './stays/StayResults'
 import './StaysPage.css'
 
@@ -191,7 +192,7 @@ function StayReviewsRail() {
               {'★'.repeat(review.rating)}
             </p>
             <div className="stay-review-card__reviewer">
-              <img src={stay.coverPhoto ?? stay.photos[0]} alt="" loading="lazy" decoding="async" />
+              <img src={stay.coverPhoto ?? bookingThumbnailForStay(stay) ?? stay.photos[0]} alt="" loading="lazy" decoding="async" />
               <div>
                 <b>{review.author}</b>
                 <span>{review.date}</span>
