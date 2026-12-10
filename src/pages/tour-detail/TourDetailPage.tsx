@@ -1,6 +1,6 @@
 import { Component, useState, useEffect, useMemo, useRef, useCallback } from 'react'
 import type { CSSProperties } from 'react'
-import { useParams, useNavigate } from 'react-router-dom'
+import { useParams, useNavigate, useLocation } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import {
   CalendarCheck, Clock, UserCheck, Bus, Gauge,
@@ -63,6 +63,7 @@ import DetailsSection, {
 import TourItineraryPreview from './TourItineraryPreview'
 import ReviewsSection from './ReviewsSection'
 import SupplierSection from './SupplierSection'
+import { TOUR_TAB_IDS, TOUR_TAB_KEYS, resolveActiveTab, tabKeyFromHash, type TourTabKey } from './tourTabs'
 
 import './TourDetailPage.css'
 
@@ -159,9 +160,14 @@ export default function TourDetailPage() {
   ], [t])
   const { tourId } = useParams<{ tourId: string }>()
   const navigate = useNavigate()
+  const { hash } = useLocation()
   const { isInWishlist, addToWishlist, removeFromWishlist } = useWishlist()
   const { addToContinuePlanning } = useContinuePlanning()
-  const [activeTab, setActiveTab] = useState('overview')
+  const [activeTab, setActiveTab] = useState<TourTabKey>('overview')
+  // Armed shortly before the reviews panel reaches the viewport, so the (large)
+  // external-review fetch is done by the time the reader gets there — otherwise
+  // the section grows under them as the rows arrive.
+  const [reviewsNearby, setReviewsNearby] = useState(false)
 
   const { data: tour, isLoading, isError, isFetching } = useExpeditionTour(tourId)
 
@@ -183,10 +189,10 @@ export default function TourDetailPage() {
   // Platform reviews (TripAdvisor / GetYourGuide / Google) whose scraped tour
   // title maps to this product via matchTourForTitle — shown alongside the
   // in-app reviews with the same card layouts. The 1.6 MB row dataset is only
-  // fetched once the reviews tab is actually opened.
+  // fetched once the reviews panel is opened or about to scroll into view.
   const { reviews: externalMatchedReviews } = useTourExternalReviews(
     tour ? { title: tour.title, location: tour.location, supplierName: tour.supplierName } : null,
-    activeTab === 'reviews',
+    activeTab === 'reviews' || reviewsNearby,
   )
   // Official product totals (e.g. TripAdvisor "4.9 (595 reviews)") for the
   // matched scraped listings — used for the headline rating/count.
@@ -314,6 +320,19 @@ export default function TourDetailPage() {
   // breakpoint, so this is not mobile-gated.
   const [tabsStuck, setTabsStuck] = useState(false)
 
+  // One panel per tab, all mounted in one scroll flow. The scroll-spy reads
+  // their offsets to decide which tab is currently being read.
+  const tabPanelRefs = useRef<Record<TourTabKey, HTMLElement | null>>({
+    overview: null,
+    additional: null,
+    reviews: null,
+    supplier: null,
+  })
+  // Suppresses the scroll-spy while a clicked tab's smooth scroll is in flight;
+  // otherwise the highlight would flick through every panel the page passes.
+  const tabScrollLockRef = useRef(false)
+  const tabScrollReleaseRef = useRef<(() => void) | null>(null)
+
   // One history-aware "back" for the whole page: the hero overlay, the desktop
   // breadcrumb, the mobile title bar and the sticky tabs bar all use it, so they
   // behave identically. Falls back to the tours index when there is no in-app
@@ -322,17 +341,42 @@ export default function TourDetailPage() {
   const handleBack = useBackNavigation('/tours')
   useEffect(() => {
     // Synchronous (not rAF-throttled): iOS Safari pauses rAF during momentum
-    // scrolling, which would delay the sticky title until the scroll stops.
-    // Writes only happen when a boolean actually changes.
+    // scrolling, which would delay the sticky title and the tab highlight until
+    // the scroll stops. Writes only happen when a value actually changes.
     const STICKY_TOP = 64
     let lastShow = false
     let lastStuck = false
+    let lastActive: TourTabKey = TOUR_TAB_KEYS[0]
     const computeStickyState = () => {
       const tabs = document.querySelector<HTMLElement>('.tour-detail-tabs')
       const tabsReached = tabs ? tabs.getBoundingClientRect().top <= STICKY_TOP + 1 : false
       if (tabsReached !== lastStuck) {
         lastStuck = tabsReached
         setTabsStuck(tabsReached)
+      }
+
+      // Scroll-spy: the active tab follows the panel whose top has crossed the
+      // line just below the sticky tab bar, so the tabs advance as the reader
+      // passes each section — and step back when they scroll up. Suppressed
+      // while a clicked tab's smooth scroll is in flight.
+      if (!tabScrollLockRef.current && tabs && tabs.offsetHeight > 0) {
+        const line = STICKY_TOP + tabs.offsetHeight + 8
+        // A short final section may never reach the line; pin it at the bottom
+        // (ignoring the top of the page, where scrollY is 0).
+        const atBottom = window.scrollY > 0
+          && window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2
+        const current = resolveActiveTab(
+          TOUR_TAB_KEYS.map((key) => ({
+            key,
+            top: tabPanelRefs.current[key]?.getBoundingClientRect().top ?? Number.POSITIVE_INFINITY,
+          })),
+          line,
+          atBottom,
+        )
+        if (current !== lastActive) {
+          lastActive = current
+          setActiveTab(current)
+        }
       }
 
       // The title bar exists only below 1024px, and only while the title is
@@ -358,9 +402,23 @@ export default function TourDetailPage() {
     }
   }, [])
 
+  // Warm the external-review data just before the reviews panel is reached, so
+  // the section is already at its final height when the reader arrives.
+  useEffect(() => {
+    if (reviewsNearby) return
+    const el = tabPanelRefs.current.reviews
+    if (!el || typeof IntersectionObserver === 'undefined') return
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return
+      setReviewsNearby(true)
+      observer.disconnect()
+    }, { rootMargin: '600px 0px' })
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [reviewsNearby, tour?.id])
+
   const pricingRef = useRef<HTMLDivElement>(null)
   const galleryRef = useRef<HTMLDivElement>(null)
-  const reviewsRef = useRef<HTMLDivElement>(null)
 
   // Height of the booking card, published as `--tour-hero-height` so the photo
   // mosaic beside it can match it and the two columns finish on the same line.
@@ -561,25 +619,63 @@ export default function TourDetailPage() {
     })
   }
 
-  // Scrolls so the (sticky) tabs sit right below the navbar and the new tab's
-  // content starts at the top of the viewport.
-  const scrollTabContentIntoView = () => {
-    const tabsEl = document.querySelector<HTMLElement>('.tour-detail-tabs')
-    const contentEl = document.querySelector<HTMLElement>('.tour-detail-tab-content')
-    if (!tabsEl || !contentEl) return
-    // Place the tab content right below the sticky tabs (tabs stick at the
-    // navbar offset), regardless of how far down the page was scrolled.
-    const tabsHeight = tabsEl.offsetHeight
-    const contentTop = contentEl.getBoundingClientRect().top + window.scrollY
-    window.scrollTo({ top: contentTop - tabsHeight - 64, behavior: 'smooth' })
-  }
+  // A clicked tab must own the highlight until its smooth scroll lands;
+  // releasing on `scrollend` (or a 1.5s fallback where it never fires) lets the
+  // scroll-spy take over again.
+  const lockTabScroll = useCallback(() => {
+    tabScrollReleaseRef.current?.()
+    tabScrollLockRef.current = true
+    let timer: number | null = null
+    const release = () => {
+      if (timer != null) window.clearTimeout(timer)
+      window.removeEventListener('scrollend', release)
+      if (tabScrollReleaseRef.current === release) tabScrollReleaseRef.current = null
+      tabScrollLockRef.current = false
+    }
+    tabScrollReleaseRef.current = release
+    window.addEventListener('scrollend', release, { once: true })
+    timer = window.setTimeout(release, 1500)
+  }, [])
+
+  // Scrolls the chosen panel just below the sticky tabs (which sit under the
+  // navbar), regardless of how far down the page was scrolled.
+  const scrollToTabContent = useCallback((tab: TourTabKey, behavior: ScrollBehavior = 'smooth') => {
+    lockTabScroll()
+    setActiveTab(tab)
+    window.requestAnimationFrame(() => {
+      const tabsEl = document.querySelector<HTMLElement>('.tour-detail-tabs')
+      const panelEl = tabPanelRefs.current[tab]
+      if (!tabsEl || !panelEl) {
+        tabScrollReleaseRef.current?.()
+        return
+      }
+      const tabsHeight = tabsEl.offsetHeight
+      const panelTop = panelEl.getBoundingClientRect().top + window.scrollY
+      window.scrollTo({ top: Math.max(0, panelTop - tabsHeight - 64), behavior })
+    })
+  }, [lockTabScroll])
 
   const handleTabChange = (tab: string) => {
-    setActiveTab(tab)
-    scrollTabContentIntoView()
+    // The tabs bar and OverviewSection only ever emit known keys.
+    scrollToTabContent(tab as TourTabKey)
   }
 
-  const handleReviewsTab = () => handleTabChange('reviews')
+  const handleReviewsTab = () => scrollToTabContent('reviews')
+
+  // Returning from the write-review flow lands on `${tourPath}#reviews`, and
+  // the overview's "See all reviews" link uses the same hash. Resolve it once
+  // the tour (and its panels) are on screen instead of leaving the reader at
+  // the top. Only the first hash after mount is handled, so in-page hash clicks
+  // don't fight the click handler's smooth scroll.
+  const initialHashHandledRef = useRef(false)
+  useEffect(() => {
+    if (!tour?.id || initialHashHandledRef.current) return
+    initialHashHandledRef.current = true
+    const key = tabKeyFromHash(hash)
+    if (!key) return
+    const timer = window.setTimeout(() => scrollToTabContent(key, 'auto'), 0)
+    return () => window.clearTimeout(timer)
+  }, [tour?.id, hash, scrollToTabContent])
 
   const loadMoreReviews = () => {
     setReviewVisibleCount((count) => count + REVIEW_PAGE_SIZE)
@@ -1327,104 +1423,104 @@ export default function TourDetailPage() {
               />
 
               <div className="tour-detail-tab-content">
-                <AnimatePresence mode="wait">
-                  {activeTab === 'overview' && (
-                    <motion.div
-                      key="overview"
-                      initial={{ opacity: 0, y: 12 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -12 }}
-                      transition={{ duration: 0.2, ease: 'easeOut' }}
-                    >
-                      <div className="tour-detail-overview">
-                        {shortDescriptionText && (
-                          <div className="tour-detail-short-description-block">
-                            <h2 className="overview-section-title">{t('tourDetail.shortDescription')}</h2>
-                            <p className="tour-detail-short-description">{shortDescriptionText}</p>
-                          </div>
-                        )}
-
-                        <TourQuickFacts items={tourQuickFacts} />
-
-                        <TourItineraryPreview
-                          itinerary={tour.itinerary}
-                          meeting={tour}
-                          dropoff={tour}
-                          accommodationIncluded={tour.accommodationIncluded}
-                          meals={tour.meals}
-                          dayLogistics={tour.dayLogistics}
-                        />
-
-                        <OverviewSection
-                          descriptionSteps={descriptionSteps}
-                          descriptionLong={(tour?.description?.length || 0) > 300}
-                          highlights={highlights}
-                          reviews={[
-                            ...allReviewCards.map(r => ({ id: r.id, name: r.name, date: r.date, rating: r.rating, text: r.text, country: '' })),
-                            ...featuredExternalReviewCards.map(r => ({ id: r.id, name: r.name, date: r.date, rating: r.rating, text: r.text, country: '', source: r.source, externalUrl: r.externalUrl })),
-                          ].slice(0, 12)}
-                          onTabChange={handleTabChange}
-                          onReviewReadMore={setReviewDetail}
-                        />
-
-                        <section className="overview-includes">
-                          <h2 className="overview-section-title">{t('tourDetail.included')}</h2>
-                          {buildIncludedExcludedContent(tour?.included, tour?.excluded)}
-                        </section>
+                <section
+                  id={TOUR_TAB_IDS.overview}
+                  ref={(el) => { tabPanelRefs.current.overview = el }}
+                  className="tour-detail-tab-panel"
+                >
+                  <div className="tour-detail-overview">
+                    {shortDescriptionText && (
+                      <div className="tour-detail-short-description-block">
+                        <h2 className="overview-section-title">{t('tourDetail.shortDescription')}</h2>
+                        <p className="tour-detail-short-description">{shortDescriptionText}</p>
                       </div>
-                    </motion.div>
-                  )}
+                    )}
 
-                  {activeTab === 'additional' && (
-                    <DetailsSection
-                      key="additional"
-                      sections={additionalInfoSections}
+                    <TourQuickFacts items={tourQuickFacts} />
+
+                    <TourItineraryPreview
+                      itinerary={tour.itinerary}
+                      meeting={tour}
+                      dropoff={tour}
+                      accommodationIncluded={tour.accommodationIncluded}
+                      meals={tour.meals}
+                      dayLogistics={tour.dayLogistics}
                     />
-                  )}
 
-                  {activeTab === 'reviews' && (
-                    <div key="reviews" ref={reviewsRef} className="tour-detail-reviews-anchor">
-                      <ReviewsSection
-                        rating={selectedTourRating}
-                        reviewCount={selectedTourReviews}
-                        reviewBreakdown={reviewBreakdown}
-                        reviews={visibleReviewCards}
-                        hasMore={hasMoreReviews}
-                        loadingMore={false}
-                        onLoadMore={loadMoreReviews}
-                        onWriteReview={handleWriteReview}
-                        starFilter={reviewStarFilter}
-                        onStarFilterChange={setReviewStarFilter}
-                        supplierName={supplierData?.name || ''}
-                        operatorProof={operatorProof}
-                        onOperatorReviewsClick={() => navigate('/reviews')}
-                        photosOnly={reviewPhotosOnly}
-                        photoCount={photoReviewCount}
-                        onPhotosOnlyChange={setReviewPhotosOnly}
-                      />
-                    </div>
-                  )}
-
-                  {activeTab === 'supplier' && (
-                    <SupplierSection
-                      key="supplier"
-                      name={supplierData.name}
-                      logo={supplierData.logo}
-                      description={supplierData.description}
-                      rating={supplierData.rating}
-                      totalTours={supplierTourCount ?? undefined}
-                      email={supplierData.email}
-                      verified={supplierData.verified}
-                      supplierType={supplierData.supplierType}
-                      tours={supplierTours}
-                      tourId={tour?.id}
-                      supplierId={supplierData.supplierId}
-                      infoOpen={supplierInfoOpen}
-                      onToggleInfo={() => setSupplierInfoOpen((v) => !v)}
-                      onOpenInfo={() => setSupplierInfoOpen(true)}
+                    <OverviewSection
+                      descriptionSteps={descriptionSteps}
+                      descriptionLong={(tour?.description?.length || 0) > 300}
+                      highlights={highlights}
+                      reviews={[
+                        ...allReviewCards.map(r => ({ id: r.id, name: r.name, date: r.date, rating: r.rating, text: r.text, country: '' })),
+                        ...featuredExternalReviewCards.map(r => ({ id: r.id, name: r.name, date: r.date, rating: r.rating, text: r.text, country: '', source: r.source, externalUrl: r.externalUrl })),
+                      ].slice(0, 12)}
+                      onTabChange={handleTabChange}
+                      onReviewReadMore={setReviewDetail}
                     />
-                  )}
-                </AnimatePresence>
+
+                    <section className="overview-includes">
+                      <h2 className="overview-section-title">{t('tourDetail.included')}</h2>
+                      {buildIncludedExcludedContent(tour?.included, tour?.excluded)}
+                    </section>
+                  </div>
+                </section>
+
+                <section
+                  id={TOUR_TAB_IDS.additional}
+                  ref={(el) => { tabPanelRefs.current.additional = el }}
+                  className="tour-detail-tab-panel"
+                >
+                  <DetailsSection sections={additionalInfoSections} />
+                </section>
+
+                <section
+                  id={TOUR_TAB_IDS.reviews}
+                  ref={(el) => { tabPanelRefs.current.reviews = el }}
+                  className="tour-detail-tab-panel"
+                >
+                  <ReviewsSection
+                    rating={selectedTourRating}
+                    reviewCount={selectedTourReviews}
+                    reviewBreakdown={reviewBreakdown}
+                    reviews={visibleReviewCards}
+                    hasMore={hasMoreReviews}
+                    loadingMore={false}
+                    onLoadMore={loadMoreReviews}
+                    onWriteReview={handleWriteReview}
+                    starFilter={reviewStarFilter}
+                    onStarFilterChange={setReviewStarFilter}
+                    supplierName={supplierData?.name || ''}
+                    operatorProof={operatorProof}
+                    onOperatorReviewsClick={() => navigate('/reviews')}
+                    photosOnly={reviewPhotosOnly}
+                    photoCount={photoReviewCount}
+                    onPhotosOnlyChange={setReviewPhotosOnly}
+                  />
+                </section>
+
+                <section
+                  id={TOUR_TAB_IDS.supplier}
+                  ref={(el) => { tabPanelRefs.current.supplier = el }}
+                  className="tour-detail-tab-panel"
+                >
+                  <SupplierSection
+                    name={supplierData.name}
+                    logo={supplierData.logo}
+                    description={supplierData.description}
+                    rating={supplierData.rating}
+                    totalTours={supplierTourCount ?? undefined}
+                    email={supplierData.email}
+                    verified={supplierData.verified}
+                    supplierType={supplierData.supplierType}
+                    tours={supplierTours}
+                    tourId={tour?.id}
+                    supplierId={supplierData.supplierId}
+                    infoOpen={supplierInfoOpen}
+                    onToggleInfo={() => setSupplierInfoOpen((v) => !v)}
+                    onOpenInfo={() => setSupplierInfoOpen(true)}
+                  />
+                </section>
               </div>
             </div>
           </div>

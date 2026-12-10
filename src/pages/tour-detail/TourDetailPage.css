@@ -382,12 +382,28 @@
   margin-top: 24px;
 }
 
+/* All four panels stay in the flow: the sticky tabs highlight follows the
+   section being read (scroll-spy) and clicking a tab scrolls to its panel. */
+.tour-detail-tab-panel {
+  min-width: 0;
+  /* Keep a native #hash jump clear of the fixed navbar + sticky tabs. */
+  scroll-margin-top: calc(var(--navbar-offset, 64px) + 72px);
+}
+
+.tour-detail-tab-panel + .tour-detail-tab-panel {
+  margin-top: 32px;
+  border-top: 1px solid #e2e8f0;
+  padding-top: 32px;
+}
+
 /* Overview tab: short description, then features, then the rest.
    GetYourGuide-style sections separated by divider lines. */
 .tour-detail-overview {
   display: flex;
   flex-direction: column;
-  padding-bottom: 48px;
+  /* No panel padding here: `.tour-detail-tab-panel + …` owns the spacing
+     before the next tab's panel. */
+  padding-bottom: 0;
 }
 
 .tour-detail-overview > * + * {
@@ -412,10 +428,6 @@
     gap: 40px;
     align-items: start;
   }
-}
-
-.tour-detail-reviews-anchor {
-  scroll-margin-top: 96px;
 }
 
 /* Difficulty Grid Badge */
