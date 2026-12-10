@@ -43,7 +43,14 @@ vi.mock('./StickyNavHeader', () => ({ default: () => null }))
 vi.mock('./TourItineraryPreview', () => ({ default: () => null }))
 vi.mock('./OverviewSection', () => ({ default: () => <div>OVERVIEW PANEL</div> }))
 vi.mock('./DetailsSection', () => ({
-  default: () => <div>ADDITIONAL PANEL</div>,
+  default: ({ sections }: { sections: Array<{ key: string; title: string }> }) => (
+    <div>
+      ADDITIONAL PANEL
+      {sections.map((section) => (
+        <div key={section.key} data-testid={`details-row-${section.key}`}>{section.title}</div>
+      ))}
+    </div>
+  ),
   buildIncludedExcludedContent: () => null,
   buildAboutContent: () => null,
   buildMeetingPickupContent: () => null,
@@ -111,7 +118,7 @@ const mockTour = {
   images: [],
   description: 'A day at the castles.',
   shortDescription: 'A day at the castles.',
-  highlights: [],
+  highlights: ['Walk through Cape Coast Castle'],
   included: [],
   excluded: [],
   itinerary: [],
@@ -203,6 +210,29 @@ describe('TourDetailPage tab scroll-spy', () => {
     expect(screen.getByText('ADDITIONAL PANEL')).toBeInTheDocument()
     expect(screen.getByText('REVIEWS PANEL')).toBeInTheDocument()
     expect(screen.getByText('SUPPLIER PANEL')).toBeInTheDocument()
+  })
+
+  it('ends the Overview at the itinerary and starts Key info with travellers loved', async () => {
+    await renderPage()
+
+    const overview = document.getElementById(TOUR_TAB_IDS.overview) as HTMLElement
+    const keyInfo = document.getElementById(TOUR_TAB_IDS.additional) as HTMLElement
+
+    // The travellers carousel is the first block of Key info now.
+    expect(keyInfo).toContainElement(screen.getByText('OVERVIEW PANEL'))
+    expect(overview).not.toContainElement(screen.getByText('OVERVIEW PANEL'))
+  })
+
+  it('starts the Key info rows with the full description, then highlights and inclusions', async () => {
+    await renderPage()
+
+    const rows = screen.getAllByTestId(/^details-row-/)
+    expect(rows[0]).toHaveAttribute('data-testid', 'details-row-description')
+    expect(rows[0]).toHaveTextContent('tourDetail.fullDescription')
+    expect(rows[1]).toHaveAttribute('data-testid', 'details-row-highlights')
+    expect(rows[1]).toHaveTextContent('tourDetail.highlights')
+    expect(rows[2]).toHaveAttribute('data-testid', 'details-row-included')
+    expect(rows.some((row) => row.dataset.testid === 'details-row-notSuitable')).toBe(true)
   })
 
   it('moves the highlight to the next tab as panels cross the sticky line — and back', async () => {

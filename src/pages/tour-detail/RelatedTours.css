@@ -99,6 +99,29 @@
   min-width: 0;
 }
 
+/* Match the homepage carousel's card size so the rail reads at the same
+   scale (the old 5-across `calc()` squeezed cards to ~230px and made every
+   card taller as titles and meta wrapped). */
+@media (min-width: 769px) {
+  .related-tour-card-wrapper {
+    flex: 0 0 295px;
+  }
+}
+
+/* The homepage cards fit their metadata in two rows; a fifth badge wraps to a
+   third row and, because the rail stretches every card to the tallest, made
+   the whole rail ~60px taller. Keep two rows and move the accommodation badge
+   last so the extra info is what gets clipped (the visible set stays the same
+   as the homepage cards). */
+.related-tour-card-wrapper .tour-card-meta {
+  max-height: 54px;
+  overflow: hidden;
+}
+
+.related-tour-card-wrapper .tour-card-badge-accommodation {
+  order: 1;
+}
+
 /* Tablet */
 @media (min-width: 768px) {
   .related-tours {
@@ -111,10 +134,6 @@
 
   .related-tours-container {
     gap: 18px;
-  }
-
-  .related-tour-card-wrapper {
-    flex: 0 0 280px;
   }
 }
 
@@ -131,10 +150,6 @@
   .related-tours-container {
     gap: 16px;
   }
-
-  .related-tour-card-wrapper {
-    flex: 0 0 calc((100% - 64px) / 5);
-  }
 }
 
 /* Large Desktop */
@@ -149,9 +164,5 @@
 
   .related-tours-container {
     gap: 20px;
-  }
-
-  .related-tour-card-wrapper {
-    flex: 0 0 calc((100% - 80px) / 5);
   }
 }

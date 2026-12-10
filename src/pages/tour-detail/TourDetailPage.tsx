@@ -63,6 +63,7 @@ import DetailsSection, {
 import TourItineraryPreview from './TourItineraryPreview'
 import ReviewsSection from './ReviewsSection'
 import SupplierSection from './SupplierSection'
+import TourFullDescription from './TourFullDescription'
 import { TOUR_TAB_IDS, TOUR_TAB_KEYS, resolveActiveTab, tabKeyFromHash, type TourTabKey } from './tourTabs'
 
 import './TourDetailPage.css'
@@ -360,7 +361,10 @@ export default function TourDetailPage() {
       // passes each section — and step back when they scroll up. Suppressed
       // while a clicked tab's smooth scroll is in flight.
       if (!tabScrollLockRef.current && tabs && tabs.offsetHeight > 0) {
-        const line = STICKY_TOP + tabs.offsetHeight + 8
+        // 24px of slack (not 8): native #hash jumps respect the panels'
+        // `scroll-margin-top`, which parks a panel a little below the sticky
+        // bar. Without the extra slack the highlight stays on the previous tab.
+        const line = STICKY_TOP + tabs.offsetHeight + 24
         // A short final section may never reach the line; pin it at the bottom
         // (ignoring the top of the page, where scrollY is 0).
         const atBottom = window.scrollY > 0
@@ -1148,50 +1152,70 @@ export default function TourDetailPage() {
       : tour.description
   }, [tour])
 
-  const highlights = tour?.highlights || []
   const cancellationPolicy = tour?.cancellationPolicy || t('tourDetail.fallbackCancellation')
 
-  const descriptionSteps = useMemo(() => {
-    const desc = tour?.description
-    if (!desc) return []
-    return [{
-      title: t('tourDetail.fullDescription'),
-      body: buildAboutContent(desc),
-    }]
-  }, [tour?.description, t])
-
-  const additionalInfoSections = useMemo(() => [
-    {
-      key: 'notSuitable',
-      title: t('tourDetail.notSuitableFor'),
-      content: buildNotSuitableContent(tour?.notSuitableFor || []),
-    },
-    {
-      key: 'notAllowed',
-      title: t('tourDetail.notAllowed'),
-      content: buildNotAllowedContent(tour?.notAllowed || []),
-    },
-    {
-      key: 'knowBefore',
-      title: t('tourDetail.knowBeforeYouGo'),
-      content: buildKnowBeforeContent(tour?.additionalInfo || ''),
-    },
-    {
-      key: 'pickup',
-      title: t('tourDetail.meetingPickup'),
-      content: buildMeetingPickupContent(tour),
-    },
-    {
-      key: 'accessibility',
-      title: t('tourDetail.accessibility'),
-      content: buildAccessibilityContent('', '', ''),
-    },
-    {
-      key: 'policy',
-      title: t('tourDetail.cancellationPolicy'),
-      content: buildCancellationContent(undefined, cancellationPolicy),
-    },
-  ], [t, cancellationPolicy, tour])
+  const additionalInfoSections = useMemo(() => {
+    // Key info leads with the full description, then highlights, then the
+    // practical detail rows (the overview no longer repeats them).
+    const description = tour?.description ?? ''
+    const highlightItems = tour?.highlights ?? []
+    return [
+      ...(description
+        ? [{
+            key: 'description',
+            title: t('tourDetail.fullDescription'),
+            content: (
+              <TourFullDescription
+                body={buildAboutContent(description)}
+                collapsible={description.length > 300}
+              />
+            ),
+          }]
+        : []),
+      ...(highlightItems.length > 0
+        ? [{
+            key: 'highlights',
+            title: t('tourDetail.highlights'),
+            content: buildIncludedExcludedContent(highlightItems, []),
+          }]
+        : []),
+      {
+        key: 'included',
+        title: t('tourDetail.included'),
+        content: buildIncludedExcludedContent(tour?.included, tour?.excluded),
+      },
+      {
+        key: 'notSuitable',
+        title: t('tourDetail.notSuitableFor'),
+        content: buildNotSuitableContent(tour?.notSuitableFor || []),
+      },
+      {
+        key: 'notAllowed',
+        title: t('tourDetail.notAllowed'),
+        content: buildNotAllowedContent(tour?.notAllowed || []),
+      },
+      {
+        key: 'knowBefore',
+        title: t('tourDetail.knowBeforeYouGo'),
+        content: buildKnowBeforeContent(tour?.additionalInfo || ''),
+      },
+      {
+        key: 'pickup',
+        title: t('tourDetail.meetingPickup'),
+        content: buildMeetingPickupContent(tour),
+      },
+      {
+        key: 'accessibility',
+        title: t('tourDetail.accessibility'),
+        content: buildAccessibilityContent('', '', ''),
+      },
+      {
+        key: 'policy',
+        title: t('tourDetail.cancellationPolicy'),
+        content: buildCancellationContent(undefined, cancellationPolicy),
+      },
+    ]
+  }, [t, cancellationPolicy, tour])
 
   const supplierData = useMemo(() => {
     const mapped = mapSupplierProfile({
@@ -1446,23 +1470,6 @@ export default function TourDetailPage() {
                       meals={tour.meals}
                       dayLogistics={tour.dayLogistics}
                     />
-
-                    <OverviewSection
-                      descriptionSteps={descriptionSteps}
-                      descriptionLong={(tour?.description?.length || 0) > 300}
-                      highlights={highlights}
-                      reviews={[
-                        ...allReviewCards.map(r => ({ id: r.id, name: r.name, date: r.date, rating: r.rating, text: r.text, country: '' })),
-                        ...featuredExternalReviewCards.map(r => ({ id: r.id, name: r.name, date: r.date, rating: r.rating, text: r.text, country: '', source: r.source, externalUrl: r.externalUrl })),
-                      ].slice(0, 12)}
-                      onTabChange={handleTabChange}
-                      onReviewReadMore={setReviewDetail}
-                    />
-
-                    <section className="overview-includes">
-                      <h2 className="overview-section-title">{t('tourDetail.included')}</h2>
-                      {buildIncludedExcludedContent(tour?.included, tour?.excluded)}
-                    </section>
                   </div>
                 </section>
 
@@ -1471,6 +1478,14 @@ export default function TourDetailPage() {
                   ref={(el) => { tabPanelRefs.current.additional = el }}
                   className="tour-detail-tab-panel"
                 >
+                  <OverviewSection
+                    reviews={[
+                      ...allReviewCards.map(r => ({ id: r.id, name: r.name, date: r.date, rating: r.rating, text: r.text, country: '' })),
+                      ...featuredExternalReviewCards.map(r => ({ id: r.id, name: r.name, date: r.date, rating: r.rating, text: r.text, country: '', source: r.source, externalUrl: r.externalUrl })),
+                    ].slice(0, 12)}
+                    onTabChange={handleTabChange}
+                    onReviewReadMore={setReviewDetail}
+                  />
                   <DetailsSection sections={additionalInfoSections} />
                 </section>
 

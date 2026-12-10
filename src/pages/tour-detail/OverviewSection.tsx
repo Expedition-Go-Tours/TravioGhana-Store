@@ -1,6 +1,5 @@
-import { useState, useRef, useCallback, useEffect, type ReactNode } from 'react'
+import { useState, useRef, useCallback, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
-import { motion } from 'framer-motion'
 import {
   Check, ChevronLeft, ChevronRight,
 } from 'lucide-react'
@@ -9,9 +8,6 @@ import StarRating from '../../components/StarRating'
 import './OverviewSection.css'
 
 interface OverviewSectionProps {
-  descriptionSteps: { title: string; body: ReactNode }[]
-  descriptionLong?: boolean
-  highlights: string[]
   reviews: {
     id: string
     name: string
@@ -29,15 +25,11 @@ interface OverviewSectionProps {
 }
 
 export default function OverviewSection({
-  descriptionSteps,
-  descriptionLong = false,
-  highlights,
   reviews,
   onTabChange,
   onReviewReadMore,
 }: OverviewSectionProps) {
   const { t } = useTranslation()
-  const [fullDescriptionExpanded, setFullDescriptionExpanded] = useState(false)
   const travellersLovedRef = useRef<HTMLDivElement>(null)
   const [showLeftArrow, setShowLeftArrow] = useState(false)
   const [showRightArrow, setShowRightArrow] = useState(true)
@@ -226,57 +218,6 @@ export default function OverviewSection({
               ))}
             </div>
           )}
-        </section>
-      )}
-
-      {/* Highlights */}
-      {highlights.length > 0 && (
-        <section className="overview-highlights">
-          <h2 className="overview-section-title">{t('tourDetail.highlights')}</h2>
-          <ul className="overview-highlights-list">
-            {highlights.map((item) => (
-              <li key={item}>{item}</li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      {/* Full Description */}
-      {descriptionSteps.length > 0 && (
-        <section className="overview-description">
-          <h2 className="overview-section-title">{descriptionSteps[0].title}</h2>
-          <div className="overview-description-content">
-            <motion.div
-              className="overview-description-collapse"
-              initial={false}
-              animate={{ height: fullDescriptionExpanded || !descriptionLong ? 'auto' : 150 }}
-              transition={{ duration: 0.3, ease: 'easeInOut' }}
-              style={{ overflow: 'hidden' }}
-            >
-              <ol className="overview-description-list">
-                {descriptionSteps.map((step) => (
-                  <li key={step.title}>
-                    {descriptionSteps.length > 1 && (
-                      <p className="overview-description-step-title">{step.title}</p>
-                    )}
-                    <div className="overview-description-step-body">{step.body}</div>
-                  </li>
-                ))}
-              </ol>
-              {descriptionLong && !fullDescriptionExpanded && (
-                <div className="overview-description-fade" />
-              )}
-            </motion.div>
-            {descriptionLong && (
-              <button
-                type="button"
-                onClick={() => setFullDescriptionExpanded((v) => !v)}
-                className="overview-description-toggle"
-              >
-                {fullDescriptionExpanded ? t('tourDetail.seeLess') : t('tourDetail.seeMore')}
-              </button>
-            )}
-          </div>
         </section>
       )}
     </section>

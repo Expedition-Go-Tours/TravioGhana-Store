@@ -1,0 +1,35 @@
+.tour-full-description {
+  min-width: 0;
+}
+
+.tour-full-description-clip {
+  position: relative;
+}
+
+.tour-full-description-fade {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 48px;
+  background: linear-gradient(to bottom, rgba(255, 255, 255, 0), #fff);
+  pointer-events: none;
+}
+
+.tour-full-description-toggle {
+  margin-top: 16px;
+  border: none;
+  background: none;
+  padding: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: #166534;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+  font-family: var(--font-body);
+}
+
+.tour-full-description-toggle:hover {
+  color: #14532d;
+}

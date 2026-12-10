@@ -424,13 +424,28 @@
 }
 
 .supplier-tour-card-wrap {
-  flex: 0 0 260px;
+  flex: 0 0 280px;
   scroll-snap-align: start;
   min-width: 0;
 }
 
-@media (min-width: 640px) {
+/* Match the homepage carousel's card size (295px) on desktop. */
+@media (min-width: 769px) {
   .supplier-tour-card-wrap {
-    flex: 0 0 280px;
+    flex: 0 0 295px;
   }
+}
+
+/* The homepage cards fit their metadata in two rows; a fifth badge wraps to a
+   third row and, because the rail stretches every card to the tallest, made
+   the whole rail ~60px taller. Keep two rows and move the accommodation badge
+   last so the extra info is what gets clipped (the visible set stays the same
+   as the homepage cards). */
+.supplier-tour-card-wrap .tour-card-meta {
+  max-height: 54px;
+  overflow: hidden;
+}
+
+.supplier-tour-card-wrap .tour-card-badge-accommodation {
+  order: 1;
 }
