@@ -1,0 +1,67 @@
+name: Deploy notify
+
+# Nothing told anyone when a storefront deploy failed: the backend posts to
+# #deploys from its deploy script, but Vercel builds are silent, so the first
+# signal was a user reporting a broken page. This turns Vercel's GitHub
+# deployment statuses into the same Discord alert the backend uses.
+#
+# Requires a repository secret DISCORD_WEBHOOK_DEPLOYS. Without it the job
+# exits quietly instead of failing.
+
+on:
+  deployment_status:
+
+permissions:
+  contents: read
+
+jobs:
+  notify:
+    if: >
+      github.event.deployment_status.state == 'success' ||
+      github.event.deployment_status.state == 'failure' ||
+      github.event.deployment_status.state == 'error'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Post to Discord
+        env:
+          WEBHOOK: ${{ secrets.DISCORD_WEBHOOK_DEPLOYS }}
+          STATE: ${{ github.event.deployment_status.state }}
+          TARGET_ENV: ${{ github.event.deployment.environment }}
+          REF: ${{ github.event.deployment.ref }}
+          SHA: ${{ github.event.deployment.sha }}
+          SITE: ${{ github.event.deployment_status.environment_url }}
+          DESC: ${{ github.event.deployment_status.description }}
+          REPO: ${{ github.repository }}
+        run: |
+          if [ -z "$WEBHOOK" ]; then
+            echo "DISCORD_WEBHOOK_DEPLOYS is not configured — skipping."
+            exit 0
+          fi
+
+          payload=$(node -e '
+            const e = process.env;
+            const ok = e.STATE === "success";
+            const sha = (e.SHA || "").slice(0, 7);
+            const target = e.SITE || "(no url)";
+            const title = ok
+              ? `🟢 Storefront deployed · ${e.REF}@${sha}`
+              : `🔴 Storefront deploy FAILED · ${e.REF}@${sha}`;
+            const lines = [
+              `**Environment:** ${e.TARGET_ENV || "unknown"}`,
+              `**Commit:** \`${sha}\` on \`${e.REF || "?"}\``,
+              `**URL:** ${target}`,
+            ];
+            if (e.DESC) lines.push(`**Status:** ${e.DESC}`);
+            if (!ok) lines.push("", "Check the Vercel build log, then re-run the deploy once fixed.");
+            console.log(JSON.stringify({
+              username: "TravioAfrica Monitoring",
+              content: `**${title}**\n${lines.join("\n")}`,
+              allowed_mentions: { parse: [] },
+            }));
+          ')
+
+          curl -sS -o /dev/null -w "discord %{http_code}\n" \
+            -H 'Content-Type: application/json' \
+            --data "$payload" \
+            "$WEBHOOK"
