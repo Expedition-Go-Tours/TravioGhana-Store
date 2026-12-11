@@ -41,7 +41,7 @@ jobs:
           TARGET_ENV: ${{ github.event.deployment.environment || 'manual test' }}
           REF: ${{ github.event.deployment.ref || github.ref_name }}
           SHA: ${{ github.event.deployment.sha || github.sha }}
-          SITE: ${{ github.event.deployment_status.environment_url || '' }}
+          ENV_URL: ${{ github.event.deployment_status.environment_url || '' }}
           DESC: ${{ github.event.deployment_status.description || '' }}
           ACTOR_LOGIN: ${{ github.event.sender.login }}
           REPO: ${{ github.repository }}
@@ -51,22 +51,81 @@ jobs:
             exit 0
           fi
 
-          # Who caused this deploy. Vercel's own deployments are created by a
-          # bot account, so `sender` alone is unhelpful — resolve the commit's
-          # author and fall back to the actor when the API call cannot answer.
+          # Link to the branch's own domain rather than Vercel's per-deployment
+          # URL, which is meaningless to anyone reading the channel. Each domain
+          # is bound to one branch on the project, so this is the address the
+          # push is actually serving.
+          case "$REF" in
+            main)      BRANCH_URL="https://www.travioghana.com" ;;
+            staging)   BRANCH_URL="https://store-staging.travioghana.com" ;;
+            storetabs) BRANCH_URL="https://storetabs.travioghana.com" ;;
+            *)         BRANCH_URL="$ENV_URL" ;;
+          esac
+          export BRANCH_URL
+
+          # Who pushed. Vercel creates the deployment through its bot account,
+          # so the event's sender is useless. The push event names the account
+          # exactly; when the feed has dropped it (it is paginated and can omit
+          # recent pushes), the commit's committer is the reliable fallback —
+          # for a direct push that is the pusher.
+          events=$(curl -sS -H "Authorization: Bearer $TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/$REPO/events?per_page=100" || true)
+          pushed_by=$(printf '%s' "$events" | node -e '
+            let d = ""
+            process.stdin.on("data", (c) => (d += c)).on("end", () => {
+              const sha = process.argv[1] || ""
+              try {
+                const events = JSON.parse(d)
+                const hit = (Array.isArray(events) ? events : []).find(
+                  (e) =>
+                    e.type === "PushEvent" &&
+                    e.payload &&
+                    (e.payload.head === sha ||
+                      (e.payload.commits || []).some((c) => c.sha === sha)),
+                )
+                console.log(hit && hit.actor ? hit.actor.login || "" : "")
+              } catch {
+                console.log("")
+              }
+            })
+          ' "$SHA")
+
           commit=$(curl -sS -H "Authorization: Bearer $TOKEN" \
             -H "Accept: application/vnd.github+json" \
-            "https://api.github.com/repos/$REPO/commits/$SHA")
-          author_login=$(printf '%s' "$commit" | node -e 'let d="";process.stdin.on("data",c=>d+=c).on("end",()=>{try{const j=JSON.parse(d);console.log((j.author&&j.author.login)||"")}catch{console.log("")}})')
-          author_name=$(printf '%s' "$commit" | node -e 'let d="";process.stdin.on("data",c=>d+=c).on("end",()=>{try{const j=JSON.parse(d);console.log((j.commit&&j.commit.author&&j.commit.author.name)||"")}catch{console.log("")}})')
-          if [ -n "$author_login" ]; then
-            export AUTHOR="$author_name (@$author_login)"
-          elif [ -n "$author_name" ]; then
-            export AUTHOR="$author_name"
+            "https://api.github.com/repos/$REPO/commits/$SHA" || true)
+
+          # The subject line is what anyone reading #deploys actually needs; the
+          # sha alone says nothing about what shipped.
+          export SUBJECT=$(printf '%s' "$commit" | node -e '
+            let d = ""
+            process.stdin.on("data", (c) => (d += c)).on("end", () => {
+              try {
+                const j = JSON.parse(d)
+                const first = String((j.commit && j.commit.message) || "").split("\n")[0]
+                // Keep it on one line and inside the markdown block: backticks
+                // or a stray newline would break the message.
+                console.log(first.replace(/`/g, "").trim().slice(0, 110))
+              } catch {
+                console.log("")
+              }
+            })
+          ')
+
+          committer=$(printf '%s' "$commit" | node -e 'let d="";process.stdin.on("data",c=>d+=c).on("end",()=>{try{const j=JSON.parse(d);console.log((j.commit&&j.commit.committer&&j.commit.committer.name)||"")}catch{console.log("")}})')
+          committer_login=$(printf '%s' "$commit" | node -e 'let d="";process.stdin.on("data",c=>d+=c).on("end",()=>{try{const j=JSON.parse(d);console.log((j.committer&&j.committer.login)||"")}catch{console.log("")}})')
+
+          if [ -n "$pushed_by" ]; then
+            export AUTHOR="@$pushed_by"
+          elif [ -n "$committer_login" ] && [ -n "$committer" ]; then
+            export AUTHOR="$committer (@$committer_login)"
+          elif [ -n "$committer" ]; then
+            export AUTHOR="$committer"
+          elif [ -n "$ACTOR_LOGIN" ] && [ "$ACTOR_LOGIN" != "vercel[bot]" ]; then
+            export AUTHOR="@$ACTOR_LOGIN"
           else
-            export AUTHOR="$ACTOR_LOGIN"
+            export AUTHOR="unknown"
           fi
-          [ -n "$AUTHOR" ] || export AUTHOR="unknown"
 
           payload=$(node -e '
             const e = process.env;
@@ -78,10 +137,10 @@ jobs:
             const lines = [
               `**Branch:** \`${e.REF || "?"}\``,
               `**Environment:** ${e.TARGET_ENV || "unknown"}`,
-              `**Commit:** \`${sha}\``,
-              `**Author:** ${e.AUTHOR}`,
+              `**Commit:** \`${sha}\`${e.SUBJECT ? ` — ${e.SUBJECT}` : ""}`,
+              `**Pushed by:** ${e.AUTHOR}`,
             ];
-            if (e.SITE) lines.push(`**URL:** ${e.SITE}`);
+            if (e.BRANCH_URL) lines.push(`**URL:** ${e.BRANCH_URL}`);
             if (e.DESC) lines.push(`**Status:** ${e.DESC}`);
             if (!ok) lines.push("", "Check the Vercel build log, then re-run the deploy once fixed.");
             console.log(JSON.stringify({
