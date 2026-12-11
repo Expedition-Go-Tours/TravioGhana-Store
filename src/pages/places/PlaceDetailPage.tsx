@@ -11,6 +11,7 @@ import {
   Navigation,
   Share2,
   ShieldCheck,
+  Sparkles,
   Star,
 } from 'lucide-react'
 import SEO, { SITE_URL, buildBreadcrumbSchema } from '../../components/SEO'
@@ -26,6 +27,8 @@ import { useAllExpeditionTours } from '../../hooks/useExpeditionTours'
 import type { TourCardData } from '../../hooks/useExpeditionTours'
 import { recordRecentPlace } from '../../lib/placeHistory'
 import PlaceReviewsSection from '../../components/place-reviews/PlaceReviewsSection'
+import StarRating from '../../components/StarRating'
+import { usePlaceReviews } from '../../hooks/usePlaceReviews'
 import { scrollToSection } from '../../lib/scrollToTop'
 import { prefetchLightboxImages } from '../../lib/prefetchImages'
 import { addressLines, parsePlaceHours, placeOpenStatus, usefulNotes } from '../../lib/placeVisitInfo'
@@ -400,6 +403,14 @@ export default function PlaceDetailPage() {
   const { slug } = useParams<{ slug: string }>()
   const { data, isLoading, isError } = usePlaceDetail(slug)
   const place = data?.place ?? null
+
+  // The "Why travellers love this" rail reads the same query as the reviews
+  // section (identical key), so this is a cache read, not a second request.
+  const placeReviews = usePlaceReviews(place?.slug)
+  const lovedReviews = useMemo(() => {
+    const rows = (placeReviews.data?.pages ?? []).flatMap((page) => page.reviews)
+    return rows.filter((review) => review.rating >= 4).slice(0, 3)
+  }, [placeReviews.data])
   const cityPlace = place ? isCityPlace(place) : false
 
   // Sticky anchor-nav tabs. Only the sections that render are listed, so the
@@ -822,6 +833,63 @@ export default function PlaceDetailPage() {
                   </div>
                 </section>
               )}
+
+              <section className="place-detail__section place-love" aria-labelledby="why-love">
+                <div className="place-detail__section-head">
+                  <div>
+                    <span className="place-detail__eyebrow">Traveller sentiment</span>
+                    <h2 id="why-love">Why travellers love this</h2>
+                  </div>
+                </div>
+
+                {lovedReviews.length > 0 ? (
+                  <div className="place-love__rail">
+                    {lovedReviews.map((review) => (
+                      <article key={review.id} className="place-love__card">
+                        <StarRating value={review.rating} size={14} />
+                        <h3>{review.title || 'A recent visit'}</h3>
+                        <p>{review.body}</p>
+                        <span>{review.author.name || 'Travio traveller'}</span>
+                      </article>
+                    ))}
+                  </div>
+                ) : visit?.tripadvisor ? (
+                  // Outside scores stay outside: the star, the count and the
+                  // link are Tripadvisor's, never blended into Travio's mean.
+                  <div className="place-love__external">
+                    <div className="place-love__score">
+                      <strong>{visit.tripadvisor.rating.toFixed(1)}</strong>
+                      <StarRating value={visit.tripadvisor.rating} size={18} />
+                      <span>
+                        {visit.tripadvisor.reviews != null
+                          ? `${visit.tripadvisor.reviews.toLocaleString()} reviews on Tripadvisor`
+                          : 'Rated on Tripadvisor'}
+                      </span>
+                    </div>
+                    <div>
+                      <h3>A traveller favourite, according to Tripadvisor</h3>
+                      <p>
+                        We keep outside scores separate from Travio ratings. Read the full review
+                        history on Tripadvisor while our own traveller reviews build.
+                      </p>
+                      {visit.tripadvisor.url && (
+                        <a href={visit.tripadvisor.url} target="_blank" rel="noreferrer">
+                          Read on Tripadvisor <ExternalLink size={13} aria-hidden="true" />
+                        </a>
+                      )}
+                    </div>
+                  </div>
+                ) : (
+                  <div className="place-love__empty">
+                    <Sparkles size={20} aria-hidden="true" />
+                    <div>
+                      <h3>Be the first to put this place on the map</h3>
+                      <p>Share a visit and help the next traveller choose well.</p>
+                    </div>
+                    <Link to={`/places/${place.slug}/review`}>Write a review</Link>
+                  </div>
+                )}
+              </section>
 
               <PlaceReviewsSection slug={place.slug} />
 

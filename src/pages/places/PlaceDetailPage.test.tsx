@@ -63,6 +63,18 @@ vi.mock('../../hooks/usePlaces', () => ({
   usePlaceDetail: () => ({ data: mockDetail, isLoading: false, isError: false }),
 }))
 
+let mockPlaceReviews: Array<{
+  id: string
+  rating: number
+  title: string | null
+  body: string | null
+  author: { name: string }
+}> = []
+
+vi.mock('../../hooks/usePlaceReviews', () => ({
+  usePlaceReviews: () => ({ data: { pages: [{ reviews: mockPlaceReviews }] } }),
+}))
+
 vi.mock('../../hooks/useHomepageSections', () => ({
   useAttractionTours: () => ({ data: mockAttractionTours }),
   mapToTourCard: (tour: Record<string, unknown>) => ({
@@ -193,7 +205,7 @@ describe('PlaceDetailPage', () => {
       'href',
       'https://kakumnationalpark.com',
     )
-    expect(screen.getByText(/1,234 reviews/)).toBeInTheDocument()
+    expect(screen.getByText(/4\.5 \/ 5 · 1,234 reviews/)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Instagram/ })).toHaveAttribute(
       'href',
       'https://instagram.com/kakum',
@@ -256,5 +268,97 @@ describe('PlaceDetailPage', () => {
     expect(screen.queryByRole('heading', { name: 'Plan your visit' })).toBeNull()
     expect(screen.queryByText('Hours')).toBeNull()
     expect(screen.queryByText('Website')).toBeNull()
+  })
+
+  it('shows the attributed Tripadvisor score while Travio reviews build', () => {
+    mockPlaceReviews = []
+    mockDetail = {
+      ...detail,
+      place: {
+        ...detail.place,
+        visit: {
+          phone: null, email: null, website: null, address: null, postalCode: null,
+          hours: null, alternativeHours: null, hoursAdvisory: null, hoursStatus: null,
+          background: null, visitorNotes: null, accessNote: null, bookingNotes: null,
+          mapsUrl: null, social: null,
+          tripadvisor: {
+            rating: 4.4,
+            reviews: 447,
+            url: 'https://www.tripadvisor.com/Attraction_Review-g293797-d123-Reviews-Kakum.html',
+          },
+        },
+      },
+    }
+    renderPage()
+
+    expect(screen.getByRole('heading', { name: 'Why travellers love this' })).toBeInTheDocument()
+    expect(screen.getByText('4.4')).toBeInTheDocument()
+    expect(screen.getByText('447 reviews on Tripadvisor')).toBeInTheDocument()
+    expect(screen.getByText('A traveller favourite, according to Tripadvisor')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Read on Tripadvisor/ })).toHaveAttribute(
+      'href',
+      'https://www.tripadvisor.com/Attraction_Review-g293797-d123-Reviews-Kakum.html',
+    )
+  })
+
+  it('does not render a Tripadvisor link when the directory has no listing URL', () => {
+    mockPlaceReviews = []
+    mockDetail = {
+      ...detail,
+      place: {
+        ...detail.place,
+        visit: {
+          phone: null, email: null, website: null, address: null, postalCode: null,
+          hours: null, alternativeHours: null, hoursAdvisory: null, hoursStatus: null,
+          background: null, visitorNotes: null, accessNote: null, bookingNotes: null,
+          mapsUrl: null, social: null,
+          tripadvisor: { rating: 4.4, reviews: 447, url: null },
+        },
+      },
+    }
+    renderPage()
+
+    expect(screen.getByText('447 reviews on Tripadvisor')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /Read on Tripadvisor/ })).toBeNull()
+  })
+
+  it('prefers recent Travio reviews over the Tripadvisor block', () => {
+    mockPlaceReviews = [{
+      id: 'r1',
+      rating: 5,
+      title: 'The canopy walk is worth the climb',
+      body: 'Went early, had the walkway almost to ourselves.',
+      author: { name: 'Ama' },
+    }]
+    mockDetail = {
+      ...detail,
+      place: {
+        ...detail.place,
+        visit: {
+          phone: null, email: null, website: null, address: null, postalCode: null,
+          hours: null, alternativeHours: null, hoursAdvisory: null, hoursStatus: null,
+          background: null, visitorNotes: null, accessNote: null, bookingNotes: null,
+          mapsUrl: null, social: null,
+          tripadvisor: { rating: 4.4, reviews: 447, url: 'https://www.tripadvisor.com/x' },
+        },
+      },
+    }
+    renderPage()
+
+    expect(screen.getByText('The canopy walk is worth the climb')).toBeInTheDocument()
+    expect(screen.queryByText('447 reviews on Tripadvisor')).toBeNull()
+    mockPlaceReviews = []
+  })
+
+  it('invites the first review when there are neither Travio reviews nor Tripadvisor data', () => {
+    mockPlaceReviews = []
+    mockDetail = detail
+    renderPage()
+
+    expect(screen.getByText('Be the first to put this place on the map')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Write a review' })).toHaveAttribute(
+      'href',
+      '/places/kakum-national-park/review',
+    )
   })
 })
