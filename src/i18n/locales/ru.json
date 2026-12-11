@@ -1553,7 +1553,10 @@
     "wheelchairAccessible": "Доступно для инвалидных колясок",
     "wifiAvailable": "Доступен Wi-Fi",
     "yesLabel": "Да",
-    "yourReply": "Ваш ответ"
+    "yourReply": "Ваш ответ",
+    "downloadItinerary": "Download itinerary",
+    "preparingItinerary": "Preparing PDF…",
+    "itineraryDownloadError": "We could not generate the itinerary PDF. Please try again."
   },
   "tourInfo": {
     "difficulty": "Сложность",

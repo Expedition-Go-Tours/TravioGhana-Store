@@ -1544,7 +1544,10 @@
     "wheelchairAccessible": "Accessible per a cadires de rodes",
     "wifiAvailable": "WiFi disponible",
     "yesLabel": "Sí",
-    "yourReply": "La teva resposta"
+    "yourReply": "La teva resposta",
+    "downloadItinerary": "Download itinerary",
+    "preparingItinerary": "Preparing PDF…",
+    "itineraryDownloadError": "We could not generate the itinerary PDF. Please try again."
   },
   "tourInfo": {
     "difficulty": "Dificultat",

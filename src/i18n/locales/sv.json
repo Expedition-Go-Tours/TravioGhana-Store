@@ -1535,7 +1535,10 @@
     "wheelchairAccessible": "Rullstolsanpassad",
     "wifiAvailable": "WiFi tillgängligt",
     "yesLabel": "Ja",
-    "yourReply": "Ditt svar"
+    "yourReply": "Ditt svar",
+    "downloadItinerary": "Download itinerary",
+    "preparingItinerary": "Preparing PDF…",
+    "itineraryDownloadError": "We could not generate the itinerary PDF. Please try again."
   },
   "tourInfo": {
     "difficulty": "Svårighetsgrad",

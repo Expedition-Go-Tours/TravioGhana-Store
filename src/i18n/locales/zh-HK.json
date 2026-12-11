@@ -1526,7 +1526,10 @@
     "wheelchairAccessible": "適合輪椅使用者",
     "wifiAvailable": "提供無線網路",
     "yesLabel": "是的",
-    "yourReply": "您的回覆"
+    "yourReply": "您的回覆",
+    "downloadItinerary": "Download itinerary",
+    "preparingItinerary": "Preparing PDF…",
+    "itineraryDownloadError": "We could not generate the itinerary PDF. Please try again."
   },
   "tourInfo": {
     "difficulty": "難度",

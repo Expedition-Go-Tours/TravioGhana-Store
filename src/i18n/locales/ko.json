@@ -1526,7 +1526,10 @@
     "wheelchairAccessible": "휠체어 이용 가능",
     "wifiAvailable": "WiFi 이용 가능",
     "yesLabel": "예",
-    "yourReply": "귀하의 답변"
+    "yourReply": "귀하의 답변",
+    "downloadItinerary": "Download itinerary",
+    "preparingItinerary": "Preparing PDF…",
+    "itineraryDownloadError": "We could not generate the itinerary PDF. Please try again."
   },
   "tourInfo": {
     "difficulty": "난이도",

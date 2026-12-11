@@ -1553,7 +1553,10 @@
     "wheelchairAccessible": "Neįgaliesiems pritaikytas vežimėlis",
     "wifiAvailable": "Prieinamas WiFi",
     "yesLabel": "Taip",
-    "yourReply": "Jūsų atsakymas"
+    "yourReply": "Jūsų atsakymas",
+    "downloadItinerary": "Download itinerary",
+    "preparingItinerary": "Preparing PDF…",
+    "itineraryDownloadError": "We could not generate the itinerary PDF. Please try again."
   },
   "tourInfo": {
     "difficulty": "Sudėtingumas",

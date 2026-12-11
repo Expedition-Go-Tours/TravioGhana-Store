@@ -1535,7 +1535,10 @@
     "wheelchairAccessible": "Προσβάσιμο με αναπηρικό αμαξίδιο",
     "wifiAvailable": "Διαθέσιμο WiFi",
     "yesLabel": "Ναι",
-    "yourReply": "Η απάντησή σας"
+    "yourReply": "Η απάντησή σας",
+    "downloadItinerary": "Download itinerary",
+    "preparingItinerary": "Preparing PDF…",
+    "itineraryDownloadError": "We could not generate the itinerary PDF. Please try again."
   },
   "tourInfo": {
     "difficulty": "Δυσκολία",

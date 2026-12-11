@@ -1544,7 +1544,10 @@
     "wheelchairAccessible": "נגיש לכיסאות גלגלים",
     "wifiAvailable": "זמין WiFi",
     "yesLabel": "כן",
-    "yourReply": "התשובה שלך"
+    "yourReply": "התשובה שלך",
+    "downloadItinerary": "Download itinerary",
+    "preparingItinerary": "Preparing PDF…",
+    "itineraryDownloadError": "We could not generate the itinerary PDF. Please try again."
   },
   "tourInfo": {
     "difficulty": "קושי",

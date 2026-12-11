@@ -1544,7 +1544,10 @@
     "wheelchairAccessible": "Accesibil pentru scaune cu rotile",
     "wifiAvailable": "WiFi disponibil",
     "yesLabel": "Da",
-    "yourReply": "Răspunsul tău"
+    "yourReply": "Răspunsul tău",
+    "downloadItinerary": "Download itinerary",
+    "preparingItinerary": "Preparing PDF…",
+    "itineraryDownloadError": "We could not generate the itinerary PDF. Please try again."
   },
   "tourInfo": {
     "difficulty": "Dificultate",

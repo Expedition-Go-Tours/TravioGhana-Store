@@ -1526,7 +1526,10 @@
     "wheelchairAccessible": "Akses kursi roda",
     "wifiAvailable": "WiFi tersedia",
     "yesLabel": "Ya",
-    "yourReply": "Balasan Anda"
+    "yourReply": "Balasan Anda",
+    "downloadItinerary": "Download itinerary",
+    "preparingItinerary": "Preparing PDF…",
+    "itineraryDownloadError": "We could not generate the itinerary PDF. Please try again."
   },
   "tourInfo": {
     "difficulty": "Kesulitan",

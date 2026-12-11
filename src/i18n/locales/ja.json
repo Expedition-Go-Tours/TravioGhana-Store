@@ -1526,7 +1526,10 @@
     "wheelchairAccessible": "車椅子対応",
     "wifiAvailable": "Wi-Fi利用可能",
     "yesLabel": "はい",
-    "yourReply": "あなたの返事"
+    "yourReply": "あなたの返事",
+    "downloadItinerary": "Download itinerary",
+    "preparingItinerary": "Preparing PDF…",
+    "itineraryDownloadError": "We could not generate the itinerary PDF. Please try again."
   },
   "tourInfo": {
     "difficulty": "難易度",

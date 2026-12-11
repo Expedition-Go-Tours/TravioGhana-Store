@@ -1544,7 +1544,10 @@
     "wheelchairAccessible": "Pieejams ratiņkrēslā",
     "wifiAvailable": "Pieejams WiFi",
     "yesLabel": "Jā",
-    "yourReply": "Tava atbilde"
+    "yourReply": "Tava atbilde",
+    "downloadItinerary": "Download itinerary",
+    "preparingItinerary": "Preparing PDF…",
+    "itineraryDownloadError": "We could not generate the itinerary PDF. Please try again."
   },
   "tourInfo": {
     "difficulty": "Grūtības pakāpe",

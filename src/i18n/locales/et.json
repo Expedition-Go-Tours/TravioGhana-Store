@@ -1535,7 +1535,10 @@
     "wheelchairAccessible": "Ratastooliga ligipääsetav",
     "wifiAvailable": "WiFi saadaval",
     "yesLabel": "Jah",
-    "yourReply": "Teie vastus"
+    "yourReply": "Teie vastus",
+    "downloadItinerary": "Download itinerary",
+    "preparingItinerary": "Preparing PDF…",
+    "itineraryDownloadError": "We could not generate the itinerary PDF. Please try again."
   },
   "tourInfo": {
     "difficulty": "Raskusaste",

@@ -1553,7 +1553,10 @@
     "wheelchairAccessible": "Bezbariérový přístup",
     "wifiAvailable": "WiFi k dispozici",
     "yesLabel": "Ano",
-    "yourReply": "Vaše odpověď"
+    "yourReply": "Vaše odpověď",
+    "downloadItinerary": "Download itinerary",
+    "preparingItinerary": "Preparing PDF…",
+    "itineraryDownloadError": "We could not generate the itinerary PDF. Please try again."
   },
   "tourInfo": {
     "difficulty": "Obtížnost",

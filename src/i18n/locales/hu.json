@@ -1535,7 +1535,10 @@
     "wheelchairAccessible": "Kerekesszékkel is megközelíthető",
     "wifiAvailable": "WiFi elérhető",
     "yesLabel": "Igen",
-    "yourReply": "Válaszod"
+    "yourReply": "Válaszod",
+    "downloadItinerary": "Download itinerary",
+    "preparingItinerary": "Preparing PDF…",
+    "itineraryDownloadError": "We could not generate the itinerary PDF. Please try again."
   },
   "tourInfo": {
     "difficulty": "Nehézség",

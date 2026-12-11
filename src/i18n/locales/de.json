@@ -1535,7 +1535,10 @@
     "wheelchairAccessible": "Rollstuhlgeeignet",
     "wifiAvailable": "WLAN verfügbar",
     "yesLabel": "Ja",
-    "yourReply": "Deine Antwort"
+    "yourReply": "Deine Antwort",
+    "downloadItinerary": "Download itinerary",
+    "preparingItinerary": "Preparing PDF…",
+    "itineraryDownloadError": "We could not generate the itinerary PDF. Please try again."
   },
   "tourInfo": {
     "difficulty": "Schwierigkeitsgrad",

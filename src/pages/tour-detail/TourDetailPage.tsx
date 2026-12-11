@@ -64,6 +64,7 @@ import TourItineraryPreview from './TourItineraryPreview'
 import ReviewsSection from './ReviewsSection'
 import SupplierSection from './SupplierSection'
 import TourFullDescription from './TourFullDescription'
+import { downloadTourItineraryPdf } from '../../lib/pdf/tourItineraryPdf'
 import { TOUR_TAB_IDS, TOUR_TAB_KEYS, resolveActiveTab, tabKeyFromHash, type TourTabKey } from './tourTabs'
 
 import './TourDetailPage.css'
@@ -487,6 +488,7 @@ export default function TourDetailPage() {
 
   const [reviewDetail, setReviewDetail] = useState<{ name: string; date: string; rating: number; text: string } | null>(null)
   const [isWriteReviewOpen, setIsWriteReviewOpen] = useState(false)
+  const [itineraryDownloading, setIsItineraryDownloading] = useState(false)
   const [reviewStarFilter, setReviewStarFilter] = useState<number | null>(null)
   const [supplierInfoOpen, setSupplierInfoOpen] = useState(true)
   // Review list pagination: render one page at a time so a product with
@@ -622,6 +624,26 @@ export default function TourDetailPage() {
       },
     })
   }
+
+  // Generates the branded itinerary PDF on demand. jsPDF and the embedded
+  // brand fonts load lazily inside the helper, so this only runs on click.
+  const handleDownloadItinerary = useCallback(async () => {
+    if (!tour || itineraryDownloading) return
+    setIsItineraryDownloading(true)
+    try {
+      await downloadTourItineraryPdf(tour, {
+        rating: selectedTourRating,
+        reviewCount: selectedTourReviews,
+      })
+    } catch (error) {
+      console.error('Failed to generate itinerary PDF', error)
+      toast.error(t('tourDetail.itineraryDownloadError', {
+        defaultValue: 'We could not generate the itinerary PDF. Please try again.',
+      }))
+    } finally {
+      setIsItineraryDownloading(false)
+    }
+  }, [tour, itineraryDownloading, t, selectedTourRating, selectedTourReviews])
 
   // A clicked tab must own the highlight until its smooth scroll lands;
   // releasing on `scrollend` (or a 1.5s fallback where it never fires) lets the
@@ -1469,6 +1491,8 @@ export default function TourDetailPage() {
                       accommodationIncluded={tour.accommodationIncluded}
                       meals={tour.meals}
                       dayLogistics={tour.dayLogistics}
+                      onDownload={handleDownloadItinerary}
+                      downloading={itineraryDownloading}
                     />
                   </div>
                 </section>

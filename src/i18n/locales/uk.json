@@ -1553,7 +1553,10 @@
     "wheelchairAccessible": "Доступний для інвалідних візків",
     "wifiAvailable": "Доступний Wi-Fi",
     "yesLabel": "Так",
-    "yourReply": "Ваша відповідь"
+    "yourReply": "Ваша відповідь",
+    "downloadItinerary": "Download itinerary",
+    "preparingItinerary": "Preparing PDF…",
+    "itineraryDownloadError": "We could not generate the itinerary PDF. Please try again."
   },
   "tourInfo": {
     "difficulty": "Складність",

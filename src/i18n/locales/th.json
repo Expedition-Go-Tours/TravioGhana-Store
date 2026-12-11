@@ -1526,7 +1526,10 @@
     "wheelchairAccessible": "สามารถใช้เก้าอี้รถเข็นได้",
     "wifiAvailable": "มีอินเตอร์เน็ตไร้สาย",
     "yesLabel": "ใช่",
-    "yourReply": "คำตอบของคุณ"
+    "yourReply": "คำตอบของคุณ",
+    "downloadItinerary": "Download itinerary",
+    "preparingItinerary": "Preparing PDF…",
+    "itineraryDownloadError": "We could not generate the itinerary PDF. Please try again."
   },
   "tourInfo": {
     "difficulty": "ความยาก",

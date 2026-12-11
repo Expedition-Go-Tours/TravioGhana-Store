@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AnimatePresence, motion } from 'framer-motion'
-import { ChevronDown, ChevronUp, Bed, UtensilsCrossed, MapPin, Navigation } from 'lucide-react'
+import { ChevronDown, ChevronUp, Bed, UtensilsCrossed, MapPin, Navigation, Download, Loader2 } from 'lucide-react'
 import type { ItineraryDay, DayLogisticsMap } from '../../lib/tourTypes'
 import type { PickupAreaShape, PickupLocationShape } from '../../lib/pickupZone'
 import { formatItineraryDuration, ACCOMMODATION_TYPE_LABELS } from '../../lib/tourTypes'
@@ -42,6 +42,10 @@ interface TourItineraryPreviewProps {
   meals?: { type: string; format: string }[]
   /** Supplier's per-day logistics — the accommodation type / meals set per day. */
   dayLogistics?: DayLogisticsMap
+  /** Downloads the branded itinerary PDF; omitted when the tour has no itinerary. */
+  onDownload?: () => void
+  /** True while the PDF helper is loading fonts / generating the document. */
+  downloading?: boolean
 }
 
 interface TimelineNode {
@@ -57,6 +61,8 @@ export default function TourItineraryPreview({
   accommodationIncluded,
   meals,
   dayLogistics,
+  onDownload,
+  downloading = false,
 }: TourItineraryPreviewProps) {
   const { t } = useTranslation()
   const [expanded, setExpanded] = useState(false)
@@ -408,7 +414,27 @@ export default function TourItineraryPreview({
 
   return (
     <section className="itinerary-preview">
-      <h2 className="overview-section-title">{t('tourDetail.itineraryPreview')}</h2>
+      <div className="itinerary-preview-head">
+        <h2 className="overview-section-title">{t('tourDetail.itineraryPreview')}</h2>
+        {onDownload && (
+          <button
+            type="button"
+            className="itinerary-preview-download"
+            onClick={onDownload}
+            disabled={downloading}
+            aria-busy={downloading}
+          >
+            {downloading ? (
+              <Loader2 size={15} className="animate-spin" aria-hidden="true" />
+            ) : (
+              <Download size={15} aria-hidden="true" />
+            )}
+            {downloading
+              ? t('tourDetail.preparingItinerary', { defaultValue: 'Preparing PDF…' })
+              : t('tourDetail.downloadItinerary', { defaultValue: 'Download itinerary' })}
+          </button>
+        )}
+      </div>
       {!isMultiDay && renderDayLogistics(false)}
       <div className="itinerary-preview-body">
         <div className={`itinerary-preview-stops-wrap${isLong && !expanded ? ' has-fade' : ''}`}>

@@ -1553,7 +1553,10 @@
     "wheelchairAccessible": "Dostopno za invalidske vozičke",
     "wifiAvailable": "Na voljo WiFi",
     "yesLabel": "Da",
-    "yourReply": "Vaš odgovor"
+    "yourReply": "Vaš odgovor",
+    "downloadItinerary": "Download itinerary",
+    "preparingItinerary": "Preparing PDF…",
+    "itineraryDownloadError": "We could not generate the itinerary PDF. Please try again."
   },
   "tourInfo": {
     "difficulty": "Težavnost",
