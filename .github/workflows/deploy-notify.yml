@@ -36,12 +36,14 @@ jobs:
       - name: Post to Discord
         env:
           WEBHOOK: ${{ secrets.DISCORD_WEBHOOK_DEPLOYS }}
+          TOKEN: ${{ github.token }}
           STATE: ${{ github.event.inputs.state || github.event.deployment_status.state }}
           TARGET_ENV: ${{ github.event.deployment.environment || 'manual test' }}
           REF: ${{ github.event.deployment.ref || github.ref_name }}
           SHA: ${{ github.event.deployment.sha || github.sha }}
           SITE: ${{ github.event.deployment_status.environment_url || '' }}
-          DESC: ${{ github.event.deployment_status.description || 'manual test ping' }}
+          DESC: ${{ github.event.deployment_status.description || '' }}
+          ACTOR_LOGIN: ${{ github.event.sender.login }}
           REPO: ${{ github.repository }}
         run: |
           if [ -z "$WEBHOOK" ]; then
@@ -49,19 +51,37 @@ jobs:
             exit 0
           fi
 
+          # Who caused this deploy. Vercel's own deployments are created by a
+          # bot account, so `sender` alone is unhelpful — resolve the commit's
+          # author and fall back to the actor when the API call cannot answer.
+          commit=$(curl -sS -H "Authorization: Bearer $TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/$REPO/commits/$SHA")
+          author_login=$(printf '%s' "$commit" | node -e 'let d="";process.stdin.on("data",c=>d+=c).on("end",()=>{try{const j=JSON.parse(d);console.log((j.author&&j.author.login)||"")}catch{console.log("")}})')
+          author_name=$(printf '%s' "$commit" | node -e 'let d="";process.stdin.on("data",c=>d+=c).on("end",()=>{try{const j=JSON.parse(d);console.log((j.commit&&j.commit.author&&j.commit.author.name)||"")}catch{console.log("")}})')
+          if [ -n "$author_login" ]; then
+            export AUTHOR="$author_name (@$author_login)"
+          elif [ -n "$author_name" ]; then
+            export AUTHOR="$author_name"
+          else
+            export AUTHOR="$ACTOR_LOGIN"
+          fi
+          [ -n "$AUTHOR" ] || export AUTHOR="unknown"
+
           payload=$(node -e '
             const e = process.env;
             const ok = e.STATE === "success";
             const sha = (e.SHA || "").slice(0, 7);
-            const target = e.SITE || "(no url)";
             const title = ok
-              ? `🟢 Storefront deployed · ${e.REF}@${sha}`
-              : `🔴 Storefront deploy FAILED · ${e.REF}@${sha}`;
+              ? `🟢 Storefront deployed · ${e.REF}`
+              : `🔴 Storefront deploy FAILED · ${e.REF}`;
             const lines = [
+              `**Branch:** \`${e.REF || "?"}\``,
               `**Environment:** ${e.TARGET_ENV || "unknown"}`,
-              `**Commit:** \`${sha}\` on \`${e.REF || "?"}\``,
-              `**URL:** ${target}`,
+              `**Commit:** \`${sha}\``,
+              `**Author:** ${e.AUTHOR}`,
             ];
+            if (e.SITE) lines.push(`**URL:** ${e.SITE}`);
             if (e.DESC) lines.push(`**Status:** ${e.DESC}`);
             if (!ok) lines.push("", "Check the Vercel build log, then re-run the deploy once fixed.");
             console.log(JSON.stringify({
@@ -71,7 +91,12 @@ jobs:
             }));
           ')
 
-          curl -sS -o /dev/null -w "discord %{http_code}\n" \
+          code=$(curl -sS -o /dev/null -w '%{http_code}' \
             -H 'Content-Type: application/json' \
             --data "$payload" \
-            "$WEBHOOK"
+            "$WEBHOOK")
+          echo "discord responded $code (204 = accepted)"
+          if [ "$code" -lt 200 ] || [ "$code" -ge 300 ]; then
+            echo "::error::Discord rejected the webhook (HTTP $code). 404 = deleted, 401 = regenerated."
+            exit 1
+          fi
