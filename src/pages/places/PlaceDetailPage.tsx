@@ -180,6 +180,8 @@ function PlaceGallery({
 }: {
   place: PlaceDetail['place']
   gallery?: { url: string; credit: string | null; license: string | null }[]
+  heroCredit?: string | null
+  heroLicense?: string | null
 }) {
   const images = useMemo(() => {
     // Only the place's own photos: the hero plus its attached gallery media.
@@ -199,6 +201,17 @@ function PlaceGallery({
   const credits = useMemo(() => {
     const seen = new Set<string>()
     const lines: string[] = []
+    // The hero is not part of `gallery`, so its credit is added first. Every
+    // CC BY / CC BY-SA hero needs this line; without it the photo is unattributed.
+    const heroLabel = place.heroCredit
+      ? place.heroLicense
+        ? `${place.heroCredit} — ${place.heroLicense}`
+        : place.heroCredit
+      : null
+    if (heroLabel) {
+      seen.add(heroLabel)
+      lines.push(heroLabel)
+    }
     for (const item of gallery) {
       const credit = item.credit?.trim()
       const license = item.license?.trim()
@@ -209,7 +222,7 @@ function PlaceGallery({
       }
     }
     return lines
-  }, [gallery])
+  }, [gallery, place.heroCredit, place.heroLicense])
 
   const [galleryOpen, setGalleryOpen] = useState(false)
   const [galleryIndex, setGalleryIndex] = useState(0)

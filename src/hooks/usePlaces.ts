@@ -61,6 +61,13 @@ export interface PlaceDetailRecord {
   latitude: number | null
   longitude: number | null
   heroImage: string | null
+  /**
+   * Attribution for the hero. The hero is not part of `gallery`, so without
+   * these two the main photo renders unattributed — which CC BY / CC BY-SA
+   * does not allow.
+   */
+  heroCredit?: string | null
+  heroLicense?: string | null
   tourCount: number
   avgRating: number | null
   totalBookings: number
