@@ -1,0 +1,22 @@
+{
+  "src/components/GoogleOneTapLazy.tsx": {
+    "@typescript-eslint/no-unused-vars": {
+      "count": 1
+    }
+  },
+  "src/components/Navbar.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/context/AuthModalContext.tsx": {
+    "react-hooks/refs": {
+      "count": 1
+    }
+  },
+  "src/pages/BookingPage.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  }
+}
