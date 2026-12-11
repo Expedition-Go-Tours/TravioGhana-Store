@@ -1,0 +1,221 @@
+name: Deploy notify
+
+# Nothing told anyone when a storefront deploy failed: the backend posts to
+# #deploys from its deploy script, but Vercel builds are silent, so the first
+# signal was a user reporting a broken page. This turns Vercel's GitHub
+# deployment statuses into the same Discord alert the backend uses.
+#
+# Requires a repository secret DISCORD_WEBHOOK_DEPLOYS. Without it the job
+# exits quietly instead of failing.
+
+on:
+  deployment_status:
+  # A manual ping, so the secret and the channel can be verified from the
+  # Actions tab without waiting for a real deploy.
+  workflow_dispatch:
+    inputs:
+      state:
+        description: Simulated deployment state
+        type: choice
+        default: success
+        options: [success, failure]
+
+permissions:
+  contents: read
+
+jobs:
+  notify:
+    if: >
+      github.event_name == 'workflow_dispatch' ||
+      github.event.deployment_status.state == 'success' ||
+      github.event.deployment_status.state == 'failure' ||
+      github.event.deployment_status.state == 'error'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Post to Discord
+        env:
+          WEBHOOK: ${{ secrets.DISCORD_WEBHOOK_DEPLOYS }}
+          TOKEN: ${{ github.token }}
+          STATE: ${{ github.event.inputs.state || github.event.deployment_status.state }}
+          TARGET_ENV: ${{ github.event.deployment.environment || 'manual test' }}
+          REF: ${{ github.event.deployment.ref || github.ref_name }}
+          SHA: ${{ github.event.deployment.sha || github.sha }}
+          ENV_URL: ${{ github.event.deployment_status.environment_url || '' }}
+          DESC: ${{ github.event.deployment_status.description || '' }}
+          ACTOR_LOGIN: ${{ github.event.sender.login }}
+          REPO: ${{ github.repository }}
+        run: |
+          if [ -z "$WEBHOOK" ]; then
+            echo "DISCORD_WEBHOOK_DEPLOYS is not configured — skipping."
+            exit 0
+          fi
+
+          # Vercel puts the COMMIT SHA in `deployment.ref`, so the event carries
+          # no branch name. Which branch it belongs to decides both the label and
+          # the domain below.
+          #
+          # `branches-where-head` is not enough: with back-to-back pushes the
+          # deployed commit stops being any branch's head a minute later. So this
+          # compares the commit against the branches that matter — `identical`
+          # means it is the tip, `ahead` means the branch contains it (and the
+          # smallest ahead_by is the branch it was pushed to), `diverged` means
+          # it is not an ancestor at all.
+          BRANCH=""
+          case "$REF" in
+            *[!0-9a-f]*) BRANCH="$REF" ;;   # already a name (manual run)
+          esac
+
+          nearest=""
+          nearest_ahead=999999
+          if [ -z "$BRANCH" ]; then
+            for candidate in main staging storetabs; do
+              cmp=$(curl -sS -H "Authorization: Bearer $TOKEN" \
+                -H "Accept: application/vnd.github+json" \
+                "https://api.github.com/repos/$REPO/compare/$SHA...$candidate" || true)
+              cmp_status=$(printf '%s' "$cmp" | node -e 'let d="";process.stdin.on("data",c=>d+=c).on("end",()=>{try{const j=JSON.parse(d);console.log(j.status||"")}catch{console.log("")}})')
+              cmp_ahead=$(printf '%s' "$cmp" | node -e 'let d="";process.stdin.on("data",c=>d+=c).on("end",()=>{try{const j=JSON.parse(d);console.log(Number.isFinite(j.ahead_by)?j.ahead_by:999999)}catch{console.log("999999")}})')
+              if [ "$cmp_status" = "identical" ]; then
+                BRANCH="$candidate"
+                break
+              fi
+              if [ "$cmp_status" = "ahead" ] && [ "$cmp_ahead" -lt "$nearest_ahead" ]; then
+                nearest_ahead="$cmp_ahead"
+                nearest="$candidate"
+              fi
+            done
+          fi
+
+          # A branch outside the three that have domains: match the commit to a
+          # branch tip so the label is still a name rather than a sha.
+          if [ -z "$BRANCH" ] && [ -z "$nearest" ]; then
+            branches=$(curl -sS -H "Authorization: Bearer $TOKEN" \
+              -H "Accept: application/vnd.github+json" \
+              "https://api.github.com/repos/$REPO/branches?per_page=100" || true)
+            BRANCH=$(printf '%s' "$branches" | node -e '
+              let d = ""
+              process.stdin.on("data", (c) => (d += c)).on("end", () => {
+                const sha = process.argv[1] || ""
+                try {
+                  const list = JSON.parse(d)
+                  const hit = (Array.isArray(list) ? list : []).find(
+                    (b) => b.commit && b.commit.sha === sha,
+                  )
+                  console.log(hit ? hit.name : "")
+                } catch { console.log("") }
+              })
+            ' "$SHA")
+          fi
+
+          [ -n "$BRANCH" ] || BRANCH="$nearest"
+          [ -n "$BRANCH" ] || BRANCH="$REF"
+          export BRANCH
+
+          # Link to the branch's own domain rather than Vercel's per-deployment
+          # URL, which is meaningless to anyone reading the channel. Each domain
+          # is bound to one branch on the project, so this is the address the
+          # push is actually serving.
+          case "$BRANCH" in
+            main)      BRANCH_URL="https://www.travioghana.com" ;;
+            staging)   BRANCH_URL="https://store-staging.travioghana.com" ;;
+            storetabs) BRANCH_URL="https://storetabs.travioghana.com" ;;
+            *)         BRANCH_URL="$ENV_URL" ;;
+          esac
+          export BRANCH_URL
+
+          # Who pushed. Vercel creates the deployment through its bot account,
+          # so the event's sender is useless. The push event names the account
+          # exactly; when the feed has dropped it (it is paginated and can omit
+          # recent pushes), the commit's committer is the reliable fallback —
+          # for a direct push that is the pusher.
+          events=$(curl -sS -H "Authorization: Bearer $TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/$REPO/events?per_page=100" || true)
+          pushed_by=$(printf '%s' "$events" | node -e '
+            let d = ""
+            process.stdin.on("data", (c) => (d += c)).on("end", () => {
+              const sha = process.argv[1] || ""
+              try {
+                const events = JSON.parse(d)
+                const hit = (Array.isArray(events) ? events : []).find(
+                  (e) =>
+                    e.type === "PushEvent" &&
+                    e.payload &&
+                    (e.payload.head === sha ||
+                      (e.payload.commits || []).some((c) => c.sha === sha)),
+                )
+                console.log(hit && hit.actor ? hit.actor.login || "" : "")
+              } catch {
+                console.log("")
+              }
+            })
+          ' "$SHA")
+
+          commit=$(curl -sS -H "Authorization: Bearer $TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/$REPO/commits/$SHA" || true)
+
+          # The subject line is what anyone reading #deploys actually needs; the
+          # sha alone says nothing about what shipped.
+          export SUBJECT=$(printf '%s' "$commit" | node -e '
+            let d = ""
+            process.stdin.on("data", (c) => (d += c)).on("end", () => {
+              try {
+                const j = JSON.parse(d)
+                const first = String((j.commit && j.commit.message) || "").split("\n")[0]
+                // Keep it on one line and inside the markdown block: backticks
+                // or a stray newline would break the message.
+                console.log(first.replace(/`/g, "").trim().slice(0, 110))
+              } catch {
+                console.log("")
+              }
+            })
+          ')
+
+          committer=$(printf '%s' "$commit" | node -e 'let d="";process.stdin.on("data",c=>d+=c).on("end",()=>{try{const j=JSON.parse(d);console.log((j.commit&&j.commit.committer&&j.commit.committer.name)||"")}catch{console.log("")}})')
+          committer_login=$(printf '%s' "$commit" | node -e 'let d="";process.stdin.on("data",c=>d+=c).on("end",()=>{try{const j=JSON.parse(d);console.log((j.committer&&j.committer.login)||"")}catch{console.log("")}})')
+
+          if [ -n "$pushed_by" ]; then
+            export AUTHOR="@$pushed_by"
+          elif [ -n "$committer_login" ] && [ -n "$committer" ]; then
+            export AUTHOR="$committer (@$committer_login)"
+          elif [ -n "$committer" ]; then
+            export AUTHOR="$committer"
+          elif [ -n "$ACTOR_LOGIN" ] && [ "$ACTOR_LOGIN" != "vercel[bot]" ]; then
+            export AUTHOR="@$ACTOR_LOGIN"
+          else
+            export AUTHOR="unknown"
+          fi
+
+          payload=$(node -e '
+            const e = process.env;
+            const ok = e.STATE === "success";
+            const sha = (e.SHA || "").slice(0, 7);
+            const title = ok
+              ? `🟢 Storefront deployed · ${e.BRANCH}`
+              : `🔴 Storefront deploy FAILED · ${e.BRANCH}`;
+            const lines = [
+              `**Branch:** \`${e.BRANCH || "?"}\``,
+              `**Environment:** ${e.TARGET_ENV || "unknown"}`,
+              `**Commit:** \`${sha}\`${e.SUBJECT ? ` — ${e.SUBJECT}` : ""}`,
+              `**Pushed by:** ${e.AUTHOR}`,
+            ];
+            if (e.BRANCH_URL) lines.push(`**URL:** ${e.BRANCH_URL}`);
+            if (e.DESC) lines.push(`**Status:** ${e.DESC}`);
+            if (!ok) lines.push("", "Check the Vercel build log, then re-run the deploy once fixed.");
+            console.log(JSON.stringify({
+              username: "TravioAfrica Monitoring",
+              content: `**${title}**\n${lines.join("\n")}`,
+              allowed_mentions: { parse: [] },
+            }));
+          ')
+
+          code=$(curl -sS -o /dev/null -w '%{http_code}' \
+            -H 'Content-Type: application/json' \
+            --data "$payload" \
+            "$WEBHOOK")
+          echo "discord responded $code (204 = accepted)"
+          if [ "$code" -lt 200 ] || [ "$code" -ge 300 ]; then
+            echo "::error::Discord rejected the webhook (HTTP $code). 404 = deleted, 401 = regenerated."
+            exit 1
+          fi
