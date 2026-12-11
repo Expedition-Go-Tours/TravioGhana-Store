@@ -440,7 +440,7 @@ async function renderRoute(browser, origin, route, { apiOrigins = new Set(), req
         const main = document.querySelector('main') || document.querySelector('#root')
         return !!main && (main.innerText || '').trim().length > 200
       },
-      { timeout: 30_000 }
+      { timeout: 45_000 }
     )
     await new Promise((r) => setTimeout(r, 1200))
 
@@ -796,34 +796,52 @@ async function main() {
   try {
     for (const route of routes) {
       const label = route === '/' ? '/' : route
-      try {
-        const audit = await renderRoute(browser, origin, route, {
-          apiOrigins,
-          requireCards: isInventoryRoute(route),
-        })
-        const problems = routeProblems(route, audit)
+      let audit = null
+      let lastReason = 'unknown failure'
 
-        if (problems.length) {
-          failures++
-          skipped.push({ route: label, problems })
-          console.warn(`[prerender] SKIP ${label} — ${problems.join('; ')}`)
-        } else {
-          writeRoute(route, audit.html)
-          results.push({
-            route: label,
-            words: audit.words,
-            title: audit.title,
-            jsonLd: audit.jsonLd,
-            cards: audit.cards,
-            tourLinks: audit.tourLinks,
+      // One retry, then give up. A route that fails here is usually a transient
+      // API stall (the same page passed on the next run untouched), and a flaky
+      // gate is worse than a slow one: it fails healthy deploys, which teaches
+      // people to re-run until green. A route that is genuinely broken fails
+      // both attempts and still fails the build.
+      for (let attempt = 1; attempt <= 2 && !audit; attempt++) {
+        try {
+          const captured = await renderRoute(browser, origin, route, {
+            apiOrigins,
+            requireCards: isInventoryRoute(route),
           })
+          const problems = routeProblems(route, captured)
+          if (problems.length) {
+            lastReason = problems.join('; ')
+          } else {
+            audit = captured
+          }
+        } catch (err) {
+          lastReason = String(err.message || err).split('\n')[0]
         }
-      } catch (err) {
-        failures++
-        const reason = String(err.message || err).split('\n')[0]
-        skipped.push({ route: label, problems: [reason] })
-        console.warn(`[prerender] SKIP ${label} — ${reason}`)
+
+        if (!audit && attempt === 1) {
+          console.warn(`[prerender] retrying ${label} once — ${lastReason}`)
+          await new Promise((resolve) => setTimeout(resolve, 1_500))
+        }
       }
+
+      if (!audit) {
+        failures++
+        skipped.push({ route: label, problems: [lastReason] })
+        console.warn(`[prerender] SKIP ${label} — ${lastReason}`)
+        continue
+      }
+
+      writeRoute(route, audit.html)
+      results.push({
+        route: label,
+        words: audit.words,
+        title: audit.title,
+        jsonLd: audit.jsonLd,
+        cards: audit.cards,
+        tourLinks: audit.tourLinks,
+      })
     }
   } finally {
     await browser.close()

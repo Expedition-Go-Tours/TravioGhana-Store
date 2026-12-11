@@ -1,11 +1,20 @@
 name: Tests
 
+# CI had no typecheck, no lint and no production build, so a broken build could
+# reach a branch and only fail at deploy time — that is exactly how `tsc -b`
+# stayed broken for a day and how the prerender gate surprised a release.
+# Every branch that can deploy (or be merged into one that does) is gated here.
+
 on:
   push:
-    branches: [main]
+    branches: [main, staging, storetabs]
   pull_request:
-    branches: [main]
+    branches: [main, staging, storetabs]
   workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   unit:
@@ -33,3 +42,80 @@ jobs:
       # renders a travelDate with a raw `toLocaleDateString` again.
       - name: Unit tests (UTC−5 — timezone guard)
         run: npm run test:tz
+
+  typecheck:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      # `tsc -b` is the first half of `npm run build`; running it alone keeps the
+      # signal fast and still catches the class of error that blocked deploys.
+      - name: TypeScript (project build)
+        run: npx tsc -b
+
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      # Existing violations are recorded in eslint-suppressions.json (4 files,
+      # 6 errors at the time of writing: react-hooks set-state-in-effect,
+      # refs-during-render and a component created during render). They are
+      # suppressed per location, so any NEW error fails this job. Fix one and
+      # prune it with `npx eslint . --prune-suppressions`.
+      - name: ESLint
+        run: npm run lint
+
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      # Same shape Vercel builds with: the app talks to the Ghana storefront
+      # endpoints, and the prerender proxies the API origin through Node.
+      VITE_API_URL: https://apiv1.travioafrica.com/api/travioghana
+      VITE_AUTH_API_BASE_URL: https://apiv1.travioafrica.com/api
+      PRERENDER_API_ORIGIN: https://apiv1.travioafrica.com
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      # Full production build including the crawler prerender. If the catalogue
+      # API is unreachable or a route renders empty, this fails here instead of
+      # on the deploy platform.
+      - name: Production build
+        run: npm run build
+
+      # The worker's install is all-or-nothing: precaching every route chunk
+      # means one deploy landing mid-install 404s a chunk and aborts the whole
+      # update, leaving the tab on a stale shell. Only the app shell belongs in
+      # the precache manifest; route chunks are cached on demand at runtime.
+      - name: Service worker precaches the shell only
+        run: |
+          count=$(grep -oE 'assets/[A-Za-z0-9_.-]+\.(js|css)' dist/sw.js | sort -u | wc -l | tr -d ' ')
+          echo "precached app bundles: $count"
+          if [ "$count" -gt 12 ]; then
+            echo "::error::dist/sw.js precaches $count app bundles (max 12). Shell-only precache keeps the worker install from failing across deploys."
+            exit 1
+          fi
