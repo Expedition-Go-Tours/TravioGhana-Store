@@ -1161,16 +1161,8 @@
     order: 11;
   }
 
-  /* Reviews are a direct child of `.place-detail__main`, which is
-     `display: contents` here. With no order of its own it defaulted to 0 and
-     jumped above the title; it now sits where the restaurant page puts its
-     reviews: after the main content, before the trailing info cards. */
-  #place-reviews {
-    order: 12;
-  }
-
   .place-detail__aside > * {
-    order: 13;
+    order: 12;
   }
 
   /* Room for the sticky bottom CTA bar */

@@ -65,7 +65,6 @@ import ReviewsSection from './ReviewsSection'
 import SupplierSection from './SupplierSection'
 
 import './TourDetailPage.css'
-import TourDetailSkeleton from '../../components/tour-detail/TourDetailSkeleton'
 
 /** Reviews rendered per "Load more" step (local + matched scraped cards). */
 const REVIEW_PAGE_SIZE = 10
@@ -94,6 +93,60 @@ function mapExternalReviewCard(r: ExternalReview) {
     source: r.source,
     externalUrl: r.tourUrl,
   }
+}
+
+/** Skeleton placeholder shown while the tour loads: header, image gallery and booking widget. */
+function TourDetailSkeleton() {
+  const { t } = useTranslation()
+  return (
+    <div className="tour-detail-skeleton" role="status" aria-label={t('tourDetail.loadingTour')}>
+      {/* Breadcrumb bar — full-bleed strip under the navbar, like the loaded page */}
+      <div className="skeleton-breadcrumb">
+        <div className="skeleton-block skeleton-breadcrumb-line" />
+      </div>
+      <div className="tour-detail-container">
+        <div className="tour-detail-content">
+          {/* Image gallery skeleton — mirrors the loaded mosaic (near-square on mobile) */}
+          <div className="tour-detail-main">
+            <div className="tour-detail-gallery-skeleton">
+              <div className="skeleton-block skeleton-gallery-mobile" />
+              <div className="skeleton-gallery-mosaic">
+                <div className="skeleton-block" />
+                <div className="skeleton-gallery-mosaic-col">
+                  <div className="skeleton-block" />
+                  <div className="skeleton-block" />
+                  <div className="skeleton-block" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Header skeleton — after the gallery, mirroring the loaded order */}
+          <div className="tour-detail-header-row">
+            <div className="min-w-0 flex-1">
+              {/* Matches the 36px title's line box (h-9 = 2.25rem; :root is 18px on desktop) */}
+              <div className="skeleton-block h-9 w-2/3 max-w-md rounded-lg" />
+              <div className="skeleton-block mt-3 h-4 w-1/3 max-w-xs rounded-md" />
+              <div className="skeleton-block mt-2 h-4 w-1/4 max-w-[140px] rounded-md" />
+            </div>
+          </div>
+
+          {/* Booking widget skeleton */}
+          <aside className="tour-detail-sidebar">
+            <div className="tour-detail-widget-skeleton">
+              <div className="skeleton-block h-7 w-2/3 rounded-md" />
+              <div className="skeleton-block mt-5 h-3 w-1/3 rounded" />
+              <div className="skeleton-block mt-2 h-11 w-full rounded-xl" />
+              <div className="skeleton-block mt-4 h-3 w-1/3 rounded" />
+              <div className="skeleton-block mt-2 h-11 w-full rounded-xl" />
+              <div className="skeleton-block mt-6 h-5 w-1/2 rounded" />
+              <div className="skeleton-block mt-4 h-12 w-full rounded-xl" />
+            </div>
+          </aside>
+        </div>
+      </div>
+    </div>
+  )
 }
 
 export default function TourDetailPage() {

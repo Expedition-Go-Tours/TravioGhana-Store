@@ -1,9 +1,9 @@
 import { Link, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { Landmark, Map, UtensilsCrossed, type LucideIcon } from 'lucide-react'
+import { BedDouble, Landmark, Map, UtensilsCrossed, type LucideIcon } from 'lucide-react'
 import { heroVariantFromPath } from '../lib/heroVertical'
 import { prepareVerticalSwitch } from '../lib/useVerticalScrollReset'
-import { prefetchPlacesHome, prefetchRestaurantHome } from '../lib/prefetchVertical'
+import { prefetchPlacesHome, prefetchRestaurantHome, prefetchStaysHome } from '../lib/prefetchVertical'
 import './VerticalSwitch.css'
 
 interface VerticalOption {
@@ -24,6 +24,7 @@ const OPTIONS: VerticalOption[] = [
   { id: 'tours', to: '/', labelKey: 'hero.verticalTours', label: 'Tours & Activities', shortLabel: 'Tours', icon: Map },
   { id: 'places', to: '/places', labelKey: 'hero.verticalPlaces', label: 'Places', shortLabel: 'Places', icon: Landmark },
   { id: 'restaurants', to: '/restaurants', labelKey: 'hero.verticalRestaurants', label: 'Restaurants', shortLabel: 'Restaurants', icon: UtensilsCrossed },
+  { id: 'stays', to: '/stays', labelKey: 'hero.verticalHotels', label: 'Hotels & Stays', shortLabel: 'Stays', icon: BedDouble },
 ]
 
 interface VerticalSwitchProps {
@@ -55,11 +56,13 @@ export default function VerticalSwitch({ variant = 'pill' }: VerticalSwitchProps
         const Icon = option.icon
         const isActive = active === option.id
         const prefetch =
-          option.id === 'restaurants'
-            ? prefetchRestaurantHome
-            : option.id === 'places'
-              ? prefetchPlacesHome
-              : undefined
+          option.id === 'stays'
+            ? prefetchStaysHome
+            : option.id === 'restaurants'
+              ? prefetchRestaurantHome
+              : option.id === 'places'
+                ? prefetchPlacesHome
+                : undefined
 
         return (
           <Link

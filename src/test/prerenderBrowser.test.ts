@@ -323,18 +323,7 @@ describe('prerender inventory gate', () => {
     // catches them empty.
     const route = source.slice(source.indexOf('async function renderRoute'), source.indexOf('function writeRoute'))
     expect(route).toMatch(/if \(requireCards\)/)
-    expect(route).toMatch(/querySelectorAll\('\.tour-card'\)\.length/)
-  })
-
-  it('re-walks the page while the inventory is still empty', () => {
-    // Watching a static page missed the rails entirely when the API was slow:
-    // the single walk finished before the first fetch landed, and the run then
-    // waited out its whole budget on an unmounted carousel. The check must keep
-    // nudging the page instead of only polling it.
-    const route = source.slice(source.indexOf('async function renderRoute'), source.indexOf('function writeRoute'))
-    const gate = route.slice(route.indexOf('if (requireCards)'), route.indexOf('// Diagnostic:'))
-    expect(gate).toMatch(/while \(Date\.now\(\) < deadline\)/)
-    expect(gate).toMatch(/window\.scrollTo\(0, y\)/)
+    expect(route).toMatch(/waitForFunction[\s\S]{0,200}\.tour-card/)
   })
 
   it('installs the API proxy before it navigates', () => {

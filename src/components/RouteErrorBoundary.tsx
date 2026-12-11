@@ -1,8 +1,5 @@
 import { Component, type ReactNode } from 'react'
-import {
-  canAttemptChunkReload,
-  recoverFromStaleChunk,
-} from '../lib/chunkReloadGuard'
+import { canAttemptChunkReload, markChunkReload } from '../lib/chunkReloadGuard'
 
 interface RouteErrorBoundaryProps {
   children: ReactNode
@@ -11,8 +8,6 @@ interface RouteErrorBoundaryProps {
 interface RouteErrorBoundaryState {
   hasError: boolean
   message?: string
-  /** True for a stale-deploy chunk failure, which "Reload" can actually fix. */
-  chunkError?: boolean
 }
 
 /**
@@ -21,7 +16,7 @@ interface RouteErrorBoundaryState {
  * Those are recoverable with a plain reload; render bugs are not.
  */
 const CHUNK_LOAD_ERROR =
-  /Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module|Loading (?:CSS )?chunk \d+ failed|failed to fetch dynamically imported module|Unable to preload (?:CSS )?[^\s]* for/i
+  /Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module|Loading (?:CSS )?chunk \d+ failed|failed to fetch dynamically imported module/i
 
 export function isChunkLoadError(error: unknown): boolean {
   if (!(error instanceof Error)) return false
@@ -49,34 +44,28 @@ export default class RouteErrorBoundary extends Component<RouteErrorBoundaryProp
     return {
       hasError: true,
       message: error instanceof Error ? error.message : String(error),
-      chunkError: isChunkLoadError(error),
     }
   }
 
   componentDidCatch(error: unknown, info: unknown): void {
     console.error('[RouteErrorBoundary] Page crashed during navigation:', error, info)
 
-    // Stale chunk after a redeploy. A bare reload is not enough: the service
-    // worker answers the navigation from its precache (the OLD index.html), so
-    // the tab lands on the same manifest and the same dead chunks. Evict the
-    // worker and its caches first, then reload onto what the site is serving
-    // now. `canAttemptChunkReload` is the shared cooldown, so this can never
-    // become a reload loop.
+    // Stale chunk after a redeploy: a reload fetches the current index.html
+    // manifest and the route works again. `canAttemptChunkReload` is the shared
+    // cooldown, so this can never become a reload loop.
     if (isChunkLoadError(error) && !chunkReloadAttempted && canAttemptChunkReload()) {
       chunkReloadAttempted = true
-      void recoverFromStaleChunk()
+      markChunkReload()
+      window.location.reload()
     }
   }
 
   private handleReload = () => {
-    // Even a manual reload must drop the stale precache, otherwise the button
-    // reproduces the failure the screen is reporting.
-    void recoverFromStaleChunk()
+    window.location.reload()
   }
 
   render() {
     if (this.state.hasError) {
-      const stale = Boolean(this.state.chunkError)
       return (
         <div
           style={{
@@ -91,12 +80,10 @@ export default class RouteErrorBoundary extends Component<RouteErrorBoundaryProp
           }}
         >
           <h1 style={{ margin: 0, fontFamily: 'var(--font-heading)', fontSize: 22, color: '#1a1a2e' }}>
-            {stale ? 'A new version was published' : 'Something went wrong'}
+            Something went wrong
           </h1>
           <p style={{ margin: 0, maxWidth: 440, fontFamily: 'var(--font-body)', fontSize: 14, color: '#667085' }}>
-            {stale
-              ? 'This page was updated while you were here, so part of it could not load. Reload to pick up the latest version.'
-              : 'An unexpected error happened while loading this page. Please reload to continue.'}
+            An unexpected error happened while loading this page. Please reload to continue.
           </p>
           <button
             type="button"

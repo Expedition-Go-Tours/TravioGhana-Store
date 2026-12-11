@@ -64,7 +64,7 @@
 
 .vertical-switch--hero {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   align-items: stretch;
   gap: 0;
   width: 100%;
@@ -175,10 +175,10 @@
     display: inline;
   }
 
-  /* Equal thirds: "Restaurants" is the widest short label and still fits
-     comfortably, so no weighting is needed with three tabs. */
+  /* Weighted columns: "Restaurants" is wider than "Tours"/"Stays", so equal
+     columns squeezed it. Column width follows the label. */
   .vertical-switch--hero {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 0.92fr) minmax(0, 0.92fr) minmax(0, 1.3fr) minmax(0, 0.86fr);
   }
 
   .vertical-switch--hero .vertical-switch__option {

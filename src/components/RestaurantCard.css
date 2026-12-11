@@ -1,6 +1,6 @@
 /* Restaurant cards use the stays-card surface (border, 205px photo, feature
-   pills, rating footer). This file only carries restaurant-specific accents:
-   the cuisine badge and the rank chip. */
+   pills, rating/price footer). This file only carries restaurant-specific
+   accents: the cuisine badge, the rank chip and the price-band footer. */
 
 .restaurant-card:focus-visible {
   outline: 2px solid var(--bv-accent, #b45309);
@@ -64,6 +64,12 @@
   white-space: nowrap;
   text-overflow: ellipsis;
   text-align: right;
+}
+
+/* The price band sits in the stays card's price slot: "Price $$". */
+.restaurant-card__price-value {
+  font-size: 15px;
+  letter-spacing: 0.5px;
 }
 
 @media (max-width: 640px) {
