@@ -239,5 +239,4912 @@
         }
       ]
     }
+  ],
+  "redirects": [
+    {
+      "source": "/places/233-jazz-bar-grill",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/27-okodan-road-ako-adjei",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/3-day-accra-and-cape-coast-tour",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/3-day-ashanti-region-experience-kumasi-cultural-villages-lake-bosomtwe",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/3-day-s-premium-accra-city-cultural-tour-forts-markets-waterfalls",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/30-m-luxury-rentals",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/360travels",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/77-massage-treat",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/7day-premium-ghana-tour",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/a-c-mall",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/a-day-from-accra-to-cape-coast-elmina",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/a-s-travel-tour-limited",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/abbaty",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/abimar-tour-guide-services",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/abns-explorations",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/aborigines-beach-resort",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/abrantie-kofi-boateng",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/aburi-craft-village",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/abusua-travels",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/academy-for-african-music-and-arts",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/accessible-ghana",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/accra-arts-centre",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/accra-central-mosque",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/accra-city-history-culture-heritage-tour",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/accra-city-tour",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/accra-city-tour-by-car-explore-the-best-of-ghana-s-capital",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/accra-city-tour-cape-coast-ancestral-tour-western-city-tour-eastern-city-tour-detty-december-experience-northern-and-savanna-tour-volta-heritage-tour",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/accra-city-tour-waterfalls",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/accra-food-tour",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/accra-ghana",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/accra-ghana-temple",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/accra-guided-city-tour",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/accra-international-conference-centre",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/accra-plugs",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/accra-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/accraplugs",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/achimota-retail-centre",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/acquah-bar",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/active-nomads",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/ada-tourism-day-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/ada-vibes-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/adanmowase-ecotourism-kente-cloths",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/adansi-travels",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/adb-tourist-services-ghana",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/adepa-travels",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/adinaconsult-expeditions",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/adinkra-shop",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/adjah-heritage-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/adler-travels-gh",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/adomi-bridge",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/adventure-at-cape-coast",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/adventure-birding-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/adventure-seekers-safari-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/adzovi-mawufemor-private-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/afia-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/afl-transport-services",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/africa-expo-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/africa-ghana-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/africa-travellers",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/african-art-network",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/african-heritage-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/african-roots-travel",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/african-vibes-massage",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/africonnect-travel-group",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/africtrails-ltd",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/afripath-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/afro-gold-tourism",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/afro-nyanka-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/afro-route-discovery",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/afro-thrillseekers-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/afrocentric-travels-and-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/afrocity-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/afrofuture-festival-afrochella-fest",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/afropolitan-adventures",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/afrosenchic",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/afrotriping",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/agate-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/agyapong",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/ahanta-waves-surf-school-camp",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/ahotour-travels",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/aircation-ghana",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/airport-international-travel-and-tour",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/aj-s-pub-and-lounge",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/akosombo-dam",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/akosua-serwaa",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/akropong-christ-church",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/aktif-tours-and-car-rentals",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/akua-afriyie",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/akuapem-hills-travel-and-tour",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/akwaaba-adventures",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/akwaabadize-africa",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/al-eco-tour",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/alfred-bonsu",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/alg-transport-and-logistics",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/aliu-mahama-sports-stadium",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/allons-transportation-ghana",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/alls-fair-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/allure-massage-hub",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/alora-beach-resort",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/ama-serwaa",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/amarh-derick",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/amazing-memories-tour",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/amc-rentals",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/amrahia",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/anafreka-travel-and-tours-ltd",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/anagkazo-campus-abmtc-ghana",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/anasa-spa-and-wellness-center",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/andco-c",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/aqua-royals-gh",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/arafat-travel-guide",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/asempa-tour",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/ashanti-african-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/assemblies-of-god",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/assin-manso-ghana",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/assin-manso-slave-river",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/assurance-goal-travel-tour",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/asupin-waterfalls",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/atewa-range",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/audbless-unique-touch",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/authentic-accra-city-tour-cape-coast-city-tour-etc",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/authentic-ghanaian-cooking-lessons",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/awesome-travels",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/awuni-tours-ghana",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/ayafie-waterfall",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/ayikoo-tour-ghana",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/b-a-tours-ghana-private-day-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/b-family-beach-club",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/bambo-s-adventure-park",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/banchan-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/bantama-high-street",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/bar-rosso",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/barjul-travel-and-tour",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/baskets-and-crafts-in-tamale",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/batik-and-tie-dye-classes",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/bb-travel-and-tour",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/bellazza-beauty-residence-spa",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/bernard",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/bespoke-experiences-by-m",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/best-ghana-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/best-of-africa-travels-ghana",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/beyond-afrik",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/beyond-the-year-of-return-2020",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/beyondafrik",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/bibiniba-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/bibinique-travel",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/bibinique-travel-limited",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/bibinique-travels-limited",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/bibs-nomnom",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/big-bottle-pub",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/big-max-tours-ghana",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/big-milly-s-backyard",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/bigbentours1gh",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/bioko-treats",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/biovell-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/birdwatching-ghana",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/bisquitina-s-trends",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/bj-s-pub",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/black-heritage-travels",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/black-ivory",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/black-rock-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/black-root-tours-ghana",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/black-star-gate",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/black-star-surf-shop",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/blackberry-lounge",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/blackbrothers-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/blastours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/blemawe-xpo-ghana",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/bless-travels",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/blessed-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/bliss-spa-and-aesthetics-east-legon",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/blue-lagoon-bar-grill",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/blzdtours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/bohemia-lounge-bar-and-grill",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/bolga-secundary-school",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/bolgatanga-basket-weaving-workshop",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/bolgatanga-market",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/bone",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/bony-airport-pick-up",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/brafie-nsoroma-projects",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/brafie-tour",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/brazil-house-museum-of-history",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/bridgeview-resort",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/bright-tour",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/bth-prime-consults-ghana-tours-experiences",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/btm-travel-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/bui-dam",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/busua-beach-adventures",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/busua-inn",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/busua-yoga-surf",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/butlers-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/caius-casino",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/calitrust-travel-and-tour-limited",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/camp-hike-adventures-gh",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/can-do-land-tours-ghana",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/cape-coast-castle-experiences",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/cape-coast-elmina-ancestral-day-trip",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/cape-coast-trails",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/cape-coast-walk",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/cape-three-points-a-unique-and-local-experience-the-southern-most-part-of-ghana",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/carbon-ghana",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/carmen-s-travel-and-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/carmena-s-travel-and-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/casino-troya",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/cassandra-nuamah",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/castles-natural-parks-adventure-fyah-one-experience",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/catchnloc-spa",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/cathedral-church-of-the-most-holy-trinity",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/cathedral-of-saint-andrew",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/cedar-wellness-center",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/center-for-national-culture",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/centre-for-national-culture-kumasi",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/certified-africa-travel-africa-simplified",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/chabad-lubavitch-of-ghana",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/chale-app",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/chale-store",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/champmont-waypoint",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/charles-kirkendoll",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/chills-pub",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/choggu-lowcost-junction",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/chris-mobility-africa",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/christ-presbyterian-church",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/christ-the-king-cathedral",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/christie-brown-ghana",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/christopher-s-eyison",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/ciel-asare-fashion-house-kumasi-branch",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/citizen-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/cityquest-africa",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/classic-holidays",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/cleliza-spa",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/cln-travel",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/clyde",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/cocoa-farm-waterfall-tour",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/coconut-grove-beach-resort",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/community-walking-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/connect-de-world",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/continent-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/cookaccra",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/corks-lounge",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/corporate-height-group-ltd",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/crescendo-foods",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/crocodile-pond-at-koru",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/crown-casino",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/culinary-for-social-change",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/cultural-and-heritage-experience-in-cape-coast",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/culture-beyond-borders-cbb",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/culture-echoes",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/culture-tour-history-tour-ghana-heritage-tour",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/cultured-ghana",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/d-k-agyemang-company-limited",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/dacf",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/dakpema-chief-s-palace",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/dambai-riverfront-and-ferry-landing",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/damongo-market",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/dap-ghana-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/dapptours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/darlton-travel-and-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/david-afutu-nii-koi",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/day-tours-from-accra",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/december-in-ghana-afrochella-festival-2022",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/deft-experience",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/delynforce-ghana-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/denin-travel-and-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/dennis-chauffeur",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/denteh-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/destination-afrique-limited",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/destination-afrique-ltd",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/destinations-au-solei",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/destinations-au-soleil",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/destiny-travel-gh",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/detty-december",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/diaper-yard-gh",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/discava-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/discover-with-bra-qwesi-ghana",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/discovery-eyes-travel-and-tour",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/discovery-tours-ghana",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/diskava-travel",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/diva-styles-wig-studio",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/dk-travelcation-consult",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/dmasrk-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/dohans-travels",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/dream-destinations-ghana-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/drive-with-prince",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/duase-xcapes",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/dynamic-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/e-ananse-library",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/e-bike-tour-accra",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/e-r-luxury-travels",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/eaa-tours-gh",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/eagle-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/easy-track-ghana",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/easytourgh",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/eben-detour-guide-gh-eaa-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/ebo-cobbinah",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/echo-ravern-mountain",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/eco-tour-ghana",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/edem-kwawu",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/edoak-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/edward-ofosu",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/eig-concierge-services",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/ekow-simpson",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/ekow-the-cape-coast-guide",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/el-global-travel-and-logistics",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/eli-way-tourism-and-car-rentals",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/elidel-travels",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/elle-lokko",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/elmina-boat-cruise",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/elmina-heritage-tour",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/elmina-lagoon",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/elroy-salam",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/emancipation-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/emaric-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/emeno-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/emmanuel-presbyterian-church",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/emmanuel-sarkodie",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/ena-kemetse",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/enkayy-s-massage-spa",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/enroute54-limited",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/enyofoods",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/ergo",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/eroat-ghana-travels",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/erolux-limousine",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/eskel-car-rental-and-tour",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/eskel-car-rentals-and-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/essential-bazzar-gumani",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/eunique-african-travel-llc",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/eusbett-hotel",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/ewiem-resort",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/exotic-adventuresgh",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/expedition-go-tours-ltd",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/experience-ghana",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/experience-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/explorasis-travels",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/explore-accra",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/explore-culture-tours-ghana",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/explore-ghana-in-7-days-8-nights",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/explore-ghana-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/explore-with-adinkra",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/exploregh-travel-and-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/explorewithama",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/eyali-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/fairafric-farm-to-factory-tour",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/fendysplace",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/fiapre-park",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/filladiscovery",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/first-tribe-africa",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/fitz-travel-experience",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/five-fifths-travel",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/flymil-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/fort-augustaborg",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/fort-fredensborg",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/fort-nassau",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/fort-orange",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/fort-patience",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/fort-st-anthony",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/fort-william",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/fort-williams",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/forts-and-castles-volta-greater-accra-central-and-western-regions",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/franceswills-tours-and-rentals",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/frank-doe-travels",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/frederick-lorly",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/freeing-africa",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/freelancenana-travel-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/fuego-barbering-saloon",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/g-and-g-travel-and-tour",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/g2g",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/ga-mashie-district",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/gaby-safari",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/gambaga-escarpment",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/gate-house-chapel-international",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/gateway-cyber-cafe",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/gbewaa-palace",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/german-cemetery",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/ghana-agoo-l-the-ultimate-heritage-hunt",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/ghana-basket-weaving-workshops-by-weave-sew-crafts",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/ghana-bike-and-hike-tours-day-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/ghana-car-renta-s",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/ghana-city-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/ghana-cocoa-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/ghana-data-esim-from-0-5gb-daily-to-20gb-30-days",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/ghana-executive-transfers",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/ghana-full-bloom",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/ghana-getaways",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/ghana-glass-shop",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/ghana-holiday-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/ghana-is-beautiful-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/ghana-motorbike-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/ghana-mountaineers-day-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/ghana-must-go-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/ghana-nima-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/ghana-railway-coporation",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/ghana-safari-package-tamale-mole",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/ghana-tour360",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/ghana-tourism-development-company",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/ghana-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/ghana-tours-guided-tour",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/ghana-travel-guide",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/ghana-unlocked",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/ghanaecotours-com-ltd",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/ghanaian-experience",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/ghanaian-food-tasting-experience-at-efie-lounge-accra",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/ghanapeople-tour",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/give-me-ghana-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/global-destinations-consult",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/global-island-concept",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/global-mamas-accra-store",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/global-mamas-cape-coast-store",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/gmela-africa-experiences",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/gmela-africa-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/gngtour",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/go-ghana-tour",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/go-vacation-abroad",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/goaso-central-market",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/going-2-ghana-tours-and-experiences",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/goinglocaltc",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/gold-coast-adventure",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/gold-heart",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/golden-dragon-casino",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/golden-dragon-tema",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/golden-phoenix-casino",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/golden-view-therapeutic-clinic-spa",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/goldstar-premier-tour-company",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/grand-retreat-spa",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/grassroot-tours-ghana",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/great-omega-academy",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/gross-friedrichsburg",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/guide-kofi",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/guide-kophi-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/habana-vieja-cigar-shop",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/halmblog-music",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/hans-cottage-botel",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/happy-eagle-tourism-management",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/harbour-view-gardens",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/haredas-crentsil",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/hausa-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/hbe-travels",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/healing-zone-thai-massage",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/henry-asenso",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/here-is-ghana-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/herguided-tours-cultural-experiences",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/heritage-horizons-travel-tour",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/heritage-taste-ghana",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/hilltop-organic-farm-green-solutions",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/him-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/ho-central-market",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/holy-trinity-spa-health-farm",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/homeland-tribe",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/honest-travel-experience-ghana",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/horse-riding-xp-ghana",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/hotspots-ghana",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/house-of-israel-synagogue",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/hype-flix-drive-in-theater",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/ike-s-cafe-and-grill",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/independence-square-black-star-square",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/index-movies",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/inspired-by-culture-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/into-the-unknown-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/isaac",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/jackson-park",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/james-quayson",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/jamestown-coffee-company",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/jamestown-walking-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/jata-tours-let-s-go-ghana",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/jb-global-services",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/jbd-travel-akosombo",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/jbd-travel-ghana",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/jdk-travels-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/jeg-studiosq",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/jex-travel-and-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/jia-spa-beauty-salon",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/jimmy-akiti",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/jolinaiko-eco-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/jollof-cooking-class-in-accra-with-bottomless-wine",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/jolly-rovers-limited",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/joseph-owusu-ansah",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/journey-with-purpose",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/jowato-sme-marketplace",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/jubilee-park",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/justcallgrey-travels",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/justice-s-brothers-surf-school-camp",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/jwj-travels",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/kabo-forest-reserve",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/kadelo-travels",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/kahuna-nite-club",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/kalakpa-nature-reserve",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/kalu-afasi",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/kanaga-africa-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/kandid-ghana",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/kassib-consult-travels",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/kavalli-night",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/kaya-tours-ghana-ltd",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/kayen-spa",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/kayzoe-mothers-babies",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/kbi-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/kbi-tours-rentals",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/kelora-tours-accra-heritage-culture-and-beach-experience-day-tour",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/kente-weaving-village",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/kings-food-court",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/kintampo-waterfalls",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/kisma-grooming-and-spa",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/kobbyclick-studios",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/kobi-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/kofi-surf",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/koinonia-baptist-church",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/komfo-anokye-sword-site",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/kona",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/kona-grill-lounge",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/konongo-church-of-christ",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/kra-travel",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/kumasi-fort-and-military-museum",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/kumasi-ghana-temple",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/kwame-nkumah-memorial-park",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/kwame-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/kwame-tours-kumasi",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/la-casa-travel",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/la-palm-casino",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/labadi-beach",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/lake-bosomtwe",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/lake-club",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/lakeside-marina-park",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/landtours-ghana",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/larabanga-ancient-mosque",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/larabanga-mystic-stone",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/lardison-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/laurel-travels-and-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/le-lac-volta",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/leapghana",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/legacy-rhythm-fire",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/legassi-gardens",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/legon-botanical-gardens",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/leisure-by-bless",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/lemda-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/lemon-arcades",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/lemon-beach-resort",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/let-s-go-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/let-visit-ghana-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/lets-go-to-ghana",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/lets-trip-gh",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/liberty-hall",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/library-of-africa-and-the-african-diaspora",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/lift-travel-and-tours-ghana",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/lightbloom-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/lily-thai-massage-and-spa",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/lisadel-travels-and-tour",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/little-acre-hotel",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/living-ghana",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/location-ghana",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/loshe-s-surf-cape-three-points",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/loshe-s-surf-gh",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/loshesurf",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/lou-moon-resort",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/lovor-quest-club",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/lux-travel-and-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/luxe-house-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/luxe-massage-spa",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/luxury-resense-spa",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/m-j-travel-and-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/ma-ati-spa-ghana",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/maaha-beach-resort",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/mad-club",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/madfoa",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/magdalene-dogbe",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/maikka-travel-ghana",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/makewetour",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/makola-market-accra",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/malimbe-tours-and-kalu-afasi",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/mancala-getaways",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/manoah-experience",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/manuel-white-chapel",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/many-milez-travel-little-explorers-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/maranatha-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/marina-mall",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/marvels-ghana-mini-golf",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/masi-hair-studio",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/masses-tour",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/mawuli-photography",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/maxbella-travel-and-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/medwin-hearing-centre",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/meet-africa-travel",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/meet-me-there-african-home-lodge",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/meet-our-culture-in-sognaayili",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/melcom",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/melcom-shopping-mall",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/melons-candleshop",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/memories-360-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/mercy-ocansey-batik-shop",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/methodist-church",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/methodist-kumasi-diocese",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/michael",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/millionaires-casino",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/millionaires-casino-accra",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/miss-taxi-ghana",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/monaco-bar-lounge",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/monkey-forest-resort",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/montgomery-golf-resort-quad-bike",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/morning-water-tours-ghana",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/morzorzor-gh",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/motherland-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/motivate-travels-events",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/mount-afadja-afadjato",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/mount-gemi",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/mrkindfly-tours-and-travel",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/mrkindfly-tours-and-travels",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/mukaase-foods",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/muni-pomadze-wetland",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/mvp-tours-ghana",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/myghtaxi",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/naaya-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/nail-me-by-sally",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/nak-adventure-africa-ltd",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/nakore-mosque",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/nakys-107-bar-restaurant",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/nalerigu-market",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/nana-for-expats-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/nana-yaa",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/national-cathedral-of-ghana",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/national-theatre-of-ghana",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/native-roots-adventures",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/natxplores-gh",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/navrongo-minor-basilica",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/naynay-s",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/nazer-travel-and-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/nccs",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/neesim-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/neville-farms-nature-retreats",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/newton-bookshop",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/ngelge-travel-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/ngusra-travel-and-tour",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/nick-k-travel-and-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/night-life",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/nii",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/nii-ghana",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/nii-tackie-tawiah-iii-statue",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/niitravels",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/niobe-salon-spa",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/niobe-salon-spa-cantonments",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/nkofieho-caves",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/nkwa-dua-taste-of-africa-menu-tasting-feast",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/nsroma-adventures",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/ntonso-adinkra-craftsmen",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/nubylove-massage-spa",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/nukunu-royale-tours-and-events",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/nyanyano-community-ict-library-museum",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/nyna-graceland-travels",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/nyonkopa-eco-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/nzulezo-stilt-village-tour",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/o-spa-wellness",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/o2-arena-barbershop",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/oasis-beach-resort",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/ob-massage-spa",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/obra-spot",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/obuletey-cave",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/obuoba-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/obuomo-link-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/ofarnyi-kweigya-fisherman-momument",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/ogbojo",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/ohene-cocoa-eco-tourism",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/okoh-okine",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/okwantufo-diaspora-services",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/old-fadama-agbogbloshie",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/olives-travel-tour-ghana",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/once-in-a-lifetyme-holidays",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/one-family-travel-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/opatrip-com-us-llc-local-tours-in-ghana",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/ora-spa-ghana",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/orchid-thai-massage-accra",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/organic-beach-camping",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/origins-ghana",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/oro-logistics",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/osu",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/osu-castle",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/osu-cooking-class-by-kk",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/osu-oxford-street",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/osumanu-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/ote-falls",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/ote-falls-and-canopy-walkway",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/ote-waterfalls",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/our-generation-voluntary-organisation",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/our-lady-of-dodi-grotto",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/our-lady-of-dodi-of-grotto",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/our-lady-of-fatima-catholic-church",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/oyarifa-mall",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/paa-kwesi-andoh",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/pacific-tours-ghana",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/palace-hypermarket",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/panafest-embracing-african-heritage-and-unity",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/pantita-thai-massage-and-spa",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/park-wheel-rentals",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/passion-and-purpose-retreat",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/pat-and-maggie",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/paul-nyamaah",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/peaks-and-valleys-outdoor",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/peduase-valley-resort",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/people-places",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/peraz-tour-ghana",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/perez-beauty-touch",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/ph-events",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/pilolo-african-diaspora-festival",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/pink-flamingo-beach-club",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/plotseven",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/polaris-barber-shop",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/polaris-beauty-lounge-unisex-salon-in-accra",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/populace-wanderer",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/posh-clean-ghana",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/poshndainty-hospitality",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/poshndainty-ltd",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/posuban-shrine",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/prempeh-ii-jubilee-museum",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/presbyterian-church-of-ghana",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/prestons-travels-and-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/priceless-urgencies-travel",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/prich-travel-consult",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/pride-of-ghana-travel-corporate-travel-that-connects-and-inspires",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/prime-zone",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/prince-wunizoya",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/protour-africa",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/purple-bar",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/quartermaster",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/queens-of-africa-usa-travel-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/quinted-matrimonials",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/rasta-walk",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/real-ghana-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/reality-xplore",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/recreational-park-in-ghana-beautiful-garden-park",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/red-tardis",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/redbricks-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/regal-african-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/rehoboth-experience",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/rehoboth-travel",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/reignaura-travel-concierge",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/reignaura-travels",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/rena-boateng",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/renaissance-flying-dresses",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/republic-bar-grill",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/resense-spa",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/resh-clothing",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/resurrection-presbyterian-church",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/return-turn-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/rexford-koranteng",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/rey-del-arte",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/rich-buabs-tour",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/richard-moses",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/richie",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/ride-with-bernie",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/ride-with-olonka",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/ride-with-sam",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/roads-to-heritage",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/rocful",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/roman-catholic-diocese-of-sunyani",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/root-tour-ghana",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/root-tours-ghana",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/roots-rediscovery-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/roots-rhythm-travel",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/roots-routes",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/roots-routes-ghana",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/royal-house-chapel-international",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/royal-throne-travels",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/royalhouse-chapel",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/royalland-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/ryamchouu-travels",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/sab-k-tour",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/sabary-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/sacred-crocodile-ponds",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/safesteptourgh",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/safi-experience-centre",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/sage-tours-ghana",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/saint-peter-s-cathedral-and-basilica",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/saint-thomas-fiapre-park",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/sakumono",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/sallam",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/salvation-for-all-nations",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/sam-issah",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/samartine-travel-tour",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/sambe-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/samuel-s-surf-school",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/sankofa-events-logistics",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/sankofa-wellness-and-tour",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/savonne-travels",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/secure-travel-and-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/see-ghana-dmc",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/sefwi-wiawso-central-market",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/sefwi-wiawso-traditional-palace",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/selasi-spa",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/selfie-studio",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/serenity-house-kokrobite-passion-purpose-retreats",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/shama-musama-church",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/shornaa-island",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/shuga-nightclub",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/siber-tours-ghana",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/sightntrips",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/signature-explore-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/silicon-consult-travel-and-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/silver-orchid-spa-massage",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/sir-dickies-pub",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/sky360-travels",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/skyway-safari-tours-ghana",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/sll-journeys",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/smartryde",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/snl-lounge-and-bar",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/softlanding-ghana",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/solace-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/solace-tours-entertainment",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/sorted-chale",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/spa-body-n-beyond",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/spawellghana",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/st-bakhita-catholic-church",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/st-michael-co-cathedral-church",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/stand-strong-akosombo-experience",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/stellar-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/stellar-travel",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/stixholding-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/stixholdings-car-rentals-and-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/studio-badge",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/sunboy-tours-llc",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/sunseekers-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/sunset-african-tours-ghana",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/sunset-mulitmedia",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/sunsum-kwan",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/sunyani-central-market",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/sunyani-regional-court",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/supreme-court-of-ghana",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/sweat-sculpt",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/swift-city-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/swift-lux-car",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/synagogue-church-of-all-nations",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/sytray-executive-car-rentals",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/t-q-designs",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/tabi-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/tafi-atome-monkey-sanctuary",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/takoradi-bike-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/takoradi-market-circle",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/tamale-central-market",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/tanf-charity-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/taste-accra-tour",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/taste-ghana-with-a-kitchen-veteran",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/tastemakers-africa",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/tdee-travel-and-tour",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/techiman-market",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/teilbro-media",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/tha-globe-troupe",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/the-accra-goods-market",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/the-accra-travel-company",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/the-adinkra-group",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/the-apostolic-church",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/the-ata-kwame-island",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/the-big-tree",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/the-church-of-pentecost",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/the-craft-village",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/the-fouts-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/the-ghanaian-tourist",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/the-glam-lash",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/the-green-ranch",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/the-grooming-lounge",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/the-heritage-tour",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/the-honeypot-spa",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/the-hungry-lion-bbq-experience",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/the-journey",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/the-journey-travel-and-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/the-local-ghanaian-cooking-class",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/the-loom",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/the-lotte",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/the-octopus",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/the-originals",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/the-pilates-studio-accra",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/the-sacred-journey",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/the-secret-garden",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/the-shop-accra",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/the-spa-hammam",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/the-sunshine-volunteers-organization",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/the-tour-guys",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/the-velvet-hut-design-studio-concept-shop",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/the-village",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/then-wanderlust-adventure",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/this-is-ghana-tours-gh",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/tianne",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/tichama-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/tiga-african-art-consultancy",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/timeh-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/today-s-travel-agency",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/tom-tufuor",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/tongo-hills-and-tengzug-shrines",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/top-tours-ghana",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/torch-light-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/tortuga-island-gh",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/touchsense-spa",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/tour-with-benaba",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/tour-with-lad",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/tour360-gh",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/tourcare",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/tourghanawithtolbert",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/tourispot-ghana",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/tourpedia-travel",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/tours-and-arts-solutions-accra-ghana",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/town-mouse-lounge",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/tramud-event-and-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/transparent-rentals",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/trashy-bags",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/trashy-bags-africa",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/travel-addicts",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/travel-bites-africa-gh",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/travel-buddies-ghana",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/travel-design-by-kc",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/travel-gem-tour",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/travel-padi",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/travel-planners-ghana",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/travel-see-ltd",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/travel-with-med",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/travelfolks-ghana",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/traveling-spoon",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/travelpals",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/travelpass",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/travelsave-consult",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/traveltime-africa",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/treasure-island-resort",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/tripafrica-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/tripafy-tour-gh",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/trooptribe-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/tropicana-lounge",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/trotters-ghana",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/true-culture-travel",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/true-north-dreams",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/twist-lounge",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/twum-dufe-gabriel",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/ultimate-car-rentals-ghana",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/unidestinations",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/uniglobe-link-travel-and-tour",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/united-expeditions",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/unity-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/untamed-empire",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/uprise-travel",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/ussher-fort",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/venice-view-beach-resort-ghana",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/vidya-bookstore",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/vince",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/virtual-nomads",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/visit-nyanyano",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/vivi-kini-thai-massage",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/vivideye-concepts",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/volta-range-travel-consult-ltd",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/volta-tour",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/volunteer-with-ghana",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/voyagex-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/w-e-b-du-bois-memorial-centre",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/waw-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/wawa-thai-massage-spa",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/wechiau-hippo-sanctuary",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/weekend-friends",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/wellness-by-shiida",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/west-coast-travel-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/west-hills-bortianor-redtop",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/west-hills-mall",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/where-next-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/white-chapel-international",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/white-jasper-africa-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/white-sands-beach-resort-and-spa",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/white-sandy-beaches",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/wilbro",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/wild-tours-ghana",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/wisdom-boxing-gym",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/wiz-studio-34-commercial-st-cape-coast",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/wizkid-collection",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/wooden-bakery-and-coffee-shop",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/woods-bar",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/wow-travel",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/xclusivehair-deals",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/xie-trails",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/xperience-ghana",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/xplore-with-brothers",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/y-s-tetteh-prime-company",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/y3nko-photo-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/yaw-kumi",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/yello-automotive-car-rental-and-tour",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/yemtaya-tours-mole",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/yenko-dash-dig-a-ghana-scavenger-hunt",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/yenko-travels",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/yenkor-kyin",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/your-ghana-adventure",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/zen-garden",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/zhain-tours-ghana",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/zil-travel-and-tours-gh",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/zion-tours",
+      "destination": "/places",
+      "permanent": true
+    },
+    {
+      "source": "/places/zionland-creation",
+      "destination": "/places",
+      "permanent": true
+    }
   ]
 }
