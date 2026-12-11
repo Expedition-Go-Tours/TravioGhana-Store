@@ -51,11 +51,71 @@ jobs:
             exit 0
           fi
 
+          # Vercel puts the COMMIT SHA in `deployment.ref`, so the event carries
+          # no branch name. Which branch it belongs to decides both the label and
+          # the domain below.
+          #
+          # `branches-where-head` is not enough: with back-to-back pushes the
+          # deployed commit stops being any branch's head a minute later. So this
+          # compares the commit against the branches that matter — `identical`
+          # means it is the tip, `ahead` means the branch contains it (and the
+          # smallest ahead_by is the branch it was pushed to), `diverged` means
+          # it is not an ancestor at all.
+          BRANCH=""
+          case "$REF" in
+            *[!0-9a-f]*) BRANCH="$REF" ;;   # already a name (manual run)
+          esac
+
+          nearest=""
+          nearest_ahead=999999
+          if [ -z "$BRANCH" ]; then
+            for candidate in main staging storetabs; do
+              cmp=$(curl -sS -H "Authorization: Bearer $TOKEN" \
+                -H "Accept: application/vnd.github+json" \
+                "https://api.github.com/repos/$REPO/compare/$SHA...$candidate" || true)
+              cmp_status=$(printf '%s' "$cmp" | node -e 'let d="";process.stdin.on("data",c=>d+=c).on("end",()=>{try{const j=JSON.parse(d);console.log(j.status||"")}catch{console.log("")}})')
+              cmp_ahead=$(printf '%s' "$cmp" | node -e 'let d="";process.stdin.on("data",c=>d+=c).on("end",()=>{try{const j=JSON.parse(d);console.log(Number.isFinite(j.ahead_by)?j.ahead_by:999999)}catch{console.log("999999")}})')
+              if [ "$cmp_status" = "identical" ]; then
+                BRANCH="$candidate"
+                break
+              fi
+              if [ "$cmp_status" = "ahead" ] && [ "$cmp_ahead" -lt "$nearest_ahead" ]; then
+                nearest_ahead="$cmp_ahead"
+                nearest="$candidate"
+              fi
+            done
+          fi
+
+          # A branch outside the three that have domains: match the commit to a
+          # branch tip so the label is still a name rather than a sha.
+          if [ -z "$BRANCH" ] && [ -z "$nearest" ]; then
+            branches=$(curl -sS -H "Authorization: Bearer $TOKEN" \
+              -H "Accept: application/vnd.github+json" \
+              "https://api.github.com/repos/$REPO/branches?per_page=100" || true)
+            BRANCH=$(printf '%s' "$branches" | node -e '
+              let d = ""
+              process.stdin.on("data", (c) => (d += c)).on("end", () => {
+                const sha = process.argv[1] || ""
+                try {
+                  const list = JSON.parse(d)
+                  const hit = (Array.isArray(list) ? list : []).find(
+                    (b) => b.commit && b.commit.sha === sha,
+                  )
+                  console.log(hit ? hit.name : "")
+                } catch { console.log("") }
+              })
+            ' "$SHA")
+          fi
+
+          [ -n "$BRANCH" ] || BRANCH="$nearest"
+          [ -n "$BRANCH" ] || BRANCH="$REF"
+          export BRANCH
+
           # Link to the branch's own domain rather than Vercel's per-deployment
           # URL, which is meaningless to anyone reading the channel. Each domain
           # is bound to one branch on the project, so this is the address the
           # push is actually serving.
-          case "$REF" in
+          case "$BRANCH" in
             main)      BRANCH_URL="https://www.travioghana.com" ;;
             staging)   BRANCH_URL="https://store-staging.travioghana.com" ;;
             storetabs) BRANCH_URL="https://storetabs.travioghana.com" ;;
@@ -132,10 +192,10 @@ jobs:
             const ok = e.STATE === "success";
             const sha = (e.SHA || "").slice(0, 7);
             const title = ok
-              ? `🟢 Storefront deployed · ${e.REF}`
-              : `🔴 Storefront deploy FAILED · ${e.REF}`;
+              ? `🟢 Storefront deployed · ${e.BRANCH}`
+              : `🔴 Storefront deploy FAILED · ${e.BRANCH}`;
             const lines = [
-              `**Branch:** \`${e.REF || "?"}\``,
+              `**Branch:** \`${e.BRANCH || "?"}\``,
               `**Environment:** ${e.TARGET_ENV || "unknown"}`,
               `**Commit:** \`${sha}\`${e.SUBJECT ? ` — ${e.SUBJECT}` : ""}`,
               `**Pushed by:** ${e.AUTHOR}`,
