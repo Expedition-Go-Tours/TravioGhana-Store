@@ -10,6 +10,15 @@ name: Deploy notify
 
 on:
   deployment_status:
+  # A manual ping, so the secret and the channel can be verified from the
+  # Actions tab without waiting for a real deploy.
+  workflow_dispatch:
+    inputs:
+      state:
+        description: Simulated deployment state
+        type: choice
+        default: success
+        options: [success, failure]
 
 permissions:
   contents: read
@@ -17,6 +26,7 @@ permissions:
 jobs:
   notify:
     if: >
+      github.event_name == 'workflow_dispatch' ||
       github.event.deployment_status.state == 'success' ||
       github.event.deployment_status.state == 'failure' ||
       github.event.deployment_status.state == 'error'
@@ -26,12 +36,12 @@ jobs:
       - name: Post to Discord
         env:
           WEBHOOK: ${{ secrets.DISCORD_WEBHOOK_DEPLOYS }}
-          STATE: ${{ github.event.deployment_status.state }}
-          TARGET_ENV: ${{ github.event.deployment.environment }}
-          REF: ${{ github.event.deployment.ref }}
-          SHA: ${{ github.event.deployment.sha }}
-          SITE: ${{ github.event.deployment_status.environment_url }}
-          DESC: ${{ github.event.deployment_status.description }}
+          STATE: ${{ github.event.inputs.state || github.event.deployment_status.state }}
+          TARGET_ENV: ${{ github.event.deployment.environment || 'manual test' }}
+          REF: ${{ github.event.deployment.ref || github.ref_name }}
+          SHA: ${{ github.event.deployment.sha || github.sha }}
+          SITE: ${{ github.event.deployment_status.environment_url || '' }}
+          DESC: ${{ github.event.deployment_status.description || 'manual test ping' }}
           REPO: ${{ github.repository }}
         run: |
           if [ -z "$WEBHOOK" ]; then
