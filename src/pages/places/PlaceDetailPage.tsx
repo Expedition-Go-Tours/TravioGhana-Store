@@ -445,17 +445,26 @@ export default function PlaceDetailPage() {
 
   // Attractions use the direct "tours that include this place" association.
   const { data: attractionTours } = useAttractionTours(!cityPlace && place ? place.name : null, 12)
-  // Cities use the server's place scope for their tours section.
+  const directTours = attractionTours ?? []
+
+  // A place with no tour that names it falls back to the same place-scoped
+  // listing the city pages use: /expedition/tours?place=<name> resolves the
+  // place, matches name/tags/itinerary, then widens to a radius band and the
+  // region (placeListing.js). That is the "tours near the place, or tours that
+  // fit its theme" rail — and it is why the heading changes: the section must
+  // not claim a visit that no itinerary makes.
+  const usingNearbyFallback = !cityPlace && !!place && directTours.length === 0
   const { data: placeScoped } = useAllExpeditionTours({
     q: place?.name ?? '',
-    enabled: !!place && cityPlace,
+    enabled: !!place && (cityPlace || usingNearbyFallback),
   })
 
   const includingTours = useMemo<TourCardData[]>(() => {
     if (!place) return []
     if (cityPlace) return (placeScoped?.tours ?? []).slice(0, 9)
-    return (attractionTours ?? []).map(mapToTourCard).slice(0, 9)
-  }, [attractionTours, cityPlace, place, placeScoped])
+    if (directTours.length) return directTours.map(mapToTourCard).slice(0, 9)
+    return (placeScoped?.tours ?? []).slice(0, 9)
+  }, [cityPlace, directTours, place, placeScoped])
 
   if (isLoading) {
     return (
@@ -735,7 +744,11 @@ export default function PlaceDetailPage() {
                 <div className="place-detail__section-head">
                   <div>
                     <h2 id="place-tours-title">
-                      {cityPlace ? 'Nearby tours' : `Tours that include ${place.name}`}
+                      {cityPlace
+                        ? 'Nearby tours'
+                        : usingNearbyFallback && includingTours.length > 0
+                          ? `Experiences near ${place.name}`
+                          : `Tours that include ${place.name}`}
                     </h2>
                   </div>
                 </div>

@@ -42,6 +42,7 @@ const defaultAttractionTours: unknown[] = [
   },
 ]
 let mockAttractionTours: unknown[] = defaultAttractionTours
+let mockPlaceScopedTours: unknown[] = []
 
 vi.mock('../../components/SEO', () => ({
   default: () => null,
@@ -95,7 +96,7 @@ vi.mock('../../lib/placeHistory', () => ({
 }))
 
 vi.mock('../../hooks/useExpeditionTours', () => ({
-  useAllExpeditionTours: () => ({ data: { tours: [], placeScope: null } }),
+  useAllExpeditionTours: () => ({ data: { tours: mockPlaceScopedTours, placeScope: null } }),
 }))
 
 function renderPage() {
@@ -201,6 +202,28 @@ describe('PlaceDetailPage', () => {
     expect(screen.getByText('Wear comfortable shoes.')).toBeInTheDocument()
     expect(screen.getByText('About 30 minutes from Cape Coast.')).toBeInTheDocument()
     expect(screen.getByText('Book ahead in December.')).toBeInTheDocument()
+  })
+
+  it('falls back to experiences near the place when no tour names it', () => {
+    // After the catalogue rebuild most places have no tour whose itinerary
+    // names them. The rail then uses the place-scoped listing (name/tags →
+    // radius → region) and must NOT keep claiming "Tours that include X".
+    mockAttractionTours = []
+    mockPlaceScopedTours = [{
+      id: 't9', title: 'Cape Coast & Kakum Day Trip', slug: 'cape-coast-kakum',
+      category: 'Nature & Wildlife', duration: '7 hours', features: '',
+      price: '$110', priceValue: 110, rating: '4.9', ratingValue: 4.9,
+      reviews: 88, location: 'Cape Coast, Ghana', image: '', photos: [],
+      source: 'expedition-go',
+    }]
+    mockDetail = detail
+    renderPage()
+
+    expect(screen.getByRole('heading', { name: 'Experiences near Kakum National Park' })).toBeInTheDocument()
+    expect(screen.getAllByTestId('tour-card').length).toBeGreaterThan(0)
+
+    mockAttractionTours = defaultAttractionTours
+    mockPlaceScopedTours = []
   })
 
   it('hides visit blocks for a place the directory has no data for', () => {
