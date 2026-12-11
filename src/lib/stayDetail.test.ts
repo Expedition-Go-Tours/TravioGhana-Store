@@ -112,6 +112,34 @@ describe('stay detail helpers', () => {
     expect(icons.get('payment')).toBe('card')
   })
 
+  it('uses unique Booking.com house rules for reference properties', () => {
+    const kempinski = getStayHouseRules(stay, null)
+    const rule = (rules: ReturnType<typeof getStayHouseRules>, id: string) =>
+      rules.find((item) => item.id === id)
+
+    expect(rule(kempinski, 'check-in')?.value).toBe('From 3:00 PM')
+    expect(rule(kempinski, 'check-out')?.value).toBe('Until 12:00 PM')
+    expect(rule(kempinski, 'children')?.note).toContain('6 - 12 years')
+    expect(rule(kempinski, 'pets')?.value).toBe('Pets are not allowed.')
+    expect(rule(kempinski, 'payment')?.value).toBe('Cash')
+    expect(rule(kempinski, 'groups')?.value).toContain('more than 5 rooms')
+
+    const peaceStay = STAYS.find((entry) => entry.id === 'peace-holiday-resort')!
+    const peace = getStayHouseRules(peaceStay, null)
+    expect(rule(peace, 'check-in')?.value).toBe('From 2:00 PM to 12:00 AM')
+    expect(rule(peace, 'check-out')?.value).toBe('From 12:00 AM to 12:00 PM')
+    expect(rule(peace, 'pets')?.value).toContain('Pets are allowed')
+    expect(rule(peace, 'payment')?.value).toContain('Cash only')
+    expect(rule(peace, 'parties')?.value).toContain('not allowed')
+
+    const kelomaStay = STAYS.find((entry) => entry.id === 'keloma-homes')!
+    const keloma = getStayHouseRules(kelomaStay, null)
+    expect(rule(keloma, 'check-in')?.value).toBe('Available 24 hours')
+    expect(rule(keloma, 'check-out')?.value).toBe('Until 1:00 PM')
+    expect(rule(keloma, 'smoking')?.value).toBe('Smoking is not allowed.')
+    expect(rule(keloma, 'pets')?.value).toContain('allowed')
+  })
+
   it('derives category scores inside the rating scale', () => {
     const liveScores = getStayCategoryScores(8.4, 10, 9.1)
     expect(liveScores).toHaveLength(6)
