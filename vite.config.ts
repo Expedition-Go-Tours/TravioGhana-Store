@@ -9,14 +9,6 @@ import { resolve } from 'node:path'
 import { searchGhanaPlaces } from './middleware.ts'
 import { noClientSerpKeyPlugin } from './server/noClientSerpKey.ts'
 
-// Read the catalogue as data rather than importing the TS module: the Node
-// tsconfig does not enable JSON module resolution for config-time imports.
-const localeCodes: string[] = (
-  JSON.parse(readFileSync(new URL('./src/i18n/languages.json', import.meta.url), 'utf8')) as Array<{
-    code: string
-  }>
-).map((entry) => entry.code)
-
 // mapbox-gl's ESM worker (`dist/esm/worker.js`) must be served VERBATIM with
 // its whole module closure: Vite's production build rewrites its `?url` asset
 // into a module that statically imports `./shared.js` (and dynamically
@@ -193,28 +185,40 @@ export default defineConfig({
       registerType: 'autoUpdate',
       selfDestroying: !pwaEnabled,
       workbox: {
-        // Code, fonts and icons only: a tour site's images are megabytes and
-        // there are hundreds of them, so they are cached on first view (below)
-        // rather than downloaded before the app is even usable.
-        globPatterns: ['**/*.{js,css,html,ico,svg,woff2}'],
+        // Shell-only precache: the HTML shell, icons and fonts. App JS/CSS is
+        // deliberately NOT in the precache manifest — a deploy landing mid
+        // install would 404 a route chunk and abort the whole worker update.
+        // Hashed bundles are cached on demand by the runtime rule below.
+        // Images stay out too: a tour site's galleries are megabytes and are
+        // cached on first view rather than before the app is usable.
+        globPatterns: ['**/*.{html,ico,svg,woff2}'],
         // __seo/ is the crawler-only prerender; the map workers are huge and
         // useless offline (tiles and the API need the network).
-        // Locale chunks are fetched on demand. Precaching all 40 would add
-        // several megabytes to the install payload for languages a visitor
-        // may never open; the browser's HTTP cache keeps whichever one they
-        // actually use. If an offline switch cannot fetch a locale chunk,
-        // i18n falls back to English instead of breaking.
         globIgnores: [
           '**/__seo/**',
           '**/mapbox-gl/**',
           '**/maplibre-gl-*',
-          ...localeCodes.filter((code) => code !== 'en').map((code) => `**/${code}-*.js`),
         ],
         navigateFallback: '/index.html',
         cleanupOutdatedCaches: true,
         clientsClaim: true,
         skipWaiting: true,
         runtimeCaching: [
+          {
+            // App code. Vite emits content-hashed, immutable `/assets/*`
+            // bundles; cache them the first time a page loads them. Route
+            // chunks (including the lazy PDF generator) and the PDF's embedded
+            // brand fonts are picked up here instead of being precached.
+            urlPattern: ({ url, sameOrigin }: { url: URL; sameOrigin: boolean }) =>
+              sameOrigin
+              && url.pathname.startsWith('/assets/')
+              && /\.(?:js|css|ttf|otf)$/i.test(url.pathname),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'app-assets',
+              expiration: { maxEntries: 140, maxAgeSeconds: 60 * 60 * 24 * 30 },
+            },
+          },
           {
             // Prices, availability and auth are never cached. A stale price in
             // an installed app is a support ticket and a chargeback. Cross-origin
