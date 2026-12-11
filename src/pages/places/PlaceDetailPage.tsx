@@ -11,6 +11,7 @@ import {
   Navigation,
   Share2,
   ShieldCheck,
+  Sparkles,
   Star,
 } from 'lucide-react'
 import SEO, { SITE_URL, buildBreadcrumbSchema } from '../../components/SEO'
@@ -27,6 +28,7 @@ import type { TourCardData } from '../../hooks/useExpeditionTours'
 import { recordRecentPlace } from '../../lib/placeHistory'
 import { addressLines, parsePlaceHours, placeOpenStatus, usefulNotes } from '../../lib/placeVisitInfo'
 import { toPlaceWishlistItem, useOptionalWishlist } from '../../context/WishlistContext'
+import StarRating from '../../components/StarRating'
 import './PlaceDetailPage.css'
 
 const FALLBACK_IMAGE =
@@ -761,6 +763,52 @@ export default function PlaceDetailPage() {
                   </div>
                 </section>
               )}
+
+              <section className="place-detail__section place-love" aria-labelledby="why-love">
+                <div className="place-detail__section-head">
+                  <div>
+                    <span className="place-detail__eyebrow">Traveller sentiment</span>
+                    <h2 id="why-love">Why travellers love this</h2>
+                  </div>
+                </div>
+
+                {visit?.tripadvisor ? (
+                  // Outside scores stay outside: the star, the count and the
+                  // link are Tripadvisor's, never blended into Travio's mean.
+                  <div className="place-love__external">
+                    <div className="place-love__score">
+                      <strong>{visit.tripadvisor.rating.toFixed(1)}</strong>
+                      <StarRating value={visit.tripadvisor.rating} size={18} />
+                      <span>
+                        {visit.tripadvisor.reviews != null
+                          ? `${visit.tripadvisor.reviews.toLocaleString()} reviews on Tripadvisor`
+                          : 'Rated on Tripadvisor'}
+                      </span>
+                    </div>
+                    <div>
+                      <h3>A traveller favourite, according to Tripadvisor</h3>
+                      <p>
+                        We keep outside scores separate from Travio ratings. Read the full review
+                        history on Tripadvisor while our own traveller reviews build.
+                      </p>
+                      {visit.tripadvisor.url && (
+                        <a href={visit.tripadvisor.url} target="_blank" rel="noreferrer">
+                          Read on Tripadvisor <ExternalLink size={13} aria-hidden="true" />
+                        </a>
+                      )}
+                    </div>
+                  </div>
+                ) : (
+                  <div className="place-love__empty">
+                    <Sparkles size={20} aria-hidden="true" />
+                    <div>
+                      <h3>Be the first to put this place on the map</h3>
+                      <p>Share a visit and help the next traveller choose well.</p>
+                    </div>
+                    <Link to={`/places/${place.slug}/review`}>Write a review</Link>
+                  </div>
+                )}
+              </section>
 
             </div>
             <aside className="place-detail__aside" aria-label="Plan your visit">

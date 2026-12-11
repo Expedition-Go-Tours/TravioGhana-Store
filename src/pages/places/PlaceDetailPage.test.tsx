@@ -189,7 +189,7 @@ describe('PlaceDetailPage', () => {
       'href',
       'https://kakumnationalpark.com',
     )
-    expect(screen.getByText(/1,234 reviews/)).toBeInTheDocument()
+    expect(screen.getByText(/4\.5 \/ 5 · 1,234 reviews/)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Instagram/ })).toHaveAttribute(
       'href',
       'https://instagram.com/kakum',
@@ -207,5 +207,66 @@ describe('PlaceDetailPage', () => {
     expect(screen.queryByRole('heading', { name: 'Plan your visit' })).toBeNull()
     expect(screen.queryByText('Hours')).toBeNull()
     expect(screen.queryByText('Website')).toBeNull()
+  })
+
+  it('shows the attributed Tripadvisor score with its listing link', () => {
+    mockDetail = {
+      ...detail,
+      place: {
+        ...detail.place,
+        visit: {
+          phone: null, email: null, website: null, address: null, postalCode: null,
+          hours: null, alternativeHours: null, hoursAdvisory: null, hoursStatus: null,
+          background: null, visitorNotes: null, accessNote: null, bookingNotes: null,
+          mapsUrl: null, social: null,
+          tripadvisor: {
+            rating: 4.4,
+            reviews: 447,
+            url: 'https://www.tripadvisor.com/Attraction_Review-g293797-d123-Reviews-Kakum.html',
+          },
+        },
+      },
+    }
+    renderPage()
+
+    expect(screen.getByRole('heading', { name: 'Why travellers love this' })).toBeInTheDocument()
+    expect(screen.getByText('4.4')).toBeInTheDocument()
+    expect(screen.getByText('447 reviews on Tripadvisor')).toBeInTheDocument()
+    expect(screen.getByText('A traveller favourite, according to Tripadvisor')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Read on Tripadvisor/ })).toHaveAttribute(
+      'href',
+      'https://www.tripadvisor.com/Attraction_Review-g293797-d123-Reviews-Kakum.html',
+    )
+  })
+
+  it('does not link out when the directory has no Tripadvisor URL', () => {
+    mockDetail = {
+      ...detail,
+      place: {
+        ...detail.place,
+        visit: {
+          phone: null, email: null, website: null, address: null, postalCode: null,
+          hours: null, alternativeHours: null, hoursAdvisory: null, hoursStatus: null,
+          background: null, visitorNotes: null, accessNote: null, bookingNotes: null,
+          mapsUrl: null, social: null,
+          tripadvisor: { rating: 4.4, reviews: 447, url: null },
+        },
+      },
+    }
+    renderPage()
+
+    expect(screen.getByText('447 reviews on Tripadvisor')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /Read on Tripadvisor/ })).toBeNull()
+  })
+
+  it('invites the first review when there is no Tripadvisor snapshot', () => {
+    mockDetail = detail
+    renderPage()
+
+    expect(screen.getByText('Be the first to put this place on the map')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Write a review' })).toHaveAttribute(
+      'href',
+      '/places/kakum-national-park/review',
+    )
   })
 })

@@ -42,7 +42,7 @@ export interface PlaceVisitInfo {
   bookingNotes: string | null
   mapsUrl: string | null
   social: Partial<Record<'facebook' | 'instagram' | 'tiktok' | 'youtube' | 'x' | 'linkedin', string>> | null
-  tripadvisor: { rating: number; reviews: number | null } | null
+  tripadvisor: { rating: number; reviews: number | null; url?: string | null } | null
 }
 
 export interface PlaceDetailRecord {
