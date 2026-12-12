@@ -9,7 +9,7 @@ const currencySymbol = (currency?: string): string => {
   return '$'
 }
 
-type Step = 'confirm' | 'reason' | 'refund' | 'no_refund'
+type Step = 'confirm' | 'reason' | 'refund' | 'no_refund' | 'no_charge'
 
 interface CancelBookingModalProps {
   isOpen: boolean
@@ -86,8 +86,15 @@ export default function CancelBookingModal({
   }, [])
 
   const handleReasonContinue = useCallback(() => {
+    // A reserve-now-pay-later booking is inside its refund window with nothing
+    // paid against it. Promising a refund would be a promise to return money
+    // that was never taken — the honest answer is that the hold is released.
+    if (!isPaid && !requiresApproval) {
+      setStep('no_charge')
+      return
+    }
     setStep(refundPct > 0 ? 'refund' : 'no_refund')
-  }, [refundPct])
+  }, [isPaid, refundPct, requiresApproval])
 
   const handleConfirm = useCallback(() => {
     onConfirm(reason || 'Customer requested cancellation', note || undefined)
@@ -197,6 +204,41 @@ export default function CancelBookingModal({
                 onClick={handleReasonContinue}
               >
                 Continue
+              </button>
+            </div>
+          </>
+        )}
+
+        {/* Step 3aa: Nothing was charged (unpaid reserve-now-pay-later) */}
+        {step === 'no_charge' && (
+          <>
+            <div className="cb-icon cb-icon-green">
+              <ShieldCheck size={24} />
+            </div>
+            <h2 className="cb-title">This booking hasn't been charged</h2>
+            <p className="cb-body">
+              Cancelling releases your reservation. No payment will be taken, so there is
+              nothing to refund — the card held for this booking is simply released.
+            </p>
+            {error && <p className="cb-error">{error}</p>}
+            <div className="cb-actions">
+              <button
+                type="button"
+                className="bk-btn bk-btn-ghost cb-btn"
+                onClick={() => setStep('confirm')}
+                disabled={isPending}
+              >
+                <ArrowLeft size={15} />
+                Go back
+              </button>
+              <button
+                type="button"
+                className="bk-btn cb-btn cb-btn-danger-solid"
+                onClick={handleConfirm}
+                disabled={isPending}
+              >
+                {isPending ? <Loader2 size={16} className="cb-spin" /> : null}
+                {isPending ? 'Cancelling…' : 'Cancel reservation'}
               </button>
             </div>
           </>
