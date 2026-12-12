@@ -55,3 +55,34 @@ describe('CancelBookingModal same-day request', () => {
     expect(onConfirm).toHaveBeenCalledWith('SCHEDULE_CHANGED', undefined)
   })
 })
+
+describe('CancelBookingModal on an unpaid reservation', () => {
+  async function reachContinue(user: ReturnType<typeof userEvent.setup>) {
+    await user.click(screen.getByRole('button', { name: /yes, continue/i }))
+    await user.click(screen.getByText('My schedule changed'))
+    await user.click(screen.getByRole('button', { name: /continue/i }))
+  }
+
+  it('promises a released hold, not a refund of money that was never taken', async () => {
+    const user = userEvent.setup()
+    render(<CancelBookingModal {...base} isPaid={false} refundPct={100} />)
+
+    await reachContinue(user)
+
+    expect(screen.getByText(/hasn't been charged/i)).toBeInTheDocument()
+    expect(screen.getByText(/nothing to refund/i)).toBeInTheDocument()
+    expect(screen.queryByText(/eligible for a refund/i)).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /cancel reservation/i })).toBeInTheDocument()
+  })
+
+  it('still confirms through onConfirm', async () => {
+    const user = userEvent.setup()
+    const onConfirm = vi.fn()
+    render(<CancelBookingModal {...base} isPaid={false} refundPct={100} onConfirm={onConfirm} />)
+
+    await reachContinue(user)
+    await user.click(screen.getByRole('button', { name: /cancel reservation/i }))
+
+    expect(onConfirm).toHaveBeenCalledWith('SCHEDULE_CHANGED', undefined)
+  })
+})
