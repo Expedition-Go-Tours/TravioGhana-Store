@@ -1,6 +1,7 @@
 /* The places card.
-   A portrait photo, the place's name, where it is, its one-line signature and
-   a footer row, on the page background — no card frame, no shadow.
+   A portrait photo, the place's name with its rating pinned to the top right,
+   where it is, and its one-line signature, on the page background — no card
+   frame, no shadow.
    Typography uses the site's two fonts and the storefront's responsive
    sizing (clamp + rem), so the card reads as part of the same product as the
    tour and restaurant cards rather than a separate scale. */
@@ -219,10 +220,22 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
-  padding: 12px 2px 0;
+  padding: 12px 2px 12px;
+}
+
+/* Name and rating share one line, the rating at the far right. Baseline
+   alignment sits the star on the first line of a two-line name instead of
+   centring it against the whole block. */
+.place-card__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
 }
 
 .place-card__name {
+  flex: 1 1 auto;
+  min-width: 0;
   margin: 0;
   font-family: var(--font-heading);
   font-size: clamp(16px, 1.35vw, 20px);
@@ -245,10 +258,9 @@
   text-decoration: none;
 }
 
-/* Hovering the card leaves the name plain: the footer cue is what underlines,
-   so a card hover points at one action instead of two competing ones. A
-   keyboard user still gets the underline on the name itself, because that is
-   the tab stop. */
+/* The name is the card's only textual action now that the footer link is
+   gone, so a keyboard user gets the underline on the tab stop while a mouse
+   hover leaves the card plain, matching the photo and restaurant cards. */
 .place-card__name a:focus-visible {
   text-decoration: underline;
   text-underline-offset: 2px;
@@ -307,21 +319,14 @@
   overflow: hidden;
 }
 
-/* ── Footer ────────────────────────────────────────────────────────────── */
-
-.place-card__foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 12px 0 0;
-}
+/* ── Rating ────────────────────────────────────────────────────────────── */
 
 .place-card__score {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  min-width: 0;
+  flex: none;
+  white-space: nowrap;
   font-size: clamp(12.5px, 0.95vw, 14px);
   font-weight: 700;
   letter-spacing: 0;
@@ -347,38 +352,9 @@
   color: #50565c;
 }
 
-.place-card__action {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  flex: none;
-  font-size: clamp(13px, 1vw, 15px);
-  font-weight: 700;
-  letter-spacing: -0.01em;
-  color: var(--primary);
-  text-decoration: none;
-  white-space: nowrap;
-}
-
-.place-card__action svg {
-  flex: none;
-  transition: transform 0.18s ease;
-}
-
-.place-card:hover .place-card__action,
-.place-card__action:focus-visible {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-.place-card:hover .place-card__action svg {
-  transform: translateX(3px);
-}
-
 /* ── Focus ─────────────────────────────────────────────────────────────── */
 
-.place-card__name a:focus-visible,
-.place-card__action:focus-visible {
+.place-card__name a:focus-visible {
   outline: 3px solid #139e6f;
   outline-offset: 2px;
   border-radius: 4px;
@@ -403,12 +379,10 @@
   .place-card__slides,
   .place-card__heart,
   .place-card__arrow,
-  .place-card__dot::before,
-  .place-card__action svg {
+  .place-card__dot::before {
     transition: none;
   }
 
-  .place-card:hover .place-card__action svg,
   .place-card__heart:hover {
     transform: none;
   }

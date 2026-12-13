@@ -1,7 +1,6 @@
 import { createElement, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
-  ArrowRight,
   ChevronLeft,
   ChevronRight,
   Gem,
@@ -334,30 +333,18 @@ export default function PlaceCard({ place, priority = false, section = 'places',
       </div>
 
       <div className="place-card__body">
-        <h3 className={`place-card__name${isLongTitle ? ' place-card__name--long' : ''}`}>
-          <Link
-            to={href}
-            onClick={(event) => {
-              if (!onNavigate()) event.preventDefault()
-            }}
-          >
-            {place.name}
-          </Link>
-        </h3>
+        <div className="place-card__head">
+          <h3 className={`place-card__name${isLongTitle ? ' place-card__name--long' : ''}`}>
+            <Link
+              to={href}
+              onClick={(event) => {
+                if (!onNavigate()) event.preventDefault()
+              }}
+            >
+              {place.name}
+            </Link>
+          </h3>
 
-        <p className="place-card__place">
-          <MapPin aria-hidden="true" />
-          <span>{location || 'Ghana'}</span>
-        </p>
-
-        {signature && (
-          <p className="place-card__signature">
-            {createElement(signatureIcon, { 'aria-hidden': true })}
-            <span>{signature}</span>
-          </p>
-        )}
-
-        <div className="place-card__foot">
           {score && (
             <span className="place-card__score" aria-label={scoreLabel ?? undefined}>
               <Star
@@ -373,19 +360,19 @@ export default function PlaceCard({ place, priority = false, section = 'places',
               )}
             </span>
           )}
-          <Link
-            to={href}
-            className="place-card__action"
-            tabIndex={-1}
-            aria-hidden="true"
-            onClick={(event) => {
-              if (!onNavigate()) event.preventDefault()
-            }}
-          >
-            Explore place
-            <ArrowRight size={14} strokeWidth={2.2} aria-hidden="true" />
-          </Link>
         </div>
+
+        <p className="place-card__place">
+          <MapPin aria-hidden="true" />
+          <span>{location || 'Ghana'}</span>
+        </p>
+
+        {signature && (
+          <p className="place-card__signature">
+            {createElement(signatureIcon, { 'aria-hidden': true })}
+            <span>{signature}</span>
+          </p>
+        )}
       </div>
     </article>
   )

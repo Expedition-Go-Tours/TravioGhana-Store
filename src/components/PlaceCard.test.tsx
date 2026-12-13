@@ -100,7 +100,7 @@ describe('PlaceCard content', () => {
   })
 })
 
-describe('PlaceCard footer', () => {
+describe('PlaceCard rating', () => {
   it('shows the Tripadvisor rating and review count when the catalogue has them', () => {
     renderCard({ tripadvisorRating: 4.5, tripadvisorReviewCount: 637 })
 
@@ -108,6 +108,9 @@ describe('PlaceCard footer', () => {
     expect(score?.textContent).toBe('4.5(637)')
     expect(score?.querySelector('.place-card__star--tripadvisor')).not.toBeNull()
     expect(score).toHaveAttribute('aria-label', '4.5 out of 5, 637 reviews on Tripadvisor')
+    // Name and rating share the top row; the rating is not a footer line.
+    expect(document.querySelector('.place-card__head > .place-card__name')).not.toBeNull()
+    expect(document.querySelector('.place-card__head > .place-card__score')).not.toBeNull()
   })
 
   it('prefers the Tripadvisor score over the Travio review mean instead of blending them', () => {
@@ -134,11 +137,11 @@ describe('PlaceCard footer', () => {
     expect(score).toHaveAttribute('aria-label', '4.9 out of 5, 12 reviews on Travio')
   })
 
-  it('falls back to "Explore place" when the place has no rating at all', () => {
+  it('renders no rating and no call to action when the place has no rating at all', () => {
     renderCard({ avgRating: null })
 
     expect(document.querySelector('.place-card__score')).toBeNull()
-    expect(screen.getByText('Explore place')).toBeInTheDocument()
+    expect(screen.queryByText('Explore place')).toBeNull()
   })
 })
 

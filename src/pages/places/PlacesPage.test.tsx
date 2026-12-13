@@ -237,7 +237,7 @@ describe('PlacesPage', () => {
     expect(heading.closest('.section-heading--places')).not.toBeNull()
   })
 
-  it('shows a Tripadvisor score in the card footer when the API supplies one', () => {
+  it('shows a Tripadvisor score beside the place name when the API supplies one', () => {
     mockHomeState = {
       data: {
         ...home,

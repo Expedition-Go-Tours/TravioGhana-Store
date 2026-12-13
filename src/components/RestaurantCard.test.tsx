@@ -97,8 +97,11 @@ describe('RestaurantCard', () => {
       '/restaurants/the-place',
     )
     expect(container.querySelector('.rv-card__meta')?.textContent).toBe('Accra · Ghanaian')
+    // The score sits on the name's row, at the far right; the card carries no
+    // "View restaurant" line any more.
+    expect(container.querySelector('.rv-card__row > .rv-card__rate')).not.toBeNull()
     expect(container.querySelector('.rv-card__rate')?.textContent).toContain('4.6')
-    expect(container.querySelector('.rv-card__more')?.textContent).toContain('View restaurant')
+    expect(container.querySelector('.rv-card__more')).toBeNull()
   })
 
   it('caps the photo dots at five and slides the window with the active image', () => {

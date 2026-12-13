@@ -29,8 +29,8 @@ interface RestaurantCardProps {
 }
 
 /**
- * Restaurant card, prototype surface: photo with a heart, then name + score,
- * one meta line (city · cuisine) and a "View restaurant →" link.
+ * Restaurant card, prototype surface: photo with a heart, then the name with
+ * the score at the top right, and one meta line (city · cuisine).
  *
  * The photo keeps the swipe carousel — a listing can own a gallery — with
  * arrows, dots and the tour-card swipe contract (40px threshold, wrap,
@@ -271,7 +271,6 @@ export default function RestaurantCard({ venue, section, position }: RestaurantC
           </span>
         </span>
         {meta && <span className="rv-card__meta">{meta}</span>}
-        <span className="rv-card__more" aria-hidden="true">View restaurant →</span>
       </div>
     </div>
   )
