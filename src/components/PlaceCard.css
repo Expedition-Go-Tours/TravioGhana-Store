@@ -170,16 +170,12 @@
 .place-card__body {
   display: flex;
   flex-direction: column;
-  flex: 1;
   min-width: 0;
   padding: 12px 2px 0;
 }
 
 .place-card__name {
   margin: 0;
-  /* Two lines are reserved so the location and signature rows line up across
-     a rail whether the name is "Kumasi City Mall" or "Okomfo Anokye Sword Site". */
-  min-height: 2.4em;
   font-family: var(--font-heading);
   font-size: clamp(16px, 1.35vw, 20px);
   font-weight: 700;
@@ -210,8 +206,8 @@
 .place-card__place {
   display: flex;
   align-items: center;
-  gap: 5px;
-  margin: 6px 0 0;
+  gap: 4px;
+  margin: 4px 0 0;
   font-size: clamp(12px, 0.9vw, 13.5px);
   line-height: 1.35;
   letter-spacing: 0;
@@ -236,7 +232,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  margin: 8px 0 12px;
+  margin: 7px 0 0;
   font-size: clamp(13px, 1vw, 14.5px);
   font-weight: 700;
   line-height: 1.3;
@@ -267,8 +263,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  margin-top: auto;
-  padding: 12px 0 14px;
+  padding: 12px 0 0;
 }
 
 .place-card__score {
