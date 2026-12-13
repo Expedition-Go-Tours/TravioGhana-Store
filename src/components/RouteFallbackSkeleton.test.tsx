@@ -14,7 +14,7 @@ describe('fallbackVariantFor', () => {
     ['/', 'listing'],
     ['/tours', 'listing'],
     ['/places', 'listing'],
-    ['/restaurants', 'listing'],
+    ['/restaurants', 'restaurants'],
     ['/stays', 'listing'],
     ['/reviews', 'listing'],
     ['/blog', 'listing'],

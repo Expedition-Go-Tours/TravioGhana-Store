@@ -85,6 +85,12 @@ export default function RestaurantCard({ venue, section, position }: RestaurantC
     }
   }
 
+  const prefetchDetail = () => {
+    // Warm the lazy detail chunk so the click lands instantly. Fire-and-forget;
+    // a failed prefetch is invisible — the route still loads on demand.
+    import('../pages/restaurants/RestaurantDetailPage').catch(() => {})
+  }
+
   const trackActivation = () => {
     trackRestaurantClick(
       venue.id,
@@ -154,6 +160,8 @@ export default function RestaurantCard({ venue, section, position }: RestaurantC
       tabIndex={0}
       onClick={handleCardClick}
       onKeyDown={handleKeyDown}
+      onMouseEnter={prefetchDetail}
+      onFocus={prefetchDetail}
       aria-label={`View ${venue.name}`}
     >
       <div className="rv-card__photo">

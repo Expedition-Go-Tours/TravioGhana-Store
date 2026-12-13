@@ -240,3 +240,57 @@
     font-size: 13px;
   }
 }
+
+/* Skeleton card — mirrors the real card so a loading rail never shows a
+   blank gap, and so nothing shifts when the venues arrive. */
+
+.rv-card--skeleton {
+  cursor: default;
+}
+
+.rv-card__photo--skeleton,
+.rv-skel-line {
+  background: linear-gradient(100deg, #eef2ef 30%, #f8faf8 50%, #eef2ef 70%);
+  background-size: 200% 100%;
+  animation: rv-skeleton-shimmer 1.5s linear infinite;
+}
+
+.rv-card__photo--skeleton {
+  aspect-ratio: 1.36;
+  border-radius: 17px;
+}
+
+.rv-skel-line {
+  display: block;
+  border-radius: 6px;
+}
+
+.rv-skel-line--name {
+  width: 72%;
+  height: 16px;
+}
+
+.rv-skel-line--meta {
+  width: 55%;
+  height: 12px;
+  margin-top: 8px;
+}
+
+.rv-skel-line--cta {
+  width: 40%;
+  height: 12px;
+  margin-top: 8px;
+}
+
+@keyframes rv-skeleton-shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rv-card__photo--skeleton,
+  .rv-skel-line {
+    animation: none;
+  }
+}

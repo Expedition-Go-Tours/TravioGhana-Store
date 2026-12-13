@@ -909,6 +909,21 @@ function RhomeSection({
   )
 }
 
+/** Card-sized shimmer that mirrors the prototype card (photo + three caption
+ *  lines) so a loading rail reads as "cards arriving", never a blank gap. */
+function RestaurantCardSkeleton() {
+  return (
+    <div className="rv-card rv-card--skeleton" aria-hidden="true">
+      <div className="rv-card__photo rv-card__photo--skeleton" />
+      <div className="rv-card__caption">
+        <span className="rv-skel-line rv-skel-line--name" />
+        <span className="rv-skel-line rv-skel-line--meta" />
+        <span className="rv-skel-line rv-skel-line--cta" />
+      </div>
+    </div>
+  )
+}
+
 function RhomeCardRail({
   title,
   venues,
@@ -932,9 +947,11 @@ function RhomeCardRail({
       railRef={railRef}
       action={action ?? <Link className="rhome-link" to={to}>View all</Link>}
     >
-      {venues.map((venue, index) => (
-        <RestaurantCard key={venue.id} venue={venue} section={section} position={index} />
-      ))}
+      {loading
+        ? Array.from({ length: 5 }).map((_, index) => <RestaurantCardSkeleton key={index} />)
+        : venues.map((venue, index) => (
+          <RestaurantCard key={venue.id} venue={venue} section={section} position={index} />
+        ))}
     </RhomeSection>
   )
 }

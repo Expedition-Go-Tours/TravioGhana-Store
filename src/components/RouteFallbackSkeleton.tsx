@@ -1,7 +1,7 @@
 import { useLocation } from 'react-router-dom'
 import './RouteFallbackSkeleton.css'
 
-export type FallbackVariant = 'listing' | 'detail' | 'form'
+export type FallbackVariant = 'listing' | 'detail' | 'form' | 'restaurants'
 
 /**
  * Which shape the route fallback should take for a given pathname.
@@ -41,6 +41,10 @@ export function fallbackVariantFor(pathname: string): FallbackVariant {
   if (/^\/(places|restaurants|stays|blog|supplier)\/[^/]+(\/|$)/.test(path)) return 'detail'
   if (/^\/review\/[^/]+(\/|$)/.test(path)) return 'detail'
 
+  // The restaurants catalogue is rail-first and has no hero band — a hero
+  // flash would read as the wrong page.
+  if (path === '/restaurants') return 'restaurants'
+
   return 'listing'
 }
 
@@ -61,7 +65,7 @@ export default function RouteFallbackSkeleton() {
       aria-label="Loading page"
       role="status"
     >
-      {variant === 'detail' ? <DetailShape /> : variant === 'form' ? <FormShape /> : <ListingShape />}
+      {variant === 'detail' ? <DetailShape /> : variant === 'form' ? <FormShape /> : variant === 'restaurants' ? <RestaurantsShape /> : <ListingShape />}
     </div>
   )
 }
@@ -140,6 +144,34 @@ function DetailShape() {
         </div>
       </div>
     </>
+  )
+}
+
+/**
+ * Restaurants catalogue: rail-first, no hero. Section headings with card
+ * rails, then the dark owner banner — the geometry of the redesigned page.
+ */
+function RestaurantsShape() {
+  return (
+    <div className="route-skeleton__restaurants">
+      {[0, 1, 2].map((rail) => (
+        <div className="route-skeleton__rail" key={rail}>
+          <span className="route-skeleton__line route-skeleton__line--heading" />
+          <div className="route-skeleton__cards">
+            {[0, 1, 2, 3, 4].map((card) => (
+              <div className="route-skeleton__card" key={card}>
+                <div className="route-skeleton__card-media" />
+                <div className="route-skeleton__card-copy">
+                  <span className="route-skeleton__line" />
+                  <span className="route-skeleton__line route-skeleton__line--short" />
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      ))}
+      <div className="route-skeleton__banner" />
+    </div>
   )
 }
 
