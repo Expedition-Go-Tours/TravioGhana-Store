@@ -6,6 +6,13 @@ import useMediaQuery from '../../hooks/useMediaQuery'
 import { useRecentPlaces, type RecentPlace } from '../../lib/placeHistory'
 import type { PlaceSummary } from '../../hooks/usePlaces'
 
+/**
+ * The phone card width, in px. Matches what the discovery rails give a card at
+ * a 375px screen (PlaceRail.css lays 1.4 cards across the column), so a place
+ * card is the same width wherever it appears on the page.
+ */
+const MOBILE_CARD_WIDTH = 242
+
 function toPlaceSummary(item: RecentPlace): PlaceSummary {
   return {
     id: item.id,
@@ -45,7 +52,7 @@ export default function PlaceHistorySection() {
       title="Continue Exploring"
       className="recently-explored-rail"
       headingVariant="places"
-      cardWidth={isMobile ? 295 : isTablet ? 420 : 460}
+      cardWidth={isMobile ? MOBILE_CARD_WIDTH : isTablet ? 420 : 460}
     >
       {places.map((place, index) => (
         <div className="card-rail__item" key={place.slug ?? place.name}>
