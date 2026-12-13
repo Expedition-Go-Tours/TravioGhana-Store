@@ -469,7 +469,9 @@ export default function PlaceDetailPage() {
 
   // Attractions use the direct "tours that include this place" association.
   const { data: attractionTours } = useAttractionTours(!cityPlace && place ? place.name : null, 12)
-  const directTours = attractionTours ?? []
+  // Memoised so the rail below does not rebuild on every render while the
+  // request is still in flight (`?? []` would hand out a fresh array each time).
+  const directTours = useMemo(() => attractionTours ?? [], [attractionTours])
 
   // A place with no tour that names it falls back to the same place-scoped
   // listing the city pages use: /expedition/tours?place=<name> resolves the
@@ -497,7 +499,15 @@ export default function PlaceDetailPage() {
           <div className="place-detail__inner">
             <div className="place-detail__skeleton place-detail__skeleton--crumb" />
             <div className="place-detail__skeleton place-detail__skeleton--title" />
-            <div className="place-detail__skeleton place-detail__skeleton--gallery" />
+            {/* The gallery mosaic, in the loaded gallery's own split and box. */}
+            <div className="place-detail__skeleton-gallery">
+              <div className="place-detail__skeleton place-detail__skeleton--gallery-main" />
+              <div className="place-detail__skeleton-gallery__tiles">
+                <div className="place-detail__skeleton place-detail__skeleton--gallery-tile" />
+                <div className="place-detail__skeleton place-detail__skeleton--gallery-tile" />
+                <div className="place-detail__skeleton place-detail__skeleton--gallery-tile" />
+              </div>
+            </div>
           </div>
         </div>
         <Footer />

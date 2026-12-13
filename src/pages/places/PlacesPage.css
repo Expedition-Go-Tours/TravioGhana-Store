@@ -167,9 +167,7 @@
 /* The results grid follows the rail's column ladder — five, four, three, two —
    so a place card is the same object in a rail and in the results. The card
    scales its own type from its width, so no per-breakpoint overrides here. */
-.places-grid,
-.places-skeleton-cards,
-.places-skeleton-regions {
+.places-grid {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 16px;
@@ -180,25 +178,19 @@
 }
 
 @media (max-width: 1290px) {
-  .places-grid,
-  .places-skeleton-cards,
-  .places-skeleton-regions {
+  .places-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 
 @media (max-width: 1000px) {
-  .places-grid,
-  .places-skeleton-cards,
-  .places-skeleton-regions {
+  .places-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
 @media (max-width: 730px) {
-  .places-grid,
-  .places-skeleton-cards,
-  .places-skeleton-regions {
+  .places-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 14px;
   }
@@ -442,13 +434,29 @@
 /* ── Skeletons ───────────────────────────────────────────────────────────
    Each loading state mirrors the layout it replaces (region strip, rail rows,
    horizontal result rows) so the page never reflows when data lands. */
+/* ── Loading states ───────────────────────────────────────────────────────
+   Every block stands in for a specific row of the loaded page at that row's
+   own size — the card's photo ratio on both widths, its text rows, the rail's
+   own column ladder — so nothing moves when the data lands. */
+
 .places-skeleton-card__media,
 .places-skeleton-line,
 .places-skeleton-region,
-.places-skeleton-heading {
+.places-skeleton-heading,
+.places-skeleton-arrow {
   background: linear-gradient(100deg, #eef2ef 20%, #f7faf8 40%, #eef2ef 60%);
   background-size: 200% 100%;
   animation: places-shimmer 1.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .places-skeleton-card__media,
+  .places-skeleton-line,
+  .places-skeleton-region,
+  .places-skeleton-heading,
+  .places-skeleton-arrow {
+    animation: none;
+  }
 }
 
 .places-skeleton-card {
@@ -459,7 +467,8 @@
 }
 
 .places-skeleton-card__media {
-  /* Same portrait ratio as the card photo, so nothing jumps on load. */
+  /* The card photo's ratio: 1.205 on the desktop card and 1.45 on a phone,
+     where the crop widens to leave the text visible in one glance. */
   aspect-ratio: 1.205;
   border-radius: 16px;
 }
@@ -467,10 +476,9 @@
 .places-skeleton-card__body {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 14px 0 18px;
-  /* Loaded card text block: two title lines, the location row, the signature
-     row and the ruled footer. */
+  padding: 12px 2px 0;
+  /* The loaded card's text block: two title lines, the place row, the
+     signature row and the ruled footer. */
   min-height: 132px;
 }
 
@@ -479,33 +487,90 @@
   border-radius: 6px;
 }
 
-.places-skeleton-line--xs { width: 38%; }
-.places-skeleton-line--md { width: 62%; }
-.places-skeleton-line--lg { width: 85%; height: 15px; }
-.places-skeleton-line--pill { width: 46%; height: 20px; border-radius: 999px; }
+/* Each bar sits where the row it replaces sits: the title (clamped to two
+   lines), the place line, the signature line. */
+.places-skeleton-line--title {
+  width: 88%;
+  height: 15px;
+}
 
-.places-home__skeleton {
+.places-skeleton-line--title-2 {
+  width: 54%;
+  margin-bottom: 5px;
+}
+
+.places-skeleton-line--place {
+  width: 38%;
+  margin-top: 4px;
+}
+
+.places-skeleton-line--signature {
+  width: 62%;
+  margin-top: 7px;
+}
+
+.places-skeleton-card__foot {
   display: flex;
-  flex-direction: column;
-  gap: 34px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.places-skeleton-line--pill {
+  width: 32%;
+  height: 20px;
+  border-radius: 999px;
+}
+
+.places-skeleton-line--viewall {
+  width: 62px;
+  height: 14px;
+}
+
+.places-skeleton-arrow {
+  width: 36px;
+  height: 36px;
+  border: 1px solid #e5e4e7;
+  border-radius: 50%;
+}
+
+/* The rails carry their own 45px vertical rhythm (see .place-rail), so the
+   sections sit exactly where the loaded ones will. */
+.places-home__skeleton {
   margin-top: 10px;
 }
 
 .places-skeleton-rail {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 20px;
+}
+
+.places-skeleton-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.places-skeleton-head__actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
 
 .places-skeleton-heading {
+  /* The section title's own box (26px type at 1.15 line-height). */
   width: 260px;
-  height: 22px;
+  height: 30px;
   border-radius: 8px;
 }
 
 .places-skeleton-region {
-  height: 190px;
-  border-radius: 16px;
+  /* The region tile's ratio, so the strip is the height the tiles will be. */
+  aspect-ratio: 1.42;
+  border-radius: 17px;
 }
 
 /* Results grid keeps the previous page visible while the next one loads. */
@@ -564,6 +629,11 @@
   .places-page__inner {
     padding-left: 16px;
     padding-right: 16px;
+  }
+
+  /* Same crop as the card photo, which widens on phones. */
+  .places-skeleton-card__media {
+    aspect-ratio: 1.45;
   }
 
   .places-results__head,

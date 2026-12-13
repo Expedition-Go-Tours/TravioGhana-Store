@@ -199,6 +199,25 @@ describe('PlacesPage', () => {
     expect(document.querySelector('.places-home__skeleton')).not.toBeNull()
   })
 
+  it('stands the skeleton in for the rows it replaces', () => {
+    mockHomeState = { data: undefined, isLoading: true, isError: false }
+    renderPage()
+
+    // The section rows are rails, in the rails' own column ladder — so nothing
+    // moves when the data lands.
+    const tracks = document.querySelectorAll('.places-home__skeleton .place-rail__track')
+    expect(tracks.length).toBe(3)
+    // Each placeholder card carries the real card's rows: two title lines, the
+    // place row, the signature row and the ruled footer.
+    const card = document.querySelector('.places-skeleton-card')
+    expect(card?.querySelectorAll('.places-skeleton-line--title').length).toBe(2)
+    expect(card?.querySelector('.places-skeleton-line--place')).not.toBeNull()
+    expect(card?.querySelector('.places-skeleton-line--signature')).not.toBeNull()
+    expect(card?.querySelectorAll('.places-skeleton-card__foot .places-skeleton-line--pill').length).toBe(2)
+    // The region strip is tile-shaped, not a fixed-height block.
+    expect(document.querySelector('.places-skeleton-region')).not.toBeNull()
+  })
+
   it('renders every rail with the places card, linking to the place page', () => {
     renderPage()
 

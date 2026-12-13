@@ -131,16 +131,24 @@ function PlaceRailGroup({ rail, action }: { rail: PlaceRailData; action?: ReactN
   )
 }
 
-/** Card-shaped placeholder that matches PlaceCard's geometry on both widths. */
+/**
+ * Card-shaped placeholder. Every block stands in for a row of the real card —
+ * two title lines, the place row, the signature row and the ruled footer — at
+ * that row's own height, so the card does not change size when it loads.
+ */
 function PlaceCardSkeleton() {
   return (
     <div className="places-skeleton-card" aria-hidden="true">
       <div className="places-skeleton-card__media" />
       <div className="places-skeleton-card__body">
-        <span className="places-skeleton-line places-skeleton-line--xs" />
-        <span className="places-skeleton-line places-skeleton-line--lg" />
-        <span className="places-skeleton-line places-skeleton-line--md" />
-        <span className="places-skeleton-line places-skeleton-line--pill" />
+        <span className="places-skeleton-line places-skeleton-line--title" />
+        <span className="places-skeleton-line places-skeleton-line--title places-skeleton-line--title-2" />
+        <span className="places-skeleton-line places-skeleton-line--place" />
+        <span className="places-skeleton-line places-skeleton-line--signature" />
+        <div className="places-skeleton-card__foot">
+          <span className="places-skeleton-line places-skeleton-line--pill" />
+          <span className="places-skeleton-line places-skeleton-line--pill" />
+        </div>
       </div>
     </div>
   )
@@ -157,27 +165,45 @@ function PlacesResultsSkeleton({ count = 8 }: { count?: number }) {
   )
 }
 
-/** Home loading state: region strip then two rail rows, mirroring the real page. */
+/**
+ * One skeleton section, in the real rail's own geometry: the same heading row
+ * (title, "View all", the two arrows) and the same container-driven card
+ * ladder, so the row is already the right shape when the data lands.
+ */
+function PlacesRailSkeleton({ children }: { children: ReactNode }) {
+  return (
+    <div className="place-rail places-skeleton-rail">
+      <div className="places-skeleton-head">
+        <span className="places-skeleton-heading" />
+        <div className="places-skeleton-head__actions">
+          <span className="places-skeleton-line places-skeleton-line--viewall" />
+          <span className="places-skeleton-arrow" />
+          <span className="places-skeleton-arrow" />
+        </div>
+      </div>
+      <div className="place-rail__track">{children}</div>
+    </div>
+  )
+}
+
+/**
+ * Home loading state: the three sections the page paints first — the region
+ * rail and the first two card rails — in the rails' own geometry and rhythm.
+ */
 function PlacesHomeSkeleton() {
   return (
     <div className="places-home__skeleton" aria-hidden="true" aria-busy="true">
-      <div className="places-skeleton-rail">
-        <span className="places-skeleton-heading" />
-        <div className="places-skeleton-regions">
-          {Array.from({ length: 5 }).map((_, index) => (
-            <div className="places-skeleton-region" key={index} />
-          ))}
-        </div>
-      </div>
+      <PlacesRailSkeleton>
+        {Array.from({ length: 5 }).map((_, index) => (
+          <div className="places-skeleton-region" key={index} />
+        ))}
+      </PlacesRailSkeleton>
       {[0, 1].map((row) => (
-        <div className="places-skeleton-rail" key={row}>
-          <span className="places-skeleton-heading" />
-          <div className="places-skeleton-cards">
-            {Array.from({ length: 5 }).map((_, index) => (
-              <PlaceCardSkeleton key={index} />
-            ))}
-          </div>
-        </div>
+        <PlacesRailSkeleton key={row}>
+          {Array.from({ length: 5 }).map((_, index) => (
+            <PlaceCardSkeleton key={index} />
+          ))}
+        </PlacesRailSkeleton>
       ))}
     </div>
   )
