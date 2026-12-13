@@ -1,6 +1,6 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { fetchWithAuth } from '../lib/api'
-import { useStoredCoordinates } from './useStoredCoordinates'
+import { usePlacePosition } from './usePlacePosition'
 
 export type PlaceTag = 'featured' | 'popular' | 'hidden-gem' | 'top-rated' | 'family' | 'scenic'
 
@@ -164,15 +164,17 @@ export async function fetchPlacesHome(lat: number | null, lng: number | null): P
 /**
  * The 21 scored sections behind the Places index — region tiles, a nearby
  * rail, ten themed rails, two curated lists and seven ranking rails. The
- * stored location (when the traveller has opted in) feeds the Nearby rail and
- * re-ranks the rest; without it the national order stands.
+ * traveller's position (the shared device fix, or the network's city-level
+ * guess) feeds the Nearby rail and re-ranks the rest; without one the API
+ * omits Nearby and the national order stands.
  */
 export function usePlacesHome(enabled = true) {
   // Subscribe, not a one-off read: turning location on has to change the query
-  // key or the request keeps going out without a fix and Nearby stays national.
-  const coords = useStoredCoordinates()
-  const lat = coords?.lat ?? null
-  const lng = coords?.lng ?? null
+  // key or the request keeps going out without a fix. A network-level guess
+  // (city, not street) covers the traveller who never taps "Use my location".
+  const position = usePlacePosition()
+  const lat = position?.lat ?? null
+  const lng = position?.lng ?? null
   return useQuery({
     queryKey: ['places', 'home', lat, lng],
     queryFn: () => fetchPlacesHome(lat, lng),
@@ -244,10 +246,10 @@ export function usePlacesDirectory({
   page?: number
   enabled?: boolean
 } = {}) {
-  const coords = useStoredCoordinates()
+  const position = usePlacePosition()
   return useQuery({
-    queryKey: ['places', 'directory', limit, q, region, category, sort, minRating, page, coords?.lat, coords?.lng],
-    queryFn: () => fetchDirectory(limit, q, region, category, sort, minRating, page, coords?.lat ?? null, coords?.lng ?? null),
+    queryKey: ['places', 'directory', limit, q, region, category, sort, minRating, page, position?.lat, position?.lng],
+    queryFn: () => fetchDirectory(limit, q, region, category, sort, minRating, page, position?.lat ?? null, position?.lng ?? null),
     // Keep the current page on screen while the next one loads — avoids the
     // skeleton flash and the empty-state flicker on every filter change.
     placeholderData: keepPreviousData,

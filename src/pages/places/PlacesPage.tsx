@@ -17,7 +17,7 @@ import {
   type PlaceRail as PlaceRailData,
   type PlaceRegionSummary,
 } from '../../hooks/usePlaces'
-import { useStoredCoordinates } from '../../hooks/useStoredCoordinates'
+import { usePlacePosition } from '../../hooks/usePlacePosition'
 import './PlacesPage.css'
 
 /**
@@ -241,11 +241,12 @@ function PlacesErrorState({ onRetry }: { onRetry: () => void }) {
 
 export default function PlacesPage() {
   const [params, setParams] = useSearchParams()
-  // Location is the only thing that makes "Places Nearby" true. Without a fix
-  // the API ranks nationally, so the section asks for one instead of showing
-  // an unrelated list under a Nearby heading.
-  const coords = useStoredCoordinates()
-  const hasFix = coords != null
+  // Location is the only thing that makes "Places Nearby" true: the shared
+  // device fix when there is one, otherwise the network's city-level guess.
+  // With neither, the API omits the rail and this page asks for the one thing
+  // the section needs instead of showing an unrelated list under that heading.
+  const position = usePlacePosition()
+  const hasFix = position != null
   const q = (params.get('q') || '').trim()
   const region = params.get('region') || ''
   const category = params.get('category') || ''
@@ -384,7 +385,11 @@ export default function PlacesPage() {
                       ? 'Turn on location to sort by distance'
                       : isDirectoryFetching
                         ? 'Searching…'
-                        : `${total} ${total === 1 ? 'place' : 'places'} found`}
+                        : `${total} ${total === 1 ? 'place' : 'places'} found${
+                            section === 'nearby' && position?.accuracy === 'approximate'
+                              ? ' · ordered from an approximate position'
+                              : ''
+                          }`}
                   </p>
                 </div>
                 <button type="button" className="places-results__clear" onClick={clearFilters}>
@@ -506,10 +511,17 @@ export default function PlacesPage() {
                 ))}
               </PlaceRail>
 
-              {/* Places Nearby — the rail only when there is a fix; otherwise
-                  the slot asks for one, because a national best-of list under
-                  a "Nearby" heading is simply wrong. */}
-              {!hasFix && <PlacesNearbyPrompt title={SECTION_TITLES.nearby} />}
+              {/* Places Nearby — the rail whenever there is a position to rank
+                  by. With none, the slot asks for one, because a national
+                  best-of list under a "Nearby" heading is simply wrong. A
+                  network-level guess does fill the rail, but its distances are
+                  only city-accurate, so it carries its own note and the offer
+                  to sharpen them. */}
+              {!hasFix ? (
+                <PlacesNearbyPrompt title={SECTION_TITLES.nearby} />
+              ) : position?.accuracy === 'approximate' ? (
+                <PlacesNearbyPrompt approximate={position.city ?? 'you'} />
+              ) : null}
 
               {/* The discovery rails, in the requested order. The first two
                   paint with the page — three sections of real content above

@@ -2,15 +2,26 @@ import SectionHeading from '../SectionHeading'
 import { useLocationSharing } from '../../hooks/useLocationSharing'
 import './PlacesNearbyPrompt.css'
 
+interface PlacesNearbyPromptProps {
+  /** Renders the "Places Nearby" heading (the standalone slot, not the rail). */
+  title?: string
+  /**
+   * Set when a city-level guess already fills the rail. The bar then offers the
+   * exact position instead of asking for one at all.
+   */
+  approximate?: string | null
+}
+
 /**
- * The "Places Nearby" slot before the traveller shares a position.
+ * The location bar for the "Places Nearby" section.
  *
- * The API can only rank by distance when the request carries a fix, and the
- * browser's location prompt may only appear after an explicit gesture — so
- * without this the rail quietly showed a national best-of list under a
- * "Nearby" heading. Instead the slot asks for the one thing the section needs.
+ * Two states. With no position at all it stands in for the rail and asks for
+ * the one thing the section needs — the browser's location prompt may only
+ * follow a user gesture, so this button is the gesture. With a network-level
+ * guess in hand the rail is already filled; this becomes a one-line offer to
+ * sharpen it from "around Accra" to the traveller's actual position.
  */
-export default function PlacesNearbyPrompt({ title }: { title?: string }) {
+export default function PlacesNearbyPrompt({ title, approximate }: PlacesNearbyPromptProps) {
   const { status, permission, enable, retry } = useLocationSharing()
 
   const unsupported = status === 'unsupported' || permission === 'unsupported'
@@ -30,7 +41,13 @@ export default function PlacesNearbyPrompt({ title }: { title?: string }) {
     ? 'Finding your location…'
     : blocked || failed
       ? 'Try again'
-      : 'Use my location'
+      : approximate
+        ? 'Use my exact location'
+        : 'Use my location'
+
+  const copy = approximate
+    ? `These are the places around ${approximate}, roughly — your network’s idea of where you are.`
+    : 'Turn on location to fill this row with the places around you — nearest first, not just the famous ones.'
 
   const request = () => {
     void (blocked || failed ? retry() : enable())
@@ -40,10 +57,7 @@ export default function PlacesNearbyPrompt({ title }: { title?: string }) {
     <section className={`place-rail places-nearby${title ? '' : ' places-nearby--inline'}`}>
       {title && <SectionHeading title={title} variant="places" />}
       <div className="places-nearby__panel">
-        <p className="places-nearby__copy">
-          Turn on location to fill this row with the places around you — nearest
-          first, not just the famous ones.
-        </p>
+        <p className="places-nearby__copy">{copy}</p>
         {!unsupported && (
           <button
             type="button"

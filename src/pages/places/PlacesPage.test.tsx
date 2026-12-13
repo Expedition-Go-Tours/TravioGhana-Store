@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import VerticalShell from '../../components/VerticalShell'
 import { fireEvent, render, screen } from '@testing-library/react'
@@ -96,11 +96,16 @@ vi.mock('../../hooks/usePlaces', () => ({
   usePlacesDirectory: () => ({ ...mockDirectoryState, refetch: refetchDirectory }),
 }))
 
-// The traveller's saved position. `null` is the default browser: location
-// sharing is opt-in, so most visits start without a fix.
-let mockCoords: { lat: number; lng: number } | null = null
-vi.mock('../../hooks/useStoredCoordinates', () => ({
-  useStoredCoordinates: () => mockCoords,
+// The traveller's position: the shared device fix when there is one, otherwise
+// the network's city-level guess. `null` means neither is available.
+let mockPosition: {
+  lat: number
+  lng: number
+  accuracy: 'exact' | 'approximate'
+  city: string | null
+} | null = null
+vi.mock('../../hooks/usePlacePosition', () => ({
+  usePlacePosition: () => mockPosition,
 }))
 
 function renderPage(path = '/places') {
@@ -115,9 +120,23 @@ function renderPage(path = '/places') {
   )
 }
 
+/** jsdom ships no geolocation; without one the prompt reports an unsupported
+    device and hides its action, so give the page a phone's API to talk to. */
+function installGeolocation() {
+  Object.defineProperty(navigator, 'geolocation', {
+    configurable: true,
+    value: { getCurrentPosition: vi.fn() },
+  })
+  Object.defineProperty(navigator, 'permissions', {
+    configurable: true,
+    value: { query: vi.fn(async () => ({ state: 'prompt' })) },
+  })
+}
+
 describe('PlacesPage', () => {
   beforeEach(() => {
-    mockCoords = null
+    installGeolocation()
+    mockPosition = null
     mockHomeState = { data: home, isLoading: false, isError: false }
     mockDirectoryState = {
       data: { rows: directory, total: directory.length, page: 1, pages: 2 },
@@ -127,6 +146,11 @@ describe('PlacesPage', () => {
     }
     refetchHome.mockReset()
     refetchDirectory.mockReset()
+  })
+
+  afterEach(() => {
+    Reflect.deleteProperty(navigator, 'geolocation')
+    Reflect.deleteProperty(navigator, 'permissions')
   })
 
   it('renders the 21 sections in the prototype order', () => {
@@ -239,14 +263,27 @@ describe('PlacesPage', () => {
     expect(screen.getByText(/Turn on location to fill this row/)).toBeInTheDocument()
   })
 
-  it('renders the Nearby rail with a real position', () => {
-    mockCoords = { lat: 5.6037, lng: -0.187 }
+  it('renders the Nearby rail with the shared device position', () => {
+    mockPosition = { lat: 5.6037, lng: -0.187, accuracy: 'exact', city: null }
     renderPage()
 
     const nearby = screen.getByRole('link', { name: /Nearby Place/ })
     expect(nearby).toHaveAttribute('href', '/places/nearby-place')
     expect(nearby.closest('.place-card')).not.toBeNull()
     expect(screen.queryByText(/Turn on location to fill this row/)).toBeNull()
+    expect(screen.queryByText(/roughly/)).toBeNull()
+  })
+
+  it('fills Nearby from the network without asking, and says the position is approximate', () => {
+    mockPosition = { lat: 5.6037, lng: -0.187, accuracy: 'approximate', city: 'Accra' }
+    renderPage()
+
+    // No prompt and no button-first row: the rail is already there…
+    expect(screen.getByRole('link', { name: /Nearby Place/ })).toBeInTheDocument()
+    expect(screen.queryByText(/Turn on location to fill this row/)).toBeNull()
+    // …with the caveat and the offer to sharpen it.
+    expect(screen.getByText(/places around Accra, roughly/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Use my exact location' })).toBeInTheDocument()
   })
 
   it('asks for a position when Nearby is opened from the sort menu', () => {
