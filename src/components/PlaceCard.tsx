@@ -2,52 +2,23 @@ import { createElement, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   ArrowRight,
-  Building2,
-  Church,
-  Coffee,
-  Dices,
   Gem,
-  Hotel,
-  Landmark,
   MapPin,
   Mountain,
-  ShoppingBasket,
   Sparkles,
   Star,
-  Ticket,
   TrendingUp,
-  Trees,
   Users,
-  Waves,
   type LucideIcon,
 } from 'lucide-react'
 import OptimizedImage from './shared/OptimizedImage'
 import { toPlaceWishlistItem, useOptionalWishlist } from '../context/WishlistContext'
 import { trackPlaceClick, trackPlaceSaved } from '../lib/analytics'
+import { placeIcon } from '../lib/placeIcons'
 import { placeSignature } from '../data/placeSignatures'
 import type { PlaceSummary, PlaceTag } from '../hooks/usePlaces'
 import './TourCard.css'
 import './PlaceCard.css'
-
-/** Category → glyph, shared by the no-photo placeholder and the signature line. */
-const PLACE_ICONS: { re: RegExp; Icon: LucideIcon }[] = [
-  { re: /castle|fort|palace|museum|memorial|heritage|ruin|landmark|monument|theatre|gallery|art/i, Icon: Landmark },
-  { re: /market|shopping|mall|gift|shop|boutique/i, Icon: ShoppingBasket },
-  { re: /beach|waterfront|coast|island|estuary|lake/i, Icon: Waves },
-  { re: /park|reserve|sanctuary|forest|garden|zoo|wildlife|nature|conservation/i, Icon: Trees },
-  { re: /church|cathedral|mosque|temple|diocese/i, Icon: Church },
-  { re: /casino|games|adventure|entertainment|cinema/i, Icon: Dices },
-  { re: /dining|café|cafe|restaurant|food|bar|grill|night/i, Icon: Coffee },
-  { re: /hotel|resort|lodge|guest/i, Icon: Hotel },
-  { re: /tour|travel|experience|shuttle|taxi/i, Icon: Ticket },
-  { re: /mountain|hill|river|waterfall|scenic/i, Icon: Mountain },
-  { re: /spa|fitness|wellness|studio/i, Icon: Building2 },
-]
-
-function placeIcon(category: string | null | undefined): LucideIcon {
-  const text = String(category || '')
-  return PLACE_ICONS.find((entry) => entry.re.test(text))?.Icon ?? MapPin
-}
 
 const PLACE_TAGS: Record<PlaceTag, { label: string; Icon: LucideIcon }> = {
   featured: { label: 'Featured', Icon: Sparkles },

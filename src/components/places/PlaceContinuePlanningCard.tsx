@@ -1,8 +1,9 @@
 import { Link, useNavigate } from 'react-router-dom'
-import { Heart, MapPin, Star } from 'lucide-react'
+import { Building2, Heart, Landmark, MapPin, Star } from 'lucide-react'
 import OptimizedImage from '../shared/OptimizedImage'
 import { toPlaceWishlistItem, useOptionalWishlist } from '../../context/WishlistContext'
 import { trackPlaceClick } from '../../lib/analytics'
+import { placeIcon } from '../../lib/placeIcons'
 import type { PlaceSummary } from '../../hooks/usePlaces'
 import '../ContinuePlanningCard.css'
 import './PlaceContinuePlanningCard.css'
@@ -30,6 +31,12 @@ export default function PlaceContinuePlanningCard({ place }: { place: PlaceSumma
   const facts = [place.category]
     .filter((value): value is string => Boolean(value))
     .map((value) => value.charAt(0).toUpperCase() + value.slice(1))
+  // One icon per idea: the badge says what kind of thing this is, the location
+  // line says where it is, the category row says what you do there. The pin
+  // belongs to the location alone — three of them on one card reads as three
+  // places.
+  const TypeIcon = place.type === 'city' ? Building2 : Landmark
+  const CategoryIcon = placeIcon(place.category)
 
   const openPlace = (event?: React.MouseEvent) => {
     const wantsNewTab =
@@ -79,7 +86,7 @@ export default function PlaceContinuePlanningCard({ place }: { place: PlaceSumma
           fit="crop"
         />
         <span className="cp-card-type-badge cp-card-type-badge-default place-cp-card__badge">
-          <MapPin size={11} strokeWidth={2.4} aria-hidden="true" />
+          <TypeIcon size={11} strokeWidth={2.4} aria-hidden="true" />
           {place.type === 'city' ? 'City' : 'Place'}
         </span>
         {canSave && (
@@ -121,7 +128,7 @@ export default function PlaceContinuePlanningCard({ place }: { place: PlaceSumma
           <ul className="cp-card-facts">
             {facts.map((fact) => (
               <li key={fact}>
-                <MapPin size={12} strokeWidth={2.2} aria-hidden="true" />
+                <CategoryIcon size={12} strokeWidth={2.2} aria-hidden="true" />
                 <span>{fact}</span>
               </li>
             ))}

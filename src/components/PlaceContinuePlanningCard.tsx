@@ -1,5 +1,5 @@
 import { Link, useNavigate } from 'react-router-dom'
-import { Heart, MapPin, Star, Tag } from 'lucide-react'
+import { Building2, Heart, Landmark, MapPin, Star, Tag } from 'lucide-react'
 import { toast } from 'sonner'
 import i18n from '../i18n/config'
 import OptimizedImage from './shared/OptimizedImage'
@@ -99,8 +99,12 @@ export default function PlaceContinuePlanningCard({
           <span className="place-cp-card__no-image">No photo yet</span>
         )}
         <span className="cp-card-type-badge cp-card-type-badge-default place-cp-card__badge">
-          <MapPin size={11} strokeWidth={2.4} aria-hidden="true" />
-          Place
+          {place.type === 'city' ? (
+            <Building2 size={11} strokeWidth={2.4} aria-hidden="true" />
+          ) : (
+            <Landmark size={11} strokeWidth={2.4} aria-hidden="true" />
+          )}
+          {place.type === 'city' ? 'City' : 'Place'}
         </span>
         <button
           type="button"
