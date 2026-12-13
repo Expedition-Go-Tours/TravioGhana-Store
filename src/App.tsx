@@ -7,6 +7,7 @@ import PreviewBanner from './components/PreviewBanner'
 import RouteErrorBoundary from './components/RouteErrorBoundary'
 import RouteFallbackSkeleton from './components/RouteFallbackSkeleton'
 import TourDetailSkeleton from './components/tour-detail/TourDetailSkeleton'
+import RestaurantDetailSkeleton from './pages/restaurants/RestaurantDetailSkeleton'
 import VerticalShell from './components/VerticalShell'
 import SupportPageSkeleton from './components/support/SupportPageSkeleton'
 import ConnectivityToaster from './components/ConnectivityToaster'
@@ -370,7 +371,14 @@ function AppContent() {
             <Route path="activity" element={<DashboardActivityPage />} />
             <Route path="settings" element={<DashboardSettingsPage />} />
           </Route>
-          <Route path="/restaurants/:slug" element={<RestaurantDetailPage />} />
+          <Route
+            path="/restaurants/:slug"
+            element={
+              <Suspense fallback={<RestaurantDetailSkeleton />}>
+                <RestaurantDetailPage />
+              </Suspense>
+            }
+          />
           <Route path="/stays/bookings" element={<StayBookingsPage />} />
           <Route path="/stays/bookings/:id" element={<StayBookingPage />} />
           {/* PayPal appends its own token/PayerID to the backend return URL. */}
