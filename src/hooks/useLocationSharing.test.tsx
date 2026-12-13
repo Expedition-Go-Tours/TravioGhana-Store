@@ -2,6 +2,7 @@ import { act, renderHook, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { clearConsent, writeConsent } from '../lib/cookieConsent'
 import { resetPendingWrites } from '../lib/consentGatedStorage'
+import { storeLocation } from '../lib/analytics'
 import { isLocationSharingEnabled, setLocationSharingEnabled } from '../lib/locationSharing'
 import { useLocationSharing } from './useLocationSharing'
 
@@ -98,6 +99,20 @@ describe('useLocationSharing', () => {
     await waitFor(() => expect(result.current.status).toBe('ready'))
     expect(getCurrentPosition).toHaveBeenCalledTimes(1)
     expect(result.current.coords).toEqual({ lat: 5.55, lng: -0.19 })
+  })
+
+  it('reuses a recent stored fix instead of asking the device again', async () => {
+    setLocationSharingEnabled(true)
+    storeLocation(5.58, -0.2)
+    const getCurrentPosition = installGeolocation((success) => success(position(5.55, -0.19)))
+    installPermissions('granted')
+
+    const { result } = renderHook(() => useLocationSharing())
+    await flushLocationSync()
+
+    await waitFor(() => expect(result.current.status).toBe('ready'))
+    expect(getCurrentPosition).not.toHaveBeenCalled()
+    expect(result.current.coords).toEqual({ lat: 5.58, lng: -0.2 })
   })
 
   it('enable() requests the position from a user gesture and persists the opt-in', async () => {

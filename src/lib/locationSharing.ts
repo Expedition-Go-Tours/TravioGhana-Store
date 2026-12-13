@@ -12,7 +12,7 @@
  * the device; withdrawing consent removes it.
  */
 
-import { clearStoredLocation, storeLocation, trackLocationShared } from './analytics'
+import { clearStoredLocation, getStoredLocation, storeLocation, trackLocationShared } from './analytics'
 import { readGated, removeGated, writeGated } from './consentGatedStorage'
 
 /** Preference key — `'on'` means the traveller chose to share their location. */
@@ -94,17 +94,34 @@ export function requestCurrentCoordinates(options?: PositionOptions): Promise<Lo
 }
 
 /**
+ * Persist a refreshed position without recording it as a new share, and tell
+ * every subscriber when it actually moved. Used by the silent re-resolve that
+ * keeps the 24h fix alive for a traveller who already opted in.
+ */
+export function refreshSharedCoordinates(coords: UserCoordinates): void {
+  const previous = getStoredLocation()
+  storeLocation(coords.lat, coords.lng)
+  // Only announce a real change: the subscription that triggers a silent
+  // resolve listens to this event, and echoing a same-position update would
+  // bounce it back into another resolve.
+  if (!previous || previous.lat !== coords.lat || previous.lng !== coords.lng) {
+    emitLocationSharingChange()
+  }
+}
+
+/**
  * Remember coordinates the traveller opted into sharing (24h TTL) and record
  * the analytics event. Only ever called after an explicit opt-in.
  */
 export function rememberSharedCoordinates(coords: UserCoordinates): void {
-  storeLocation(coords.lat, coords.lng)
+  refreshSharedCoordinates(coords)
   trackLocationShared(coords.lat, coords.lng)
 }
 
 /** Forget the stored coordinates when sharing is switched off. */
 export function forgetSharedCoordinates(): void {
   clearStoredLocation()
+  emitLocationSharingChange()
 }
 
 /** Subscribe to preference changes — same tab and other tabs. */
