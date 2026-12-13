@@ -104,6 +104,13 @@ export const CUISINE_IMAGE_SETS: Record<string, string[]> = {
     'https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e4/Latte_and_dark_coffee.jpg/960px-Latte_and_dark_coffee.jpg',
     'https://thumb.wikimedia.org/wikipedia/commons/thumb/8/85/Making_of_Latte_art_of_cappuccino_on_Coffee_Right_in_Brno%2C_Brno-City_District.jpg/960px-Making_of_Latte_art_of_cappuccino_on_Coffee_Right_in_Brno%2C_Brno-City_District.jpg',
   ],
+  mexican: [
+    'https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5b/Mexican_Taco.jpg/960px-Mexican_Taco.jpg',
+    'https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f8/Tacos_de_pescado_estilo_Ensenada.jpg/960px-Tacos_de_pescado_estilo_Ensenada.jpg',
+    'https://thumb.wikimedia.org/wikipedia/commons/thumb/8/87/Oaxacalifornia_Burrito_cross_section.jpg/960px-Oaxacalifornia_Burrito_cross_section.jpg',
+    'https://thumb.wikimedia.org/wikipedia/commons/thumb/7/79/Mexican_Quesadilla.jpg/960px-Mexican_Quesadilla.jpg',
+    'https://thumb.wikimedia.org/wikipedia/commons/thumb/4/41/New_Mexican_food.jpg/960px-New_Mexican_food.jpg',
+  ],
   french: [
     'https://thumb.wikimedia.org/wikipedia/commons/thumb/7/75/Creme_brulee_dessert_at_jellyfish_seafood_restaurant.jpg/960px-Creme_brulee_dessert_at_jellyfish_seafood_restaurant.jpg',
     'https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0f/Breakfast_at_a_cafe_with_croissant_and_jam_in_the_morning.jpg/960px-Breakfast_at_a_cafe_with_croissant_and_jam_in_the_morning.jpg',
