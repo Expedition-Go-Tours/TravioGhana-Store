@@ -56,8 +56,10 @@ function MoodCard({
           }
         }}
       />
-      <span className="mood-tag">{item.label}</span>
-      <span className="mood-count">{countLabel(item.count, item)}</span>
+      <div className="mood-badges">
+        <span className="mood-tag">{item.label}</span>
+        <span className="mood-count">{countLabel(item.count, item)}</span>
+      </div>
       <div className="mood-gradient" />
       <div className="mood-footer">
         <h3 className="mood-card-title">{item.label}</h3>
