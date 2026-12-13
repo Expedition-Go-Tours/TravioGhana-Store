@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import VerticalShell from '../../components/VerticalShell'
 import { fireEvent, render, screen } from '@testing-library/react'
@@ -96,16 +96,18 @@ vi.mock('../../hooks/usePlaces', () => ({
   usePlacesDirectory: () => ({ ...mockDirectoryState, refetch: refetchDirectory }),
 }))
 
-// The traveller's position: the shared device fix when there is one, otherwise
-// the network's city-level guess. `null` means neither is available.
-let mockPosition: {
-  lat: number
-  lng: number
-  accuracy: 'exact' | 'approximate'
-  city: string | null
-} | null = null
-vi.mock('../../hooks/usePlacePosition', () => ({
-  usePlacePosition: () => mockPosition,
+// Where the "Nearby" sections measure from: the traveller's shared position
+// when there is one, otherwise a city — auto-detected from their network or
+// picked by hand. There is no location button to mock: the row fills itself.
+let mockNearby: {
+  city: string
+  setCity: (city: string | null) => void
+  nearMe: boolean
+  position: { lat: number; lng: number }
+}
+vi.mock('../../hooks/useNearbyPlace', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../hooks/useNearbyPlace')>()),
+  useNearbyPlace: () => mockNearby,
 }))
 
 function renderPage(path = '/places') {
@@ -120,23 +122,14 @@ function renderPage(path = '/places') {
   )
 }
 
-/** jsdom ships no geolocation; without one the prompt reports an unsupported
-    device and hides its action, so give the page a phone's API to talk to. */
-function installGeolocation() {
-  Object.defineProperty(navigator, 'geolocation', {
-    configurable: true,
-    value: { getCurrentPosition: vi.fn() },
-  })
-  Object.defineProperty(navigator, 'permissions', {
-    configurable: true,
-    value: { query: vi.fn(async () => ({ state: 'prompt' })) },
-  })
-}
-
 describe('PlacesPage', () => {
   beforeEach(() => {
-    installGeolocation()
-    mockPosition = null
+    mockNearby = {
+      city: 'Accra',
+      setCity: vi.fn(),
+      nearMe: false,
+      position: { lat: 5.6037, lng: -0.187 },
+    }
     mockHomeState = { data: home, isLoading: false, isError: false }
     mockDirectoryState = {
       data: { rows: directory, total: directory.length, page: 1, pages: 2 },
@@ -148,18 +141,12 @@ describe('PlacesPage', () => {
     refetchDirectory.mockReset()
   })
 
-  afterEach(() => {
-    Reflect.deleteProperty(navigator, 'geolocation')
-    Reflect.deleteProperty(navigator, 'permissions')
-  })
-
   it('renders the 21 sections in the prototype order', () => {
     renderPage()
 
     const headings = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)
-    // Region tiles lead, then the 20 discovery rails, exactly as ordered.
-    // Without a position the Nearby slot is the location prompt, which keeps
-    // the same heading and therefore the same order.
+    // Region tiles lead, then the 20 discovery rails, exactly as ordered —
+    // Nearby included, because the row fills itself from a city or a position.
     expect(headings).toEqual([
       'Explore Ghana by Region',
       ...rails.map((rail) => rail.title),
@@ -255,44 +242,40 @@ describe('PlacesPage', () => {
     expect(score?.getAttribute('aria-label')).toContain('Tripadvisor')
   })
 
-  it('asks for a position instead of showing a national list under "Nearby"', () => {
+  it('fills "Places Nearby" without asking — there is no location button', () => {
     renderPage()
 
     expect(screen.getByRole('heading', { name: 'Places Nearby' })).toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: /Nearby Place/ })).toBeNull()
-    expect(screen.getByText(/Turn on location to fill this row/)).toBeInTheDocument()
-  })
-
-  it('renders the Nearby rail with the shared device position', () => {
-    mockPosition = { lat: 5.6037, lng: -0.187, accuracy: 'exact', city: null }
-    renderPage()
-
-    const nearby = screen.getByRole('link', { name: /Nearby Place/ })
-    expect(nearby).toHaveAttribute('href', '/places/nearby-place')
-    expect(nearby.closest('.place-card')).not.toBeNull()
-    expect(screen.queryByText(/Turn on location to fill this row/)).toBeNull()
-    expect(screen.queryByText(/roughly/)).toBeNull()
-  })
-
-  it('fills Nearby from the network without asking, and says the position is approximate', () => {
-    mockPosition = { lat: 5.6037, lng: -0.187, accuracy: 'approximate', city: 'Accra' }
-    renderPage()
-
-    // No prompt and no button-first row: the rail is already there…
     expect(screen.getByRole('link', { name: /Nearby Place/ })).toBeInTheDocument()
-    expect(screen.queryByText(/Turn on location to fill this row/)).toBeNull()
-    // …with the caveat and the offer to sharpen it.
-    expect(screen.getByText(/places around Accra, roughly/)).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Use my exact location' })).toBeInTheDocument()
+    // The picker is the only control: nothing to click to "allow" anything.
+    expect(screen.getByRole('combobox', { name: 'Showing' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /location/i })).toBeNull()
+    expect(screen.queryByText(/Turn on location/)).toBeNull()
   })
 
-  it('asks for a position when Nearby is opened from the sort menu', () => {
+  it('centres the row on the detected city and lists the others', () => {
+    renderPage()
+
+    const picker = screen.getByRole('combobox', { name: 'Showing' })
+    expect(picker).toHaveValue('Accra')
+    expect(screen.getAllByRole('option').map((option) => option.textContent))
+      .toEqual(['Accra', 'Kumasi', 'Takoradi', 'Cape Coast', 'Tamale', 'Ho'])
+  })
+
+  it('offers "Near me" once the traveller has shared a position', () => {
+    mockNearby = { ...mockNearby, nearMe: true }
+    renderPage()
+
+    expect(screen.getByRole('combobox', { name: 'Showing' })).toHaveValue('near-me')
+    expect(screen.getByRole('option', { name: 'Near me' })).toBeInTheDocument()
+  })
+
+  it('lists the ranked places when Nearby is opened from the sort menu', () => {
     renderPage('/places?section=nearby')
 
     expect(screen.getByRole('heading', { name: 'Places Nearby' })).toBeInTheDocument()
-    expect(screen.getByText(/Turn on location to fill this row/)).toBeInTheDocument()
-    expect(screen.getByText('Turn on location to sort by distance')).toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: /Cape Coast Castle/ })).toBeNull()
+    expect(screen.getByText(/places found/)).toBeInTheDocument()
+    expect(screen.queryByText(/Turn on location/)).toBeNull()
   })
 
   it('links region tiles to their filtered views', () => {

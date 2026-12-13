@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Search, Sparkles } from 'lucide-react'
 import { trackPlaceFilter } from '../../lib/analytics'
@@ -8,7 +8,7 @@ import PlaceCard from '../../components/PlaceCard'
 import OptimizedImage from '../../components/shared/OptimizedImage'
 import PlaceHistorySection from '../../components/places/PlaceHistorySection'
 import PlaceRail from '../../components/places/PlaceRail'
-import PlacesNearbyPrompt from '../../components/places/PlacesNearbyPrompt'
+import PlacesNearbyControls from '../../components/places/PlacesNearbyControls'
 import Footer from '../../components/Footer'
 import SEO, { SITE_URL, buildBreadcrumbSchema } from '../../components/SEO'
 import {
@@ -17,7 +17,7 @@ import {
   type PlaceRail as PlaceRailData,
   type PlaceRegionSummary,
 } from '../../hooks/usePlaces'
-import { usePlacePosition } from '../../hooks/usePlacePosition'
+import { useNearbyPlace } from '../../hooks/useNearbyPlace'
 import './PlacesPage.css'
 
 /**
@@ -115,9 +115,9 @@ function RegionTile({ region }: { region: PlaceRegionSummary }) {
  * full ranked list for that section, and the cards. Extracted so the eager and
  * the lazily-mounted rails cannot drift apart.
  */
-function PlaceRailGroup({ rail }: { rail: PlaceRailData }) {
+function PlaceRailGroup({ rail, action }: { rail: PlaceRailData; action?: ReactNode }) {
   return (
-    <PlaceRail title={rail.title} viewAllLink={`/places?section=${rail.key}`}>
+    <PlaceRail title={rail.title} viewAllLink={`/places?section=${rail.key}`} action={action}>
       {rail.places.map((place, index) => (
         <PlaceCard
           key={place.slug || place.name}
@@ -241,12 +241,11 @@ function PlacesErrorState({ onRetry }: { onRetry: () => void }) {
 
 export default function PlacesPage() {
   const [params, setParams] = useSearchParams()
-  // Location is the only thing that makes "Places Nearby" true: the shared
-  // device fix when there is one, otherwise the network's city-level guess.
-  // With neither, the API omits the rail and this page asks for the one thing
-  // the section needs instead of showing an unrelated list under that heading.
-  const position = usePlacePosition()
-  const hasFix = position != null
+  // Where the "Nearby" sections measure from — the same logic the Restaurants
+  // home runs for "Restaurants Near You": a city (Accra until the traveller
+  // picks another) or their own position, chosen from the rail's controls.
+  // The section is never empty and never asks.
+  const nearby = useNearbyPlace()
   const q = (params.get('q') || '').trim()
   const region = params.get('region') || ''
   const category = params.get('category') || ''
@@ -255,11 +254,8 @@ export default function PlacesPage() {
   const minRating = Number(params.get('minRating')) || 0
   const page = Math.max(1, Number(params.get('page')) || 1)
   const hasFilter = q.length > 0 || region.length > 0 || category.length > 0 || section.length > 0 || minRating > 0
-  // A "Nearby" results list without a fix is the national list wearing the
-  // wrong label; the prompt stands in for it instead.
-  const nearbyBlocked = section === 'nearby' && !hasFix
 
-  const { data: home, isLoading, isError, refetch: refetchHome } = usePlacesHome()
+  const { data: home, isLoading, isError, refetch: refetchHome } = usePlacesHome(nearby.position)
   const {
     data: directoryPage,
     isLoading: isDirectoryLoading,
@@ -274,13 +270,12 @@ export default function PlacesPage() {
     sort: section,
     minRating,
     page,
-    enabled: hasFilter && !nearbyBlocked,
+    position: nearby.position,
+    enabled: hasFilter,
   })
 
   const sections = home ?? null
-  // The API returns a Nearby rail either way (a national fallback without a
-  // fix); drop it here so the slot can ask for location instead.
-  const rails = (sections?.rails ?? []).filter((rail) => hasFix || rail.key !== 'nearby')
+  const rails = sections?.rails ?? []
   const results = directoryPage?.rows ?? []
   const total = directoryPage?.total ?? 0
   const pages = directoryPage?.pages ?? 1
@@ -381,15 +376,9 @@ export default function PlacesPage() {
                           : `Places in ${region}`}
                   </h2>
                   <p>
-                    {nearbyBlocked
-                      ? 'Turn on location to sort by distance'
-                      : isDirectoryFetching
-                        ? 'Searching…'
-                        : `${total} ${total === 1 ? 'place' : 'places'} found${
-                            section === 'nearby' && position?.accuracy === 'approximate'
-                              ? ' · ordered from an approximate position'
-                              : ''
-                          }`}
+                    {isDirectoryFetching
+                      ? 'Searching…'
+                      : `${total} ${total === 1 ? 'place' : 'places'} found`}
                   </p>
                 </div>
                 <button type="button" className="places-results__clear" onClick={clearFilters}>
@@ -446,9 +435,7 @@ export default function PlacesPage() {
                 </label>
               </div>
 
-              {nearbyBlocked ? (
-                <PlacesNearbyPrompt />
-              ) : isDirectoryLoading && results.length === 0 ? (
+              {isDirectoryLoading && results.length === 0 ? (
                 <PlacesResultsSkeleton />
               ) : isDirectoryError && results.length === 0 ? (
                 <PlacesErrorState onRetry={() => void refetchDirectory()} />
@@ -511,32 +498,25 @@ export default function PlacesPage() {
                 ))}
               </PlaceRail>
 
-              {/* Places Nearby — the rail whenever there is a position to rank
-                  by. With none, the slot asks for one, because a national
-                  best-of list under a "Nearby" heading is simply wrong. A
-                  network-level guess does fill the rail, but its distances are
-                  only city-accurate, so it carries its own note and the offer
-                  to sharpen them. */}
-              {!hasFix ? (
-                <PlacesNearbyPrompt title={SECTION_TITLES.nearby} />
-              ) : position?.accuracy === 'approximate' ? (
-                <PlacesNearbyPrompt approximate={position.city ?? 'you'} />
-              ) : null}
-
-              {/* The discovery rails, in the requested order. The first two
-                  paint with the page — three sections of real content above
-                  the fold — and the rest mount as they approach the viewport,
-                  so a 231-place catalogue does not build nineteen carousels
-                  before anyone has scrolled. */}
-              {rails.map((rail, railIndex) => (
-                railIndex < 2 ? (
-                  <PlaceRailGroup key={rail.key} rail={rail} />
+              {/* The discovery rails, in the requested order. The Nearby rail
+                  carries the city picker and the "Use my location" button —
+                  the same controls the Restaurants home runs. The first two
+                  rails paint with the page — three sections of real content
+                  above the fold — and the rest mount as they approach the
+                  viewport, so a 231-place catalogue does not build nineteen
+                  carousels before anyone has scrolled. */}
+              {rails.map((rail, railIndex) => {
+                const controls = rail.key === 'nearby'
+                  ? <PlacesNearbyControls nearby={nearby} />
+                  : undefined
+                return railIndex < 2 ? (
+                  <PlaceRailGroup key={rail.key} rail={rail} action={controls} />
                 ) : (
                   <MountOnView key={rail.key}>
-                    <PlaceRailGroup rail={rail} />
+                    <PlaceRailGroup rail={rail} action={controls} />
                   </MountOnView>
                 )
-              ))}
+              })}
 
             </>
           ) : (
