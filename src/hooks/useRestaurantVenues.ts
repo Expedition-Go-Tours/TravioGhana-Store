@@ -131,9 +131,14 @@ export type RestaurantSort = 'rating' | 'reviews' | 'newest' | 'demand'
 export interface RestaurantVenueFilters {
   q?: string
   city?: string
-  cuisine?: string
+  region?: string
+  /** One value or a group ("Seafood & Grills" = seafood, grill, barbecue). */
+  cuisine?: string | string[]
+  amenity?: string[]
+  mealType?: string[]
   dietary?: string[]
-  priceBand?: number
+  /** One band or a range ("Great food on a budget" = 1,2). */
+  priceBand?: number | number[]
   minRating?: number
   minReviews?: number
   featured?: boolean
@@ -166,9 +171,19 @@ export function buildRestaurantVenuePath(
 
   if (filters.q) params.set('q', filters.q)
   if (filters.city) params.set('city', filters.city)
-  if (filters.cuisine) params.set('cuisine', filters.cuisine)
+  if (filters.region) params.set('region', filters.region)
+  if (filters.cuisine) {
+    params.set('cuisine', Array.isArray(filters.cuisine) ? filters.cuisine.join(',') : filters.cuisine)
+  }
+  if (filters.amenity?.length) params.set('amenity', filters.amenity.join(','))
+  if (filters.mealType?.length) params.set('mealType', filters.mealType.join(','))
   if (filters.dietary?.length) params.set('dietary', filters.dietary.join(','))
-  if (filters.priceBand) params.set('priceBand', String(filters.priceBand))
+  if (filters.priceBand) {
+    params.set(
+      'priceBand',
+      Array.isArray(filters.priceBand) ? filters.priceBand.join(',') : String(filters.priceBand),
+    )
+  }
   if (filters.minRating) params.set('minRating', String(filters.minRating))
   if (filters.minReviews != null) params.set('minReviews', String(filters.minReviews))
   if (filters.featured) params.set('featured', 'true')

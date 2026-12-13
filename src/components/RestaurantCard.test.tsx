@@ -88,17 +88,17 @@ beforeEach(() => {
 })
 
 describe('RestaurantCard', () => {
-  it('uses the stays-card surface with a crawlable restaurant link', () => {
+  it('renders the prototype card with a crawlable restaurant link', () => {
     const { container } = renderCard()
 
-    expect(container.querySelector('.tour-card.stay-card.restaurant-card')).toBeTruthy()
-    expect(container.querySelector('.stay-card__features')).toBeTruthy()
-    expect(container.querySelector('.stay-card__footer')).toBeTruthy()
+    expect(container.querySelector('.rv-card')).toBeTruthy()
     expect(screen.getByRole('link', { name: 'The Place' })).toHaveAttribute(
       'href',
       '/restaurants/the-place',
     )
-    expect(container.querySelector('.tour-card-image-type-badge')?.textContent).toContain('Ghanaian')
+    expect(container.querySelector('.rv-card__meta')?.textContent).toBe('Accra · Ghanaian')
+    expect(container.querySelector('.rv-card__rate')?.textContent).toContain('4.6')
+    expect(container.querySelector('.rv-card__more')?.textContent).toContain('View restaurant')
   })
 
   it('caps the photo dots at five and slides the window with the active image', () => {
@@ -109,15 +109,15 @@ describe('RestaurantCard', () => {
       </MemoryRouter>,
     )
 
-    expect(container.querySelectorAll('.tour-card-dot')).toHaveLength(5)
+    expect(container.querySelectorAll('.rv-card__dot')).toHaveLength(5)
 
     const next = screen.getByRole('button', { name: 'Next photo' })
     for (let index = 0; index < 7; index += 1) fireEvent.click(next)
 
-    const active = container.querySelector('.tour-card-dot-active')
+    const active = container.querySelector('.rv-card__dot.is-active')
     expect(active).toBeTruthy()
     expect(active?.getAttribute('aria-label')).toBe('Go to photo 8')
-    expect(container.querySelectorAll('.tour-card-dot')).toHaveLength(5)
+    expect(container.querySelectorAll('.rv-card__dot')).toHaveLength(5)
   })
 
   it('prioritises a live offer over the demand badge', () => {
@@ -148,7 +148,7 @@ describe('RestaurantCard', () => {
     renderCard()
 
     const heart = screen.getByRole('button', { name: 'Add to wishlist' })
-    expect(heart.className).toContain('tour-card-wishlist')
+    expect(heart.className).toContain('rv-card__heart')
     fireEvent.click(heart)
     expect(wishlistState.addToWishlist).toHaveBeenCalledWith(
       expect.objectContaining({ kind: 'restaurant', venueId: 'v1', id: 'v1' }),
@@ -160,7 +160,7 @@ describe('RestaurantCard', () => {
     renderCard()
 
     const heart = screen.getByRole('button', { name: 'Remove from wishlist' })
-    expect(heart.className).toContain('wishlist-active')
+    expect(heart.className).toContain('is-active')
     fireEvent.click(heart)
     expect(wishlistState.removeFromWishlist).toHaveBeenCalledWith('v1')
   })
@@ -189,32 +189,26 @@ describe('RestaurantCard', () => {
   })
 })
 
-describe('RestaurantCard (stays surface)', () => {
-  it('caps the highlight pills at three', () => {
-    const manyHighlights: RestaurantVenue = {
-      ...venue,
-      offers: [],
-      dietary: ['vegetarian', 'vegan'],
-      amenities: ['Outdoor seating', 'Reservations', 'Live music'],
-    }
+describe('RestaurantCard (prototype surface)', () => {
+  it('shows the rating without a price band', () => {
+    const { container } = renderCard()
+
+    expect(container.querySelector('.rv-card__rate')?.textContent).toContain('4.6')
+    // The band came from an external listing's price *bucket*, not the venue's
+    // own menu, and read as a real price next to the rating. Removed on request;
+    // the fixture still carries `priceBand: 2`, so this proves it stays hidden.
+    expect(container.querySelector('.restaurant-card__price-value')).toBeNull()
+    expect(container.querySelector('.stay-card__price')).toBeNull()
+  })
+
+  it('says "New" instead of inventing a score when the venue has no rating', () => {
     const { container } = render(
       <MemoryRouter>
-        <RestaurantCard venue={manyHighlights} />
+        <RestaurantCard venue={{ ...venue, rating: null, reviewCount: 0, offers: [] }} />
       </MemoryRouter>,
     )
 
-    expect(container.querySelectorAll('.stay-card__feature')).toHaveLength(3)
-    expect(screen.getByText('Vegetarian')).toBeTruthy()
-  })
-
-  it('shows the rating and price band in the stays footer', () => {
-    const { container } = renderCard()
-
-    expect(container.querySelector('.tour-card-rating-value')?.textContent).toBe('4.6')
-    expect(screen.getByText('(42)')).toBeTruthy()
-    const price = container.querySelector('.restaurant-card__price-value')
-    expect(price?.textContent).toBe('$$')
-    expect(price?.parentElement).toHaveAttribute('title', 'Mid-range')
+    expect(container.querySelector('.rv-card__rate')?.textContent).toContain('New')
   })
 
   it('keeps the external review feed on the detail page, not the card', () => {

@@ -37,6 +37,32 @@ interface RestaurantMoodsPayload {
   moods: RestaurantMood[]
 }
 
+export interface RestaurantFacet {
+  key: string
+  label: string
+  count: number
+  /** Most common city in a region facet — "Accra · 22 restaurants". */
+  city?: string | null
+  image: string | null
+  filter: Record<string, string | string[] | number | boolean>
+}
+
+export interface RestaurantFacets {
+  cuisines: RestaurantFacet[]
+  regions: RestaurantFacet[]
+}
+
+/** "Explore by Cuisine" / "Explore by Region" tiles, counted from the catalogue. */
+export function useRestaurantFacets(enabled = true) {
+  return useQuery<RestaurantFacets, Error>({
+    queryKey: ['restaurant-venue-homepage', 'facets'],
+    queryFn: () =>
+      apiFetch<RestaurantFacets>('/v1/restaurant-venues/homepage/facets?brand=ghana'),
+    enabled,
+    staleTime: 10 * 60_000,
+  })
+}
+
 const DEFAULT_LIMIT = 8
 const STALE_TIME = 5 * 60 * 1000
 

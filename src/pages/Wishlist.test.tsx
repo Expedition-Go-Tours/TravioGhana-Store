@@ -534,16 +534,16 @@ describe('Wishlist page — tours/restaurants toggle', () => {
     state.restaurantItems = [savedRestaurant()]
     const { container } = render(<Wishlist />)
 
-    expect(container.querySelectorAll('.tour-card:not(.restaurant-card)')).toHaveLength(1)
-    expect(container.querySelectorAll('.restaurant-card')).toHaveLength(0)
+    expect(container.querySelectorAll('.tour-card')).toHaveLength(1)
+    expect(container.querySelectorAll('.rv-card')).toHaveLength(0)
 
     fireEvent.click(screen.getByRole('button', { name: /Restaurants/ }))
 
     // AnimatePresence keeps the exiting tour card mounted until its exit
     // animation drains, so the absence assertion has to wait it out.
     await waitFor(() => {
-      expect(container.querySelectorAll('.restaurant-card')).toHaveLength(1)
-      expect(container.querySelectorAll('.tour-card:not(.restaurant-card)')).toHaveLength(0)
+      expect(container.querySelectorAll('.rv-card')).toHaveLength(1)
+      expect(container.querySelectorAll('.tour-card')).toHaveLength(0)
     })
   })
 
@@ -553,8 +553,8 @@ describe('Wishlist page — tours/restaurants toggle', () => {
     state.restaurantItems = [savedRestaurant()]
     const { container } = render(<Wishlist />)
 
-    expect(container.querySelectorAll('.restaurant-card')).toHaveLength(1)
-    expect(container.querySelectorAll('.tour-card:not(.restaurant-card)')).toHaveLength(0)
+    expect(container.querySelectorAll('.rv-card')).toHaveLength(1)
+    expect(container.querySelectorAll('.tour-card')).toHaveLength(0)
   })
 
   it('shows a browse CTA when the active tab is empty but the other is not', () => {
@@ -642,7 +642,7 @@ describe('Wishlist page — mobile restaurant cards', () => {
     const { container } = render(<Wishlist />)
 
     expect(container.querySelectorAll('.cp-card.restaurant-cp-card')).toHaveLength(1)
-    expect(container.querySelectorAll('.restaurant-card')).toHaveLength(0)
+    expect(container.querySelectorAll('.rv-card')).toHaveLength(0)
   })
 
   it('keeps the heart as the removal control', () => {

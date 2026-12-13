@@ -22,6 +22,7 @@ import { useRestaurantSearch } from '../hooks/useRestaurantSearch'
 import {
   useLikelyToBookOutRestaurants,
   useRecommendedRestaurants,
+  useRestaurantFacets,
   useRestaurantSectionIds,
   useSpecialOfferRestaurants,
 } from '../hooks/useRestaurantHomepage'
@@ -42,6 +43,7 @@ vi.mock('../hooks/useRestaurantHomepage', () => ({
   useLikelyToBookOutRestaurants: vi.fn(),
   useSpecialOfferRestaurants: vi.fn(),
   useRestaurantSectionIds: vi.fn(),
+  useRestaurantFacets: vi.fn(),
 }))
 
 vi.mock('../hooks/useRecentRestaurantReviews', () => {
@@ -115,6 +117,7 @@ const mockRecommended = vi.mocked(useRecommendedRestaurants)
 const mockLikelyToBookOut = vi.mocked(useLikelyToBookOutRestaurants)
 const mockSpecialOffers = vi.mocked(useSpecialOfferRestaurants)
 const mockSectionIds = vi.mocked(useRestaurantSectionIds)
+const mockFacets = vi.mocked(useRestaurantFacets)
 
 const venue: RestaurantVenue = {
   id: 'v1',
@@ -342,210 +345,161 @@ beforeEach(() => {
   mockSpecialOffers.mockReturnValue(rankedResult([railVenue('v-offer', 'Offer Pick')]))
   mockSectionIds.mockReset()
   mockSectionIds.mockReturnValue(sectionIdsResult())
+  mockFacets.mockReset()
+  mockFacets.mockReturnValue({
+    data: {
+      cuisines: [
+        { key: 'seafood', label: 'Seafood', count: 5, image: 'https://cdn.example/seafood.jpg', filter: { cuisine: 'seafood' } },
+        { key: 'ghanaian', label: 'Ghanaian', count: 13, image: null, filter: { cuisine: 'ghanaian' } },
+      ],
+      regions: [
+        { key: 'Greater Accra', label: 'Greater Accra', city: 'Accra', count: 22, image: null, filter: { region: 'Greater Accra' } },
+      ],
+    },
+    isLoading: false,
+    isError: false,
+  } as unknown as ReturnType<typeof useRestaurantFacets>)
 })
 
 describe('RestaurantsPage home', () => {
-  it('renders the full prototype-style landing view', () => {
-    renderPage('/restaurants')
-
-    expect(screen.getByRole('heading', { name: 'Discover Your Next Favourite Table' })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Recommended For You' })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Popular Restaurants' })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Top Rated' })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Likely To Book Out' })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Special Offers' })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'New Listings' })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Top Restaurants in Accra' })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'What Diners Are Saying' })).toBeInTheDocument()
-
-    // Rail descriptions were removed so each title sits closer to its cards.
-    for (const removed of [
-      'Picked from diner interest, ratings and places near you.',
-      'Restaurants with the most diner reviews.',
-      'Places with the strongest Travio diner ratings.',
-      'Based on recent Travio diner interest, not live table availability.',
-      'Current offers added by the restaurant or Travio team.',
-      'New restaurants added to the Ghana guide.',
-      'Enable your location to see places near you.',
-    ]) {
-      expect(screen.queryByText(removed)).not.toBeInTheDocument()
-    }
-    expect(mockHook).toHaveBeenCalledTimes(4)
-    expect(mockHook).toHaveBeenNthCalledWith(1, { sort: 'reviews' })
-    expect(mockHook).toHaveBeenNthCalledWith(2, { sort: 'rating' })
-    expect(mockHook).toHaveBeenNthCalledWith(3, { sort: 'newest' })
-    expect(mockHook).toHaveBeenNthCalledWith(4, { city: 'Accra', sort: 'rating' })
-    expect(mockRecommended).toHaveBeenCalledOnce()
-    expect(mockLikelyToBookOut).toHaveBeenCalledOnce()
-    expect(mockSpecialOffers).toHaveBeenCalledOnce()
-  })
-
-  it('renders the recently explored rail from recently viewed restaurants', () => {
-    renderPage('/restaurants', false, undefined, true)
-
-    const section = railSection('Recently Explored')
-    expect(within(section).getByText('The Place')).toBeInTheDocument()
-    expect(within(section).queryByRole('link', { name: 'See all' })).not.toBeInTheDocument()
-    expect(section.querySelector('.cp-card.restaurant-cp-card')).toBeInTheDocument()
-    // The rail card carries the same wishlist heart as the tour counterpart —
-    // restaurants share the one wishlist now. Still no price column.
-    expect(within(section).getByRole('button', { name: /wishlist/i })).toBeInTheDocument()
-    expect(within(section).queryByText(/from/i)).not.toBeInTheDocument()
-    expect(mockHook).toHaveBeenCalledTimes(4)
-  })
-
-  it('uses the tagged compact card for recently explored on mobile', () => {
-    mockMobileViewport()
-    renderPage('/restaurants', false, undefined, true)
-
-    const section = railSection('Recently Explored')
-    expect(section.querySelector('.tour-card.tour-card-clean')).toBeInTheDocument()
-    expect(section.querySelector('.cp-card')).not.toBeInTheDocument()
-    expect(section.querySelector('.restaurant-card')).not.toBeInTheDocument()
-    expect(within(section).getByText('#1')).toBeInTheDocument()
-    expect(within(section).getByText('3 verified')).toBeInTheDocument()
-    expect(within(section).getByText('Featured')).toBeInTheDocument()
-    expect(within(section).getByText('Google 4.4 · 80 external reviews')).toBeInTheDocument()
-    expect(within(section).queryByRole('button', { name: /wishlist/i })).not.toBeInTheDocument()
-  })
-
-  it('hides the recently explored rail when no restaurant has been viewed', () => {
-    renderPage('/restaurants')
-
-    expect(
-      screen.queryByRole('heading', { name: 'Recently Explored' }),
-    ).not.toBeInTheDocument()
-  })
-
-  it('renders restaurant pick-up rails from the shared location history', () => {
-    mockHistoryHook.mockReturnValue([historyResult([railVenue('v-kumasi', 'Kumasi Pick')])])
-    const { container } = renderPage('/restaurants', true)
-
-    expect(mockHistoryHook).toHaveBeenCalledWith(['Kumasi'])
-    expect(
-      screen.getByRole('heading', { name: 'Continue your search in Kumasi' }),
-    ).toBeInTheDocument()
-    expect(screen.getByText('Pick up where you left off.')).toBeInTheDocument()
-    expect(within(container.querySelector('.previous-search')!).getByText('Kumasi Pick')).toBeInTheDocument()
-    expect(
-      within(container.querySelector('.previous-search')!).getByRole('link', { name: 'See all' }),
-    ).toHaveAttribute('href', '/restaurants?q=Kumasi')
-  })
-
-  it('hides the history section when no searched place has restaurants', () => {
-    mockHistoryHook.mockReturnValue([historyResult([])])
-    const { container } = renderPage('/restaurants', true)
-
-    expect(container.querySelector('.previous-search')).not.toBeInTheDocument()
-    expect(
-      screen.queryByRole('heading', { name: 'Continue your search in Kumasi' }),
-    ).not.toBeInTheDocument()
-    expect(screen.queryByText('No restaurants in Kumasi yet.')).not.toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: 'Browse all restaurants' })).not.toBeInTheDocument()
-  })
-
-  it('keeps only populated history rails when one search resolves empty', () => {
-    mockHistoryHook.mockReturnValue([
-      historyResult([]),
-      historyResult([railVenue('v-kumasi', 'Kumasi Pick')]),
-    ])
-    const { container } = renderPage('/restaurants', true, [
-      'Kumasi',
-      'Greater Accra',
-      'Accra New Town',
-    ])
-
-    expect(mockHistoryHook).toHaveBeenCalledWith(['Greater Accra', 'Kumasi'])
-    expect(container.querySelector('.previous-search')).toBeInTheDocument()
-    expect(
-      screen.getByRole('heading', { name: 'Continue your search in Kumasi' }),
-    ).toBeInTheDocument()
-    expect(
-      screen.queryByRole('heading', { name: 'Previously searched in Greater Accra' }),
-    ).not.toBeInTheDocument()
-    expect(screen.queryByText('No restaurants in Greater Accra yet.')).not.toBeInTheDocument()
-    expect(screen.getAllByText('Kumasi Pick')).toHaveLength(1)
-  })
-
-  it('shows recently searched pills when no location is active', () => {
-    mockHistoryHook.mockReturnValue([historyResult([railVenue('v-accra', 'Accra Pick')])])
-    writeConsent({ functional: true }, 'preferences')
-    window.localStorage.setItem(
-      'expedition_go_location_search',
-      JSON.stringify({ currentLocation: null, previousLocations: ['Kumasi', 'Accra'] }),
-    )
-
-    renderPage('/restaurants')
-
-    expect(screen.getByRole('heading', { name: /recently searched/i })).toBeInTheDocument()
-
-    fireEvent.click(screen.getByRole('button', { name: 'Kumasi' }))
-
-    expect(screen.getByTestId('location')).toHaveTextContent('/restaurants?q=Kumasi')
-    expect(screen.getByTestId('location-history')).toHaveTextContent('"currentLocation":"Kumasi"')
-  })
-
-  it('records a resolved place when the hero search is submitted', () => {
-    mockRestaurantSearch.mockReturnValue({
-      restaurants: [],
-      places: [
-        {
-          name: 'Kumasi',
-          subtitle: 'Ashanti',
-          region: 'Ashanti',
-          latitude: 6.69,
-          longitude: -1.62,
-          restaurantCount: 8,
-          radiusKm: 10,
-          source: 'directory',
+  /**
+   * One fresh venue per query so every rail has its own material. The venue
+   * carries every attribute the themed rails check for, so each section's
+   * receipt passes and the whole lineup renders.
+   */
+  function uniqueVenuesPerQuery() {
+    let n = 0
+    mockHook.mockImplementation((filters) => {
+      n += 1
+      const bands = (filters && filters.priceBand) || [4]
+      const queriedCuisines = (filters && filters.cuisine) || []
+      const list = Array.isArray(queriedCuisines) ? queriedCuisines : [queriedCuisines]
+      return queryResult({
+        data: {
+          pages: [
+            page([
+              {
+                ...railVenue(`v${n}`, `Venue ${n}`),
+                rating: 4.8,
+                priceBand: Array.isArray(bands) ? bands[0] : bands,
+                highDemand: true,
+                cuisines: [...list, 'Ghanaian', 'Seafood', 'Grill', 'Bar', 'Cafe'],
+                amenities: ['waterfront', 'private-dining', 'full-bar', 'outdoor-seating'],
+                offers: [
+                  {
+                    id: `offer-${n}`,
+                    title: 'Deal',
+                    discountType: 'PERCENTAGE',
+                    discountValue: 10,
+                    promoCode: null,
+                    endsAt: null,
+                  },
+                ],
+              },
+            ]),
+          ],
         },
-      ],
-      isSearching: false,
-      hasQuery: true,
+      })
     })
+  }
 
+  it('renders the prototype section lineup', () => {
+    uniqueVenuesPerQuery()
     renderPage('/restaurants')
 
-    const search = screen.getByRole('combobox', { name: 'Search restaurants by name or place' })
-    fireEvent.focus(search)
-    fireEvent.change(search, { target: { value: 'Kumasi' } })
-    fireEvent.submit(search.closest('form')!)
-
-    expect(screen.getByTestId('location')).toHaveTextContent('/restaurants?city=Kumasi')
-    expect(screen.getByTestId('location-history')).toHaveTextContent('"currentLocation":"Kumasi"')
+    for (const heading of [
+      'Explore by Cuisine',
+      'Restaurants Near You',
+      'Explore Restaurants by Region',
+      'Top-Rated Restaurants',
+      'Authentic Ghanaian Restaurants',
+      'Trending Restaurants',
+      'Rooftop & Waterfront Dining',
+      'Fine Dining Experiences',
+      'Breakfast, Brunch & Cafés',
+      'Perfect for Date Night',
+      'Seafood & Grills',
+      'Great Food on a Budget',
+      'Bars, Lounges & Nightlife',
+      'Special Offers & Dining Deals',
+      'What Diners Are Saying',
+      'Own a restaurant?',
+    ]) {
+      expect(screen.getByRole('heading', { name: heading })).toBeTruthy()
+    }
   })
 
-  it('renders the ranked rails from their dedicated hooks with section links', () => {
+  it('shows each venue once, in the earliest section that claims it', () => {
+    // The same venue answers every query; only the first section may render it.
+    mockHook.mockReturnValue(queryResult())
     renderPage('/restaurants')
 
-    const recommended = railSection('Recommended For You')
-    expect(within(recommended).getByText('Recommended Pick')).toBeInTheDocument()
-    expect(
-      within(recommended).queryByText('Picked from diner interest, ratings and places near you.'),
-    ).not.toBeInTheDocument()
-    expect(within(recommended).getByRole('link', { name: 'See all' })).toHaveAttribute(
-      'href',
-      '/restaurants?section=recommended',
-    )
+    expect(screen.getAllByText('The Place')).toHaveLength(1)
+    const nearYou = railSection('Restaurants Near You')
+    expect(within(nearYou).getByText('The Place')).toBeInTheDocument()
+  })
 
-    const demand = railSection('Likely To Book Out')
-    expect(within(demand).getByText('Demand Pick')).toBeInTheDocument()
-    expect(
-      within(demand).queryByText(
-        'Based on recent Travio diner interest, not live table availability.',
-      ),
-    ).not.toBeInTheDocument()
-    expect(within(demand).getByRole('link', { name: 'See all' })).toHaveAttribute(
-      'href',
-      '/restaurants?section=likely-to-book-out',
+  it('drops pool entries that do not match the rail title', () => {
+    const strong = railVenue('v-strong', 'Ratings Strong')
+    const weak = railVenue('v-weak', 'Ratings Weak')
+    mockHook.mockImplementation((filters) =>
+      queryResult({
+        data: {
+          pages: [
+            page(
+              filters && filters.minReviews === 5
+                ? [{ ...weak, rating: 3.2 }, { ...strong, rating: 4.8 }]
+                : [],
+            ),
+          ],
+        },
+      }),
     )
+    renderPage('/restaurants')
 
-    const offers = railSection('Special Offers')
-    expect(within(offers).getByText('Offer Pick')).toBeInTheDocument()
-    expect(within(offers).getByRole('link', { name: 'See all' })).toHaveAttribute(
-      'href',
-      '/restaurants?section=offers',
+    const topRated = railSection('Top-Rated Restaurants')
+    expect(within(topRated).getByText('Ratings Strong')).toBeInTheDocument()
+    // 3.2 stars is not "top rated", whatever the sort order claims.
+    expect(screen.queryByText('Ratings Weak')).not.toBeInTheDocument()
+  })
+
+  it('hides a rail when nothing in its pool qualifies', () => {
+    mockHook.mockImplementation((filters) =>
+      queryResult({
+        data: {
+          pages: [page(filters && filters.minReviews === 5 ? [{ ...railVenue('v-low', 'Not Top'), rating: 3.1 }] : [])],
+        },
+      }),
     )
+    renderPage('/restaurants')
+
+    expect(screen.queryByRole('heading', { name: 'Top-Rated Restaurants' })).toBeNull()
+    // Data-driven rails that do have material stay.
+    expect(screen.getByRole('heading', { name: 'Explore by Cuisine' })).toBeTruthy()
+  })
+
+  it('links each themed rail to the matching filtered listing', () => {
+    uniqueVenuesPerQuery()
+    renderPage('/restaurants')
+
+    const ghanaian = railSection('Authentic Ghanaian Restaurants')
+    expect(within(ghanaian).getByRole('link', { name: 'View all' })).toHaveAttribute(
+      'href',
+      '/restaurants?cuisine=ghanaian',
+    )
+    const budget = railSection('Great Food on a Budget')
+    expect(within(budget).getByRole('link', { name: 'View all' })).toHaveAttribute(
+      'href',
+      '/restaurants?priceBand=1,2',
+    )
+  })
+
+  it('offers the location control on the nearby rail', () => {
+    uniqueVenuesPerQuery()
+    renderPage('/restaurants')
+
+    expect(screen.getByRole('button', { name: /Use my location/ })).toBeTruthy()
+    expect(screen.getByRole('combobox', { name: 'Showing' })).toBeTruthy()
   })
 
   it('presents diner reviews in a tours-style stats rail with a read-more modal', () => {
@@ -555,6 +509,7 @@ describe('RestaurantsPage home', () => {
     Object.defineProperty(HTMLElement.prototype, 'clientHeight', { configurable: true, value: 60 })
 
     try {
+      uniqueVenuesPerQuery()
       renderPage('/restaurants')
 
       const reviews = railSection('What Diners Are Saying')
@@ -562,23 +517,15 @@ describe('RestaurantsPage home', () => {
         'href',
         '/restaurants?sort=reviews',
       )
-      expect(within(reviews).getByRole('button', { name: 'Scroll left' })).toBeInTheDocument()
-      expect(within(reviews).getByRole('button', { name: 'Scroll right' })).toBeInTheDocument()
       expect(within(reviews).getByText(/From/)).toHaveTextContent('From 24 reviews')
-      expect(reviews.querySelectorAll('.rh-diner-reviews-card-wrap[aria-hidden="true"]')).toHaveLength(4)
-
-      const cta = within(reviews).getAllByRole('link', { name: 'View Restaurant' })[0]
-      expect(cta).toHaveAttribute('href', '/restaurants/buka-restaurant#reviews')
 
       const readMore = within(reviews).getAllByRole('button', { name: 'Read more' })[0]
       fireEvent.click(readMore)
 
       const dialog = screen.getByRole('dialog', { name: 'Review of Buka Restaurant' })
-      expect(within(dialog).getByText('The jollof arrived smoky and the service was quick even on a busy Friday evening.')).toBeInTheDocument()
-      expect(within(dialog).getByRole('link', { name: 'View Restaurant' })).toHaveAttribute(
-        'href',
-        '/restaurants/buka-restaurant#reviews',
-      )
+      expect(
+        within(dialog).getByText('The jollof arrived smoky and the service was quick even on a busy Friday evening.'),
+      ).toBeInTheDocument()
 
       fireEvent.click(within(dialog).getByRole('button', { name: 'Close review' }))
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
@@ -594,39 +541,6 @@ describe('RestaurantsPage home', () => {
         delete (HTMLElement.prototype as { clientHeight?: number }).clientHeight
       }
     }
-  })
-
-  it('uses the shared hero shell and keeps Restaurants active in the switch', () => {
-    const { container } = renderPage('/restaurants')
-
-    expect(container.querySelector('.hero')).toBeInTheDocument()
-    expect(container.querySelector('.rh-home-hero')).not.toBeInTheDocument()
-    expect(
-      screen.getByText('Reserve restaurants, rooftop spots and authentic local dining experiences.'),
-    ).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Find a table' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Restaurants' })).toHaveAttribute('aria-current', 'page')
-    expect(screen.getByRole('link', { name: 'Tours & Activities' })).not.toHaveAttribute('aria-current')
-  })
-
-  it('turns a home search into URL filters', () => {
-    renderPage('/restaurants')
-
-    const search = screen.getByRole('combobox', { name: 'Search restaurants by name or place' })
-    fireEvent.change(search, { target: { value: 'kumasi' } })
-    fireEvent.submit(search.closest('form')!)
-
-    expect(screen.getByTestId('location')).toHaveTextContent('/restaurants?q=kumasi')
-  })
-
-  it('shows a graceful message when a rail has no venues', () => {
-    mockHook.mockReturnValue(queryResult({ data: { pages: [page([])] }, hasNextPage: false }))
-    mockRecommended.mockReturnValue(rankedResult([]))
-    mockLikelyToBookOut.mockReturnValue(rankedResult([]))
-    mockSpecialOffers.mockReturnValue(rankedResult([]))
-    renderPage('/restaurants')
-
-    expect(screen.getAllByText('No restaurants here yet. New places are added as we verify them.')).toHaveLength(7)
   })
 })
 
