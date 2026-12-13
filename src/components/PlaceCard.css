@@ -197,7 +197,10 @@
   text-decoration: none;
 }
 
-.place-card:hover .place-card__name a,
+/* Hovering the card leaves the name plain: the footer cue is what underlines,
+   so a card hover points at one action instead of two competing ones. A
+   keyboard user still gets the underline on the name itself, because that is
+   the tab stop. */
 .place-card__name a:focus-visible {
   text-decoration: underline;
   text-underline-offset: 2px;
@@ -311,6 +314,12 @@
 .place-card__action svg {
   flex: none;
   transition: transform 0.18s ease;
+}
+
+.place-card:hover .place-card__action,
+.place-card__action:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .place-card:hover .place-card__action svg {
