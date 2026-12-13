@@ -638,34 +638,6 @@ function DinerReviewsRail() {
   )
 }
 
-function useNearbyLocation() {
-  const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null)
-  const [locating, setLocating] = useState(false)
-  const [failed, setFailed] = useState(false)
-
-  const requestLocation = () => {
-    if (!navigator.geolocation) {
-      setFailed(true)
-      return
-    }
-    setLocating(true)
-    navigator.geolocation.getCurrentPosition(
-      ({ coords: position }) => {
-        setCoords({ lat: position.latitude, lng: position.longitude })
-        setLocating(false)
-        setFailed(false)
-      },
-      () => {
-        setFailed(true)
-        setLocating(false)
-      },
-      { maximumAge: 600_000, timeout: 8_000 },
-    )
-  }
-
-  return { coords, locating, failed, requestLocation }
-}
-
 type RestaurantSearchRow =
   | { kind: 'restaurant'; id: string; venue: RestaurantVenue }
   | { kind: 'place'; id: string; place: RestaurantPlaceSuggestion }
@@ -682,18 +654,12 @@ function RestaurantSearchField({
   onApplyQuery,
   onApplyPlace,
   onClear,
-  onUseLocation,
-  locating,
-  locationFailed,
 }: {
   appliedValue: string
   clearable: boolean
   onApplyQuery: (value: string) => void
   onApplyPlace: (place: RestaurantPlaceSuggestion) => void
   onClear: () => void
-  onUseLocation: () => void
-  locating: boolean
-  locationFailed: boolean
 }) {
   const navigate = useNavigate()
   const inputRef = useRef<HTMLInputElement>(null)
@@ -886,19 +852,6 @@ function RestaurantSearchField({
           </ul>
         )}
       </form>
-
-      <button
-        className="rh-search-field__geo"
-        type="button"
-        disabled={locating}
-        onClick={() => {
-          close()
-          onUseLocation()
-        }}
-      >
-        {locating ? 'Locating…' : 'Use my location'}
-      </button>
-      {locationFailed && <p>Location unavailable — choose a city or place above.</p>}
     </div>
   )
 }
@@ -1378,7 +1331,6 @@ function RestaurantResults() {
   const filters = useMemo(() => buildFilters(searchParams), [searchParams])
   const chips = useMemo(() => activeChips(filters), [filters])
   const { setLocation, resetLocation } = useLocationSearch()
-  const { coords, locating, failed, requestLocation } = useNearbyLocation()
   const { data, isPending, isError, error, refetch } = useRestaurantVenuePage(filters)
   const headingRef = useRef<HTMLHeadingElement>(null)
 
@@ -1522,21 +1474,6 @@ function RestaurantResults() {
     if (urlLocation) setLocation(urlLocation)
   }, [urlLocation, setLocation])
 
-  useEffect(() => {
-    if (!coords) return
-    updateParams({
-      q: null,
-      city: null,
-      place: 'My location',
-      lat: String(coords.lat),
-      lng: String(coords.lng),
-      radiusKm: '10',
-    })
-    // Geolocation is a one-off user action; re-running on every render would
-    // repeatedly rewrite the same URL. The URL supplies the displayed value.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [coords?.lat, coords?.lng])
-
   const toggleDietary = (value: string, checked: boolean) => {
     const next = new Set(dietary)
     if (checked) next.add(value)
@@ -1663,9 +1600,6 @@ function RestaurantResults() {
               onApplyQuery={applyQuery}
               onApplyPlace={choosePlace}
               onClear={clearSearch}
-              onUseLocation={requestLocation}
-              locating={locating}
-              locationFailed={failed}
             />
 
             <fieldset className="rh-filter-group">

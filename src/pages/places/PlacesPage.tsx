@@ -499,12 +499,11 @@ export default function PlacesPage() {
               </PlaceRail>
 
               {/* The discovery rails, in the requested order. The Nearby rail
-                  carries the city picker and the "Use my location" button —
-                  the same controls the Restaurants home runs. The first two
-                  rails paint with the page — three sections of real content
-                  above the fold — and the rest mount as they approach the
-                  viewport, so a 231-place catalogue does not build nineteen
-                  carousels before anyone has scrolled. */}
+                  carries the city picker that decides where that row is
+                  centred. The first two rails paint with the page — three
+                  sections of real content above the fold — and the rest mount
+                  as they approach the viewport, so a 231-place catalogue does
+                  not build nineteen carousels before anyone has scrolled. */}
               {rails.map((rail, railIndex) => {
                 const controls = rail.key === 'nearby'
                   ? <PlacesNearbyControls nearby={nearby} />
