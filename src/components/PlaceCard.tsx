@@ -2,6 +2,8 @@ import { createElement, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   ArrowRight,
+  ChevronLeft,
+  ChevronRight,
   Gem,
   MapPin,
   Mountain,
@@ -68,13 +70,16 @@ interface PlaceScore {
 }
 
 /**
- * The place card: a portrait photo with the save control and photo dots, then
- * the place's name, where it is, its one-line signature and a ruled footer.
+ * The place card: a portrait photo with the save control, photo arrows and
+ * photo dots, then the place's name, where it is, its one-line signature and a
+ * ruled footer.
  *
  * The whole card reads as one unit and navigates as one, but only the title is
  * a tab stop. The photo and the footer cue are real links with `tabIndex={-1}`
  * so a mouse or a thumb can hit them while a keyboard or screen reader meets
- * every card exactly once.
+ * every card exactly once. The gallery is one more control: the dot strip is a
+ * single tab stop that steps with the arrow keys, and the arrow buttons are
+ * pointer affordances for it.
  */
 export default function PlaceCard({ place, priority = false, section = 'places', position = 0 }: PlaceCardProps) {
   const wishlist = useOptionalWishlist()
@@ -102,6 +107,35 @@ export default function PlaceCard({ place, priority = false, section = 'places',
 
   const goTo = (direction: -1 | 1) => {
     setCurrent((index) => (index + direction + slides.length) % slides.length)
+  }
+
+  // The dot strip is the card's one photo control for keyboards and assistive
+  // tech: one tab stop, with Left/Right/Home/End stepping through the gallery
+  // the way the arrows and swipes do for a pointer or a thumb.
+  const dotsRef = useRef<HTMLDivElement | null>(null)
+  const focusDotRef = useRef(false)
+
+  // A keyboard step moves the roving tabindex to the new dot — carry focus
+  // with it, so the strip stays one tab stop and lands where the eye is.
+  useEffect(() => {
+    if (!focusDotRef.current) return
+    focusDotRef.current = false
+    dotsRef.current
+      ?.querySelector<HTMLButtonElement>(`[data-index="${current}"]`)
+      ?.focus()
+  }, [current])
+
+  const onDotsKeyDown = (event: React.KeyboardEvent) => {
+    let next: number | null = null
+    if (event.key === 'ArrowLeft') next = (current - 1 + slides.length) % slides.length
+    else if (event.key === 'ArrowRight') next = (current + 1) % slides.length
+    else if (event.key === 'Home') next = 0
+    else if (event.key === 'End') next = slides.length - 1
+    if (next == null) return
+    event.preventDefault()
+    event.stopPropagation()
+    focusDotRef.current = true
+    setCurrent(next)
   }
 
   // Swipe the photo strip to move between images. Read start/end positions
@@ -225,24 +259,65 @@ export default function PlaceCard({ place, priority = false, section = 'places',
         </Link>
 
         {isCarousel && (
-          <div className="place-card__dots" role="group" aria-label={`Photos of ${place.name}`}>
-            {visibleDots.map((index) => (
-              <button
-                key={index}
-                type="button"
-                className={`place-card__dot${index === current ? ' place-card__dot--active' : ''}`}
-                aria-label={`Photo ${index + 1} of ${slides.length}`}
-                aria-current={index === current}
-                /* Roving tabindex: the dot strip is one tab stop, not five. */
-                tabIndex={index === current ? 0 : -1}
-                onClick={(event) => {
-                  event.preventDefault()
-                  event.stopPropagation()
-                  setCurrent(index)
-                }}
-              />
-            ))}
-          </div>
+          <>
+            {/* Photo arrows, same contract as the restaurant card: shown on
+                hover (or when the card is focused) on pointer devices. They are
+                not tab stops — the dot strip below is the card's one photo
+                control and steps with arrow keys — so a rail of cards never
+                adds two stops per photo. */}
+            <button
+              type="button"
+              className="place-card__arrow place-card__arrow--prev"
+              aria-hidden="true"
+              tabIndex={-1}
+              onClick={(event) => {
+                event.preventDefault()
+                event.stopPropagation()
+                goTo(-1)
+              }}
+            >
+              <ChevronLeft aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              className="place-card__arrow place-card__arrow--next"
+              aria-hidden="true"
+              tabIndex={-1}
+              onClick={(event) => {
+                event.preventDefault()
+                event.stopPropagation()
+                goTo(1)
+              }}
+            >
+              <ChevronRight aria-hidden="true" />
+            </button>
+
+            <div
+              className="place-card__dots"
+              role="group"
+              aria-label={`Photos of ${place.name}`}
+              ref={dotsRef}
+              onKeyDown={onDotsKeyDown}
+            >
+              {visibleDots.map((index) => (
+                <button
+                  key={index}
+                  type="button"
+                  data-index={index}
+                  className={`place-card__dot${index === current ? ' place-card__dot--active' : ''}`}
+                  aria-label={`Photo ${index + 1} of ${slides.length}`}
+                  aria-current={index === current}
+                  /* Roving tabindex: the dot strip is one tab stop, not five. */
+                  tabIndex={index === current ? 0 : -1}
+                  onClick={(event) => {
+                    event.preventDefault()
+                    event.stopPropagation()
+                    setCurrent(index)
+                  }}
+                />
+              ))}
+            </div>
+          </>
         )}
 
         <button

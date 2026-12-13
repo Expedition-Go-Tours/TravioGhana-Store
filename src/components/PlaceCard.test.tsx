@@ -143,10 +143,11 @@ describe('PlaceCard footer', () => {
 })
 
 describe('PlaceCard carousel', () => {
-  it('shows no dots for a single photo', () => {
+  it('shows no dots or arrows for a single photo', () => {
     renderCard({ image: 'a.jpg', photos: ['a.jpg'] })
 
     expect(document.querySelector('.place-card__dots')).toBeNull()
+    expect(document.querySelector('.place-card__arrow')).toBeNull()
   })
 
   it('steps through photos with the dots and wraps the dot window at five', () => {
@@ -169,6 +170,70 @@ describe('PlaceCard carousel', () => {
 
     const dots = screen.getAllByRole('button', { name: /Photo \d of \d/ })
     expect(dots.filter((dot) => dot.getAttribute('tabindex') === '0')).toHaveLength(1)
+  })
+
+  it('steps through photos with the arrow buttons', () => {
+    const { container } = renderCard({
+      image: 'a.jpg',
+      photos: ['a.jpg', 'b.jpg', 'c.jpg'],
+    })
+    const track = container.querySelector('.place-card__slides') as HTMLElement
+
+    fireEvent.click(container.querySelector('.place-card__arrow--next') as Element)
+    expect(track.style.transform).toBe('translateX(-100%)')
+
+    fireEvent.click(container.querySelector('.place-card__arrow--prev') as Element)
+    expect(track.style.transform).toBe('translateX(-0%)')
+
+    // Wraps at the ends, like the swipe does.
+    fireEvent.click(container.querySelector('.place-card__arrow--prev') as Element)
+    expect(track.style.transform).toBe('translateX(-200%)')
+  })
+
+  it('keeps the arrows out of the tab order — the dot strip is the photo control', () => {
+    renderCard({ image: 'a.jpg', photos: ['a.jpg', 'b.jpg'] })
+
+    const arrows = document.querySelectorAll('.place-card__arrow')
+    expect(arrows.length).toBe(2)
+    arrows.forEach((arrow) => {
+      expect(arrow.getAttribute('tabindex')).toBe('-1')
+      expect(arrow.getAttribute('aria-hidden')).toBe('true')
+    })
+  })
+
+  it('steps through photos from the dot strip with the arrow keys', () => {
+    const { container } = renderCard({
+      image: 'a.jpg',
+      photos: ['a.jpg', 'b.jpg', 'c.jpg'],
+    })
+    const track = container.querySelector('.place-card__slides') as HTMLElement
+    const strip = container.querySelector('.place-card__dots') as HTMLElement
+
+    fireEvent.keyDown(strip, { key: 'ArrowRight' })
+    expect(track.style.transform).toBe('translateX(-100%)')
+
+    fireEvent.keyDown(strip, { key: 'ArrowLeft' })
+    expect(track.style.transform).toBe('translateX(-0%)')
+
+    fireEvent.keyDown(strip, { key: 'End' })
+    expect(track.style.transform).toBe('translateX(-200%)')
+
+    fireEvent.keyDown(strip, { key: 'Home' })
+    expect(track.style.transform).toBe('translateX(-0%)')
+  })
+
+  it('carries focus with the roving dot when stepping by keyboard', () => {
+    const { container } = renderCard({
+      image: 'a.jpg',
+      photos: ['a.jpg', 'b.jpg', 'c.jpg'],
+    })
+    const strip = container.querySelector('.place-card__dots') as HTMLElement
+
+    fireEvent.keyDown(strip, { key: 'ArrowRight' })
+
+    const active = strip.querySelector('[data-index="1"]') as HTMLElement
+    expect(document.activeElement).toBe(active)
+    expect(active.getAttribute('tabindex')).toBe('0')
   })
 
   it('navigates only through the visible title link, never the photo or footer cue', () => {
