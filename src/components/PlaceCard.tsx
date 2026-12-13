@@ -26,7 +26,6 @@ import { toPlaceWishlistItem, useOptionalWishlist } from '../context/WishlistCon
 import { trackPlaceClick, trackPlaceSaved } from '../lib/analytics'
 import { placeSignature } from '../data/placeSignatures'
 import type { PlaceSummary, PlaceTag } from '../hooks/usePlaces'
-import tripadvisorOwl from '../assets/tripadvisor-owl.png'
 import './TourCard.css'
 import './PlaceCard.css'
 
@@ -315,11 +314,13 @@ export default function PlaceCard({ place, priority = false, section = 'places',
         <div className="place-card__foot">
           {score && (
             <span className="place-card__score" aria-label={scoreLabel ?? undefined}>
-              {score.source === 'tripadvisor' ? (
-                <img className="place-card__owl" src={tripadvisorOwl} alt="" width={16} height={16} loading="lazy" />
-              ) : (
-                <Star className="place-card__star" size={14} fill="currentColor" strokeWidth={0} aria-hidden="true" />
-              )}
+              <Star
+                className={`place-card__star${score.source === 'tripadvisor' ? ' place-card__star--tripadvisor' : ''}`}
+                size={14}
+                fill="currentColor"
+                strokeWidth={0}
+                aria-hidden="true"
+              />
               <strong>{score.rating.toFixed(1)}</strong>
               {score.reviews != null && (
                 <span className="place-card__score-count">({score.reviews.toLocaleString()})</span>

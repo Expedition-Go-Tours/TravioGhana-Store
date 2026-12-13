@@ -280,17 +280,18 @@
   color: #101219;
 }
 
-.place-card__owl {
-  width: 15px;
-  height: 15px;
-  flex: none;
-}
-
 .place-card__star {
   width: 13px;
   height: 13px;
   flex: none;
   color: #f0a500;
+}
+
+/* The score's star is green when the number is Tripadvisor's, gold when it is
+   the Travio review mean — the two sources are never blended, so the icon
+   colour says which one the traveller is reading. */
+.place-card__star--tripadvisor {
+  color: var(--primary);
 }
 
 .place-card__score-count {

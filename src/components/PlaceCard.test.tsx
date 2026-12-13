@@ -106,7 +106,7 @@ describe('PlaceCard footer', () => {
 
     const score = document.querySelector('.place-card__score')
     expect(score?.textContent).toBe('4.5(637)')
-    expect(score?.querySelector('img')).not.toBeNull()
+    expect(score?.querySelector('.place-card__star--tripadvisor')).not.toBeNull()
     expect(score).toHaveAttribute('aria-label', '4.5 out of 5, 637 reviews on Tripadvisor')
   })
 
@@ -129,6 +129,8 @@ describe('PlaceCard footer', () => {
     const score = document.querySelector('.place-card__score')
     expect(score?.textContent).toBe('4.9(12)')
     expect(score?.querySelector('svg')).not.toBeNull()
+    // Gold, not green: only the Tripadvisor score wears the green star.
+    expect(score?.querySelector('.place-card__star--tripadvisor')).toBeNull()
     expect(score).toHaveAttribute('aria-label', '4.9 out of 5, 12 reviews on Travio')
   })
 
