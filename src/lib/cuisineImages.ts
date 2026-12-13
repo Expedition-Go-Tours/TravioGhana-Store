@@ -16,11 +16,11 @@
  */
 export const CUISINE_IMAGE_SETS: Record<string, string[]> = {
   ghanaian: [
-    'https://images.pexels.com/photos/3233282/pexels-photo-3233282.jpeg?auto=compress&cs=tinysrgb&w=800',
-    'https://images.pexels.com/photos/13915043/pexels-photo-13915043.jpeg?auto=compress&cs=tinysrgb&w=800',
-    'https://images.pexels.com/photos/38929577/pexels-photo-38929577.jpeg?auto=compress&cs=tinysrgb&w=800',
-    'https://images.pexels.com/photos/27588081/pexels-photo-27588081/free-photo-of-a-plate-of-food-with-vegetables-and-meat-on-it.jpeg?auto=compress&cs=tinysrgb&w=800',
-    'https://images.pexels.com/photos/633627/pexels-photo-633627.jpeg?auto=compress&cs=tinysrgb&w=800',
+    'https://images.pexels.com/photos/36707708/pexels-photo-36707708/free-photo-of-traditional-jollof-rice-cooking-in-nigerian-setting.jpeg?auto=compress&cs=tinysrgb&w=800',
+    'https://images.pexels.com/photos/32612769/pexels-photo-32612769/free-photo-of-delicious-ghanaian-waakye-with-vegetables.jpeg?auto=compress&cs=tinysrgb&w=800',
+    'https://images.pexels.com/photos/35136066/pexels-photo-35136066/free-photo-of-fried-plantains-with-peanuts-in-a-bowl.jpeg?auto=compress&cs=tinysrgb&w=800',
+    'https://images.pexels.com/photos/31636077/pexels-photo-31636077/free-photo-of-close-up-of-fresh-tilapia-fish-in-a-basket.jpeg?auto=compress&cs=tinysrgb&w=800',
+    'https://images.pexels.com/photos/17952748/pexels-photo-17952748/free-photo-of-fried-cubes-and-rice-on-white-plate.jpeg?auto=compress&cs=tinysrgb&w=800',
   ],
   african: [
     'https://images.pexels.com/photos/37648018/pexels-photo-37648018.jpeg?auto=compress&cs=tinysrgb&w=800',
