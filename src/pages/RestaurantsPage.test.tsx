@@ -27,7 +27,7 @@ import {
   useSpecialOfferRestaurants,
 } from '../hooks/useRestaurantHomepage'
 import { resetPendingWrites } from '../lib/consentGatedStorage'
-import { clearConsent, writeConsent } from '../lib/cookieConsent'
+import { clearConsent } from '../lib/cookieConsent'
 
 vi.mock('../hooks/useRestaurantVenues', () => ({
   useRestaurantVenues: vi.fn(),
@@ -186,19 +186,6 @@ function pageResult(overrides: Record<string, unknown> = {}) {
   } as unknown as ReturnType<typeof useRestaurantVenuePage>
 }
 
-function historyResult(
-  venues: RestaurantVenue[],
-  overrides: Record<string, unknown> = {},
-) {
-  return {
-    data: page(venues),
-    isPending: false,
-    isError: false,
-    refetch: vi.fn(),
-    ...overrides,
-  } as unknown as ReturnType<typeof useRestaurantVenueHistoryQueries>[number]
-}
-
 function rankedResult(venues: RestaurantVenue[]) {
   return {
     data: venues,
@@ -288,22 +275,6 @@ function renderPage(
       </MemoryRouter>
     </QueryClientProvider>,
   )
-}
-
-function mockMobileViewport() {
-  Object.defineProperty(window, 'matchMedia', {
-    writable: true,
-    value: vi.fn().mockImplementation((query: string) => ({
-      matches: query.includes('max-width: 768px'),
-      media: query,
-      onchange: null,
-      addListener: vi.fn(),
-      removeListener: vi.fn(),
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-      dispatchEvent: vi.fn(),
-    })),
-  })
 }
 
 beforeEach(() => {
