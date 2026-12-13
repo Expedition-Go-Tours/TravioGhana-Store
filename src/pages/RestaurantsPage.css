@@ -1714,9 +1714,9 @@
   scroll-snap-align: start;
 }
 
-/* Location controls on the "Restaurants Near You" rail: the city picker and
-   the locate button. One row beside the heading on a wide screen; their own
-   full-width row under it on a phone, where both keep a 44px tap target. */
+/* The city picker on the "Restaurants Near You" rail. No locate button: the
+   row resolves the traveller's position without asking. One row beside the
+   heading on a wide screen; its own row under it on a phone. */
 
 .rhome-nearby {
   display: flex;
@@ -1749,39 +1749,7 @@
   cursor: pointer;
 }
 
-.rhome-nearby__locate {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 36px;
-  padding: 0 14px;
-  border: 1px solid var(--rv-line);
-  border-radius: 999px;
-  background: #fff;
-  color: var(--rv-green);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 700;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.rhome-nearby__locate svg {
-  flex: none;
-}
-
-.rhome-nearby__locate:hover:not(:disabled) {
-  border-color: var(--rv-green);
-  background: #f2f8f5;
-}
-
-.rhome-nearby__locate:disabled {
-  opacity: 0.6;
-  cursor: progress;
-}
-
-.rhome-nearby__city select:focus-visible,
-.rhome-nearby__locate:focus-visible {
+.rhome-nearby__city select:focus-visible {
   outline: 2px solid var(--rv-green);
   outline-offset: 2px;
 }
@@ -1845,9 +1813,8 @@
 }
 
 @media (max-width: 768px) {
-  /* The heading and its arrows keep the first row; the location controls drop
-     onto a full-width row of their own, where both controls keep a 44px tap
-     target and the picker takes only the width it needs. */
+  /* The heading and its arrows keep the first row; the city picker drops onto
+     a full-width row of its own, where it keeps a 44px tap target. */
   .rhome-head__actions {
     display: contents;
   }
@@ -1865,32 +1832,13 @@
   }
 
   .rhome-nearby__city {
-    flex: 0 1 auto;
+    flex: 1 1 auto;
   }
 
   .rhome-nearby__city select {
-    flex: 0 1 auto;
+    flex: 1 1 auto;
     max-width: 100%;
     height: 44px;
     font-size: 14px;
-  }
-
-  .rhome-nearby__locate {
-    height: 44px;
-    padding: 0 16px;
-    font-size: 14px;
-  }
-}
-
-@media (max-width: 420px) {
-  /* The picker and the button stop fitting side by side; the button takes the
-     row below. */
-  .rhome-nearby {
-    flex-wrap: wrap;
-  }
-
-  .rhome-nearby__locate {
-    flex: 1 0 100%;
-    justify-content: center;
   }
 }
