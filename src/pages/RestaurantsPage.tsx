@@ -30,6 +30,7 @@ import RestaurantCard from '../components/RestaurantCard'
 import MoodCarousel, { type MoodCarouselItem } from '../components/MoodCarousel'
 import { fallbackImage as moodFallbackImage } from '../components/RestaurantMoodSection'
 import { regionImage } from '../lib/ghanaRegionImages'
+import { cuisineImage } from '../lib/cuisineImages'
 import {
   useRestaurantVenuePage,
   useRestaurantVenues,
@@ -1147,7 +1148,7 @@ function RestaurantHome() {
     key: facet.key,
     label: facet.label,
     count: facet.count,
-    image: facet.image || moodFallbackImage(facet.key),
+    image: cuisineImage(facet.key) || facet.image || moodFallbackImage(facet.key),
     href: `/restaurants?cuisine=${encodeURIComponent(facet.key)}`,
   }))
 
@@ -1176,7 +1177,7 @@ function RestaurantHome() {
             items={cuisineTiles.length > 0 ? cuisineTiles : null}
             isLoading={facets.isLoading}
             countLabel={(count) => `${count} restaurant${count === 1 ? '' : 's'}`}
-            fallbackImage={(label) => regionImage(label) ?? moodFallbackImage(label)}
+            fallbackImage={(label) => cuisineImage(label) ?? moodFallbackImage(label)}
             onSelect={(item) => navigate(item.href)}
             embedded
           />
