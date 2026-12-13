@@ -1,13 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import { MemoryRouter } from 'react-router-dom'
-import { render } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import RouteFallbackSkeleton, { fallbackVariantFor } from './RouteFallbackSkeleton'
 
-/**
- * The single storefront Suspense boundary used to paint the home page's hero
- * and search tabs over every lazy route, including detail pages and checkout.
- * These cases pin the shape each destination gets.
- */
+const renderAt = (path: string) =>
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <RouteFallbackSkeleton />
+    </MemoryRouter>,
+  )
+
 describe('fallbackVariantFor', () => {
   it.each([
     // Listings and marketing pages keep the catalogue shell.
@@ -48,14 +50,8 @@ describe('fallbackVariantFor', () => {
   })
 })
 
-describe('RouteFallbackSkeleton', () => {
-  const renderAt = (path: string) =>
-    render(
-      <MemoryRouter initialEntries={[path]}>
-        <RouteFallbackSkeleton />
-      </MemoryRouter>,
-    )
 
+describe('RouteFallbackSkeleton', () => {
   it('keeps the catalogue shell on listing pages', () => {
     const { container } = renderAt('/places')
     expect(container.querySelector('.route-skeleton__hero')).toBeTruthy()
@@ -73,6 +69,35 @@ describe('RouteFallbackSkeleton', () => {
     const { container } = renderAt('/booking/checkout')
     expect(container.querySelector('.route-skeleton__hero')).toBeNull()
     expect(container.querySelector('.route-skeleton__form-card')).toBeTruthy()
+  })
+
+  it('keeps the dedicated Stays home skeleton for the Stays home', () => {
+    renderAt('/stays')
+    expect(screen.getByRole('status', { name: 'Loading stays' })).toBeInTheDocument()
+  })
+
+  it('uses a property-shaped skeleton for a Stays detail route', () => {
+    const { container } = renderAt('/stays/the-excellent-suite-apartment')
+    expect(screen.getByRole('status', { name: 'Loading property' })).toBeInTheDocument()
+    expect(container.querySelector('.route-skeleton__hero')).toBeNull()
+    expect(container.querySelector('.stays-home-skeleton')).toBeNull()
+  })
+
+  it.each([
+    '/stays/bookings',
+    '/stays/bookings/abc',
+    '/stays/payment/paypal/return',
+    '/stays/the-excellent-suite-apartment/book',
+  ])('keeps the generic fallback for %s', (path) => {
+    renderAt(path)
+    expect(screen.getByRole('status', { name: 'Loading page' })).toBeInTheDocument()
+  })
+
+  it('uses a rail-first skeleton for the restaurants catalogue', () => {
+    const { container } = renderAt('/restaurants')
+    expect(screen.getByRole('status', { name: 'Loading restaurants' })).toBeInTheDocument()
+    expect(container.querySelector('.route-skeleton__hero')).toBeNull()
+    expect(container.querySelector('.route-skeleton__banner')).toBeTruthy()
   })
 
   it('announces itself as busy', () => {
