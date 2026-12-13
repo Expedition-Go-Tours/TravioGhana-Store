@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { createElement, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   ArrowRight,
@@ -24,12 +24,14 @@ import {
 import OptimizedImage from './shared/OptimizedImage'
 import { toPlaceWishlistItem, useOptionalWishlist } from '../context/WishlistContext'
 import { trackPlaceClick, trackPlaceSaved } from '../lib/analytics'
+import { placeSignature } from '../data/placeSignatures'
 import type { PlaceSummary, PlaceTag } from '../hooks/usePlaces'
+import tripadvisorOwl from '../assets/tripadvisor-owl.png'
 import './TourCard.css'
 import './PlaceCard.css'
 
-/** Category → glyph for the "no photo yet" placeholder (no stock-photo lies). */
-const PLACEHOLDER_ICONS: { re: RegExp; Icon: LucideIcon }[] = [
+/** Category → glyph, shared by the no-photo placeholder and the signature line. */
+const PLACE_ICONS: { re: RegExp; Icon: LucideIcon }[] = [
   { re: /castle|fort|palace|museum|memorial|heritage|ruin|landmark|monument|theatre|gallery|art/i, Icon: Landmark },
   { re: /market|shopping|mall|gift|shop|boutique/i, Icon: ShoppingBasket },
   { re: /beach|waterfront|coast|island|estuary|lake/i, Icon: Waves },
@@ -43,9 +45,9 @@ const PLACEHOLDER_ICONS: { re: RegExp; Icon: LucideIcon }[] = [
   { re: /spa|fitness|wellness|studio/i, Icon: Building2 },
 ]
 
-function placeholderIcon(category: string | null): LucideIcon {
+function placeIcon(category: string | null | undefined): LucideIcon {
   const text = String(category || '')
-  return PLACEHOLDER_ICONS.find((entry) => entry.re.test(text))?.Icon ?? MapPin
+  return PLACE_ICONS.find((entry) => entry.re.test(text))?.Icon ?? MapPin
 }
 
 const PLACE_TAGS: Record<PlaceTag, { label: string; Icon: LucideIcon }> = {
@@ -75,13 +77,10 @@ export function PlaceTagChips({ tags, showIcon = true }: { tags?: PlaceTag[]; sh
   )
 }
 
-function displayLabel(value: string): string {
-  return value.charAt(0).toUpperCase() + value.slice(1)
-}
-
-// Keep the indicator to five dots and slide the window with the active photo —
-// the same rhythm as the restaurant card's carousel.
+// Keep the indicator to five dots and slide the window with the active photo.
 const MAX_PHOTO_DOTS = 5
+/** Above this length the title drops to the smaller step, as the design does. */
+const LONG_TITLE = 26
 
 interface PlaceCardProps {
   place: PlaceSummary
@@ -90,17 +89,24 @@ interface PlaceCardProps {
   /** Where the card sits, for analytics. */
   section?: string
   position?: number
-  /** Results-page variant: the same clean card shell as the All Tours grid. */
-  clean?: boolean
+}
+
+interface PlaceScore {
+  rating: number
+  reviews: number | null
+  source: 'tripadvisor' | 'travio'
 }
 
 /**
- * Discovery card for a place. Reuses the TourCard frame (size, radius, shadow,
- * heart, rating rhythm) but maps content to a place: one editorial image tag,
- * place identity (region + name + category), and a "things to do" CTA instead
- * of a tour price.
+ * The place card: a portrait photo with the save control and photo dots, then
+ * the place's name, where it is, its one-line signature and a ruled footer.
+ *
+ * The whole card reads as one unit and navigates as one, but only the title is
+ * a tab stop. The photo and the footer cue are real links with `tabIndex={-1}`
+ * so a mouse or a thumb can hit them while a keyboard or screen reader meets
+ * every card exactly once.
  */
-export default function PlaceCard({ place, priority = false, section = 'places', position = 0, clean = false }: PlaceCardProps) {
+export default function PlaceCard({ place, priority = false, section = 'places', position = 0 }: PlaceCardProps) {
   const wishlist = useOptionalWishlist()
   const itemId = place.id || place.slug || place.name
   const saved = wishlist?.isInWishlist(itemId) ?? false
@@ -109,7 +115,7 @@ export default function PlaceCard({ place, priority = false, section = 'places',
   const photos = [...new Set([place.image, ...(place.photos ?? [])].filter(Boolean) as string[])]
   const slides = photos
   const isCarousel = photos.length > 1
-  const PlaceholderIcon = placeholderIcon(place.category)
+  const signatureIcon = placeIcon(place.category)
   const dotStart = Math.max(
     0,
     Math.min(current - Math.floor(MAX_PHOTO_DOTS / 2), slides.length - MAX_PHOTO_DOTS),
@@ -128,17 +134,17 @@ export default function PlaceCard({ place, priority = false, section = 'places',
     setCurrent((index) => (index + direction + slides.length) % slides.length)
   }
 
-  // Swipe the photo strip to move between images. Same contract as the tour
-  // card: read start/end positions only (touch-action: pan-y keeps the page
-  // scrolling), and swallow the click the browser fires after a swipe so it
-  // cannot open the place while the user is browsing photos.
+  // Swipe the photo strip to move between images. Read start/end positions
+  // only (touch-action: pan-y keeps the page scrolling) and swallow the click
+  // the browser fires after a swipe so it cannot open the place while the
+  // traveller is browsing photos.
   const touchStartX = useRef<number | null>(null)
   const swipeJustHappened = useRef(false)
-  const onImageTouchStart = (e: React.TouchEvent) => {
+  const onShotTouchStart = (e: React.TouchEvent) => {
     if (!isCarousel) return
     touchStartX.current = e.touches[0]?.clientX ?? null
   }
-  const onImageTouchEnd = (e: React.TouchEvent) => {
+  const onShotTouchEnd = (e: React.TouchEvent) => {
     if (!isCarousel) return
     const start = touchStartX.current
     touchStartX.current = null
@@ -157,11 +163,42 @@ export default function PlaceCard({ place, priority = false, section = 'places',
     .filter(Boolean)
     .join(', ')
   const href = place.slug ? `/places/${place.slug}` : `/places?q=${encodeURIComponent(place.name)}`
-  const categoryLabel = place.category ? displayLabel(place.category) : null
-  const hasRating = place.avgRating != null && place.avgRating > 0
-  const chips = (place.chips ?? []).slice(0, 3)
-  const tourCount = typeof place.tourCount === 'number' ? place.tourCount : 0
-  const ctaLabel = tourCount > 0 ? `${tourCount} ${tourCount === 1 ? 'thing to do' : 'things to do'}` : 'Explore place'
+  const signature = placeSignature(place.slug)
+  const isLongTitle = place.name.length > LONG_TITLE
+
+  /**
+   * One score, from the best source that has one. Tripadvisor is a real
+   * traveller rating with an auditable review count; a Travio review mean is
+   * ours. They are never blended — the label names the source.
+   */
+  const score: PlaceScore | null = (() => {
+    const tripadvisorRating = place.tripadvisorRating
+    if (tripadvisorRating != null && tripadvisorRating > 0) {
+      return {
+        rating: tripadvisorRating,
+        reviews: place.tripadvisorReviewCount ?? null,
+        source: 'tripadvisor',
+      }
+    }
+    const travioRating = place.reviewAvgRating
+    if (travioRating != null && travioRating > 0 && (place.reviewCount ?? 0) > 0) {
+      return { rating: travioRating, reviews: place.reviewCount ?? null, source: 'travio' }
+    }
+    return null
+  })()
+
+  const scoreLabel = score
+    ? `${score.rating.toFixed(1)} out of 5${score.reviews != null ? `, ${score.reviews.toLocaleString()} reviews` : ''} on ${score.source === 'tripadvisor' ? 'Tripadvisor' : 'Travio'}`
+    : null
+
+  const onNavigate = () => {
+    if (swipeJustHappened.current) {
+      swipeJustHappened.current = false
+      return false
+    }
+    trackPlaceClick(itemId, section, position, place.category, place.region)
+    return true
+  }
 
   const toggleSaved = (event: React.MouseEvent) => {
     event.preventDefault()
@@ -173,156 +210,136 @@ export default function PlaceCard({ place, priority = false, section = 'places',
   }
 
   return (
-    <div className="place-card-shell">
-      <Link
-        to={href}
-        className={`tour-card place-card${clean ? ' tour-card-clean' : ''}`}
-        onClick={(event) => {
-          if (swipeJustHappened.current) {
-            swipeJustHappened.current = false
-            event.preventDefault()
-            return
-          }
-          trackPlaceClick(itemId, section, position, place.category, place.region)
-        }}
-      >
-        <div className="tour-card-image place-card__image">
+    <article className="place-card">
+      <div className="place-card__shot" onTouchStart={onShotTouchStart} onTouchEnd={onShotTouchEnd}>
+        <Link
+          to={href}
+          className="place-card__shot-link"
+          tabIndex={-1}
+          aria-hidden="true"
+          onClick={(event) => {
+            if (!onNavigate()) event.preventDefault()
+          }}
+        >
           {slides.length > 0 ? (
-            <>
-              <div
-                className="tour-card-slides"
-                style={{ transform: `translateX(-${current * 100}%)` }}
-                onTouchStart={onImageTouchStart}
-                onTouchEnd={onImageTouchEnd}
-              >
-                {slides.map((src, index) => (
-                  <div
-                    key={`${src}-${index}`}
-                    className={`tour-card-slide${index === current ? ' tour-card-slide-active' : ''}`}
-                  >
-                    {/* Mount only the visible slide and its neighbours — a
-                        five-photo card used to fetch every photo up front. */}
-                    {Math.abs(index - current) <= 1 && (
-                      <OptimizedImage
-                        src={src}
-                        alt={place.name}
-                        width={300}
-                        height={200}
-                        fit="crop"
-                        gravity="auto"
-                        sizes="(max-width: 640px) 90vw, (max-width: 1100px) 45vw, 295px"
-                        loading={priority && index === 0 ? 'eager' : 'lazy'}
-                        priority={priority && index === 0}
-                        lqip={priority && index === 0}
-                      />
-                    )}
-                  </div>
-                ))}
-              </div>
-              {!clean && <div className="tour-card-image-fade" />}
-            </>
-          ) : (
-            <div className="place-card__media-empty">
-              <span className="place-card__media-icon">
-                <PlaceholderIcon size={24} aria-hidden="true" />
-              </span>
-              <span className="place-card__media-note">Photo coming soon</span>
-            </div>
-          )}
-          {isCarousel && (
-            <>
-              <button
-                type="button"
-                className="tour-card-arrow tour-card-arrow-prev"
-                aria-label="Previous photo"
-                onClick={(event) => {
-                  event.preventDefault()
-                  event.stopPropagation()
-                  goTo(-1)
-                }}
-              >
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                  <polyline points="15 18 9 12 15 6" />
-                </svg>
-              </button>
-              <button
-                type="button"
-                className="tour-card-arrow tour-card-arrow-next"
-                aria-label="Next photo"
-                onClick={(event) => {
-                  event.preventDefault()
-                  event.stopPropagation()
-                  goTo(1)
-                }}
-              >
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                  <polyline points="9 18 15 12 9 6" />
-                </svg>
-              </button>
-              <div className="tour-card-dots">
-                {visibleDots.map((index) => (
-                  <button
-                    key={index}
-                    type="button"
-                    className={`tour-card-dot${index === current ? ' tour-card-dot-active' : ''}`}
-                    aria-label={`Go to photo ${index + 1}`}
-                    aria-current={index === current}
-                    onClick={(event) => {
-                      event.preventDefault()
-                      event.stopPropagation()
-                      setCurrent(index)
-                    }}
-                  />
-                ))}
-              </div>
-            </>
-          )}
-        </div>
-
-        <div className="tour-card-body place-card__body">
-          <p className="place-card__eyebrow">{location || 'Ghana'}</p>
-
-          <h3 className="tour-card-title place-card__title" title={place.name}>{place.name}</h3>
-
-          <p className="place-card__support">{categoryLabel || 'Place to visit'}</p>
-
-          {chips.length > 0 && (
-            <div className="place-card__chips">
-              {chips.map((chip) => (
-                <span key={chip}>{chip}</span>
+            <div className="place-card__slides" style={{ transform: `translateX(-${current * 100}%)` }}>
+              {slides.map((src, index) => (
+                <div key={`${src}-${index}`} className="place-card__slide">
+                  {/* Mount only the visible slide and its neighbours — a
+                      five-photo card used to fetch every photo up front. */}
+                  {Math.abs(index - current) <= 1 && (
+                    <OptimizedImage
+                      src={src}
+                      alt={index === 0 ? place.name : ''}
+                      width={300}
+                      height={249}
+                      fit="crop"
+                      gravity="auto"
+                      sizes="(max-width: 530px) 84vw, (max-width: 730px) 45vw, (max-width: 1000px) 32vw, (max-width: 1290px) 24vw, 295px"
+                      loading={priority && index === 0 ? 'eager' : 'lazy'}
+                      priority={priority && index === 0}
+                      lqip={priority && index === 0}
+                    />
+                  )}
+                </div>
               ))}
             </div>
-          )}
-
-          <div className="tour-card-bottom place-card__bottom">
-            <div className="tour-card-rating">
-              <Star
-                size={14}
-                fill={hasRating ? '#39AD6C' : 'none'}
-                stroke={hasRating ? '#39AD6C' : '#d1d5db'}
-                strokeWidth={1}
-                aria-hidden="true"
-              />
-              <span className="tour-card-rating-value">{hasRating ? place.avgRating!.toFixed(1) : 'New'}</span>
+          ) : (
+            <div className="place-card__shot-empty">
+              <span className="place-card__shot-icon">
+                {createElement(signatureIcon, { size: 24, 'aria-hidden': true })}
+              </span>
+              <span className="place-card__shot-note">Photo coming soon</span>
             </div>
-            <span className="place-card__cta">
-              {ctaLabel}
-              <ArrowRight size={13} strokeWidth={2} aria-hidden="true" />
-            </span>
-          </div>
-        </div>
-      </Link>
+          )}
+        </Link>
 
-      <button
-        type="button"
-        className={`tour-card-wishlist${saved ? ' wishlist-active' : ''}`}
-        onClick={toggleSaved}
-        aria-label={saved ? 'Remove from wishlist' : 'Add to wishlist'}
-      >
-        <svg width="14" height="14" viewBox="0 0 24 24" fill={saved ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
-        </svg>
-      </button>
-    </div>
+        {isCarousel && (
+          <div className="place-card__dots" role="group" aria-label={`Photos of ${place.name}`}>
+            {visibleDots.map((index) => (
+              <button
+                key={index}
+                type="button"
+                className={`place-card__dot${index === current ? ' place-card__dot--active' : ''}`}
+                aria-label={`Photo ${index + 1} of ${slides.length}`}
+                aria-current={index === current}
+                /* Roving tabindex: the dot strip is one tab stop, not five. */
+                tabIndex={index === current ? 0 : -1}
+                onClick={(event) => {
+                  event.preventDefault()
+                  event.stopPropagation()
+                  setCurrent(index)
+                }}
+              />
+            ))}
+          </div>
+        )}
+
+        <button
+          type="button"
+          className={`place-card__heart${saved ? ' place-card__heart--saved' : ''}`}
+          onClick={toggleSaved}
+          aria-label={saved ? `Remove ${place.name} from your wishlist` : `Save ${place.name} to your wishlist`}
+          aria-pressed={saved}
+        >
+          <svg viewBox="0 0 24 24" fill={saved ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+          </svg>
+        </button>
+      </div>
+
+      <div className="place-card__body">
+        <h3 className={`place-card__name${isLongTitle ? ' place-card__name--long' : ''}`}>
+          <Link
+            to={href}
+            onClick={(event) => {
+              if (!onNavigate()) event.preventDefault()
+            }}
+          >
+            {place.name}
+          </Link>
+        </h3>
+
+        <p className="place-card__place">
+          <MapPin aria-hidden="true" />
+          <span>{location || 'Ghana'}</span>
+        </p>
+
+        {signature && (
+          <p className="place-card__signature">
+            {createElement(signatureIcon, { 'aria-hidden': true })}
+            <span>{signature}</span>
+          </p>
+        )}
+
+        <div className="place-card__foot">
+          {score && (
+            <span className="place-card__score" aria-label={scoreLabel ?? undefined}>
+              {score.source === 'tripadvisor' ? (
+                <img className="place-card__owl" src={tripadvisorOwl} alt="" width={16} height={16} loading="lazy" />
+              ) : (
+                <Star className="place-card__star" size={14} fill="currentColor" strokeWidth={0} aria-hidden="true" />
+              )}
+              <strong>{score.rating.toFixed(1)}</strong>
+              {score.reviews != null && (
+                <span className="place-card__score-count">({score.reviews.toLocaleString()})</span>
+              )}
+            </span>
+          )}
+          <Link
+            to={href}
+            className="place-card__action"
+            tabIndex={-1}
+            aria-hidden="true"
+            onClick={(event) => {
+              if (!onNavigate()) event.preventDefault()
+            }}
+          >
+            Explore place
+            <ArrowRight size={14} strokeWidth={2.2} aria-hidden="true" />
+          </Link>
+        </div>
+      </div>
+    </article>
   )
 }

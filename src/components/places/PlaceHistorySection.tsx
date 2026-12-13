@@ -44,12 +44,13 @@ export default function PlaceHistorySection() {
     <CardRail
       title="Continue Exploring"
       className="recently-explored-rail"
+      headingVariant="places"
       cardWidth={isMobile ? 295 : isTablet ? 420 : 460}
     >
       {places.map((place, index) => (
         <div className="card-rail__item" key={place.slug ?? place.name}>
           {isMobile ? (
-            <PlaceCard place={place} section="recently-explored" position={index} clean />
+            <PlaceCard place={place} section="recently-explored" position={index} />
           ) : (
             <PlaceContinuePlanningCard place={place} />
           )}

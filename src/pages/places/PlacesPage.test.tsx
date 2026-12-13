@@ -189,23 +189,55 @@ describe('PlacesPage', () => {
     expect(document.querySelector('.places-home__skeleton')).not.toBeNull()
   })
 
-  it('uses the tour-style card for rails and links to the place page', () => {
+  it('renders every rail with the places card, linking to the place page', () => {
     renderPage()
 
     const link = screen.getByRole('link', { name: /Top Attraction/ })
     expect(link).toHaveAttribute('href', '/places/top-attraction')
-    expect(link).toHaveClass('tour-card')
-    expect(screen.getAllByText('Nature & wildlife').length).toBeGreaterThan(0)
-    expect(screen.getAllByText('Top rated').length).toBeGreaterThan(0)
+    expect(link.closest('.place-card')).not.toBeNull()
+    expect(link.closest('.place-rail')).not.toBeNull()
+    // Chips are gone from the card; the derived labels were unreliable.
+    expect(screen.queryByText('Nature & wildlife')).toBeNull()
+    expect(screen.queryByText('Top rated')).toBeNull()
   })
 
-  it('keeps the Top Attractions overlay card for the Nearby rail and links it', () => {
+  it('uses the places heading treatment for every rail', () => {
+    renderPage()
+
+    const heading = screen.getByRole('heading', { name: 'Top Attractions in Ghana' })
+    expect(heading.closest('.section-heading--places')).not.toBeNull()
+  })
+
+  it('shows a Tripadvisor score in the card footer when the API supplies one', () => {
+    mockHomeState = {
+      data: {
+        ...home,
+        rails: [{
+          key: 'topAttractions',
+          title: 'Top Attractions in Ghana',
+          places: [{
+            ...card('Top Attraction', 'top-attraction'),
+            tripadvisorRating: 4.5,
+            tripadvisorReviewCount: 637,
+          }],
+        }],
+      },
+      isLoading: false,
+      isError: false,
+    }
+    renderPage()
+
+    const score = document.querySelector('.place-card__score')
+    expect(score?.textContent).toBe('4.5(637)')
+    expect(score?.getAttribute('aria-label')).toContain('Tripadvisor')
+  })
+
+  it('renders the Nearby rail with the same place card as every other rail', () => {
     renderPage()
 
     const nearby = screen.getByRole('link', { name: /Nearby Place/ })
-    expect(nearby).toHaveClass('attraction-card')
     expect(nearby).toHaveAttribute('href', '/places/nearby-place')
-    expect(nearby.querySelector('.attraction-card-price')).toBeNull()
+    expect(nearby.closest('.place-card')).not.toBeNull()
   })
 
   it('links region tiles to their filtered views', () => {

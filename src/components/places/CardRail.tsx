@@ -11,6 +11,8 @@ interface CardRailProps {
   cardWidth?: number
   /** Extra class on the section, for rail-specific sizing. */
   className?: string
+  /** Pass a heading treatment through to `SectionHeading`. */
+  headingVariant?: 'default' | 'places'
 }
 
 /**
@@ -18,7 +20,7 @@ interface CardRailProps {
  * controls, hidden scrollbar). Shared by the Places index and detail pages so
  * the new vertical reads as the same product as Tours and Restaurants.
  */
-export default function CardRail({ title, subtitle, viewAllLink, children, cardWidth = 295, className }: CardRailProps) {
+export default function CardRail({ title, subtitle, viewAllLink, children, cardWidth = 295, className, headingVariant }: CardRailProps) {
   const scrollRef = useRef<HTMLDivElement>(null)
   const [canScrollLeft, setCanScrollLeft] = useState(false)
   const [canScrollRight, setCanScrollRight] = useState(true)
@@ -67,6 +69,7 @@ export default function CardRail({ title, subtitle, viewAllLink, children, cardW
         subtitle={subtitle}
         viewAllLink={viewAllLink}
         viewAllChevron
+        variant={headingVariant}
         onScrollLeft={() => scroll('left')}
         onScrollRight={() => scroll('right')}
         disableLeft={!canScrollLeft}

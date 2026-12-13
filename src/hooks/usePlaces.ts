@@ -25,6 +25,13 @@ export interface PlaceSummary {
   /** Mean of APPROVED Travio place reviews — the displayed star when > 0. */
   reviewAvgRating?: number | null
   reviewCount?: number
+  /**
+   * Tripadvisor rating for the place, when the catalogue has one. Present on
+   * home cards once the API selects it; the card footer labels it as
+   * Tripadvisor, and never blends it with the Travio review mean.
+   */
+  tripadvisorRating?: number | null
+  tripadvisorReviewCount?: number | null
   startingPrice: number | null
   tags?: PlaceTag[]
 }

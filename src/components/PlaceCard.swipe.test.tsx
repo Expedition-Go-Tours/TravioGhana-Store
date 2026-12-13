@@ -10,7 +10,7 @@ vi.mock('../context/WishlistContext', () => ({
 }))
 vi.mock('../lib/analytics', () => ({
   trackPlaceClick: vi.fn(),
-  trackPlaceSaved: () => {},
+  trackPlaceSaved: vi.fn(),
 }))
 vi.mock('./shared/OptimizedImage', () => ({
   default: ({ src, alt }: { src: string; alt: string }) => <img src={src} alt={alt} />,
@@ -48,32 +48,34 @@ function renderCard() {
 describe('PlaceCard photo swiping', () => {
   it('advances to the next photo on a horizontal swipe', () => {
     const { container } = renderCard()
-    const slides = container.querySelector('.tour-card-slides') as HTMLElement
-    expect(slides).toBeTruthy()
+    const shot = container.querySelector('.place-card__shot') as HTMLElement
+    const slides = container.querySelector('.place-card__slides') as HTMLElement
     expect(slides.style.transform).toBe('translateX(-0%)')
 
-    fireEvent.touchStart(slides, { touches: [{ clientX: 300, clientY: 120 }] })
-    fireEvent.touchEnd(slides, { changedTouches: [{ clientX: 120, clientY: 120 }] })
+    fireEvent.touchStart(shot, { touches: [{ clientX: 300, clientY: 120 }] })
+    fireEvent.touchEnd(shot, { changedTouches: [{ clientX: 120, clientY: 120 }] })
 
     expect(slides.style.transform).toBe('translateX(-100%)')
   })
 
   it('ignores a tap that barely moves', () => {
     const { container } = renderCard()
-    const slides = container.querySelector('.tour-card-slides') as HTMLElement
+    const shot = container.querySelector('.place-card__shot') as HTMLElement
+    const slides = container.querySelector('.place-card__slides') as HTMLElement
 
-    fireEvent.touchStart(slides, { touches: [{ clientX: 200, clientY: 120 }] })
-    fireEvent.touchEnd(slides, { changedTouches: [{ clientX: 190, clientY: 120 }] })
+    fireEvent.touchStart(shot, { touches: [{ clientX: 200, clientY: 120 }] })
+    fireEvent.touchEnd(shot, { changedTouches: [{ clientX: 190, clientY: 120 }] })
 
     expect(slides.style.transform).toBe('translateX(-0%)')
   })
 
   it('swipes back to the previous photo (wrapping)', () => {
     const { container } = renderCard()
-    const slides = container.querySelector('.tour-card-slides') as HTMLElement
+    const shot = container.querySelector('.place-card__shot') as HTMLElement
+    const slides = container.querySelector('.place-card__slides') as HTMLElement
 
-    fireEvent.touchStart(slides, { touches: [{ clientX: 100, clientY: 120 }] })
-    fireEvent.touchEnd(slides, { changedTouches: [{ clientX: 260, clientY: 120 }] })
+    fireEvent.touchStart(shot, { touches: [{ clientX: 100, clientY: 120 }] })
+    fireEvent.touchEnd(shot, { changedTouches: [{ clientX: 260, clientY: 120 }] })
 
     // Two photos, swipe right from the first wraps to the last.
     expect(slides.style.transform).toBe('translateX(-100%)')
