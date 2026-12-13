@@ -15,6 +15,7 @@ import { useTranslation } from 'react-i18next'
 import {
   ChevronLeft,
   ChevronRight,
+  LocateFixed,
   MapPin,
   Search,
   SlidersHorizontal,
@@ -1215,7 +1216,8 @@ function RestaurantHome() {
                   onClick={requestLocation}
                   disabled={locating}
                 >
-                  {locating ? 'Locating…' : '◎ Use my location'}
+                  <LocateFixed size={15} aria-hidden="true" />
+                  {locating ? 'Locating…' : 'Use my location'}
                 </button>
               </div>
             }
