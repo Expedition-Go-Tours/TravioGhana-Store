@@ -332,6 +332,15 @@
   outline-offset: 2px;
 }
 
+/* Phones: a portrait photo at a phone's card width eats most of the screen
+   before any text. Widening the ratio keeps the same card, at a height that
+   leaves the name, place and footer visible in one glance. */
+@media (max-width: 768px) {
+  .place-card__shot {
+    aspect-ratio: 1.45;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .place-card__slides,
   .place-card__heart,
