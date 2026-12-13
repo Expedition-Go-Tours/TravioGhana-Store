@@ -31,6 +31,7 @@ import MoodCarousel, { type MoodCarouselItem } from '../components/MoodCarousel'
 import { fallbackImage as moodFallbackImage } from '../components/RestaurantMoodSection'
 import { regionImage } from '../lib/ghanaRegionImages'
 import { cuisineImage } from '../lib/cuisineImages'
+import { NEARBY_CITIES, useNearbyPlace } from '../hooks/useNearbyPlace'
 import {
   useRestaurantVenuePage,
   useRestaurantVenues,
@@ -637,34 +638,6 @@ function DinerReviewsRail() {
   )
 }
 
-function useNearbyLocation() {
-  const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null)
-  const [locating, setLocating] = useState(false)
-  const [failed, setFailed] = useState(false)
-
-  const requestLocation = () => {
-    if (!navigator.geolocation) {
-      setFailed(true)
-      return
-    }
-    setLocating(true)
-    navigator.geolocation.getCurrentPosition(
-      ({ coords: position }) => {
-        setCoords({ lat: position.latitude, lng: position.longitude })
-        setLocating(false)
-        setFailed(false)
-      },
-      () => {
-        setFailed(true)
-        setLocating(false)
-      },
-      { maximumAge: 600_000, timeout: 8_000 },
-    )
-  }
-
-  return { coords, locating, failed, requestLocation }
-}
-
 type RestaurantSearchRow =
   | { kind: 'restaurant'; id: string; venue: RestaurantVenue }
   | { kind: 'place'; id: string; place: RestaurantPlaceSuggestion }
@@ -681,18 +654,12 @@ function RestaurantSearchField({
   onApplyQuery,
   onApplyPlace,
   onClear,
-  onUseLocation,
-  locating,
-  locationFailed,
 }: {
   appliedValue: string
   clearable: boolean
   onApplyQuery: (value: string) => void
   onApplyPlace: (place: RestaurantPlaceSuggestion) => void
   onClear: () => void
-  onUseLocation: () => void
-  locating: boolean
-  locationFailed: boolean
 }) {
   const navigate = useNavigate()
   const inputRef = useRef<HTMLInputElement>(null)
@@ -885,19 +852,6 @@ function RestaurantSearchField({
           </ul>
         )}
       </form>
-
-      <button
-        className="rh-search-field__geo"
-        type="button"
-        disabled={locating}
-        onClick={() => {
-          close()
-          onUseLocation()
-        }}
-      >
-        {locating ? 'Locating…' : 'Use my location'}
-      </button>
-      {locationFailed && <p>Location unavailable — choose a city or place above.</p>}
     </div>
   )
 }
@@ -1081,18 +1035,19 @@ function themeAccepts(theme: VenueTheme, venue: RestaurantVenue, nearbyCity: str
   }
 }
 
-const RHOME_NEARBY_CITIES = ['Accra', 'Kumasi', 'Takoradi', 'Cape Coast', 'Tamale', 'Ho']
-
 function RestaurantHome() {
   const navigate = useNavigate()
   const facets = useRestaurantFacets()
-  const { coords, locating, requestLocation } = useNearbyLocation()
-  const [nearbyCity, setNearbyCity] = useState('Accra')
+  // Where "Restaurants Near You" measures from, resolved without asking: the
+  // traveller's shared position, else the city their network address points
+  // at, else the city they pick. Same logic as the places page's "Places
+  // Nearby" — there is deliberately no "Use my location" button.
+  const near = useNearbyPlace()
 
   const nearby = useRestaurantVenues(
-    coords
-      ? { lat: coords.lat, lng: coords.lng, radiusKm: 10, sort: 'rating', limit: 50 }
-      : { city: nearbyCity, sort: 'rating', limit: 50 },
+    near.nearMe
+      ? { lat: near.position.lat, lng: near.position.lng, radiusKm: 10, sort: 'rating', limit: 50 }
+      : { city: near.city, sort: 'rating', limit: 50 },
   )
   const topRated = useRestaurantVenues({ sort: 'rating', minReviews: 5, limit: 50 })
   const ghanaian = useRestaurantVenues({ cuisine: 'ghanaian', sort: 'rating', limit: 50 })
@@ -1145,7 +1100,7 @@ function RestaurantHome() {
       return out
     }
     const specs: { key: string; theme: VenueTheme; query: RailQuery; city: string | null }[] = [
-      { key: 'nearby', theme: 'nearby', query: nearby, city: coords ? null : nearbyCity },
+      { key: 'nearby', theme: 'nearby', query: nearby, city: near.nearMe ? null : near.city },
       { key: 'topRated', theme: 'top-rated', query: topRated, city: null },
       { key: 'ghanaian', theme: 'ghanaian', query: ghanaian, city: null },
       { key: 'trending', theme: 'trending', query: trending, city: null },
@@ -1175,7 +1130,7 @@ function RestaurantHome() {
     const picked: Record<string, RestaurantVenue[]> = {}
     for (const spec of allocation) picked[spec.key] = pick(spec.theme, spec.query, spec.city)
     return picked
-  }, [coords, nearbyCity, nearby, topRated, ghanaian, trending, waterfront, fineDining, brunch, dateNight, seafood, budget, bars, offers])
+  }, [near.nearMe, near.city, nearby, topRated, ghanaian, trending, waterfront, fineDining, brunch, dateNight, seafood, budget, bars, offers])
 
   // The tiles use the store's curated mood imagery first — a venue cover is a
   // photo of one restaurant, not of a cuisine.
@@ -1223,35 +1178,26 @@ function RestaurantHome() {
             loading={nearby.isLoading}
             section="nearby"
             to={
-              coords
+              near.nearMe
                 ? '/restaurants?sort=rating'
-                : `/restaurants?city=${encodeURIComponent(nearbyCity)}`
+                : `/restaurants?city=${encodeURIComponent(near.city)}`
             }
             action={
               <div className="rhome-nearby">
                 <label className="rhome-nearby__city">
                   Showing
                   <select
-                    value={coords ? 'near-me' : nearbyCity}
-                    onChange={(event) => setNearbyCity(event.target.value)}
-                    disabled={Boolean(coords)}
+                    value={near.nearMe ? 'near-me' : near.city}
+                    onChange={(event) => near.setCity(event.target.value === 'near-me' ? null : event.target.value)}
                   >
-                    {coords && <option value="near-me">Near me</option>}
-                    {RHOME_NEARBY_CITIES.map((city) => (
-                      <option key={city} value={city}>
-                        {city}
+                    {near.nearMe && <option value="near-me">Near me</option>}
+                    {NEARBY_CITIES.map((entry) => (
+                      <option key={entry.name} value={entry.name}>
+                        {entry.name}
                       </option>
                     ))}
                   </select>
                 </label>
-                <button
-                  type="button"
-                  className="rhome-nearby__locate"
-                  onClick={requestLocation}
-                  disabled={locating}
-                >
-                  {locating ? 'Locating…' : '◎ Use my location'}
-                </button>
               </div>
             }
           />
@@ -1402,7 +1348,6 @@ function RestaurantResults() {
   const filters = useMemo(() => buildFilters(searchParams), [searchParams])
   const chips = useMemo(() => activeChips(filters), [filters])
   const { setLocation, resetLocation } = useLocationSearch()
-  const { coords, locating, failed, requestLocation } = useNearbyLocation()
   const { data, isPending, isError, error, refetch } = useRestaurantVenuePage(filters)
   const headingRef = useRef<HTMLHeadingElement>(null)
 
@@ -1546,21 +1491,6 @@ function RestaurantResults() {
     if (urlLocation) setLocation(urlLocation)
   }, [urlLocation, setLocation])
 
-  useEffect(() => {
-    if (!coords) return
-    updateParams({
-      q: null,
-      city: null,
-      place: 'My location',
-      lat: String(coords.lat),
-      lng: String(coords.lng),
-      radiusKm: '10',
-    })
-    // Geolocation is a one-off user action; re-running on every render would
-    // repeatedly rewrite the same URL. The URL supplies the displayed value.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [coords?.lat, coords?.lng])
-
   const toggleDietary = (value: string, checked: boolean) => {
     const next = new Set(dietary)
     if (checked) next.add(value)
@@ -1687,9 +1617,6 @@ function RestaurantResults() {
               onApplyQuery={applyQuery}
               onApplyPlace={choosePlace}
               onClear={clearSearch}
-              onUseLocation={requestLocation}
-              locating={locating}
-              locationFailed={failed}
             />
 
             <fieldset className="rh-filter-group">

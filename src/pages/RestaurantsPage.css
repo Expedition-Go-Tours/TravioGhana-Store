@@ -1102,32 +1102,6 @@
   font-size: 12px;
 }
 
-.rh-search-field__geo {
-  width: 100%;
-  min-height: 34px;
-  margin-top: 8px;
-  padding: 6px 10px;
-  border: 1px solid var(--bv-forest, #16452f);
-  border-radius: 8px;
-  background: #fff;
-  color: var(--bv-forest, #16452f);
-  cursor: pointer;
-  font: inherit;
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.rh-search-field__geo:disabled {
-  cursor: wait;
-  opacity: 0.7;
-}
-
-.rh-search-field p {
-  margin: 6px 0 0;
-  color: #b91c1c;
-  font-size: 12px;
-}
-
 .rh-filter-group {
   display: flex;
   flex-direction: column;
@@ -1633,11 +1607,16 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 12px;
   margin-bottom: 18px;
 }
 
 .rhome-head h2 {
+  /* Basis 0, not auto: wrapping is decided before shrinking, so a title that
+     merely *fits* must not push the arrows onto a second row on a small phone. */
+  flex: 1 1 0;
+  min-width: 0;
   margin: 0;
   color: #1a1a1a;
   font-family: var(--font-heading, 'Manrope', sans-serif);
@@ -1709,42 +1688,44 @@
   scroll-snap-align: start;
 }
 
+/* The city picker on the "Restaurants Near You" rail. No locate button: the
+   row resolves the traveller's position without asking. One row beside the
+   heading on a wide screen; its own row under it on a phone. */
+
 .rhome-nearby {
   display: flex;
   align-items: center;
   gap: 10px;
+  min-width: 0;
 }
 
 .rhome-nearby__city {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  min-width: 0;
   color: var(--rv-muted);
   font-size: 13px;
   font-weight: 700;
 }
 
 .rhome-nearby__city select {
+  min-width: 0;
+  height: 36px;
+  padding: 0 10px;
   border: 1px solid var(--rv-line);
   border-radius: 10px;
-  padding: 6px 8px;
+  background: #fff;
   color: var(--rv-green);
-  font-size: 13px;
-  font-weight: 700;
-}
-
-.rhome-nearby__locate {
-  padding: 7px 11px;
-  border: 1px solid var(--rv-line);
-  border-radius: 999px;
-  color: var(--rv-green);
+  font: inherit;
   font-size: 13px;
   font-weight: 700;
   cursor: pointer;
 }
 
-.rhome-nearby__locate:hover {
-  border-color: var(--rv-green);
+.rhome-nearby__city select:focus-visible {
+  outline: 2px solid var(--rv-green);
+  outline-offset: 2px;
 }
 
 /* Owner banner */
@@ -1803,8 +1784,35 @@
     align-items: flex-start;
     padding: 26px;
   }
+}
 
+@media (max-width: 768px) {
+  /* The heading and its arrows keep the first row; the city picker drops onto
+     a full-width row of its own, where it keeps a 44px tap target. */
   .rhome-head__actions {
+    display: contents;
+  }
+
+  .rhome-head__actions > .rhome-arrows {
+    flex: none;
+    order: 2;
+    margin-left: auto;
+  }
+
+  .rhome-head__actions > .rhome-nearby {
+    order: 3;
+    flex: 1 0 100%;
     gap: 8px;
+  }
+
+  .rhome-nearby__city {
+    flex: 1 1 auto;
+  }
+
+  .rhome-nearby__city select {
+    flex: 1 1 auto;
+    max-width: 100%;
+    height: 44px;
+    font-size: 14px;
   }
 }

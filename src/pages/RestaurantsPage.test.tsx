@@ -465,12 +465,13 @@ describe('RestaurantsPage home', () => {
     )
   })
 
-  it('offers the location control on the nearby rail', () => {
+  it('fills the nearby rail without asking — there is no location button', () => {
     uniqueVenuesPerQuery()
     renderPage('/restaurants')
 
-    expect(screen.getByRole('button', { name: /Use my location/ })).toBeTruthy()
     expect(screen.getByRole('combobox', { name: 'Showing' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /location/i })).toBeNull()
+    expect(screen.queryByText(/Use my location/)).toBeNull()
   })
 
   it('presents diner reviews in a tours-style stats rail with a read-more modal', () => {
