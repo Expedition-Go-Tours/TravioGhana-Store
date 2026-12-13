@@ -95,18 +95,14 @@
 }
 
 /* ── Places variant ───────────────────────────────────────────────────────
-   The places card design's heading row: a tighter, larger title on the left,
-   a plain green "View all" and two circular arrows on the right. */
+   The places heading row: the same title size, weight and tracking as every
+   other storefront section, with a plain green "View all" and two circular
+   arrows on the right. The title itself is deliberately not overridden — the
+   verticals share one section scale. */
 .section-heading--places {
   align-items: center;
   gap: 12px;
-  margin-bottom: clamp(14px, 1.2vw, 22px);
-}
-
-.section-heading--places .section-title {
-  font-size: clamp(24px, 2vw, 34px);
-  line-height: 1.12;
-  letter-spacing: -0.045em;
+  margin-bottom: 20px;
 }
 
 .section-heading--places .section-subtitle {
