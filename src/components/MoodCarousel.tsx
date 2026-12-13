@@ -29,7 +29,7 @@ function MoodCard({
   item: MoodCarouselItem
   index: number
   onSelect: (item: MoodCarouselItem, index: number) => void
-  countLabel: (count: number) => string
+  countLabel: (count: number, item: MoodCarouselItem) => string
   fallbackImage: (label: string) => string
 }) {
   const content = (
@@ -57,7 +57,7 @@ function MoodCard({
         }}
       />
       <span className="mood-tag">{item.label}</span>
-      <span className="mood-count">{countLabel(item.count)}</span>
+      <span className="mood-count">{countLabel(item.count, item)}</span>
       <div className="mood-gradient" />
       <div className="mood-footer">
         <h3 className="mood-card-title">{item.label}</h3>
@@ -98,7 +98,7 @@ export default function MoodCarousel({
   title: string
   items: MoodCarouselItem[] | null
   isLoading?: boolean
-  countLabel: (count: number) => string
+  countLabel: (count: number, item: MoodCarouselItem) => string
   fallbackImage: (label: string) => string
   onSelect: (item: MoodCarouselItem, index: number) => void
   /** Inside an existing page column: drop the outer gutters and centred cap. */

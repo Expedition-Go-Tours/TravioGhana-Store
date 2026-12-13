@@ -1,27 +1,25 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { MapPin, Star, UtensilsCrossed } from 'lucide-react'
 import { toast } from 'sonner'
 import i18n from '../i18n/config'
 import OptimizedImage from './shared/OptimizedImage'
 import { trackRestaurantClick } from '../lib/analytics'
 import type { RestaurantVenue } from '../hooks/useRestaurantVenues'
 import { useWishlist, toRestaurantWishlistItem } from '../context/WishlistContext'
-import './TourCard.css'
-import './StayCard.css'
 import './RestaurantCard.css'
 
 const MAX_PHOTO_DOTS = 5
 
-function locationLabel(venue: RestaurantVenue): string {
-  return [venue.neighbourhood, venue.city, venue.region]
-    .filter((part): part is string => Boolean(part))
-    .join(', ')
+function displayLabel(value: string): string {
+  const text = String(value || '').replace(/[_-]+/g, ' ').trim()
+  return text.charAt(0).toUpperCase() + text.slice(1)
 }
 
-function displayLabel(value: string): string {
-  const text = String(value || "").replace(/[_-]+/g, " ").trim()
-  return text.charAt(0).toUpperCase() + text.slice(1)
+/** "Accra · Ghanaian" — the prototype's single meta line. */
+function metaLabel(venue: RestaurantVenue): string {
+  const place = venue.city || venue.region
+  const cuisine = venue.cuisines[0] ? displayLabel(venue.cuisines[0]) : null
+  return [place, cuisine].filter(Boolean).join(' · ')
 }
 
 interface RestaurantCardProps {
@@ -31,9 +29,12 @@ interface RestaurantCardProps {
 }
 
 /**
- * Restaurant card in the stays-card surface: same border, 205px photo, feature
- * pills and rating/price footer. Restaurants keep the photo carousel because a
- * listing can own a gallery; stays show a single cover.
+ * Restaurant card, prototype surface: photo with a heart, then name + score,
+ * one meta line (city · cuisine) and a "View restaurant →" link.
+ *
+ * The photo keeps the swipe carousel — a listing can own a gallery — with
+ * arrows, dots and the tour-card swipe contract (40px threshold, wrap,
+ * ghost-click suppression).
  */
 export default function RestaurantCard({ venue, section, position }: RestaurantCardProps) {
   const navigate = useNavigate()
@@ -45,28 +46,18 @@ export default function RestaurantCard({ venue, section, position }: RestaurantC
 
   const photos = [...new Set([venue.coverPhoto, ...venue.photos].filter(Boolean))] as string[]
   const isCarousel = photos.length > 1
-  // Keep the indicator to five dots and slide the window with the active photo.
   const dotStart = Math.max(
     0,
-    Math.min(
-      current - Math.floor(MAX_PHOTO_DOTS / 2),
-      photos.length - MAX_PHOTO_DOTS,
-    ),
+    Math.min(current - Math.floor(MAX_PHOTO_DOTS / 2), photos.length - MAX_PHOTO_DOTS),
   )
   const visibleDots = photos
     .slice(dotStart, dotStart + MAX_PHOTO_DOTS)
     .map((_, index) => dotStart + index)
 
   const activeOffer = venue.offers?.[0]
-  const cuisines = venue.cuisines.map(displayLabel)
-  const highlights = [
-    ...venue.dietary.map(displayLabel),
-    ...venue.amenities.map(displayLabel),
-  ].slice(0, 3)
+  const meta = metaLabel(venue)
 
   useEffect(() => {
-    // A venue can be replaced by another in the same rail slot; never leave the
-    // carousel pointing at a photo index the new gallery does not have.
     setCurrent(0)
   }, [venue.id])
 
@@ -74,9 +65,6 @@ export default function RestaurantCard({ venue, section, position }: RestaurantC
     setCurrent((index) => (index + direction + photos.length) % photos.length)
   }
 
-  // Swipe the photo strip to move between images — the tour card's contract:
-  // read start/end positions only (touch-action: pan-y keeps the page
-  // scrolling) and swallow the post-swipe click so it cannot open the venue.
   const touchStartX = useRef<number | null>(null)
   const swipeJustHappened = useRef(false)
   const onImageTouchStart = (e: React.TouchEvent) => {
@@ -131,8 +119,6 @@ export default function RestaurantCard({ venue, section, position }: RestaurantC
   }
 
   const handleWishlist = (event: React.MouseEvent) => {
-    // The whole card is a link (role="link" + onClick), so the heart must not
-    // bubble — same contract as the tour card's heart.
     event.preventDefault()
     event.stopPropagation()
     if (inWishlist) {
@@ -152,51 +138,46 @@ export default function RestaurantCard({ venue, section, position }: RestaurantC
     }
   }
 
+  const badge = activeOffer
+    ? { label: 'Special Offer', title: activeOffer.title }
+    : venue.highDemand
+      ? {
+        label: 'Likely to book out',
+        title: 'Based on recent Travio diner interest, not live table availability.',
+      }
+      : null
+
   return (
     <div
-      className="tour-card stay-card restaurant-card"
+      className="rv-card"
       role="link"
       tabIndex={0}
       onClick={handleCardClick}
       onKeyDown={handleKeyDown}
       aria-label={`View ${venue.name}`}
     >
-      <div className="tour-card-image">
-        {activeOffer ? (
-          <span className="stay-card__badge stay-card__badge--offer" title={activeOffer.title}>
-            Special Offer
+      <div className="rv-card__photo">
+        {badge && (
+          <span className="rv-card__badge" title={badge.title}>
+            {badge.label}
           </span>
-        ) : venue.highDemand ? (
-          <span
-            className="stay-card__badge stay-card__badge--urgent"
-            title="Based on recent Travio diner interest, not live table availability."
-          >
-            Likely to book out
-          </span>
-        ) : venue.featured ? (
-          <span className="stay-card__badge stay-card__badge--new">Featured</span>
-        ) : null}
+        )}
 
         {photos.length > 0 ? (
           <div
-            className="tour-card-slides"
+            className="rv-card__slides"
             style={{ transform: `translateX(-${current * 100}%)` }}
             onTouchStart={onImageTouchStart}
             onTouchEnd={onImageTouchEnd}
           >
             {photos.map((src, index) => (
-              <div
-                key={`${src}-${index}`}
-                className={`tour-card-slide${index === current ? ' tour-card-slide-active' : ''}`}
-              >
-                {/* Mount only the visible slide and its neighbours — a
-                    five-photo card used to fetch every photo up front. */}
+              <div key={`${src}-${index}`} className="rv-card__slide">
                 {Math.abs(index - current) <= 1 && (
                   <OptimizedImage
                     src={src}
                     alt={venue.name}
-                    width={300}
-                    height={200}
+                    width={420}
+                    height={310}
                     fit="crop"
                     sizes="(max-width: 640px) 78vw, (max-width: 900px) 48vw, (max-width: 1180px) 32vw, 23vw"
                     loading={index === current && index === 0 ? 'eager' : 'lazy'}
@@ -206,52 +187,57 @@ export default function RestaurantCard({ venue, section, position }: RestaurantC
             ))}
           </div>
         ) : (
-          <div className="restaurant-card__no-image">No photo yet</div>
+          <div className="rv-card__no-image">
+            <span aria-hidden="true">✦</span>
+            No photo yet
+          </div>
         )}
 
-        <div className="tour-card-image-fade" />
-
-        {cuisines[0] && (
-          <span className="tour-card-image-type-badge stay-card__type restaurant-card__type-badge">
-            <UtensilsCrossed size={12} strokeWidth={2.4} aria-hidden="true" />
-            {cuisines[0]}
-          </span>
-        )}
+        <button
+          type="button"
+          className={`rv-card__heart${inWishlist ? ' is-active' : ''}`}
+          onClick={handleWishlist}
+          aria-label={inWishlist ? 'Remove from wishlist' : 'Add to wishlist'}
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill={inWishlist ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+          </svg>
+        </button>
 
         {isCarousel && (
           <>
             <button
               type="button"
-              className="tour-card-arrow tour-card-arrow-prev"
+              className="rv-card__arrow rv-card__arrow--prev"
               aria-label="Previous photo"
               onClick={(event) => {
                 event.stopPropagation()
                 goTo(-1)
               }}
             >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                 <polyline points="15 18 9 12 15 6" />
               </svg>
             </button>
             <button
               type="button"
-              className="tour-card-arrow tour-card-arrow-next"
+              className="rv-card__arrow rv-card__arrow--next"
               aria-label="Next photo"
               onClick={(event) => {
                 event.stopPropagation()
                 goTo(1)
               }}
             >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                 <polyline points="9 18 15 12 9 6" />
               </svg>
             </button>
-            <div className="tour-card-dots">
+            <div className="rv-card__dots">
               {visibleDots.map((index) => (
                 <button
                   key={index}
                   type="button"
-                  className={`tour-card-dot${index === current ? ' tour-card-dot-active' : ''}`}
+                  className={`rv-card__dot${index === current ? ' is-active' : ''}`}
                   aria-label={`Go to photo ${index + 1}`}
                   aria-current={index === current}
                   onClick={(event) => {
@@ -263,66 +249,21 @@ export default function RestaurantCard({ venue, section, position }: RestaurantC
             </div>
           </>
         )}
-
-        <button
-          type="button"
-          className={`tour-card-wishlist${inWishlist ? ' wishlist-active' : ''}`}
-          onClick={handleWishlist}
-          aria-label={inWishlist ? 'Remove from wishlist' : 'Add to wishlist'}
-        >
-          <svg width="14" height="14" viewBox="0 0 24 24" fill={inWishlist ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
-          </svg>
-        </button>
       </div>
 
-      <div className="tour-card-body stay-card__body">
-        <div className="tour-card-location-row">
-          <span className="tour-card-location">
-            <MapPin size={13} strokeWidth={2} aria-hidden="true" />
-            {locationLabel(venue) || 'Ghana'}
+      <div className="rv-card__caption">
+        <span className="rv-card__row">
+          <b className="rv-card__name">
+            <Link to={to} onClick={handleTitleClick}>
+              {venue.name}
+            </Link>
+          </b>
+          <span className="rv-card__rate" title={`${venue.reviewCount} Travio review${venue.reviewCount === 1 ? '' : 's'}`}>
+            <i aria-hidden="true">★</i> {venue.rating != null ? venue.rating.toFixed(1) : 'New'}
           </span>
-          {venue.rank && (
-            <span className="tour-card-discount restaurant-card__rank">
-              #{venue.rank.position}
-            </span>
-          )}
-        </div>
-
-        <h3 className="tour-card-title" title={venue.name}>
-          <Link to={to} onClick={handleTitleClick}>
-            {venue.name}
-          </Link>
-        </h3>
-
-        {highlights.length > 0 && (
-          <ul className="stay-card__features" aria-label="Restaurant highlights">
-            {highlights.map((label) => (
-              <li key={label} className="stay-card__feature" title={label}>
-                {label}
-              </li>
-            ))}
-          </ul>
-        )}
-
-        <div className="stay-card__footer">
-          <div className="tour-card-rating">
-            <Star
-              size={15}
-              className="stay-card__star"
-              fill={venue.rating != null ? 'currentColor' : 'none'}
-              stroke="currentColor"
-              strokeWidth={1}
-              aria-hidden="true"
-            />
-            <span className="tour-card-rating-value">
-              {venue.rating != null ? venue.rating.toFixed(1) : 'New'}
-            </span>
-            {venue.reviewCount > 0 && (
-              <span className="tour-card-rating-reviews">({venue.reviewCount})</span>
-            )}
-          </div>
-        </div>
+        </span>
+        {meta && <span className="rv-card__meta">{meta}</span>}
+        <span className="rv-card__more" aria-hidden="true">View restaurant →</span>
       </div>
     </div>
   )

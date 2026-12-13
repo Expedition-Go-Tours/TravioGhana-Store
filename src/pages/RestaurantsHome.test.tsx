@@ -5,19 +5,92 @@ import { LocationSearchProvider } from '../context/LocationSearchContext'
 import { RestaurantViewHistoryProvider } from '../context/RestaurantViewHistoryContext'
 import RestaurantsPage from './RestaurantsPage'
 
+vi.mock('../context/WishlistContext', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../context/WishlistContext')>()
+  return {
+    ...actual,
+    useWishlist: () => ({
+      isInWishlist: () => false,
+      addToWishlist: vi.fn(),
+      removeFromWishlist: vi.fn(),
+    }),
+  }
+})
+
 vi.mock('../components/SEO', () => ({ default: () => null }))
 vi.mock('../components/Footer', () => ({ default: () => <footer /> }))
 vi.mock('../components/Hero', () => ({ default: () => <div data-testid="hero" /> }))
 
-const emptyPage = {
-  data: { pages: [{ venues: [], pagination: { hasMore: false, nextCursor: null, limit: 12 } }] },
-  isPending: false,
-  isError: false,
-  refetch: vi.fn(),
+function venue(n: number) {
+  return {
+    id: `v${n}`,
+    slug: `venue-${n}`,
+    name: `Venue ${n}`,
+    city: 'Accra',
+    region: 'Greater Accra',
+    country: 'Ghana',
+    neighbourhood: null,
+    addressLine: null,
+    cuisines: ['Ghanaian', 'Seafood', 'Grill', 'Bar', 'Cafe'],
+    dietary: [],
+    priceBand: 4,
+    amenities: ['waterfront', 'private-dining', 'full-bar', 'outdoor-seating'],
+    coverPhoto: null,
+    photos: [],
+    rating: 4.8,
+    reviewCount: 12,
+    recentRating: null,
+    recentReviewCount: 0,
+    external: null,
+    verifiedReviewCount: 0,
+    rank: null,
+    featured: false,
+    displayOrder: 0,
+    highDemand: true,
+    offers: [
+      {
+        id: `offer-${n}`,
+        title: 'Deal',
+        discountType: 'PERCENTAGE',
+        discountValue: 10,
+        promoCode: null,
+        endsAt: null,
+      },
+    ],
+  }
 }
 
+// One fresh venue per query: the homepage de-duplicates across rails, so a
+// single shared venue would leave every rail after the first one empty. Each
+// venue answers its own query's filters so the rail receipts pass.
+let venueCounter = 0
 vi.mock('../hooks/useRestaurantVenues', () => ({
-  useRestaurantVenues: () => emptyPage,
+  useRestaurantVenues: (filters?: { priceBand?: number | number[]; cuisine?: string | string[] }) => {
+    const bands = filters?.priceBand ?? [4]
+    const row = {
+      ...venue(++venueCounter),
+      priceBand: Array.isArray(bands) ? bands[0] : bands,
+      cuisines: [
+        ...(filters?.cuisine ? (Array.isArray(filters.cuisine) ? filters.cuisine : [filters.cuisine]) : []),
+        'Ghanaian',
+        'Seafood',
+        'Grill',
+        'Bar',
+        'Cafe',
+      ],
+    }
+    return {
+      data: {
+        pages: [
+          { venues: [row], pagination: { hasMore: false, nextCursor: null, limit: 12 } },
+        ],
+      },
+      isLoading: false,
+      isPending: false,
+      isError: false,
+      refetch: vi.fn(),
+    }
+  },
   useRestaurantVenueHistoryQueries: () => [],
 }))
 
@@ -35,6 +108,17 @@ vi.mock('../hooks/useRestaurantHomepage', () => {
     useLikelyToBookOutRestaurants: () => emptyRanked,
     useSpecialOfferRestaurants: () => emptyRanked,
     useRestaurantSectionIds: () => ({ data: undefined, isPending: false, isError: false }),
+    useRestaurantFacets: () => ({
+      data: {
+        cuisines: [
+          { key: 'seafood', label: 'Seafood', count: 5, image: null, filter: { cuisine: 'seafood' } },
+        ],
+        regions: [
+          { key: 'Greater Accra', label: 'Greater Accra', city: 'Accra', count: 22, image: null, filter: { region: 'Greater Accra' } },
+        ],
+      },
+      isLoading: false,
+    }),
   }
 })
 
@@ -68,25 +152,28 @@ describe('RestaurantsPage homepage', () => {
     )
 
     const headings = [
-      'Recommended For You',
-      'Popular Restaurants',
-      'Top Rated',
-      'Likely To Book Out',
-      'Special Offers',
-      'New Listings',
-      'Top Restaurants in Accra',
+      'Explore by Cuisine',
+      'Restaurants Near You',
+      'Explore Restaurants by Region',
+      'Top-Rated Restaurants',
+      'Authentic Ghanaian Restaurants',
+      'Trending Restaurants',
+      'Rooftop & Waterfront Dining',
+      'Fine Dining Experiences',
+      'Breakfast, Brunch & Cafés',
+      'Perfect for Date Night',
+      'Seafood & Grills',
+      'Great Food on a Budget',
+      'Bars, Lounges & Nightlife',
+      'Special Offers & Dining Deals',
       'What Diners Are Saying',
+      'Own a restaurant?',
     ]
 
     for (const heading of headings) {
       expect(screen.getByRole('heading', { name: heading })).toBeTruthy()
     }
 
-    // Rail descriptions were removed so titles sit directly above their cards.
-    expect(screen.queryByText(/not live table availability/i)).toBeNull()
-    expect(
-      screen.queryByText(/Picked from diner interest, ratings and places near you\./i),
-    ).toBeNull()
-    expect(screen.getByRole('button', { name: 'Use my location' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Use my location/ })).toBeTruthy()
   })
 })

@@ -1,73 +1,242 @@
-/* Restaurant cards use the stays-card surface (border, 205px photo, feature
-   pills, rating footer). This file only carries restaurant-specific accents:
-   the cuisine badge and the rank chip. */
+/* Restaurant card — the prototype surface: photo with a heart, then name +
+   score, one meta line (city · cuisine) and "View restaurant →". Tokens fall
+   back to the prototype palette so the card also reads correctly on the
+   wishlist and detail pages, where the restaurants-page scope is absent. */
 
-.restaurant-card:focus-visible {
-  outline: 2px solid var(--bv-accent, #b45309);
-  outline-offset: -2px;
+.rv-card {
+  position: relative;
+  min-width: 0;
+  border-radius: 17px;
+  color: inherit;
+  cursor: pointer;
 }
 
-.restaurant-card__no-image {
-  display: grid;
+.rv-card:focus-visible {
+  outline: 3px solid #eca918;
+  outline-offset: 3px;
+}
+
+.rv-card__photo {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 1.36;
+  border-radius: 17px;
+  background: #eff4f0;
+  isolation: isolate;
+}
+
+.rv-card__slides {
+  display: flex;
+  height: 100%;
+  transition: transform 0.35s ease;
+}
+
+.rv-card__slide {
+  flex: 0 0 100%;
+  height: 100%;
+}
+
+.rv-card__slide img {
+  display: block;
   width: 100%;
   height: 100%;
+  object-fit: cover;
+  transition: transform 0.35s ease;
+}
+
+.rv-card:hover .rv-card__slide img {
+  transform: scale(1.04);
+}
+
+.rv-card__no-image {
+  display: grid;
+  height: 100%;
+  place-content: center;
+  gap: 6px;
+  color: #59665f;
+  font-size: 12.5px;
+  font-weight: 700;
+  background: repeating-linear-gradient(-45deg, #f4f7f5, #f4f7f5 12px, #eef2ef 12px, #eef2ef 24px);
+}
+
+.rv-card__no-image span {
+  font-size: 20px;
+  text-align: center;
+}
+
+.rv-card__heart {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: grid;
+  width: 36px;
+  height: 36px;
   place-items: center;
-  color: var(--bv-muted, #667085);
-  background: repeating-linear-gradient(
-    -45deg,
-    #f4f7f5,
-    #f4f7f5 12px,
-    #eef2ef 12px,
-    #eef2ef 24px
-  );
-  font-size: 13px;
-  font-weight: 700;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  color: #15221f;
+  box-shadow: 0 4px 14px rgb(16 24 40 / 14%);
+  cursor: pointer;
 }
 
-.restaurant-card__type-badge {
-  background: rgb(22 101 52 / 92%);
+.rv-card__heart.is-active {
+  color: #e4385a;
 }
 
-.restaurant-card__rank {
-  background: var(--bv-forest, #16452f);
+.rv-card__heart:hover {
+  color: #087b46;
+}
+
+.rv-card__badge {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 1;
+  padding: 5px 9px;
+  border-radius: 999px;
+  background: rgb(6 73 49 / 92%);
   color: #fff;
-}
-
-.restaurant-card__diet-badge,
-.restaurant-card__verified-badge {
-  color: #166534;
-  background: rgb(22 101 52 / 8%);
-  border-color: rgb(22 101 52 / 18%);
-}
-
-.restaurant-card__offer {
-  margin: 0;
-  color: #0e6b27;
-  font-size: 11.5px;
-  font-weight: 700;
-  line-height: 1.35;
-}
-
-.restaurant-card__external {
-  margin: 0;
-  color: #6b7280;
   font-size: 11px;
-  line-height: 1.35;
+  font-weight: 700;
+  line-height: 1.2;
 }
 
-/* In the compact results card the external score shares the rating row
-   instead of taking a full line of its own. */
-.restaurant-card__external--inline {
+.rv-card__arrow {
+  position: absolute;
+  top: 50%;
+  display: grid;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 92%);
+  color: #15221f;
+  opacity: 0;
+  transform: translateY(-50%);
+  transition: opacity 0.2s ease;
+  cursor: pointer;
+}
+
+.rv-card:hover .rv-card__arrow,
+.rv-card:focus-within .rv-card__arrow {
+  opacity: 1;
+}
+
+.rv-card__arrow--prev {
+  left: 8px;
+}
+
+.rv-card__arrow--next {
+  right: 8px;
+}
+
+.rv-card__dots {
+  position: absolute;
+  right: 0;
+  bottom: 9px;
+  left: 0;
+  display: flex;
+  gap: 5px;
+  justify-content: center;
+}
+
+.rv-card__dot {
+  width: 5px;
+  height: 5px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 55%);
+  transition: width 0.2s ease, background 0.2s ease;
+  cursor: pointer;
+}
+
+.rv-card__dot.is-active {
+  width: 14px;
+  background: #fff;
+}
+
+.rv-card__caption {
+  display: block;
+  width: 100%;
+  padding: 12px 2px 0;
+  text-align: left;
+}
+
+.rv-card__row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.rv-card__name {
   min-width: 0;
-  overflow: hidden;
-  font-size: 10px;
+  color: #15221f;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1.2;
+}
+
+.rv-card__name a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.rv-card__name a:hover {
+  color: #087b46;
+}
+
+.rv-card__rate {
+  flex: none;
+  color: #15221f;
+  font-size: 14px;
+  font-weight: 700;
   white-space: nowrap;
+}
+
+.rv-card__rate i {
+  margin-right: 2px;
+  color: #008552;
+  font-style: normal;
+}
+
+.rv-card__meta {
+  display: block;
+  overflow: hidden;
+  margin: 5px 0;
+  color: #59665f;
+  font-size: 14px;
   text-overflow: ellipsis;
-  text-align: right;
+  white-space: nowrap;
+}
+
+.rv-card__more {
+  display: block;
+  color: #087b46;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+@media (hover: none) {
+  /* Touch devices have no hover to reveal the arrows; the dots and swipe do
+     the job, so keep the photo clean. */
+  .rv-card__arrow {
+    display: none;
+  }
 }
 
 @media (max-width: 640px) {
-  .restaurant-card .tour-card-image {
-    height: 180px;
+  .rv-card__name {
+    font-size: 16px;
+  }
+
+  .rv-card__meta,
+  .rv-card__rate,
+  .rv-card__more {
+    font-size: 13px;
   }
 }

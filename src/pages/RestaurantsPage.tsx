@@ -27,12 +27,10 @@ import SectionHeading from '../components/SectionHeading'
 import StarRating from '../components/StarRating'
 import VerticalSwitch from '../components/VerticalSwitch'
 import RestaurantCard from '../components/RestaurantCard'
-import RestaurantHistorySections from '../components/RestaurantHistorySections'
-import RestaurantContinuePlanningCard from '../components/RestaurantContinuePlanningCard'
-import RestaurantMoodSection from '../components/RestaurantMoodSection'
-import RestaurantContinuePlanningMobileCard from '../components/RestaurantContinuePlanningMobileCard'
+import MoodCarousel, { type MoodCarouselItem } from '../components/MoodCarousel'
+import { fallbackImage as moodFallbackImage } from '../components/RestaurantMoodSection'
+import { regionImage } from '../lib/ghanaRegionImages'
 import {
-  useRestaurantVenueHistoryQueries,
   useRestaurantVenuePage,
   useRestaurantVenues,
   type RestaurantSort,
@@ -45,13 +43,11 @@ import {
   type RestaurantPlaceSuggestion,
 } from '../hooks/useRestaurantSearch'
 import { useLocationSearch } from '../context/LocationSearchContext'
-import { useRestaurantViewHistory } from '../context/RestaurantViewHistoryContext'
 import {
   isRestaurantHomepageSection,
-  useLikelyToBookOutRestaurants,
   useRecommendedRestaurants,
+  useRestaurantFacets,
   useRestaurantSectionIds,
-  useSpecialOfferRestaurants,
 } from '../hooks/useRestaurantHomepage'
 import { trackRestaurantSearch } from '../lib/analytics'
 import {
@@ -136,6 +132,33 @@ function parseDietary(value: string | null): string[] | undefined {
   return values.length ? values : undefined
 }
 
+/** "seafood,grill" -> ['seafood','grill']; used by the themed rails' links. */
+function parseCsvParam(value: string | null): string[] | undefined {
+  if (!value) return undefined
+  const items = value
+    .split(',')
+    .map((item) => item.trim().toLowerCase())
+    .filter(Boolean)
+  return items.length > 0 ? items : undefined
+}
+
+/** Single value stays a string so existing chips/filters keep working. */
+function parseCuisineParam(value: string | null): string | string[] | undefined {
+  const items = parseCsvParam(value)
+  if (!items) return undefined
+  return items.length === 1 ? items[0] : items
+}
+
+function parsePriceBandParam(value: string | null): number | number[] | undefined {
+  if (!value) return undefined
+  const numbers = value
+    .split(',')
+    .map((item) => Number.parseInt(item.trim(), 10))
+    .filter((n) => Number.isInteger(n) && n >= 1 && n <= 4)
+  if (numbers.length === 0) return undefined
+  return numbers.length === 1 ? numbers[0] : numbers
+}
+
 function parseSort(value: string | null): RestaurantSort | undefined {
   return SORTS.some((option) => option.value === value) ? (value as RestaurantSort) : undefined
 }
@@ -155,9 +178,12 @@ function buildFilters(params: URLSearchParams): RestaurantVenueFilters {
     // Venue cuisines are stored lowercase; the labels stay title-cased for
     // display only. Normalise here so the category tiles and filter radio
     // buttons both reach the same API filter.
-    cuisine: params.get('cuisine')?.trim().toLowerCase() || undefined,
+    region: params.get('region') || undefined,
+    cuisine: parseCuisineParam(params.get('cuisine')),
+    amenity: parseCsvParam(params.get('amenity')),
+    mealType: parseCsvParam(params.get('mealType')),
     dietary: parseDietary(params.get('dietary')),
-    priceBand: optionalNumber(params.get('priceBand')),
+    priceBand: parsePriceBandParam(params.get('priceBand')),
     minRating: optionalNumber(params.get('minRating')),
     minReviews: optionalNumber(params.get('minReviews')),
     featured: params.get('featured') === 'true' || undefined,
@@ -188,263 +214,6 @@ function railVenues(query: RailQuery): RestaurantVenue[] {
   if (Array.isArray(data)) return data
   if ('venues' in data) return data.venues
   return data.pages.flatMap((page) => page.venues)
-}
-
-function RestaurantRail({
-  title,
-  description,
-  query,
-  venues: directVenues,
-  section,
-  to,
-  action,
-  hideWhenEmpty = false,
-  showSeeAll = true,
-  hideArrowsWhenNoOverflow = false,
-  cardVariant = 'standard',
-  emptyMessage = 'No restaurants here yet. New places are added as we verify them.',
-}: {
-  title: string
-  description?: string
-  query?: RailQuery
-  venues?: RestaurantVenue[]
-  section: string
-  to: string
-  action?: ReactNode
-  hideWhenEmpty?: boolean
-  showSeeAll?: boolean
-  hideArrowsWhenNoOverflow?: boolean
-  cardVariant?: 'standard' | 'continue-planning'
-  emptyMessage?: string
-}) {
-  const scrollRef = useRef<HTMLDivElement>(null)
-  const [canScrollLeft, setCanScrollLeft] = useState(false)
-  const [canScrollRight, setCanScrollRight] = useState(true)
-  const [hasOverflow, setHasOverflow] = useState(false)
-  const reduceMotion = useReducedMotion()
-  // Tours switch from the horizontal Continue Planning card to the compact
-  // vertical card at 768px. Match that responsive behavior for restaurants.
-  const isMobile = useMediaQuery('(max-width: 768px)')
-  const isContinuePlanning = cardVariant === 'continue-planning'
-  const useHorizontalCpCard = isContinuePlanning && !isMobile
-  const useMobileCpCard = isContinuePlanning && isMobile
-  const venues = directVenues ?? (query ? railVenues(query) : [])
-  const isPending = query?.isPending ?? false
-  const isError = query?.isError ?? false
-  const showRail = !isPending && !isError && venues.length > 0
-  const hideRail = hideWhenEmpty && !isPending && (isError || venues.length === 0)
-
-  const measureStep = useCallback(() => {
-    const el = scrollRef.current
-    const first = el?.querySelector<HTMLElement>('.rh-home-card-wrap')
-    if (!el || !first) return 0
-    const gap = parseFloat(getComputedStyle(el).columnGap || '0') || 0
-    return first.getBoundingClientRect().width + gap
-  }, [])
-
-  const updateArrows = useCallback(() => {
-    const el = scrollRef.current
-    if (!el) return
-    const maxScroll = el.scrollWidth - el.clientWidth
-    setHasOverflow(maxScroll > 1)
-    setCanScrollLeft(el.scrollLeft > 2)
-    setCanScrollRight(el.scrollLeft < maxScroll - 2)
-  }, [])
-
-  useEffect(() => {
-    const el = scrollRef.current
-    if (!el) return
-    updateArrows()
-    el.addEventListener('scroll', updateArrows, { passive: true })
-    window.addEventListener('resize', updateArrows)
-    return () => {
-      el.removeEventListener('scroll', updateArrows)
-      window.removeEventListener('resize', updateArrows)
-    }
-  }, [showRail, hideRail, updateArrows])
-
-  const scroll = (direction: 'left' | 'right') => {
-    const el = scrollRef.current
-    if (!el) return
-    const step = measureStep() * 3 || el.clientWidth * 0.8
-    el.scrollBy({ left: direction === 'left' ? -step : step, behavior: reduceMotion ? 'auto' : 'smooth' })
-  }
-
-  if (hideRail) return null
-
-  const railClass = useHorizontalCpCard ? ' rh-home-rail--continue-planning' : ''
-
-  return (
-    <section className={`rh-home-section${isContinuePlanning ? ' rh-home-section--continue-planning' : ''}`}>
-      <div className="rh-section-head">
-        <div>
-          <h2>{title}</h2>
-          {description && <p>{description}</p>}
-        </div>
-        <div className="rh-section-head__actions">
-          {action}
-          {(!hideArrowsWhenNoOverflow || hasOverflow) &&
-            !(isContinuePlanning && isMobile) && (
-            <div className="rh-rail-arrows">
-              <button
-                type="button"
-                className={`rh-rail-arrow${!canScrollLeft ? ' muted' : ''}`}
-                onClick={() => scroll('left')}
-                aria-label={`Scroll ${title} left`}
-                disabled={!canScrollLeft}
-              >
-                <ChevronLeft size={18} aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                className={`rh-rail-arrow${!canScrollRight ? ' muted' : ''}`}
-                onClick={() => scroll('right')}
-                aria-label={`Scroll ${title} right`}
-                disabled={!canScrollRight}
-              >
-                <ChevronRight size={18} aria-hidden="true" />
-              </button>
-            </div>
-          )}
-          {showSeeAll && <Link to={to}>See all</Link>}
-        </div>
-      </div>
-
-      {isPending && (
-        <div className={`rh-home-rail${railClass}`} aria-label={`Loading ${title}`}>
-          {Array.from({ length: 5 }, (_, index) => (
-            <div key={index} className="rh-home-card-wrap">
-              <div className="restaurant-skeleton" />
-            </div>
-          ))}
-        </div>
-      )}
-
-      {isError && (
-        <div className="rh-home-rail-message">
-          <p>We could not load these restaurants right now.</p>
-          <button type="button" onClick={() => void query?.refetch()}>
-            Try again
-          </button>
-        </div>
-      )}
-
-      {!isPending && !isError && venues.length === 0 && (
-        <div className="rh-home-rail-message">
-          <p>{emptyMessage}</p>
-          <Link to={to}>Browse all restaurants</Link>
-        </div>
-      )}
-
-      {showRail && (
-        <div className="rh-rail-clip">
-          <div className={`rh-home-rail${railClass}`} ref={scrollRef} aria-label={title}>
-            {venues.map((venue, index) => (
-              <div key={venue.id} className="rh-home-card-wrap">
-                {useHorizontalCpCard ? (
-                  <RestaurantContinuePlanningCard
-                    venue={venue}
-                    section={section}
-                    position={index}
-                  />
-                ) : useMobileCpCard ? (
-                  <RestaurantContinuePlanningMobileCard
-                    venue={venue}
-                    section={section}
-                    position={index}
-                  />
-                ) : (
-                  <RestaurantCard
-                    venue={venue}
-                    section={section}
-                    position={index}
-                  />
-                )}
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-    </section>
-  )
-}
-
-/**
- * Restaurant counterpart to the tours search-history rails. The copy and
- * two-rail limit mirror the tours section exactly; only the cards come from
- * the restaurant catalogue.
- */
-function RestaurantPreviousSearchRail({
-  location,
-  title,
-  note,
-  query,
-}: {
-  location: string
-  title: string
-  note: string
-  query: RestaurantVenueHistoryQuery
-}) {
-  const to = `/restaurants?q=${encodeURIComponent(location)}`
-
-  return (
-    <RestaurantRail
-      title={title}
-      description={note}
-      query={query}
-      section="previous-search"
-      to={to}
-      hideWhenEmpty
-    />
-  )
-}
-
-function RestaurantPreviousSearchSections() {
-  const { t } = useTranslation()
-  const { hasActiveSearch, previousLocations } = useLocationSearch()
-  const locations = useMemo(
-    () => (hasActiveSearch ? previousLocations.slice(0, 2) : []),
-    [hasActiveSearch, previousLocations],
-  )
-  const queries = useRestaurantVenueHistoryQueries(locations)
-
-  // Keep loading rails visible, but drop any resolved search with no venues.
-  // When every candidate is empty, the whole divider disappears too.
-  const rails = locations
-    .map((location, index) => ({ location, query: queries[index] }))
-    .filter(({ query }) => query.isPending || railVenues(query).length > 0)
-
-  if (rails.length === 0) return null
-
-  return (
-    <div className="previous-search">
-      {rails.map(({ location, query }, index) => (
-        <RestaurantPreviousSearchRail
-          key={location}
-          location={location}
-          query={query}
-          title={
-            index === 0
-              ? t('sections.continueSearchIn', {
-                  location,
-                  defaultValue: 'Continue your search in {{location}}',
-                })
-              : t('sections.previouslySearchedIn', {
-                  location,
-                  defaultValue: 'Previously searched in {{location}}',
-                })
-          }
-          note={
-            index === 0
-              ? t('sections.pickUpWhereYouLeftOff', { defaultValue: 'Pick up where you left off.' })
-              : t('sections.earlierDestinationSearch', {
-                  defaultValue: 'Your earlier destination search.',
-                })
-          }
-        />
-      ))}
-    </div>
-  )
 }
 
 function formatReviewDate(value: string): string {
@@ -1132,40 +901,267 @@ function RestaurantSearchField({
   )
 }
 
-function RestaurantContinuePlanningSection() {
-  const { viewedRestaurants } = useRestaurantViewHistory()
+/* ── Prototype home surface ──────────────────────────────────────────
+   The restaurant homepage mirrors the approved prototype: gradient hero
+   with a tabbed search card, "Explore by Cuisine" / "Explore by Region"
+   tile rails, themed card rails with View all + circular arrows, the
+   diner reviews rail and the dark green owner banner. */
 
-  if (viewedRestaurants.length === 0) return null
+type RailRef = { current: HTMLDivElement | null }
 
+function RhomeArrows({ railRef }: { railRef: RailRef }) {
+  const scroll = (direction: -1 | 1) => {
+    const el = railRef.current
+    if (!el) return
+    el.scrollBy({ left: direction * el.clientWidth * 0.92, behavior: 'smooth' })
+  }
   return (
-    <RestaurantRail
-      title="Recently Explored"
-      venues={viewedRestaurants}
-      section="continue-planning"
-      to="/restaurants"
-      showSeeAll={false}
-      hideArrowsWhenNoOverflow
-      cardVariant="continue-planning"
-    />
+    <div className="rhome-arrows">
+      <button type="button" className="rhome-circle" aria-label="Previous" onClick={() => scroll(-1)}>
+        <ChevronLeft size={17} aria-hidden="true" />
+      </button>
+      <button type="button" className="rhome-circle" aria-label="Next" onClick={() => scroll(1)}>
+        <ChevronRight size={17} aria-hidden="true" />
+      </button>
+    </div>
   )
 }
 
+function RhomeSection({
+  title,
+  action,
+  railRef,
+  children,
+}: {
+  title: string
+  action?: ReactNode
+  railRef: RailRef
+  children: ReactNode
+}) {
+  return (
+    <section className="rhome-section">
+      <div className="rhome-head">
+        <h2>{title}</h2>
+        <div className="rhome-head__actions">
+          {action}
+          <RhomeArrows railRef={railRef} />
+        </div>
+      </div>
+      <div className="rhome-rail" ref={railRef}>
+        {children}
+      </div>
+    </section>
+  )
+}
+
+function RhomeCardRail({
+  title,
+  venues,
+  loading,
+  to,
+  section,
+  action,
+}: {
+  title: string
+  venues: RestaurantVenue[]
+  loading?: boolean
+  to: string
+  section: string
+  action?: ReactNode
+}) {
+  const railRef = useRef<HTMLDivElement | null>(null)
+  if (!loading && venues.length === 0) return null
+  return (
+    <RhomeSection
+      title={title}
+      railRef={railRef}
+      action={action ?? <Link className="rhome-link" to={to}>View all</Link>}
+    >
+      {venues.map((venue, index) => (
+        <RestaurantCard key={venue.id} venue={venue} section={section} position={index} />
+      ))}
+    </RhomeSection>
+  )
+}
+
+type VenueTheme =
+  | 'nearby'
+  | 'top-rated'
+  | 'ghanaian'
+  | 'trending'
+  | 'waterfront'
+  | 'fine-dining'
+  | 'brunch'
+  | 'date-night'
+  | 'seafood'
+  | 'budget'
+  | 'bars'
+  | 'offers'
+
+/**
+ * Every rail proves its title.
+ *
+ * The themed queries are the coarse filter; this matcher is the receipt: a
+ * card may only render when its venue really is what the heading promises —
+ * the seafood rail shows seafood, grill or barbecue kitchens, the bars rail
+ * shows bars and pubs (or venues with a full bar), the budget rail shows
+ * price bands 1-2. A venue without the data to prove the claim is left out.
+ */
+function themeAccepts(theme: VenueTheme, venue: RestaurantVenue, nearbyCity: string | null): boolean {
+  const cuisines = (venue.cuisines || []).map((c) => String(c).toLowerCase())
+  const amenities = (venue.amenities || []).map((a) => String(a).toLowerCase())
+  // The Travio mean wins when the venue has its own reviews; most of the
+  // catalogue is still unrated here, and the attributed outside score is the
+  // one the card falls back to as well — same signal, same judgement.
+  const score = venue.rating ?? venue.external?.rating ?? venue.recentRating ?? 0
+  switch (theme) {
+    case 'nearby':
+      // Geolocation rails are bounded by distance instead of a city name.
+      return nearbyCity == null
+        || String(venue.city || '').toLowerCase() === nearbyCity.toLowerCase()
+    case 'top-rated':
+      return score >= 4.5
+    case 'ghanaian':
+      // Ghanaian kitchens, not "somewhere on the menu": the venue must cook
+      // Ghanaian AND be an African/Ghanaian restaurant at heart — a vegetarian
+      // café or a Chinese room that also plates jollof does not qualify.
+      return cuisines.includes('ghanaian') && ['ghanaian', 'african'].includes(cuisines[0])
+    case 'trending':
+      return venue.highDemand || score >= 4.3
+    case 'waterfront':
+      return amenities.some((a) => a === 'waterfront' || a === 'beach')
+    case 'fine-dining':
+      return (venue.priceBand ?? 0) >= 3
+    case 'brunch':
+      // Meal times live on the venue detail, not the list payload; the
+      // mealType query is the only place that filter can be proven.
+      return true
+    case 'date-night':
+      return (venue.priceBand ?? 0) >= 3
+        && score >= 4.2
+        && !amenities.includes('drive-thru')
+        && (
+          amenities.some((a) => ['private-dining', 'outdoor-seating', 'live-music', 'reservations'].includes(a))
+          // Occasion restaurants are also simply well-reviewed ones; a table for
+          // two books where everyone else books.
+          || (venue.external?.reviewCount ?? 0) >= 40
+        )
+    case 'seafood':
+      return ['seafood', 'grill', 'barbecue'].includes(cuisines[0])
+    case 'budget':
+      return (venue.priceBand ?? 0) >= 1 && (venue.priceBand ?? 0) <= 2
+    case 'bars':
+      // A primary bar/pub/wine-bar kitchen, or a venue built around its bar —
+      // "serves alcohol" is far too weak (almost every restaurant does).
+      return ['bar', 'pub', 'wine bar', 'dining bars'].includes(cuisines[0])
+        || amenities.some((a) => ['full-bar', 'jazz-bar', 'sports-bars', 'live-music'].includes(a))
+    case 'offers':
+      return (venue.offers?.length ?? 0) > 0
+    default:
+      return true
+  }
+}
+
+const RHOME_NEARBY_CITIES = ['Accra', 'Kumasi', 'Takoradi', 'Cape Coast', 'Tamale', 'Ho']
+
 function RestaurantHome() {
-  const recommended = useRecommendedRestaurants()
-  const popular = useRestaurantVenues({ sort: 'reviews' })
-  const topRated = useRestaurantVenues({ sort: 'rating' })
-  const highDemand = useLikelyToBookOutRestaurants()
-  const offers = useSpecialOfferRestaurants()
-  const newest = useRestaurantVenues({ sort: 'newest' })
+  const navigate = useNavigate()
+  const facets = useRestaurantFacets()
   const { coords, locating, requestLocation } = useNearbyLocation()
+  const [nearbyCity, setNearbyCity] = useState('Accra')
+
   const nearby = useRestaurantVenues(
     coords
-      ? { lat: coords.lat, lng: coords.lng, radiusKm: 10, sort: 'rating' }
-      : { city: 'Accra', sort: 'rating' },
+      ? { lat: coords.lat, lng: coords.lng, radiusKm: 10, sort: 'rating', limit: 50 }
+      : { city: nearbyCity, sort: 'rating', limit: 50 },
   )
+  const topRated = useRestaurantVenues({ sort: 'rating', minReviews: 5, limit: 50 })
+  const ghanaian = useRestaurantVenues({ cuisine: 'ghanaian', sort: 'rating', limit: 50 })
+  const trending = useRestaurantVenues({ sort: 'demand', limit: 50 })
+  const waterfront = useRestaurantVenues({
+    amenity: ['waterfront', 'beach'],
+    sort: 'rating',
+    limit: 50,
+  })
+  const fineDining = useRestaurantVenues({ priceBand: [3, 4], sort: 'rating', limit: 50 })
+  const brunch = useRestaurantVenues({
+    mealType: ['breakfast', 'brunch'],
+    sort: 'rating',
+    limit: 50,
+  })
+  const dateNight = useRestaurantVenues({
+    priceBand: [3, 4],
+    minRating: 4.3,
+    sort: 'reviews',
+    limit: 50,
+  })
+  const seafood = useRestaurantVenues({
+    cuisine: ['seafood', 'grill', 'barbecue'],
+    sort: 'rating',
+    limit: 50,
+  })
+  const budget = useRestaurantVenues({ priceBand: [1, 2], sort: 'rating', limit: 50 })
+  const bars = useRestaurantVenues({
+    cuisine: ['bar', 'pub', 'wine bar', 'dining bars'],
+    sort: 'rating',
+    limit: 50,
+  })
+  const offers = useRestaurantVenues({ hasOffer: true, sort: 'rating', limit: 50 })
+
+  // First-come-first-served across the page: a venue that already has a card
+  // earlier on the page never repeats in a later rail, so the sections read as
+  // one curated guide instead of the same top venues twelve times. Each pick
+  // also has to pass its theme's receipt, so a rail only shows what its title
+  // promises. Order of the picks matches the visual order of the sections.
+  const rails = useMemo(() => {
+    const seen = new Set<string>()
+    const pick = (theme: VenueTheme, query: RailQuery, city: string | null): RestaurantVenue[] => {
+      const out: RestaurantVenue[] = []
+      for (const venue of railVenues(query)) {
+        if (out.length >= 10) break
+        if (seen.has(venue.id) || !themeAccepts(theme, venue, city)) continue
+        seen.add(venue.id)
+        out.push(venue)
+      }
+      return out
+    }
+    return {
+      nearby: pick('nearby', nearby, coords ? null : nearbyCity),
+      topRated: pick('top-rated', topRated, null),
+      ghanaian: pick('ghanaian', ghanaian, null),
+      trending: pick('trending', trending, null),
+      waterfront: pick('waterfront', waterfront, null),
+      fineDining: pick('fine-dining', fineDining, null),
+      brunch: pick('brunch', brunch, null),
+      dateNight: pick('date-night', dateNight, null),
+      seafood: pick('seafood', seafood, null),
+      budget: pick('budget', budget, null),
+      bars: pick('bars', bars, null),
+      offers: pick('offers', offers, null),
+    }
+  }, [coords, nearbyCity, nearby, topRated, ghanaian, trending, waterfront, fineDining, brunch, dateNight, seafood, budget, bars, offers])
+
+  // The tiles use the store's curated mood imagery first — a venue cover is a
+  // photo of one restaurant, not of a cuisine.
+  const cuisineTiles: MoodCarouselItem[] = (facets.data?.cuisines ?? []).map((facet) => ({
+    key: facet.key,
+    label: facet.label,
+    count: facet.count,
+    image: facet.image || moodFallbackImage(facet.key),
+    href: `/restaurants?cuisine=${encodeURIComponent(facet.key)}`,
+  }))
+
+  const regionTiles: MoodCarouselItem[] = (facets.data?.regions ?? []).map((facet) => ({
+    key: facet.key,
+    label: facet.label,
+    count: facet.count,
+    image: regionImage(facet.key) || facet.image,
+    href: `/restaurants?region=${encodeURIComponent(facet.key)}`,
+  }))
+  const regionCity = new Map((facets.data?.regions ?? []).map((facet) => [facet.key, facet.city]))
 
   return (
-    <div className="restaurants-page restaurants-page--hero">
+    <div className="restaurants-page restaurants-page--rhome">
       <SEO
         title="Restaurants in Ghana"
         description="Find restaurants in Ghana by city, cuisine and price. Ratings come from Travio reviews, with outside scores shown separately."
@@ -1173,86 +1169,168 @@ function RestaurantHome() {
         canonical="https://www.travioghana.com/restaurants"
       />
 
-
       <VerticalPageTransition className="vertical-page-content">
-      <main className="restaurants-page__main">
-        <RestaurantContinuePlanningSection />
+        <main className="restaurants-page__main">
+          <MoodCarousel
+            title="Explore by Cuisine"
+            items={cuisineTiles.length > 0 ? cuisineTiles : null}
+            isLoading={facets.isLoading}
+            countLabel={(count) => `${count} restaurant${count === 1 ? '' : 's'}`}
+            fallbackImage={(label) => regionImage(label) ?? moodFallbackImage(label)}
+            onSelect={(item) => navigate(item.href)}
+            embedded
+          />
 
-        <RestaurantHistorySections />
+          <RhomeCardRail
+            title="Restaurants Near You"
+            venues={rails.nearby}
+            loading={nearby.isLoading}
+            section="nearby"
+            to={
+              coords
+                ? '/restaurants?sort=rating'
+                : `/restaurants?city=${encodeURIComponent(nearbyCity)}`
+            }
+            action={
+              <div className="rhome-nearby">
+                <label className="rhome-nearby__city">
+                  Showing
+                  <select
+                    value={coords ? 'near-me' : nearbyCity}
+                    onChange={(event) => setNearbyCity(event.target.value)}
+                    disabled={Boolean(coords)}
+                  >
+                    {coords && <option value="near-me">Near me</option>}
+                    {RHOME_NEARBY_CITIES.map((city) => (
+                      <option key={city} value={city}>
+                        {city}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <button
+                  type="button"
+                  className="rhome-nearby__locate"
+                  onClick={requestLocation}
+                  disabled={locating}
+                >
+                  {locating ? 'Locating…' : '◎ Use my location'}
+                </button>
+              </div>
+            }
+          />
 
-        <RestaurantMoodSection />
+          <MoodCarousel
+            title="Explore Restaurants by Region"
+            items={regionTiles.length > 0 ? regionTiles : null}
+            isLoading={facets.isLoading}
+            countLabel={(count, item) => {
+              const city = regionCity.get(item.key)
+              return `${city ? `${city} · ` : ''}${count} restaurant${count === 1 ? '' : 's'}`
+            }}
+            fallbackImage={(label) => regionImage(label) ?? moodFallbackImage(label)}
+            onSelect={(item) => navigate(item.href)}
+            embedded
+          />
 
-        <RestaurantRail
-          title="Recommended For You"
-          query={recommended}
-          section="recommended"
-          to="/restaurants?section=recommended"
-        />
+          <RhomeCardRail
+            title="Top-Rated Restaurants"
+            venues={rails.topRated}
+            loading={topRated.isLoading}
+            section="top-rated"
+            to="/restaurants?sort=rating&minReviews=5"
+          />
+          <RhomeCardRail
+            title="Authentic Ghanaian Restaurants"
+            venues={rails.ghanaian}
+            loading={ghanaian.isLoading}
+            section="ghanaian"
+            to="/restaurants?cuisine=ghanaian"
+          />
+          <RhomeCardRail
+            title="Trending Restaurants"
+            venues={rails.trending}
+            loading={trending.isLoading}
+            section="trending"
+            to="/restaurants?sort=demand"
+          />
+          <RhomeCardRail
+            title="Rooftop & Waterfront Dining"
+            venues={rails.waterfront}
+            loading={waterfront.isLoading}
+            section="waterfront"
+            to="/restaurants?amenity=waterfront,beach"
+          />
+          <RhomeCardRail
+            title="Fine Dining Experiences"
+            venues={rails.fineDining}
+            loading={fineDining.isLoading}
+            section="fine-dining"
+            to="/restaurants?priceBand=3,4"
+          />
+          <RhomeCardRail
+            title="Breakfast, Brunch & Cafés"
+            venues={rails.brunch}
+            loading={brunch.isLoading}
+            section="brunch"
+            to="/restaurants?mealType=breakfast,brunch"
+          />
+          <RhomeCardRail
+            title="Perfect for Date Night"
+            venues={rails.dateNight}
+            loading={dateNight.isLoading}
+            section="date-night"
+            to="/restaurants?priceBand=3,4&minRating=4.3&sort=reviews"
+          />
+          <RhomeCardRail
+            title="Seafood & Grills"
+            venues={rails.seafood}
+            loading={seafood.isLoading}
+            section="seafood"
+            to="/restaurants?cuisine=seafood,grill,barbecue"
+          />
+          <RhomeCardRail
+            title="Great Food on a Budget"
+            venues={rails.budget}
+            loading={budget.isLoading}
+            section="budget"
+            to="/restaurants?priceBand=1,2"
+          />
+          <RhomeCardRail
+            title="Bars, Lounges & Nightlife"
+            venues={rails.bars}
+            loading={bars.isLoading}
+            section="bars"
+            to="/restaurants?cuisine=bar,pub,wine bar,dining bars"
+          />
+          <RhomeCardRail
+            title="Special Offers & Dining Deals"
+            venues={rails.offers}
+            loading={offers.isLoading}
+            section="offers"
+            to="/restaurants?section=offers"
+          />
 
-        <RestaurantRail
-          title="Popular Restaurants"
-          query={popular}
-          section="popular"
-          to="/restaurants?sort=reviews"
-        />
+          <DinerReviewsRail />
 
-        <RestaurantRail
-          title="Top Rated"
-          query={topRated}
-          section="top-rated"
-          to="/restaurants?sort=rating"
-        />
+          <section className="rhome-banner">
+            <div>
+              <h2>Own a restaurant?</h2>
+              <p>Introduce your kitchen to diners across Ghana.</p>
+            </div>
+            <Link className="rhome-banner__cta" to="/supplier/list-experience">
+              List your restaurant →
+            </Link>
+          </section>
 
-        <RestaurantRail
-          title="Likely To Book Out"
-          query={highDemand}
-          section="likely-to-book-out"
-          to="/restaurants?section=likely-to-book-out"
-        />
+          <aside className="restaurants-note">
+            <MapPin size={16} aria-hidden="true" />
+            Restaurants are listed once we have verified details. Outside ratings are never mixed
+            into the Travio score.
+          </aside>
+        </main>
 
-        <RestaurantRail
-          title="Special Offers"
-          query={offers}
-          section="offers"
-          to="/restaurants?section=offers"
-        />
-
-        <RestaurantRail
-          title="New Listings"
-          query={newest}
-          section="new-listings"
-          to="/restaurants?sort=newest"
-        />
-
-        <RestaurantRail
-          title={coords ? 'Top Restaurants Nearby' : 'Top Restaurants in Accra'}
-          query={nearby}
-          section="nearby"
-          to={coords ? '/restaurants?sort=rating' : '/restaurants?city=Accra'}
-          action={
-            <button
-              className="rh-nearby-button"
-              type="button"
-              disabled={locating}
-              onClick={requestLocation}
-            >
-              {locating ? 'Locating…' : 'Use my location'}
-            </button>
-          }
-        />
-
-        <DinerReviewsRail />
-
-        <RestaurantPreviousSearchSections />
-
-        <aside className="restaurants-note">
-          <MapPin size={16} aria-hidden="true" />
-          Restaurants are listed once we have verified details. Outside ratings are never mixed
-          into the Travio score.
-        </aside>
-      </main>
-
-      <Footer />
+        <Footer />
       </VerticalPageTransition>
     </div>
   )
@@ -1265,7 +1343,7 @@ function activeChips(filters: RestaurantVenueFilters): ActiveChip[] {
   if (filters.q) chips.push({ key: 'q', label: `Search: ${filters.q}` })
   if (filters.place) chips.push({ key: 'place', label: `Near ${filters.place}` })
   if (filters.city) chips.push({ key: 'city', label: filters.city })
-  if (filters.cuisine) chips.push({ key: 'cuisine', label: displayLabel(filters.cuisine) })
+  if (filters.cuisine) chips.push({ key: 'cuisine', label: displayLabel(String(filters.cuisine)) })
   if (filters.dietary) {
     for (const item of filters.dietary) chips.push({ key: 'dietary', label: displayLabel(item), value: item })
   }
@@ -1395,7 +1473,7 @@ function RestaurantResults() {
       lng: null,
       radiusKm: null,
     })
-    trackRestaurantSearch(value, filters.city, filters.cuisine)
+    trackRestaurantSearch(value, filters.city, filters.cuisine ? String(filters.cuisine) : undefined)
   }
 
   const clearSearch = () => {
