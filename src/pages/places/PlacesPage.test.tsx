@@ -14,28 +14,36 @@ function card(name: string, slug: string, region = 'Central'): PlaceHomeCard {
   }
 }
 
+/** The 20 discovery rails the API returns, in the prototype's order. */
+const rails: PlacesHomeData['rails'] = [
+  { key: 'nearby', title: 'Places Nearby', places: [card('Nearby Place', 'nearby-place')] },
+  { key: 'topAttractions', title: 'Top Attractions in Ghana', places: [card('Top Attraction', 'top-attraction')] },
+  { key: 'trending', title: 'Trending Places Right Now', places: [card('Trending Place', 'trending-place')] },
+  { key: 'beaches', title: 'Beaches & Coastal Escapes', places: [card('Beach Place', 'beach-place')] },
+  { key: 'heritage', title: 'History, Culture & Heritage', places: [card('Heritage Place', 'heritage-place')] },
+  { key: 'nature', title: 'Nature & Wildlife', places: [card('Nature Place', 'nature-place')] },
+  { key: 'waterfalls', title: 'Waterfalls, Lakes & Rivers', places: [card('Water Place', 'water-place')] },
+  { key: 'hiddenGems', title: 'Discover Hidden Gems', places: [card('Hidden Place', 'hidden-place')] },
+  { key: 'adventure', title: 'Adventure & Recreation', places: [card('Adventure Place', 'adventure-place')] },
+  { key: 'family', title: 'Family-Friendly Places', places: [card('Family Place', 'family-place')] },
+  { key: 'museums', title: 'Museums, Art & Galleries', places: [card('Museum Place', 'museum-place')] },
+  { key: 'markets', title: 'Markets & Shopping', places: [card('Market Place', 'market-place')] },
+  { key: 'parks', title: 'Parks, Gardens & Outdoor Spaces', places: [card('Park Place', 'park-place')] },
+  { key: 'nightlife', title: 'Nightlife & Entertainment', places: [card('Night Place', 'night-place')] },
+  { key: 'romantic', title: 'Romantic Places for Couples', places: [card('Romantic Place', 'romantic-place')] },
+  { key: 'free', title: 'Free Places to Explore', places: [card('Free Place', 'free-place')] },
+  { key: 'picturePerfect', title: 'Picture-Perfect Places', places: [card('Scenic Place', 'scenic-place')] },
+  { key: 'localFavourites', title: 'Local Favourites', places: [card('Local Place', 'local-place')] },
+  { key: 'travellersFavourites', title: "Travellers' Favourites", places: [card('Loved Place', 'loved-place')] },
+  { key: 'newlyAdded', title: 'Newly Added Places', places: [card('New Place', 'new-place')] },
+]
+
 const home: PlacesHomeData = {
   moods: [
     { key: 'heritage', label: 'Heritage & History', count: 2, image: null },
     { key: 'nature', label: 'Nature & Wildlife', count: 3, image: null },
   ],
-  rails: [
-    { key: 'topAttractions', title: 'Top Attractions in Ghana', places: [card('Top Attraction', 'top-attraction')] },
-    { key: 'popular', title: 'Popular Places to Visit', places: [card('Popular Place', 'popular-place')] },
-    { key: 'hiddenGems', title: 'Discover Hidden Gems', places: [card('Hidden Place', 'hidden-place')] },
-    { key: 'history', title: 'Historical & Cultural Landmarks', places: [card('Historical Place', 'historical-place')] },
-    { key: 'nature', title: 'Explore Nature & Wildlife', places: [card('Nature Place', 'nature-place')] },
-    { key: 'nearby', title: 'Places Nearby', places: [card('Nearby Place', 'nearby-place')] },
-    { key: 'trending', title: 'Trending Places', places: [card('Trending Place', 'trending-place')] },
-    { key: 'free', title: 'Free Places to Explore', places: [card('Free Place', 'free-place')] },
-    { key: 'mostLoved', title: 'Most Loved by Travellers', places: [card('Loved Place', 'loved-place')] },
-    { key: 'newlyAdded', title: 'Newly Added Places', places: [card('New Place', 'new-place')] },
-    { key: 'family', title: 'Perfect for Families', places: [card('Family Place', 'family-place')] },
-    { key: 'photography', title: 'Beautiful Places for Photography', places: [card('Scenic Place', 'scenic-place')] },
-    { key: 'localFavourites', title: 'Recommended by Locals', places: [card('Local Place', 'local-place')] },
-    { key: 'explore', title: 'Places Worth Exploring', places: [card('Explore Place', 'explore-place')] },
-    { key: 'different', title: 'Discover Something Different', places: [card('Different Place', 'different-place')] },
-  ],
+  rails,
   cities: [{
     name: 'Accra', slug: 'accra', type: 'city', city: 'Accra', region: 'Greater Accra',
     lat: 5.6, lng: -0.2, image: null, about: null, category: 'City / Town',
@@ -88,6 +96,13 @@ vi.mock('../../hooks/usePlaces', () => ({
   usePlacesDirectory: () => ({ ...mockDirectoryState, refetch: refetchDirectory }),
 }))
 
+// The traveller's saved position. `null` is the default browser: location
+// sharing is opt-in, so most visits start without a fix.
+let mockCoords: { lat: number; lng: number } | null = null
+vi.mock('../../hooks/useStoredCoordinates', () => ({
+  useStoredCoordinates: () => mockCoords,
+}))
+
 function renderPage(path = '/places') {
   return render(
     <MemoryRouter initialEntries={[path]}>
@@ -102,6 +117,7 @@ function renderPage(path = '/places') {
 
 describe('PlacesPage', () => {
   beforeEach(() => {
+    mockCoords = null
     mockHomeState = { data: home, isLoading: false, isError: false }
     mockDirectoryState = {
       data: { rows: directory, total: directory.length, page: 1, pages: 2 },
@@ -113,34 +129,17 @@ describe('PlacesPage', () => {
     refetchDirectory.mockReset()
   })
 
-  it('renders the sixteen sections in order', () => {
+  it('renders the 21 sections in the prototype order', () => {
     renderPage()
 
-    const titles = [
-      'Top Attractions in Ghana',
-      'Popular Places to Visit',
-      'Discover Hidden Gems',
-      'Historical & Cultural Landmarks',
-      'Explore Nature & Wildlife',
-      'Places Nearby',
-      'Trending Places',
-      'Free Places to Explore',
-      'Most Loved by Travellers',
-      'Newly Added Places',
-      'Perfect for Families',
-      'Explore Ghana by Region',
-      'Beautiful Places for Photography',
-      'Recommended by Locals',
-      'Places Worth Exploring',
-      'Discover Something Different',
-    ]
     const headings = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)
-    for (const title of titles) {
-      expect(headings).toContain(title)
-    }
-    // Explore Ghana by Region leads the page; the discovery rails follow.
-    expect(headings[0]).toBe('Explore Ghana by Region')
-    expect(headings.indexOf('Top Attractions in Ghana')).toBe(1)
+    // Region tiles lead, then the 20 discovery rails, exactly as ordered.
+    // Without a position the Nearby slot is the location prompt, which keeps
+    // the same heading and therefore the same order.
+    expect(headings).toEqual([
+      'Explore Ghana by Region',
+      ...rails.map((rail) => rail.title),
+    ])
   })
 
   it('hides the hero on filtered results and keeps a compact search', () => {
@@ -232,12 +231,31 @@ describe('PlacesPage', () => {
     expect(score?.getAttribute('aria-label')).toContain('Tripadvisor')
   })
 
-  it('renders the Nearby rail with the same place card as every other rail', () => {
+  it('asks for a position instead of showing a national list under "Nearby"', () => {
+    renderPage()
+
+    expect(screen.getByRole('heading', { name: 'Places Nearby' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /Nearby Place/ })).toBeNull()
+    expect(screen.getByText(/Turn on location to fill this row/)).toBeInTheDocument()
+  })
+
+  it('renders the Nearby rail with a real position', () => {
+    mockCoords = { lat: 5.6037, lng: -0.187 }
     renderPage()
 
     const nearby = screen.getByRole('link', { name: /Nearby Place/ })
     expect(nearby).toHaveAttribute('href', '/places/nearby-place')
     expect(nearby.closest('.place-card')).not.toBeNull()
+    expect(screen.queryByText(/Turn on location to fill this row/)).toBeNull()
+  })
+
+  it('asks for a position when Nearby is opened from the sort menu', () => {
+    renderPage('/places?section=nearby')
+
+    expect(screen.getByRole('heading', { name: 'Places Nearby' })).toBeInTheDocument()
+    expect(screen.getByText(/Turn on location to fill this row/)).toBeInTheDocument()
+    expect(screen.getByText('Turn on location to sort by distance')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /Cape Coast Castle/ })).toBeNull()
   })
 
   it('links region tiles to their filtered views', () => {
@@ -265,11 +283,30 @@ describe('PlacesPage', () => {
   it('shows the full ranked list when a rail links its View All', () => {
     renderPage('/places?section=hidden-gems')
 
-    expect(screen.getByRole('heading', { name: 'Hidden gems' })).toBeInTheDocument()
+    // The old `hidden-gems` link still resolves to the section it named.
+    expect(screen.getByRole('heading', { name: 'Discover Hidden Gems' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Cape Coast Castle/ })).toHaveAttribute('href', '/places/cape-coast-castle')
 
     fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
     expect(screen.getByRole('heading', { name: 'Top Attractions in Ghana' })).toBeInTheDocument()
+  })
+
+  it('resolves a section key whatever case the link was written in', () => {
+    renderPage('/places?section=topattractions')
+
+    expect(screen.getByRole('heading', { name: 'Top Attractions in Ghana' })).toBeInTheDocument()
+    expect(screen.getByRole('combobox', { name: 'Sort' })).toHaveValue('topAttractions')
+  })
+
+  it('lists the sections in the sort menu', () => {
+    renderPage('/places?q=castle')
+
+    const sort = screen.getByRole('combobox', { name: 'Sort' })
+    const options = Array.from(sort.querySelectorAll('option')).map((option) => option.textContent)
+    expect(options[0]).toBe('Recommended')
+    expect(options).toContain('Places Nearby')
+    expect(options).toContain('Picture-Perfect Places')
+    expect(options).toHaveLength(rails.length + 1)
   })
 
   it('shows the filter bar and pagination on the results view', () => {

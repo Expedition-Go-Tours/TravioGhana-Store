@@ -3,24 +3,70 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { Search, Sparkles } from 'lucide-react'
 import { trackPlaceFilter } from '../../lib/analytics'
 import VerticalPageTransition from '../../components/VerticalPageTransition'
+import MountOnView from '../../components/MountOnView'
 import PlaceCard from '../../components/PlaceCard'
 import OptimizedImage from '../../components/shared/OptimizedImage'
 import PlaceHistorySection from '../../components/places/PlaceHistorySection'
 import PlaceRail from '../../components/places/PlaceRail'
+import PlacesNearbyPrompt from '../../components/places/PlacesNearbyPrompt'
 import Footer from '../../components/Footer'
 import SEO, { SITE_URL, buildBreadcrumbSchema } from '../../components/SEO'
 import {
   usePlacesDirectory,
   usePlacesHome,
+  type PlaceRail as PlaceRailData,
   type PlaceRegionSummary,
 } from '../../hooks/usePlaces'
+import { useStoredCoordinates } from '../../hooks/useStoredCoordinates'
 import './PlacesPage.css'
 
+/**
+ * The 21 sections the Places index presents, in the order the page renders
+ * them. `regions` is the tile rail; every other key is a rail the backend
+ * ranks (see `placeSections` on the API). The order here is the fallback for
+ * the sort menu before the home payload lands, and the label source for a
+ * `?section=` deep link.
+ */
 const SECTION_TITLES: Record<string, string> = {
-  recommended: 'Recommended places',
-  popular: 'Popular places',
-  'hidden-gems': 'Hidden gems',
-  nearby: 'Nearby places',
+  regions: 'Explore Ghana by Region',
+  nearby: 'Places Nearby',
+  topAttractions: 'Top Attractions in Ghana',
+  trending: 'Trending Places Right Now',
+  beaches: 'Beaches & Coastal Escapes',
+  heritage: 'History, Culture & Heritage',
+  nature: 'Nature & Wildlife',
+  waterfalls: 'Waterfalls, Lakes & Rivers',
+  hiddenGems: 'Discover Hidden Gems',
+  adventure: 'Adventure & Recreation',
+  family: 'Family-Friendly Places',
+  museums: 'Museums, Art & Galleries',
+  markets: 'Markets & Shopping',
+  parks: 'Parks, Gardens & Outdoor Spaces',
+  nightlife: 'Nightlife & Entertainment',
+  romantic: 'Romantic Places for Couples',
+  free: 'Free Places to Explore',
+  picturePerfect: 'Picture-Perfect Places',
+  localFavourites: 'Local Favourites',
+  travellersFavourites: "Travellers' Favourites",
+  newlyAdded: 'Newly Added Places',
+}
+
+/** Sort keys in display order, minus the region tiles (not a place filter). */
+const SECTION_SORT_KEYS = Object.keys(SECTION_TITLES).filter((key) => key !== 'regions')
+
+/** Old links and typed URLs still reach the catalogue; resolve them once. */
+const SECTION_ALIASES: Record<string, string> = {
+  'hidden-gems': 'hiddenGems',
+}
+
+/** The canonical key for a `?section=` value, whatever case it was written. */
+function resolveSectionKey(value: string) {
+  const key = (value || '').trim()
+  if (!key) return ''
+  const aliased = SECTION_ALIASES[key] ?? key
+  if (SECTION_TITLES[aliased]) return aliased
+  const lower = aliased.toLowerCase()
+  return SECTION_SORT_KEYS.find((candidate) => candidate.toLowerCase() === lower) ?? aliased
 }
 
 function RegionTile({ region }: { region: PlaceRegionSummary }) {
@@ -61,6 +107,27 @@ function RegionTile({ region }: { region: PlaceRegionSummary }) {
         </div>
       </div>
     </Link>
+  )
+}
+
+/**
+ * One discovery rail: the section heading, the "View all" link that opens the
+ * full ranked list for that section, and the cards. Extracted so the eager and
+ * the lazily-mounted rails cannot drift apart.
+ */
+function PlaceRailGroup({ rail }: { rail: PlaceRailData }) {
+  return (
+    <PlaceRail title={rail.title} viewAllLink={`/places?section=${rail.key}`}>
+      {rail.places.map((place, index) => (
+        <PlaceCard
+          key={place.slug || place.name}
+          place={place}
+          section={rail.title}
+          position={index}
+          priority={index < 3}
+        />
+      ))}
+    </PlaceRail>
   )
 }
 
@@ -174,13 +241,22 @@ function PlacesErrorState({ onRetry }: { onRetry: () => void }) {
 
 export default function PlacesPage() {
   const [params, setParams] = useSearchParams()
+  // Location is the only thing that makes "Places Nearby" true. Without a fix
+  // the API ranks nationally, so the section asks for one instead of showing
+  // an unrelated list under a Nearby heading.
+  const coords = useStoredCoordinates()
+  const hasFix = coords != null
   const q = (params.get('q') || '').trim()
   const region = params.get('region') || ''
   const category = params.get('category') || ''
-  const section = params.get('section') || ''
+  // Canonical, so the sort menu can show a label for any casing or old link.
+  const section = resolveSectionKey(params.get('section') || '')
   const minRating = Number(params.get('minRating')) || 0
   const page = Math.max(1, Number(params.get('page')) || 1)
   const hasFilter = q.length > 0 || region.length > 0 || category.length > 0 || section.length > 0 || minRating > 0
+  // A "Nearby" results list without a fix is the national list wearing the
+  // wrong label; the prompt stands in for it instead.
+  const nearbyBlocked = section === 'nearby' && !hasFix
 
   const { data: home, isLoading, isError, refetch: refetchHome } = usePlacesHome()
   const {
@@ -197,10 +273,13 @@ export default function PlacesPage() {
     sort: section,
     minRating,
     page,
-    enabled: hasFilter,
+    enabled: hasFilter && !nearbyBlocked,
   })
 
   const sections = home ?? null
+  // The API returns a Nearby rail either way (a national fallback without a
+  // fix); drop it here so the slot can ask for location instead.
+  const rails = (sections?.rails ?? []).filter((rail) => hasFix || rail.key !== 'nearby')
   const results = directoryPage?.rows ?? []
   const total = directoryPage?.total ?? 0
   const pages = directoryPage?.pages ?? 1
@@ -222,7 +301,25 @@ export default function PlacesPage() {
   const moodLabel = category
     ? sections?.moods.find((mood) => mood.key === category)?.label ?? null
     : null
-  const sectionLabel = section ? SECTION_TITLES[section] ?? null : null
+  const sectionLabel = section
+    ? sections?.rails.find((rail) => rail.key === section)?.title
+      ?? SECTION_TITLES[section]
+      ?? null
+    : null
+
+  // The sort menu mirrors the rails the page actually renders, so it can never
+  // offer a section the API does not serve. Nearby is always listed — choosing
+  // it is one route to the location prompt. While the home payload is still in
+  // flight (or failed) the static section list stands in.
+  const sortOptions: Array<{ key: string; title: string }> = rails.length
+    ? rails.map((rail) => ({ key: rail.key, title: rail.title }))
+    : SECTION_SORT_KEYS.map((key) => ({ key, title: SECTION_TITLES[key] }))
+  if (!sortOptions.some((option) => option.key === 'nearby')) {
+    sortOptions.splice(1, 0, { key: 'nearby', title: SECTION_TITLES.nearby })
+  }
+  if (section && !sortOptions.some((option) => option.key === section)) {
+    sortOptions.push({ key: section, title: sectionLabel ?? section })
+  }
 
   return (
     <>
@@ -283,9 +380,11 @@ export default function PlacesPage() {
                           : `Places in ${region}`}
                   </h2>
                   <p>
-                    {isDirectoryFetching
-                      ? 'Searching…'
-                      : `${total} ${total === 1 ? 'place' : 'places'} found`}
+                    {nearbyBlocked
+                      ? 'Turn on location to sort by distance'
+                      : isDirectoryFetching
+                        ? 'Searching…'
+                        : `${total} ${total === 1 ? 'place' : 'places'} found`}
                   </p>
                 </div>
                 <button type="button" className="places-results__clear" onClick={clearFilters}>
@@ -323,9 +422,9 @@ export default function PlacesPage() {
                   <span>Sort</span>
                   <select value={section} onChange={(e) => updateParam('section', e.target.value)}>
                     <option value="">Recommended</option>
-                    <option value="popular">Popular</option>
-                    <option value="hidden-gems">Hidden gems</option>
-                    <option value="nearby">Nearby</option>
+                    {sortOptions.map((option) => (
+                      <option key={option.key} value={option.key}>{option.title}</option>
+                    ))}
                   </select>
                 </label>
                 <label className="places-filter">
@@ -342,7 +441,9 @@ export default function PlacesPage() {
                 </label>
               </div>
 
-              {isDirectoryLoading && results.length === 0 ? (
+              {nearbyBlocked ? (
+                <PlacesNearbyPrompt />
+              ) : isDirectoryLoading && results.length === 0 ? (
                 <PlacesResultsSkeleton />
               ) : isDirectoryError && results.length === 0 ? (
                 <PlacesErrorState onRetry={() => void refetchDirectory()} />
@@ -399,29 +500,30 @@ export default function PlacesPage() {
               <PlaceHistorySection />
 
               {/* Explore Ghana by Region — the primary browse affordance. */}
-              <PlaceRail title="Explore Ghana by Region">
+              <PlaceRail title={SECTION_TITLES.regions}>
                 {sections.regions.map((entry) => (
                   <RegionTile region={entry} key={entry.name} />
                 ))}
               </PlaceRail>
 
-              {/* The discovery rails, in the requested order. */}
-              {sections.rails.map((rail) => (
-                <PlaceRail
-                  key={rail.key}
-                  title={rail.title}
-                  viewAllLink={`/places?section=${rail.key}`}
-                >
-                  {rail.places.map((place, index) => (
-                    <PlaceCard
-                      key={place.slug || place.name}
-                      place={place}
-                      section={rail.title}
-                      position={index}
-                      priority={index < 3}
-                    />
-                  ))}
-                </PlaceRail>
+              {/* Places Nearby — the rail only when there is a fix; otherwise
+                  the slot asks for one, because a national best-of list under
+                  a "Nearby" heading is simply wrong. */}
+              {!hasFix && <PlacesNearbyPrompt title={SECTION_TITLES.nearby} />}
+
+              {/* The discovery rails, in the requested order. The first two
+                  paint with the page — three sections of real content above
+                  the fold — and the rest mount as they approach the viewport,
+                  so a 231-place catalogue does not build nineteen carousels
+                  before anyone has scrolled. */}
+              {rails.map((rail, railIndex) => (
+                railIndex < 2 ? (
+                  <PlaceRailGroup key={rail.key} rail={rail} />
+                ) : (
+                  <MountOnView key={rail.key}>
+                    <PlaceRailGroup rail={rail} />
+                  </MountOnView>
+                )
               ))}
 
             </>

@@ -1,6 +1,6 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { fetchWithAuth } from '../lib/api'
-import { getStoredLocation } from '../lib/analytics'
+import { useStoredCoordinates } from './useStoredCoordinates'
 
 export type PlaceTag = 'featured' | 'popular' | 'hidden-gem' | 'top-rated' | 'family' | 'scenic'
 
@@ -162,14 +162,17 @@ export async function fetchPlacesHome(lat: number | null, lng: number | null): P
 }
 
 /**
- * The eight scored rails behind the Places index. The stored location (when
- * the traveller has opted in) feeds the Nearby rail; without it the rest of
- * the catalogue is unaffected.
+ * The 21 scored sections behind the Places index — region tiles, a nearby
+ * rail, ten themed rails, two curated lists and seven ranking rails. The
+ * stored location (when the traveller has opted in) feeds the Nearby rail and
+ * re-ranks the rest; without it the national order stands.
  */
 export function usePlacesHome(enabled = true) {
-  const location = getStoredLocation()
-  const lat = location?.lat ?? null
-  const lng = location?.lng ?? null
+  // Subscribe, not a one-off read: turning location on has to change the query
+  // key or the request keeps going out without a fix and Nearby stays national.
+  const coords = useStoredCoordinates()
+  const lat = coords?.lat ?? null
+  const lng = coords?.lng ?? null
   return useQuery({
     queryKey: ['places', 'home', lat, lng],
     queryFn: () => fetchPlacesHome(lat, lng),
@@ -241,10 +244,10 @@ export function usePlacesDirectory({
   page?: number
   enabled?: boolean
 } = {}) {
-  const location = getStoredLocation()
+  const coords = useStoredCoordinates()
   return useQuery({
-    queryKey: ['places', 'directory', limit, q, region, category, sort, minRating, page, location?.lat, location?.lng],
-    queryFn: () => fetchDirectory(limit, q, region, category, sort, minRating, page, location?.lat ?? null, location?.lng ?? null),
+    queryKey: ['places', 'directory', limit, q, region, category, sort, minRating, page, coords?.lat, coords?.lng],
+    queryFn: () => fetchDirectory(limit, q, region, category, sort, minRating, page, coords?.lat ?? null, coords?.lng ?? null),
     // Keep the current page on screen while the next one loads — avoids the
     // skeleton flash and the empty-state flicker on every filter change.
     placeholderData: keepPreviousData,

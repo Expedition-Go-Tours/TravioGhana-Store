@@ -9,11 +9,13 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { getStoredLocation } from '../lib/analytics'
 import { subscribeConsent } from '../lib/cookieConsent'
 import {
   forgetSharedCoordinates,
   getGeolocationPermission,
   isLocationSharingEnabled,
+  refreshSharedCoordinates,
   rememberSharedCoordinates,
   requestCurrentCoordinates,
   setLocationSharingEnabled,
@@ -49,6 +51,13 @@ export interface LocationSharingState {
   /** Re-resolve the position while sharing is on (user gesture). */
   retry: () => Promise<LocationSharingEnableResult>
 }
+
+/**
+ * A stored fix younger than this is reused instead of asking the device again.
+ * Without it every mount fires a geolocation call, and the silent refresh
+ * re-triggers itself through the change event it publishes.
+ */
+const SILENT_FIX_MAX_AGE = 10 * 60_000
 
 export function useLocationSharing(): LocationSharingState {
   const [enabled, setEnabled] = useState<boolean>(() => isLocationSharingEnabled())
@@ -112,10 +121,24 @@ export function useLocationSharing(): LocationSharingState {
         return
       }
 
+      // Reuse a recent fix: asking the device again on every mount drains the
+      // battery, and a silent refresh would bounce off its own change event.
+      const stored = getStoredLocation()
+      if (stored && Date.now() - stored.timestamp < SILENT_FIX_MAX_AGE) {
+        setCoords({ lat: stored.lat, lng: stored.lng })
+        setStatus('ready')
+        return
+      }
+
       setStatus('requesting')
       const result = await requestCurrentCoordinates({ maximumAge: 300000 })
       if (cancelled || !mountedRef.current) return
       if (result.ok) {
+        // Refresh the stored fix. It expires after 24h, so without this the
+        // traveller who opted in yesterday silently loses every nearby rail
+        // even though the browser still grants access. No analytics event
+        // here — this is a silent refresh, not a new share.
+        refreshSharedCoordinates(result.coords)
         setCoords(result.coords)
         setStatus('ready')
       } else if (result.reason === 'denied') {

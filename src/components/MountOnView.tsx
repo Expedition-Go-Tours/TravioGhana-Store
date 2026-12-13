@@ -21,6 +21,12 @@ export default function MountOnView({ children, rootMargin = '600px' }: MountOnV
       onRestore()
       return
     }
+    // No observer (jsdom, or a browser old enough to lack it): the section is
+    // cheap enough to render now, and a permanent blank block is worse.
+    if (typeof IntersectionObserver === 'undefined') {
+      onRestore()
+      return
+    }
     window.addEventListener(SCROLL_RESTORE_EVENT, onRestore)
 
     const observer = new IntersectionObserver(
