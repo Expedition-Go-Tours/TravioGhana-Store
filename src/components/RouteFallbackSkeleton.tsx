@@ -73,6 +73,34 @@ function StayDetailRouteSkeleton() {
 }
 
 /**
+ * Restaurants catalogue fallback: rail-first, no hero band — matching the
+ * redesigned page. Section headings with card rails, then the dark banner.
+ */
+function RestaurantsShape() {
+  return (
+    <div className="route-skeleton route-skeleton--restaurants" aria-busy="true" aria-label="Loading restaurants" role="status">
+      {[0, 1, 2].map((rail) => (
+        <div className="route-skeleton__rail" key={rail}>
+          <span className="route-skeleton__line route-skeleton__line--heading" />
+          <div className="route-skeleton__cards">
+            {[0, 1, 2, 3, 4].map((card) => (
+              <div className="route-skeleton__card" key={card}>
+                <div className="route-skeleton__card-media" />
+                <div className="route-skeleton__card-copy">
+                  <span className="route-skeleton__line" />
+                  <span className="route-skeleton__line route-skeleton__line--short" />
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      ))}
+      <div className="route-skeleton__banner" />
+    </div>
+  )
+}
+
+/**
  * Route-level Suspense fallback. This is what a visitor sees while a lazily
  * loaded page chunk arrives — so it must read as "the page is arriving", never
  * as a blank screen. The Stays homepage gets its own composition because its
@@ -82,6 +110,7 @@ export default function RouteFallbackSkeleton() {
   const { pathname, search } = useLocation()
   if (pathname === '/stays' && !search) return <StaysHomeSkeleton />
   if (isStayDetailPath(pathname)) return <StayDetailRouteSkeleton />
+  if (pathname === '/restaurants') return <RestaurantsShape />
 
   return (
     <div className="route-skeleton" aria-busy="true" aria-label="Loading page" role="status">

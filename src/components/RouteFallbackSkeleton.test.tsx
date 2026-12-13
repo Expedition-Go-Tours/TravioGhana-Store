@@ -36,4 +36,12 @@ describe('RouteFallbackSkeleton', () => {
 
     expect(screen.getByRole('status', { name: 'Loading page' })).toBeInTheDocument()
   })
+
+  it('uses a rail-first skeleton for the restaurants catalogue', () => {
+    const { container } = renderAt('/restaurants')
+
+    expect(screen.getByRole('status', { name: 'Loading restaurants' })).toBeInTheDocument()
+    expect(container.querySelector('.route-skeleton__hero')).toBeNull()
+    expect(container.querySelector('.route-skeleton__banner')).toBeTruthy()
+  })
 })
