@@ -1,161 +1,357 @@
-/* Place cards reuse the TourCard frame (size/radius/shadow/rating rhythm) but
-   present a place as a discovery object: one editorial image tag, clear place
-   identity, and a "things to do" cue instead of a tour price. */
+/* The places card.
+   A portrait photo, the place's name, where it is, its one-line signature and
+   a footer row, on the page background — no card frame, no shadow.
+   Typography uses the site's two fonts and the storefront's responsive
+   sizing (clamp + rem), so the card reads as part of the same product as the
+   tour and restaurant cards rather than a separate scale. */
 
-/* The wishlist heart sits on the card, not inside the link, so the shell is
-   the positioning context (same visual spot as the tour card's heart). */
-.place-card-shell {
+.place-card {
   position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
   height: 100%;
+  color: #101219;
+  font-family: var(--font-body);
 }
 
-.tour-card.place-card .tour-card-image {
-  height: 230px;
+/* ── Photo ─────────────────────────────────────────────────────────────── */
+
+.place-card__shot {
+  position: relative;
+  aspect-ratio: 1.205;
+  border-radius: 16px;
+  overflow: hidden;
+  background: #e5efea;
+  flex-shrink: 0;
+  /* The page owns vertical panning; JS handles horizontal swipes. */
+  touch-action: pan-y;
 }
 
-.place-card__image img {
+.place-card__shot-link {
+  position: absolute;
+  inset: 0;
+  display: block;
+  color: inherit;
+}
+
+.place-card__slides {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  transition: transform 0.45s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.place-card__slide {
+  flex: 0 0 100%;
+  height: 100%;
+  min-width: 0;
+}
+
+.place-card__slide img {
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  display: block;
-}
-
-@media (max-width: 768px) {
-  .tour-card.place-card .tour-card-image {
-    height: 200px;
-  }
-}
-
-@media (max-width: 640px) {
-  .tour-card.place-card .tour-card-image {
-    height: 190px;
-  }
-}
-
-/* Compact prototype-style badge chips in the card body: soft tinted pills,
-   pushed to the bottom of the body so the footer stays aligned across a rail. */
-.place-card__chips {
-  display: flex;
-  gap: 5px;
-  flex-wrap: wrap;
-  margin-top: auto;
-  padding-top: 10px;
-}
-
-.place-card__chips span {
-  border: 1px solid #dbe8dc;
-  background: #edf5ee;
-  color: #225c41;
-  border-radius: 20px;
-  padding: 3px 7px;
-  font-size: 11px;
-  font-weight: 650;
-  line-height: 1.35;
-}
-
-.place-card__chips span:nth-child(2) {
-  background: #f2f1f7;
-  border-color: #e7e3f0;
-  color: #50436e;
-}
-
-.place-card__chips span:nth-child(3) {
-  background: #faf1e4;
-  border-color: #ead9c0;
-  color: #7a5426;
+  object-position: center;
 }
 
 /* No-photo state: a designed category placeholder instead of a stock image
    that pretends to be the place. */
-.place-card__media-empty {
+.place-card__shot-empty {
   position: absolute;
   inset: 0;
   display: grid;
   place-content: center;
   justify-items: center;
-  gap: 8px;
+  gap: 10px;
   background: linear-gradient(135deg, #f3faf5 0%, #dcefe3 100%);
   color: #2f6b4f;
+  text-align: center;
+  padding: 12%;
 }
 
-.place-card__media-icon {
+.place-card__shot-icon {
   display: grid;
-  width: 52px;
-  height: 52px;
+  width: 46px;
+  height: 46px;
   place-items: center;
   border-radius: 50%;
   background: #fff;
   box-shadow: 0 2px 10px rgb(16 42 28 / 9%);
 }
 
-.place-card__media-note {
+.place-card__shot-icon svg {
+  width: 22px;
+  height: 22px;
+}
+
+.place-card__shot-note {
   color: #4b6b5a;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.01em;
 }
 
-.tour-card.place-card .place-card__body {
-  gap: 0;
-  padding: 18px 16px 16px;
-  min-height: 168px;
-}
-
-.place-card__eyebrow {
-  margin: 0 0 8px;
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 1.3;
-  color: #6b7280;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.place-card__title {
-  margin-bottom: 8px;
-  min-height: 42px;
-}
-
-.place-card__support {
-  margin: 0;
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 1.35;
-  color: #5f6f65;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  min-height: 17px;
-}
-
-.place-card__bottom {
-  margin-top: auto;
-  padding-top: 18px;
-  align-items: center;
-}
-
-.place-card__cta {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 12px;
-  font-weight: 700;
-  color: #1f5f3f;
-  white-space: nowrap;
-}
-
-.place-card__cta svg {
-  flex-shrink: 0;
+/* Save control — top-right, inside the photo, as the design has it. */
+.place-card__heart {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  color: #101219;
+  box-shadow: 0 1px 5px rgb(0 0 0 / 7%);
+  cursor: pointer;
+  z-index: 3;
   transition: transform 0.18s ease;
 }
 
-.place-card:hover .place-card__cta svg,
-.place-card:focus-visible .place-card__cta svg {
+.place-card__heart:hover {
+  transform: scale(1.06);
+}
+
+.place-card__heart svg {
+  width: 16px;
+  height: 16px;
+  transition: color 0.18s ease;
+}
+
+.place-card__heart--saved svg {
+  color: #da3052;
+}
+
+/* Photo dots — bottom-centre, pill-shaped, active dot stretched. */
+.place-card__dots {
+  position: absolute;
+  left: 50%;
+  bottom: 6px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  z-index: 3;
+}
+
+.place-card__dot {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.place-card__dot::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 10px;
+  background: rgb(255 255 255 / 72%);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 20%);
+  transition: width 0.2s ease, background 0.2s ease;
+}
+
+.place-card__dot--active::before {
+  width: 14px;
+  background: #fff;
+}
+
+/* ── Text ──────────────────────────────────────────────────────────────── */
+
+.place-card__body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  padding: 12px 2px 0;
+}
+
+.place-card__name {
+  margin: 0;
+  /* Two lines are reserved so the location and signature rows line up across
+     a rail whether the name is "Kumasi City Mall" or "Okomfo Anokye Sword Site". */
+  min-height: 2.4em;
+  font-family: var(--font-heading);
+  font-size: clamp(16px, 1.35vw, 20px);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.place-card__name--long {
+  font-size: clamp(15px, 1.25vw, 18px);
+}
+
+.place-card__name a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.place-card:hover .place-card__name a,
+.place-card__name a:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.place-card__place {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 6px 0 0;
+  font-size: clamp(12px, 0.9vw, 13.5px);
+  line-height: 1.35;
+  letter-spacing: 0;
+  color: #50565c;
+}
+
+.place-card__place svg {
+  width: 13px;
+  height: 13px;
+  flex: none;
+  stroke-width: 2.1;
+}
+
+.place-card__place span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.place-card__signature {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0 12px;
+  font-size: clamp(13px, 1vw, 14.5px);
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: #101219;
+}
+
+.place-card__signature svg {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  color: var(--primary);
+  stroke-width: 1.6;
+}
+
+.place-card__signature span {
+  min-width: 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* ── Footer ────────────────────────────────────────────────────────────── */
+
+.place-card__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: auto;
+  padding: 12px 0 14px;
+}
+
+.place-card__score {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  font-size: clamp(12.5px, 0.95vw, 14px);
+  font-weight: 700;
+  letter-spacing: 0;
+  color: #101219;
+}
+
+.place-card__owl {
+  width: 15px;
+  height: 15px;
+  flex: none;
+}
+
+.place-card__star {
+  width: 13px;
+  height: 13px;
+  flex: none;
+  color: #f0a500;
+}
+
+.place-card__score-count {
+  font-weight: 600;
+  color: #50565c;
+}
+
+.place-card__action {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  font-size: clamp(13px, 1vw, 15px);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--primary);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.place-card__action svg {
+  flex: none;
+  transition: transform 0.18s ease;
+}
+
+.place-card:hover .place-card__action svg {
   transform: translateX(3px);
 }
 
-/* Tag chips (used on the place detail page) keep semantic colours. */
+/* ── Focus ─────────────────────────────────────────────────────────────── */
+
+.place-card__name a:focus-visible,
+.place-card__action:focus-visible {
+  outline: 3px solid #139e6f;
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.place-card__heart:focus-visible,
+.place-card__dot:focus-visible {
+  outline: 3px solid #139e6f;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .place-card__slides,
+  .place-card__heart,
+  .place-card__dot::before,
+  .place-card__action svg {
+    transition: none;
+  }
+
+  .place-card:hover .place-card__action svg,
+  .place-card__heart:hover {
+    transform: none;
+  }
+}
+
+/* Tag chips keep their semantic colours where the detail page uses them. */
 .place-card__tag--featured,
 .place-card__tag--top-rated {
   color: var(--bv-warn-text, #b54708);

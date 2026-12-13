@@ -13,6 +13,11 @@ interface SectionHeadingProps {
   onScrollRight?: () => void
   disableLeft?: boolean
   disableRight?: boolean
+  /**
+   * `places` uses the places card design's heading: tighter tracking, a larger
+   * title and a plain green "View all" without the chevron.
+   */
+  variant?: 'default' | 'places'
 }
 
 export default function SectionHeading({
@@ -25,11 +30,12 @@ export default function SectionHeading({
   onScrollRight,
   disableLeft,
   disableRight,
+  variant = 'default',
 }: SectionHeadingProps) {
   const { t } = useTranslation()
 
   return (
-    <div className="section-heading">
+    <div className={variant === 'places' ? 'section-heading section-heading--places' : 'section-heading'}>
       <div className="section-heading-text">
         <h2 className="section-title">{title}</h2>
         {subtitle && <p className="section-subtitle">{subtitle}</p>}

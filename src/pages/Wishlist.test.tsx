@@ -613,7 +613,7 @@ describe('Wishlist page — places tab', () => {
 
     render(<Wishlist />)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Remove from wishlist' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Kakum National Park from your wishlist' }))
     expect(state.removeFromWishlist).toHaveBeenCalledWith('p1')
     expect(state.addToWishlist).not.toHaveBeenCalled()
   })

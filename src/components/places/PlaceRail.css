@@ -1,0 +1,81 @@
+/* The places rail.
+   Column count is a container query rather than a media query, so the rail is
+   right wherever it is placed: five across in the places column, four in a
+   narrower panel, a 1.13-card peek on a phone. Cards are never pinned to a
+   width — they divide whatever the rail is given. */
+
+.place-rail {
+  container-type: inline-size;
+  width: 100%;
+  /* One spacing rhythm between sections, as the places design has it. */
+  margin-top: 43px;
+}
+
+.place-rail__viewport {
+  position: relative;
+}
+
+.place-rail__track {
+  --n: 5;
+  --gap: clamp(12px, 0.8vw, 18px);
+
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: calc((100% + var(--gap)) / var(--n) - var(--gap));
+  gap: var(--gap);
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  /* Room for the focus rings, without a stray scrollbar at the end. */
+  padding: 4px;
+  margin: -4px;
+}
+
+.place-rail__track::-webkit-scrollbar {
+  display: none;
+}
+
+.place-rail__track > * {
+  scroll-snap-align: start;
+  min-width: 0;
+}
+
+@container (max-width: 1290px) {
+  .place-rail__track {
+    --n: 4;
+  }
+}
+
+@container (max-width: 1000px) {
+  .place-rail__track {
+    --n: 3;
+  }
+}
+
+@container (max-width: 730px) {
+  .place-rail__track {
+    --n: 2;
+  }
+}
+
+/* Phone: one card plus a sliver of the next, so the row reads as scrollable. */
+@container (max-width: 530px) {
+  .place-rail__track {
+    --n: 1.13;
+    --gap: 12px;
+  }
+}
+
+@media (max-width: 680px) {
+  .place-rail {
+    margin-top: 30px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .place-rail__track {
+    scroll-behavior: auto;
+  }
+}

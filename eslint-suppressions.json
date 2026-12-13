@@ -2,9 +2,6 @@
   "src/components/PlaceCard.tsx": {
     "react-hooks/set-state-in-effect": {
       "count": 1
-    },
-    "react-hooks/static-components": {
-      "count": 1
     }
   },
   "src/components/RestaurantCard.tsx": {

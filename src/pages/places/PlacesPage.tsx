@@ -5,80 +5,22 @@ import { trackPlaceFilter } from '../../lib/analytics'
 import VerticalPageTransition from '../../components/VerticalPageTransition'
 import PlaceCard from '../../components/PlaceCard'
 import OptimizedImage from '../../components/shared/OptimizedImage'
-import CardRail from '../../components/places/CardRail'
 import PlaceHistorySection from '../../components/places/PlaceHistorySection'
-import { AttractionCard } from '../../components/TopAttractionsNearbySection'
+import PlaceRail from '../../components/places/PlaceRail'
 import Footer from '../../components/Footer'
 import SEO, { SITE_URL, buildBreadcrumbSchema } from '../../components/SEO'
 import {
   usePlacesDirectory,
   usePlacesHome,
-  type PlaceHomeCard,
   type PlaceRegionSummary,
 } from '../../hooks/usePlaces'
-import type { Attraction } from '../../components/attractionsData'
 import './PlacesPage.css'
-
-function placeBadge(place: PlaceHomeCard): string {
-  if (place.type === 'city') return 'City'
-  if (place.type === 'town') return 'Town'
-  return 'Place'
-}
-
-function toAttraction(place: PlaceHomeCard): Attraction {
-  return {
-    name: place.name,
-    slug: place.slug,
-    tourCount: place.tourCount,
-    heroImage: place.image,
-    avgRating: place.avgRating,
-    totalBookings: 0,
-    startingPrice: place.startingPrice,
-    lat: place.lat,
-    lng: place.lng,
-    _distance: place.distanceKm ?? null,
-  }
-}
 
 const SECTION_TITLES: Record<string, string> = {
   recommended: 'Recommended places',
   popular: 'Popular places',
   'hidden-gems': 'Hidden gems',
   nearby: 'Nearby places',
-}
-
-function PlaceRail({
-  title,
-  places,
-  variant = 'tour',
-  viewAllLink,
-}: {
-  title: string
-  places: PlaceHomeCard[]
-  /** `nearby` keeps the Top Attractions overlay card; everything else uses
-      the same card shell as the tour rails. */
-  variant?: 'tour' | 'nearby'
-  viewAllLink?: string
-}) {
-  if (places.length === 0) return null
-  return (
-    <CardRail title={title} viewAllLink={viewAllLink}>
-      {places.map((place, index) => (
-        <div className="card-rail__item" key={place.slug || place.name}>
-          {variant === 'nearby' ? (
-            <AttractionCard
-              attraction={toAttraction(place)}
-              showPrice={false}
-              badgeLabel={placeBadge(place)}
-              href={place.slug ? `/places/${place.slug}` : `/places?q=${encodeURIComponent(place.name)}`}
-            />
-          ) : (
-            <PlaceCard place={place} section={title} position={index} />
-          )}
-        </div>
-      ))}
-    </CardRail>
-  )
 }
 
 function RegionTile({ region }: { region: PlaceRegionSummary }) {
@@ -117,11 +59,6 @@ function RegionTile({ region }: { region: PlaceRegionSummary }) {
           <h3 className="places-region-card__title">{region.name}</h3>
           {context && <p className="places-region-card__context">{context}</p>}
         </div>
-        <span className="places-region-card__arrow" aria-hidden="true">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-            <polyline points="9 18 15 12 9 6" />
-          </svg>
-        </span>
       </div>
     </Link>
   )
@@ -422,7 +359,6 @@ export default function PlacesPage() {
                         priority={index < 4}
                         section="places-results"
                         position={index}
-                        clean
                       />
                     ))}
                   </div>
@@ -463,23 +399,29 @@ export default function PlacesPage() {
               <PlaceHistorySection />
 
               {/* Explore Ghana by Region — the primary browse affordance. */}
-              <CardRail title="Explore Ghana by Region">
+              <PlaceRail title="Explore Ghana by Region">
                 {sections.regions.map((entry) => (
-                  <div className="card-rail__item" key={entry.name}>
-                    <RegionTile region={entry} />
-                  </div>
+                  <RegionTile region={entry} key={entry.name} />
                 ))}
-              </CardRail>
+              </PlaceRail>
 
               {/* The discovery rails, in the requested order. */}
               {sections.rails.map((rail) => (
                 <PlaceRail
                   key={rail.key}
                   title={rail.title}
-                  places={rail.places}
-                  variant={rail.key === 'nearby' ? 'nearby' : 'tour'}
                   viewAllLink={`/places?section=${rail.key}`}
-                />
+                >
+                  {rail.places.map((place, index) => (
+                    <PlaceCard
+                      key={place.slug || place.name}
+                      place={place}
+                      section={rail.title}
+                      position={index}
+                      priority={index < 3}
+                    />
+                  ))}
+                </PlaceRail>
               ))}
 
             </>

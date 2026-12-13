@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "prebuild": "node scripts/generate-sitemap.cjs && node scripts/generate-llms-txt.cjs && node scripts/build-review-stats.cjs && node scripts/check-icons.cjs",
+    "prebuild": "node scripts/generate-sitemap.cjs && node scripts/generate-llms-txt.cjs && node scripts/build-review-stats.cjs && node scripts/check-icons.cjs && node scripts/audit-place-signatures.mjs",
     "build": "tsc -b && vite build && npm run prerender",
     "sitemap": "node scripts/generate-sitemap.cjs",
     "llms": "node scripts/generate-llms-txt.cjs",
@@ -24,7 +24,9 @@
     "translate:locales": "node scripts/i18n/translate-locales.mjs",
     "translate:validate": "node scripts/i18n/translate-locales.mjs --validate-only",
     "prerender": "node scripts/prerender-static.mjs",
-    "verify:links": "node scripts/verify-build-links.mjs"
+    "verify:links": "node scripts/verify-build-links.mjs",
+    "signatures:audit": "node scripts/audit-place-signatures.mjs",
+    "signatures:list": "node scripts/audit-place-signatures.mjs --list"
   },
   "dependencies": {
     "@lottiefiles/dotlottie-react": "^0.19.16",

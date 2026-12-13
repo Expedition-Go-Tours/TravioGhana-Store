@@ -94,6 +94,51 @@
   opacity: 0.8;
 }
 
+/* ── Places variant ───────────────────────────────────────────────────────
+   The places card design's heading row: a tighter, larger title on the left,
+   a plain green "View all" and two circular arrows on the right. */
+.section-heading--places {
+  align-items: center;
+  gap: 12px;
+  margin-bottom: clamp(14px, 1.2vw, 22px);
+}
+
+.section-heading--places .section-title {
+  font-size: clamp(24px, 2vw, 34px);
+  line-height: 1.12;
+  letter-spacing: -0.045em;
+}
+
+.section-heading--places .section-subtitle {
+  margin-top: 5px;
+}
+
+.section-heading--places .section-heading-actions {
+  gap: clamp(10px, 1.1vw, 16px);
+}
+
+.section-heading--places .section-view-all {
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: -0.01em;
+}
+
+.section-heading--places .section-arrows {
+  gap: 10px;
+}
+
+.section-heading--places .section-arrow {
+  width: 36px;
+  height: 36px;
+  color: #101219;
+  border-color: #c7ccca;
+}
+
+.section-heading--places .section-arrow.muted {
+  color: #9aa3a0;
+  border-color: #dfe4e1;
+}
+
 @media (max-width: 768px) {
   .section-heading {
     flex-direction: row;

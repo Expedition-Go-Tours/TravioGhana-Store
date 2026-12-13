@@ -38,9 +38,10 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  height: 220px;
+  /* Same tile ratio as the places design: a little wider than tall. */
+  aspect-ratio: 1.42;
   overflow: hidden;
-  border-radius: 22px;
+  border-radius: 17px;
   background: #f1f1f1;
   color: #fff;
   text-decoration: none;
@@ -76,28 +77,23 @@
   position: absolute;
   inset: 0;
   z-index: 1;
-  background: linear-gradient(
-    to top,
-    rgba(0, 0, 0, 0.72) 0%,
-    rgba(0, 0, 0, 0.18) 48%,
-    transparent 100%
-  );
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.85) 0%, rgba(0, 0, 0, 0.42) 38%, rgba(0, 0, 0, 0.06) 72%, transparent 100%);
 }
 
 .places-region-card__count {
   position: absolute;
-  top: 16px;
-  left: 16px;
+  top: 12px;
+  left: 12px;
   z-index: 2;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.9);
-  color: #333;
-  padding: 4px 12px;
-  font-family: 'DM Sans', sans-serif;
-  font-size: 12px;
+  background: #fff;
+  color: #17231c;
+  padding: 5px 10px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.16);
+  font-family: var(--font-body);
+  font-size: 13px;
   font-weight: 700;
-  line-height: 1.4;
-  backdrop-filter: blur(4px);
+  line-height: 1.35;
 }
 
 .places-region-card__footer {
@@ -108,7 +104,7 @@
   justify-content: space-between;
   gap: 12px;
   margin-top: auto;
-  padding: 0 20px 20px;
+  padding: 14px;
 }
 
 .places-region-card__copy {
@@ -119,46 +115,31 @@
   margin: 0;
   overflow: hidden;
   color: #fff;
-  font-family: 'Manrope', sans-serif;
-  font-size: 22px;
-  font-weight: 800;
+  font-family: var(--font-heading);
+  font-size: clamp(17px, 1.36vw, 23px);
+  font-weight: 700;
   line-height: 1.1;
-  letter-spacing: -0.01em;
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+  letter-spacing: -0.025em;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.45);
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
 }
 
 .places-region-card__context {
-  margin: 4px 0 0;
+  margin: 5px 0 0;
   overflow: hidden;
-  color: rgba(255, 255, 255, 0.82);
-  font-family: 'DM Sans', sans-serif;
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 1.35;
+  color: rgba(255, 255, 255, 0.88);
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.4;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
 }
 
-.places-region-card__arrow {
-  display: grid;
-  place-items: center;
-  flex: 0 0 auto;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  background: #fff;
-  color: var(--primary, #179237);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
-  transition: transform 0.2s ease;
-}
 
-.places-region-card:hover .places-region-card__arrow {
-  transform: scale(1.1);
-}
 
 .places-region-card:focus-visible {
   outline: 2px solid var(--bv-forest, #065f46);
@@ -166,21 +147,16 @@
 }
 
 @media (max-width: 640px) {
-  .places-region-card {
-    height: 195px;
-  }
-
   .places-region-card__footer {
-    padding: 0 16px 16px;
+    padding: 12px;
   }
 
   .places-region-card__title {
     font-size: 18px;
   }
 
-  .places-region-card__arrow {
-    width: 36px;
-    height: 36px;
+  .places-region-card__context {
+    font-size: 12px;
   }
 }
 
@@ -188,7 +164,12 @@
 
 /* Matches the All Tours grid exactly: five columns at full width so each cell
    lands on the homepage's 295px card, 16px gutters, and the same breakpoints. */
-.places-grid {
+/* The results grid follows the rail's column ladder — five, four, three, two —
+   so a place card is the same object in a rail and in the results. The card
+   scales its own type from its width, so no per-breakpoint overrides here. */
+.places-grid,
+.places-skeleton-cards,
+.places-skeleton-regions {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 16px;
@@ -198,10 +179,28 @@
   min-width: 0;
 }
 
-@media (min-width: 769px) {
-  .places-grid .tour-card-clean .tour-card-image {
-    height: auto;
-    aspect-ratio: 295 / 205;
+@media (max-width: 1290px) {
+  .places-grid,
+  .places-skeleton-cards,
+  .places-skeleton-regions {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 1000px) {
+  .places-grid,
+  .places-skeleton-cards,
+  .places-skeleton-regions {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 730px) {
+  .places-grid,
+  .places-skeleton-cards,
+  .places-skeleton-regions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
   }
 }
 
@@ -455,25 +454,24 @@
 .places-skeleton-card {
   display: flex;
   flex-direction: column;
-  overflow: hidden;
-  border: 1px solid #eef2ef;
-  border-radius: 16px;
-  background-color: #fff;
+  /* Frameless, like the card it replaces: a rounded photo block and text. */
+  background: none;
 }
 
 .places-skeleton-card__media {
-  /* Matches the clean result card image (205px) so the grid does not jump. */
-  height: 205px;
+  /* Same portrait ratio as the card photo, so nothing jumps on load. */
+  aspect-ratio: 1.205;
+  border-radius: 16px;
 }
 
 .places-skeleton-card__body {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 14px;
-  /* Loaded clean cards run ~430px tall (205px image + ~225px body); matching
-     the body height keeps the grid from jumping when data lands. */
-  min-height: 225px;
+  padding: 14px 0 18px;
+  /* Loaded card text block: two title lines, the location row, the signature
+     row and the ruled footer. */
+  min-height: 132px;
 }
 
 .places-skeleton-line {
@@ -505,21 +503,9 @@
   border-radius: 8px;
 }
 
-.places-skeleton-regions,
-.places-skeleton-cards {
-  display: flex;
-  gap: 16px;
-  overflow: hidden;
-}
-
 .places-skeleton-region {
-  flex: 0 0 295px;
   height: 190px;
   border-radius: 16px;
-}
-
-.places-skeleton-cards .places-skeleton-card {
-  flex: 0 0 295px;
 }
 
 /* Results grid keeps the previous page visible while the next one loads. */
@@ -574,28 +560,10 @@
   to { background-position: -40% 0; }
 }
 
-@media (max-width: 1440px) {
-  .places-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 1200px) {
-  .places-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-
 @media (max-width: 768px) {
   .places-page__inner {
     padding-left: 16px;
     padding-right: 16px;
-  }
-
-  .places-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px;
-    grid-auto-rows: 1fr;
   }
 
   .places-results__head,
@@ -603,59 +571,6 @@
     align-items: flex-start;
     flex-direction: column;
     gap: 10px;
-  }
-}
-
-@media (max-width: 640px) {
-  .places-grid {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 12px;
-  }
-
-  /* Same horizontal card as All Tours on phones: image left, text right. */
-  .places-grid .tour-card {
-    flex-direction: row;
-    max-height: none;
-  }
-
-  /* Same horizontal card as All Tours on phones: image left, text right.
-     The media column stretches to the card height — a pinned 190px image left
-     a gap under it whenever the body ran taller. */
-  .places-grid .tour-card.place-card .tour-card-image {
-    width: 35%;
-    height: auto;
-    align-self: stretch;
-    flex-shrink: 0;
-    aspect-ratio: auto;
-  }
-
-  .places-grid .tour-card-body {
-    flex: 1;
-    min-width: 0;
-    padding: 10px 12px;
-    justify-content: center;
-  }
-
-  .places-grid .tour-card-title {
-    font-size: 13px;
-    line-height: 1.35;
-  }
-
-  .places-grid .tour-card-badge {
-    font-size: 10px;
-    padding: 3px 6px;
-    gap: 3px;
-  }
-
-  .places-grid .tour-card-price-value {
-    font-size: 18px;
-  }
-
-  .places-grid .tour-card-wishlist {
-    width: 30px;
-    height: 30px;
-    top: 6px;
-    right: 6px;
   }
 }
 
@@ -728,93 +643,13 @@
   }
 }
 
-/* Phone search results: a compact horizontal row, not a tall card. The
-   category line duplicates the chips, and a third chip forces a second chip
-   row — both go on phones so the card reads as a list row (~150px). */
+/* Phone skeletons keep the same two-up grid as the cards they replace. */
 @media (max-width: 640px) {
-  .places-grid .tour-card-body {
-    padding: 9px 11px;
-    gap: 2px;
-  }
-
-  .places-grid .place-card__eyebrow {
-    font-size: 10.5px;
-    margin-bottom: 0;
-  }
-
-  .places-grid .place-card__title {
-    display: -webkit-box;
-    overflow: hidden;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    margin: 1px 0;
-    font-size: 13px;
-    line-height: 1.3;
-  }
-
-  .places-grid .place-card__support {
-    display: none;
-  }
-
-  .places-grid .place-card__chips {
-    gap: 4px;
-    padding-top: 4px;
-  }
-
-  .places-grid .place-card__chips span {
-    padding: 2px 6px;
-    font-size: 9.5px;
-  }
-
-  /* One chip row only — extra tags stay on the detail page. */
-  .places-grid .place-card__chips span:nth-child(n + 3) {
-    display: none;
-  }
-
-  .places-grid .place-card__bottom {
-    padding-top: 2px;
-  }
-
-  .places-grid .place-card__cta {
-    font-size: 11px;
-  }
-
-  .places-grid .tour-card-rating-value {
-    font-size: 12px;
-  }
-}
-
-/* Phone skeletons mirror the horizontal result row, so the list never jumps
-   when the real cards arrive. */
-@media (max-width: 640px) {
-  .places-results__skeleton .places-skeleton-card {
-    flex-direction: row;
-  }
-
-  .places-results__skeleton .places-skeleton-card__media {
-    width: 35%;
-    height: auto;
-    /* The compact phone card is 170px tall. */
-    min-height: 168px;
-    flex-shrink: 0;
-  }
-
-  .places-results__skeleton .places-skeleton-card__body {
-    flex: 1;
-    justify-content: center;
-    min-height: 0;
-  }
-
   .places-skeleton-heading {
     width: 200px;
   }
 
   .places-skeleton-region {
-    flex-basis: min(78vw, 280px);
     height: 170px;
-  }
-
-  .places-skeleton-cards .places-skeleton-card {
-    flex-basis: min(78vw, 280px);
   }
 }
