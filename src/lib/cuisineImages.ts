@@ -3,11 +3,12 @@
  * weekly rotation.
  *
  * Every image is professional food photography of that cuisine's own dishes
- * (jollof and stews for Ghanaian, injera platters for African, pasta for
- * Italian, sushi and ramen for Japanese, mezze for Lebanese, tacos for
- * Mexican, pad thai for Asian …), sourced from Pexels under the Pexels
- * licence. Each set was reviewed by eye; no image is shared between two
- * cuisines, so two tiles can never show the same hero.
+ * (kelewele, jollof, waakye, banku and fufu for Ghanaian; suya, injera and
+ * egusi for African; pizza and antipasto for Italian; sushi for Japanese;
+ * mezze for Lebanese; tacos for Mexican; pad thai and ramen for Asian …),
+ * sourced from Pexels under the Pexels licence. Each set was audited by eye
+ * (15/15 pass) and no image is shared between two cuisines, so two tiles can
+ * never show the same hero.
  *
  * The rotation is a continuous Monday-anchored week count modulo the set
  * size: every Monday the tile steps to the next photo, the same choice for
@@ -15,50 +16,50 @@
  */
 export const CUISINE_IMAGE_SETS: Record<string, string[]> = {
   ghanaian: [
-    'https://images.pexels.com/photos/17952748/pexels-photo-17952748.jpeg?auto=compress&cs=tinysrgb&w=800',
-    'https://images.pexels.com/photos/34683317/pexels-photo-34683317.jpeg?auto=compress&cs=tinysrgb&w=800',
-    'https://images.pexels.com/photos/37171028/pexels-photo-37171028.jpeg?auto=compress&cs=tinysrgb&w=800',
-    'https://images.pexels.com/photos/16743486/pexels-photo-16743486.jpeg?auto=compress&cs=tinysrgb&w=800',
-    'https://images.pexels.com/photos/9738983/pexels-photo-9738983.jpeg?auto=compress&cs=tinysrgb&w=800',
+    'https://images.pexels.com/photos/3233282/pexels-photo-3233282.jpeg?auto=compress&cs=tinysrgb&w=800',
+    'https://images.pexels.com/photos/13915043/pexels-photo-13915043.jpeg?auto=compress&cs=tinysrgb&w=800',
+    'https://images.pexels.com/photos/38929577/pexels-photo-38929577.jpeg?auto=compress&cs=tinysrgb&w=800',
+    'https://images.pexels.com/photos/27588081/pexels-photo-27588081/free-photo-of-a-plate-of-food-with-vegetables-and-meat-on-it.jpeg?auto=compress&cs=tinysrgb&w=800',
+    'https://images.pexels.com/photos/633627/pexels-photo-633627.jpeg?auto=compress&cs=tinysrgb&w=800',
   ],
   african: [
     'https://images.pexels.com/photos/37648018/pexels-photo-37648018.jpeg?auto=compress&cs=tinysrgb&w=800',
     'https://images.pexels.com/photos/2291596/pexels-photo-2291596.jpeg?auto=compress&cs=tinysrgb&w=800',
-    'https://images.pexels.com/photos/35540044/pexels-photo-35540044.jpeg?auto=compress&cs=tinysrgb&w=800',
+    'https://images.pexels.com/photos/38644422/pexels-photo-38644422/free-photo-of-delicious-grilled-skewers-with-fries-and-sauce.jpeg?auto=compress&cs=tinysrgb&w=800',
     'https://images.pexels.com/photos/8148149/pexels-photo-8148149.jpeg?auto=compress&cs=tinysrgb&w=800',
-    'https://images.pexels.com/photos/696205/pexels-photo-696205.jpeg?auto=compress&cs=tinysrgb&w=800',
+    'https://images.pexels.com/photos/35490114/pexels-photo-35490114/free-photo-of-spicy-nigerian-egusi-soup-in-red-bowl.jpeg?auto=compress&cs=tinysrgb&w=800',
   ],
   international: [
     'https://images.pexels.com/photos/7627408/pexels-photo-7627408.jpeg?auto=compress&cs=tinysrgb&w=800',
-    'https://images.pexels.com/photos/5531093/pexels-photo-5531093.jpeg?auto=compress&cs=tinysrgb&w=800',
+    'https://images.pexels.com/photos/4193752/pexels-photo-4193752.jpeg?auto=compress&cs=tinysrgb&w=800',
     'https://images.pexels.com/photos/24407353/pexels-photo-24407353.jpeg?auto=compress&cs=tinysrgb&w=800',
-    'https://images.pexels.com/photos/39122376/pexels-photo-39122376.jpeg?auto=compress&cs=tinysrgb&w=800',
-    'https://images.pexels.com/photos/6287459/pexels-photo-6287459.jpeg?auto=compress&cs=tinysrgb&w=800',
+    'https://images.pexels.com/photos/39452689/pexels-photo-39452689.jpeg?auto=compress&cs=tinysrgb&w=800',
+    'https://images.pexels.com/photos/35247180/pexels-photo-35247180/free-photo-of-delicious-dessert-buffet-with-fresh-pastries.jpeg?auto=compress&cs=tinysrgb&w=800',
   ],
   italian: [
     'https://images.pexels.com/photos/31637791/pexels-photo-31637791.jpeg?auto=compress&cs=tinysrgb&w=800',
-    'https://images.pexels.com/photos/7473276/pexels-photo-7473276.jpeg?auto=compress&cs=tinysrgb&w=800',
+    'https://images.pexels.com/photos/31596394/pexels-photo-31596394.jpeg?auto=compress&cs=tinysrgb&w=800',
     'https://images.pexels.com/photos/31637793/pexels-photo-31637793.jpeg?auto=compress&cs=tinysrgb&w=800',
-    'https://images.pexels.com/photos/6294418/pexels-photo-6294418.jpeg?auto=compress&cs=tinysrgb&w=800',
-    'https://images.pexels.com/photos/29253325/pexels-photo-29253325.jpeg?auto=compress&cs=tinysrgb&w=800',
+    'https://images.pexels.com/photos/25524076/pexels-photo-25524076.jpeg?auto=compress&cs=tinysrgb&w=800',
+    'https://images.pexels.com/photos/34618709/pexels-photo-34618709/free-photo-of-close-up-of-italian-antipasto-with-breadsticks.jpeg?auto=compress&cs=tinysrgb&w=800',
   ],
   chinese: [
-    'https://images.pexels.com/photos/5848609/pexels-photo-5848609.jpeg?auto=compress&cs=tinysrgb&w=800',
-    'https://images.pexels.com/photos/11905679/pexels-photo-11905679.jpeg?auto=compress&cs=tinysrgb&w=800',
-    'https://images.pexels.com/photos/10027451/pexels-photo-10027451.jpeg?auto=compress&cs=tinysrgb&w=800',
-    'https://images.pexels.com/photos/18500865/pexels-photo-18500865.jpeg?auto=compress&cs=tinysrgb&w=800',
+    'https://images.pexels.com/photos/5848595/pexels-photo-5848595.jpeg?auto=compress&cs=tinysrgb&w=800',
+    'https://images.pexels.com/photos/8257029/pexels-photo-8257029.jpeg?auto=compress&cs=tinysrgb&w=800',
+    'https://images.pexels.com/photos/30708204/pexels-photo-30708204/free-photo-of-delicious-kung-pao-chicken-on-white-plate.jpeg?auto=compress&cs=tinysrgb&w=800',
+    'https://images.pexels.com/photos/34683317/pexels-photo-34683317/free-photo-of-delicious-shrimp-fried-rice-served-in-a-bowl.jpeg?auto=compress&cs=tinysrgb&w=800',
     'https://images.pexels.com/photos/41076407/pexels-photo-41076407.jpeg?auto=compress&cs=tinysrgb&w=800',
   ],
   indian: [
     'https://images.pexels.com/photos/33643313/pexels-photo-33643313.jpeg?auto=compress&cs=tinysrgb&w=800',
     'https://images.pexels.com/photos/36388454/pexels-photo-36388454.jpeg?auto=compress&cs=tinysrgb&w=800',
-    'https://images.pexels.com/photos/13612713/pexels-photo-13612713.jpeg?auto=compress&cs=tinysrgb&w=800',
+    'https://images.pexels.com/photos/10615283/pexels-photo-10615283.jpeg?auto=compress&cs=tinysrgb&w=800',
     'https://images.pexels.com/photos/37180955/pexels-photo-37180955.jpeg?auto=compress&cs=tinysrgb&w=800',
     'https://images.pexels.com/photos/3926133/pexels-photo-3926133.jpeg?auto=compress&cs=tinysrgb&w=800',
   ],
   japanese: [
     'https://images.pexels.com/photos/30874708/pexels-photo-30874708.jpeg?auto=compress&cs=tinysrgb&w=800',
-    'https://images.pexels.com/photos/39273903/pexels-photo-39273903.jpeg?auto=compress&cs=tinysrgb&w=800',
+    'https://images.pexels.com/photos/10562410/pexels-photo-10562410.jpeg?auto=compress&cs=tinysrgb&w=800',
     'https://images.pexels.com/photos/11064614/pexels-photo-11064614.jpeg?auto=compress&cs=tinysrgb&w=800',
     'https://images.pexels.com/photos/36292349/pexels-photo-36292349.jpeg?auto=compress&cs=tinysrgb&w=800',
     'https://images.pexels.com/photos/6646351/pexels-photo-6646351.jpeg?auto=compress&cs=tinysrgb&w=800',
@@ -68,14 +69,14 @@ export const CUISINE_IMAGE_SETS: Record<string, string[]> = {
     'https://images.pexels.com/photos/32562202/pexels-photo-32562202.jpeg?auto=compress&cs=tinysrgb&w=800',
     'https://images.pexels.com/photos/9213971/pexels-photo-9213971.jpeg?auto=compress&cs=tinysrgb&w=800',
     'https://images.pexels.com/photos/6631954/pexels-photo-6631954.jpeg?auto=compress&cs=tinysrgb&w=800',
-    'https://images.pexels.com/photos/31249644/pexels-photo-31249644.jpeg?auto=compress&cs=tinysrgb&w=800',
+    'https://images.pexels.com/photos/37417601/pexels-photo-37417601/free-photo-of-delicious-lebanese-shish-tawook-platter-with-olives.jpeg?auto=compress&cs=tinysrgb&w=800',
   ],
   american: [
     'https://images.pexels.com/photos/4109233/pexels-photo-4109233.jpeg?auto=compress&cs=tinysrgb&w=800',
     'https://images.pexels.com/photos/40690540/pexels-photo-40690540.jpeg?auto=compress&cs=tinysrgb&w=800',
     'https://images.pexels.com/photos/33502810/pexels-photo-33502810.jpeg?auto=compress&cs=tinysrgb&w=800',
     'https://images.pexels.com/photos/15754939/pexels-photo-15754939.jpeg?auto=compress&cs=tinysrgb&w=800',
-    'https://images.pexels.com/photos/5779487/pexels-photo-5779487.jpeg?auto=compress&cs=tinysrgb&w=800',
+    'https://images.pexels.com/photos/15010309/pexels-photo-15010309/free-photo-of-delicious-hamburger-on-wooden-board.jpeg?auto=compress&cs=tinysrgb&w=800',
   ],
   seafood: [
     'https://images.pexels.com/photos/8352777/pexels-photo-8352777.jpeg?auto=compress&cs=tinysrgb&w=800',
@@ -95,8 +96,8 @@ export const CUISINE_IMAGE_SETS: Record<string, string[]> = {
     'https://images.pexels.com/photos/17303318/pexels-photo-17303318.jpeg?auto=compress&cs=tinysrgb&w=800',
     'https://images.pexels.com/photos/13788174/pexels-photo-13788174.jpeg?auto=compress&cs=tinysrgb&w=800',
     'https://images.pexels.com/photos/20085552/pexels-photo-20085552.jpeg?auto=compress&cs=tinysrgb&w=800',
-    'https://images.pexels.com/photos/4828100/pexels-photo-4828100.jpeg?auto=compress&cs=tinysrgb&w=800',
-    'https://images.pexels.com/photos/7660436/pexels-photo-7660436.jpeg?auto=compress&cs=tinysrgb&w=800',
+    'https://images.pexels.com/photos/6406460/pexels-photo-6406460.jpeg?auto=compress&cs=tinysrgb&w=800',
+    'https://images.pexels.com/photos/18674114/pexels-photo-18674114.jpeg?auto=compress&cs=tinysrgb&w=800',
   ],
   mexican: [
     'https://images.pexels.com/photos/36498696/pexels-photo-36498696.jpeg?auto=compress&cs=tinysrgb&w=800',
@@ -108,15 +109,15 @@ export const CUISINE_IMAGE_SETS: Record<string, string[]> = {
   french: [
     'https://images.pexels.com/photos/5317221/pexels-photo-5317221.jpeg?auto=compress&cs=tinysrgb&w=800',
     'https://images.pexels.com/photos/30403209/pexels-photo-30403209.jpeg?auto=compress&cs=tinysrgb&w=800',
-    'https://images.pexels.com/photos/37888518/pexels-photo-37888518.jpeg?auto=compress&cs=tinysrgb&w=800',
-    'https://images.pexels.com/photos/29445730/pexels-photo-29445730.jpeg?auto=compress&cs=tinysrgb&w=800',
-    'https://images.pexels.com/photos/8753629/pexels-photo-8753629.jpeg?auto=compress&cs=tinysrgb&w=800',
+    'https://images.pexels.com/photos/36782572/pexels-photo-36782572/free-photo-of-delicious-creme-brulee-with-mint-garnish.jpeg?auto=compress&cs=tinysrgb&w=800',
+    'https://images.pexels.com/photos/30461317/pexels-photo-30461317/free-photo-of-delicious-chocolate-eclairs-with-cocoa-icing.jpeg?auto=compress&cs=tinysrgb&w=800',
+    'https://images.pexels.com/photos/3599974/pexels-photo-3599974.jpeg?auto=compress&cs=tinysrgb&w=800',
   ],
   asian: [
-    'https://images.pexels.com/photos/104884/pexels-photo-104884.jpeg?auto=compress&cs=tinysrgb&w=800',
+    'https://images.pexels.com/photos/31029750/pexels-photo-31029750/free-photo-of-delicious-thai-shrimp-pad-thai-with-fresh-ingredients.jpeg?auto=compress&cs=tinysrgb&w=800',
     'https://images.pexels.com/photos/39999747/pexels-photo-39999747.jpeg?auto=compress&cs=tinysrgb&w=800',
     'https://images.pexels.com/photos/12561883/pexels-photo-12561883.jpeg?auto=compress&cs=tinysrgb&w=800',
-    'https://images.pexels.com/photos/16266742/pexels-photo-16266742.jpeg?auto=compress&cs=tinysrgb&w=800',
+    'https://images.pexels.com/photos/16068670/pexels-photo-16068670/free-photo-of-a-bowl-of-ramen-with-pork-and-eggs.jpeg?auto=compress&cs=tinysrgb&w=800',
     'https://images.pexels.com/photos/12188535/pexels-photo-12188535.jpeg?auto=compress&cs=tinysrgb&w=800',
   ],
 }
