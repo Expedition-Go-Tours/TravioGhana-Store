@@ -153,7 +153,10 @@
    icon-led, neutral by default, with a distinct accent for the pickup
    badge (primary trust signal) and a red variant for non-refundable
    cancellation policies. Order in markup drives visual order: Pickup
-   included, Language, Cancellation policy, then category/difficulty. */
+   included, Language, Cancellation policy, then category/difficulty.
+   The info chips (pickup, meeting, accommodation, language, cancellation,
+   difficulty) are bare text in their accent colour — no fill or outline;
+   the base pill below remains for the offer / sell-out badges. */
 .tour-card-badge {
   display: inline-flex;
   align-items: center;
@@ -177,44 +180,44 @@
 
 .tour-card-badge-pickup {
   color: #166534;
-  background: rgba(22, 101, 52, 0.08);
-  border-color: rgba(22, 101, 52, 0.18);
+  background: transparent;
+  border-color: transparent;
 }
 
 .tour-card-badge-meeting {
   color: #0e7490;
-  background: rgba(8, 145, 178, 0.09);
-  border-color: rgba(8, 145, 178, 0.2);
+  background: transparent;
+  border-color: transparent;
 }
 
 .tour-card-badge-accommodation {
   color: #6d28d9;
-  background: rgba(124, 58, 237, 0.08);
-  border-color: rgba(124, 58, 237, 0.18);
+  background: transparent;
+  border-color: transparent;
 }
 
 .tour-card-badge-language {
   color: #1e40af;
-  background: rgba(30, 64, 175, 0.07);
-  border-color: rgba(30, 64, 175, 0.16);
+  background: transparent;
+  border-color: transparent;
 }
 
 .tour-card-badge-cancellation {
   color: #166534;
-  background: rgba(22, 101, 52, 0.08);
-  border-color: rgba(22, 101, 52, 0.18);
+  background: transparent;
+  border-color: transparent;
 }
 
 .tour-card-badge-cancellation-negative {
   color: #b91c1c;
-  background: rgba(185, 28, 28, 0.08);
-  border-color: rgba(185, 28, 28, 0.18);
+  background: transparent;
+  border-color: transparent;
 }
 
 .tour-card-badge-difficulty {
   color: #6b7280;
-  background: #f3f4f6;
-  border-color: #e5e7eb;
+  background: transparent;
+  border-color: transparent;
 }
 
 /* Product type badge (Tour / Activity / Transport) — each type gets its own
