@@ -400,14 +400,14 @@ describe('RestaurantsPage home', () => {
     }
   })
 
-  it('shows each venue once, in the earliest section that claims it', () => {
-    // The same venue answers every query; only the first section may render it.
+  it('shows each venue once, wherever the allocation claims it', () => {
+    // The same venue answers every query; exactly one section may render it.
+    // Which one is the allocation's business — theme-exclusive rails claim
+    // before the broad ones — but the page must never show it twice.
     mockHook.mockReturnValue(queryResult())
     renderPage('/restaurants')
 
     expect(screen.getAllByText('The Place')).toHaveLength(1)
-    const nearYou = railSection('Restaurants Near You')
-    expect(within(nearYou).getByText('The Place')).toBeInTheDocument()
   })
 
   it('drops pool entries that do not match the rail title', () => {

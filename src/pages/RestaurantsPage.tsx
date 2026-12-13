@@ -1028,7 +1028,8 @@ function themeAccepts(theme: VenueTheme, venue: RestaurantVenue, nearbyCity: str
       // café or a Chinese room that also plates jollof does not qualify.
       return cuisines.includes('ghanaian') && ['ghanaian', 'african'].includes(cuisines[0])
     case 'trending':
-      return venue.highDemand || score >= 4.3
+      // The demand sort is the proof: its top 50 ARE the trending venues.
+      return true
     case 'waterfront':
       return amenities.some((a) => a === 'waterfront' || a === 'beach')
     case 'fine-dining':
@@ -1126,20 +1127,37 @@ function RestaurantHome() {
       }
       return out
     }
-    return {
-      nearby: pick('nearby', nearby, coords ? null : nearbyCity),
-      topRated: pick('top-rated', topRated, null),
-      ghanaian: pick('ghanaian', ghanaian, null),
-      trending: pick('trending', trending, null),
-      waterfront: pick('waterfront', waterfront, null),
-      fineDining: pick('fine-dining', fineDining, null),
-      brunch: pick('brunch', brunch, null),
-      dateNight: pick('date-night', dateNight, null),
-      seafood: pick('seafood', seafood, null),
-      budget: pick('budget', budget, null),
-      bars: pick('bars', bars, null),
-      offers: pick('offers', offers, null),
-    }
+    const specs: { key: string; theme: VenueTheme; query: RailQuery; city: string | null }[] = [
+      { key: 'nearby', theme: 'nearby', query: nearby, city: coords ? null : nearbyCity },
+      { key: 'topRated', theme: 'top-rated', query: topRated, city: null },
+      { key: 'ghanaian', theme: 'ghanaian', query: ghanaian, city: null },
+      { key: 'trending', theme: 'trending', query: trending, city: null },
+      { key: 'waterfront', theme: 'waterfront', query: waterfront, city: null },
+      { key: 'fineDining', theme: 'fine-dining', query: fineDining, city: null },
+      { key: 'brunch', theme: 'brunch', query: brunch, city: null },
+      { key: 'dateNight', theme: 'date-night', query: dateNight, city: null },
+      { key: 'seafood', theme: 'seafood', query: seafood, city: null },
+      { key: 'budget', theme: 'budget', query: budget, city: null },
+      { key: 'bars', theme: 'bars', query: bars, city: null },
+      { key: 'offers', theme: 'offers', query: offers, city: null },
+    ]
+    // Assignment order is not display order. Sister themes share venues — a
+    // Date Night restaurant is also a Fine Dining one — and letting the broad
+    // rails claim first starved the narrow ones (Date Night rendered a single
+    // card). Theme-exclusive rails therefore claim their matches first,
+    // scarcest pool first, with the budget rail pinned among them; the broad
+    // rails (near you, trending, top rated, brunch) fill from what is left.
+    const exclusive: VenueTheme[] = ['offers', 'waterfront', 'date-night', 'seafood', 'bars', 'fine-dining', 'ghanaian']
+    const poolSize = (spec: { theme: VenueTheme; query: RailQuery; city: string | null }) =>
+      railVenues(spec.query).filter((venue) => themeAccepts(spec.theme, venue, spec.city)).length
+    const allocation = [
+      ...specs.filter((s) => exclusive.includes(s.theme) && s.theme !== 'budget').sort((a, b) => poolSize(a) - poolSize(b)),
+      ...specs.filter((s) => s.theme === 'budget'),
+      ...specs.filter((s) => !exclusive.includes(s.theme) && s.theme !== 'budget').sort((a, b) => poolSize(a) - poolSize(b)),
+    ]
+    const picked: Record<string, RestaurantVenue[]> = {}
+    for (const spec of allocation) picked[spec.key] = pick(spec.theme, spec.query, spec.city)
+    return picked
   }, [coords, nearbyCity, nearby, topRated, ghanaian, trending, waterfront, fineDining, brunch, dateNight, seafood, budget, bars, offers])
 
   // The tiles use the store's curated mood imagery first — a venue cover is a
