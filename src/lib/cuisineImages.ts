@@ -17,16 +17,16 @@
 export const CUISINE_IMAGE_SETS: Record<string, string[]> = {
   ghanaian: [
     'https://images.pexels.com/photos/36707708/pexels-photo-36707708/free-photo-of-traditional-jollof-rice-cooking-in-nigerian-setting.jpeg?auto=compress&cs=tinysrgb&w=800',
-    'https://images.pexels.com/photos/32612769/pexels-photo-32612769/free-photo-of-delicious-ghanaian-waakye-with-vegetables.jpeg?auto=compress&cs=tinysrgb&w=800',
+    'https://images.pexels.com/photos/40262791/pexels-photo-40262791.jpeg?auto=compress&cs=tinysrgb&w=800',
     'https://images.pexels.com/photos/35136066/pexels-photo-35136066/free-photo-of-fried-plantains-with-peanuts-in-a-bowl.jpeg?auto=compress&cs=tinysrgb&w=800',
-    'https://images.pexels.com/photos/31636077/pexels-photo-31636077/free-photo-of-close-up-of-fresh-tilapia-fish-in-a-basket.jpeg?auto=compress&cs=tinysrgb&w=800',
+    'https://images.pexels.com/photos/20067063/pexels-photo-20067063.jpeg?auto=compress&cs=tinysrgb&w=800',
     'https://images.pexels.com/photos/17952748/pexels-photo-17952748/free-photo-of-fried-cubes-and-rice-on-white-plate.jpeg?auto=compress&cs=tinysrgb&w=800',
   ],
   african: [
     'https://images.pexels.com/photos/37648018/pexels-photo-37648018.jpeg?auto=compress&cs=tinysrgb&w=800',
     'https://images.pexels.com/photos/2291596/pexels-photo-2291596.jpeg?auto=compress&cs=tinysrgb&w=800',
-    'https://images.pexels.com/photos/38644422/pexels-photo-38644422/free-photo-of-delicious-grilled-skewers-with-fries-and-sauce.jpeg?auto=compress&cs=tinysrgb&w=800',
-    'https://images.pexels.com/photos/8148149/pexels-photo-8148149.jpeg?auto=compress&cs=tinysrgb&w=800',
+    'https://images.pexels.com/photos/34943603/pexels-photo-34943603.jpeg?auto=compress&cs=tinysrgb&w=800',
+    'https://images.pexels.com/photos/38268455/pexels-photo-38268455.jpeg?auto=compress&cs=tinysrgb&w=800',
     'https://images.pexels.com/photos/35490114/pexels-photo-35490114/free-photo-of-spicy-nigerian-egusi-soup-in-red-bowl.jpeg?auto=compress&cs=tinysrgb&w=800',
   ],
   international: [
@@ -95,16 +95,16 @@ export const CUISINE_IMAGE_SETS: Record<string, string[]> = {
   vegetarian: [
     'https://images.pexels.com/photos/17303318/pexels-photo-17303318.jpeg?auto=compress&cs=tinysrgb&w=800',
     'https://images.pexels.com/photos/13788174/pexels-photo-13788174.jpeg?auto=compress&cs=tinysrgb&w=800',
-    'https://images.pexels.com/photos/20085552/pexels-photo-20085552.jpeg?auto=compress&cs=tinysrgb&w=800',
+    'https://images.pexels.com/photos/17597408/pexels-photo-17597408.jpeg?auto=compress&cs=tinysrgb&w=800',
     'https://images.pexels.com/photos/6406460/pexels-photo-6406460.jpeg?auto=compress&cs=tinysrgb&w=800',
     'https://images.pexels.com/photos/18674114/pexels-photo-18674114.jpeg?auto=compress&cs=tinysrgb&w=800',
   ],
   mexican: [
     'https://images.pexels.com/photos/36498696/pexels-photo-36498696.jpeg?auto=compress&cs=tinysrgb&w=800',
-    'https://images.pexels.com/photos/5837196/pexels-photo-5837196.jpeg?auto=compress&cs=tinysrgb&w=800',
+    'https://images.pexels.com/photos/38808380/pexels-photo-38808380.jpeg?auto=compress&cs=tinysrgb&w=800',
     'https://images.pexels.com/photos/14930613/pexels-photo-14930613.jpeg?auto=compress&cs=tinysrgb&w=800',
     'https://images.pexels.com/photos/18574183/pexels-photo-18574183.jpeg?auto=compress&cs=tinysrgb&w=800',
-    'https://images.pexels.com/photos/5848057/pexels-photo-5848057.jpeg?auto=compress&cs=tinysrgb&w=800',
+    'https://images.pexels.com/photos/36904804/pexels-photo-36904804.jpeg?auto=compress&cs=tinysrgb&w=800',
   ],
   french: [
     'https://images.pexels.com/photos/5317221/pexels-photo-5317221.jpeg?auto=compress&cs=tinysrgb&w=800',
