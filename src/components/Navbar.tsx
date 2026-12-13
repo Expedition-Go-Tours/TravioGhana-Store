@@ -33,6 +33,9 @@ import {
   restaurantSearchHref,
 } from '../lib/restaurantScope'
 import { placeSuggestionHref, resolvePlaceSearch } from '../lib/placeSearch'
+import { verticalHomeForPath } from '../lib/heroVertical'
+import { prepareVerticalSwitch } from '../lib/useVerticalScrollReset'
+import { scrollToPosition } from '../lib/scrollToTop'
 import { useRecentSearches, type RecentSearch } from '../hooks/useRecentSearches'
 import BookingsIcon from './shared/BookingsIcon'
 import SearchSuggestionIcon from './shared/SearchSuggestionIcon'
@@ -198,6 +201,9 @@ export default function Navbar({ onOpenAuth }: NavbarProps) {
     () => (isPlacesPath ? navAllSuggestions.filter((s) => s.kind !== 'tour') : navAllSuggestions),
     [isPlacesPath, navAllSuggestions],
   )
+  // The logo is the home button of the vertical being browsed: on a restaurant
+  // detail page it returns to the restaurants tab, not to the tours homepage.
+  const logoHome = verticalHomeForPath(location.pathname)
   // The wishlist entry point is contextual to the storefront the traveller is
   // browsing: on the tours side it opens (and counts) saved tours, on the
   // restaurant side saved restaurants. The page's toggle can still switch.
@@ -722,7 +728,27 @@ export default function Navbar({ onOpenAuth }: NavbarProps) {
     <nav className={`navbar${isOverHero ? ' navbar--over-hero' : ''}${searchBarSticky ? ' scrolled' : ''}${elevated ? ' navbar--elevated' : ''}${isTourDetailPage ? ' navbar--tour-detail' : ''}`}>
       <div className="nav-left">
         <div className="nav-logo">
-          <a href="/" onClick={(e) => { e.preventDefault(); navigate('/') }}>
+          <a
+            href={logoHome}
+            onClick={(e) => {
+              // The href is the real destination, so the browser handles
+              // new-tab and modified clicks on its own.
+              if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+              e.preventDefault()
+              const alreadyHome = location.pathname === logoHome && !location.search
+              if (!alreadyHome) {
+                // Same chrome as a tab switch: every vertical home opens on its
+                // hero, and this lands there from a results or detail page.
+                prepareVerticalSwitch()
+                setShowNavDropdown(false)
+                setNavHighlightedIndex(-1)
+                navigate(logoHome, { viewTransition: true })
+              }
+              // The logo always lands at the top of that home — including when
+              // it is already the current page.
+              scrollToPosition(0)
+            }}
+          >
             <img src={logoSrc} alt="Travio Ghana" className="nav-logo-img" />
           </a>
         </div>

@@ -491,3 +491,68 @@ describe('Navbar restaurant search', () => {
     expect(state.setLocation).toHaveBeenCalledWith('Kumasi')
   })
 })
+
+/**
+ * The logo is the home button of the vertical being browsed: a restaurant
+ * detail page returns to the restaurants tab, a place page to the places tab.
+ * Only tours' home is `/`, because that is where its tab points.
+ */
+describe('Navbar logo home', () => {
+  // jsdom has no scroll position; spy so the "already home" case can assert the
+  // top-of-page jump without the virtual console shouting about it.
+  let scrollTo: ReturnType<typeof vi.spyOn>
+
+  beforeEach(() => {
+    state.navigate.mockClear()
+    scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+    cleanup()
+  })
+
+  afterEach(() => {
+    scrollTo.mockRestore()
+  })
+
+  const cases: Array<[string, string]> = [
+    ['/restaurants/buka-grill', '/restaurants'],
+    ['/restaurants/buka-grill/review', '/restaurants'],
+    ['/places/kakum-national-park', '/places'],
+    ['/places/kakum-national-park/reviews/9/edit', '/places'],
+    ['/stays/some-lodge', '/stays'],
+    ['/stays/some-lodge/book', '/stays'],
+    ['/tour/42', '/'],
+    ['/tour/42/kakum-canopy-walk', '/'],
+    ['/tours', '/'],
+    ['/dashboard/bookings', '/'],
+    ['/blog', '/'],
+  ]
+
+  const logoOf = (container: HTMLElement) =>
+    container.querySelector('.nav-logo a') as HTMLAnchorElement
+
+  it.each(cases)('takes %s home to %s', (path, home) => {
+    const container = renderNavbarAt(path)
+    const logo = logoOf(container)
+
+    // The href is the real destination, so new-tab and modified clicks work.
+    expect(logo).toHaveAttribute('href', home)
+    fireEvent.click(logo)
+    expect(state.navigate).toHaveBeenCalledWith(home, { viewTransition: true })
+  })
+
+  it('leaves modified clicks to the browser', () => {
+    const container = renderNavbarAt('/places/kakum-national-park')
+    const logo = logoOf(container)
+
+    fireEvent.click(logo, { ctrlKey: true })
+    expect(state.navigate).not.toHaveBeenCalled()
+  })
+
+  it('rises to the top instead of re-navigating when the tab home is already the page', () => {
+    const container = renderNavbarAt('/places')
+    const logo = logoOf(container)
+
+    fireEvent.click(logo)
+    expect(state.navigate).not.toHaveBeenCalled()
+    expect(scrollTo).toHaveBeenCalledWith(0, 0)
+  })
+})
