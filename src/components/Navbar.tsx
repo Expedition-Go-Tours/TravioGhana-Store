@@ -150,6 +150,18 @@ export default function Navbar({ onOpenAuth }: NavbarProps) {
   const isTourDetailPage = location.pathname.startsWith('/tour/')
   const [user, setUser] = useState<AuthUser | null>(getStoredAuthUser)
   const [searchBarSticky, setSearchBarSticky] = useState(false)
+  const [isMobileViewport, setIsMobileViewport] = useState(() => (
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      ? window.matchMedia('(max-width: 1024px)').matches
+      : false
+  ))
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return
+    const query = window.matchMedia('(max-width: 1024px)')
+    const handleChange = (event: MediaQueryListEvent) => setIsMobileViewport(event.matches)
+    query.addEventListener('change', handleChange)
+    return () => query.removeEventListener('change', handleChange)
+  }, [])
   // The tinted "over the hero" navbar belongs on both vertical homepages while
   // the hero is still at the top. Results pages, detail pages and footer pages
   // render a solid white navbar from the first frame instead of starting
@@ -157,9 +169,6 @@ export default function Navbar({ onOpenAuth }: NavbarProps) {
   const isRestaurantsHome = location.pathname === '/restaurants' && !location.search
   const isStaysHome = location.pathname === '/stays' && !location.search
   const isPlacesHome = location.pathname === '/places' && !location.search
-  const isOverHero =
-    (location.pathname === '/' || isRestaurantsHome || isPlacesHome || isStaysHome) &&
-    !searchBarSticky
   const [dropdownOpen, setDropdownOpen] = useState(false)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [subDrawerTab, setSubDrawerTab] = useState<SubDrawerTab | null>(null)
@@ -316,6 +325,14 @@ export default function Navbar({ onOpenAuth }: NavbarProps) {
     return () => window.removeEventListener('scroll', handleElevatedScroll)
   }, [])
 
+  // The tinted "over the hero" navbar belongs on the vertical homepages while
+  // the hero is at the top. On mobile Stays, sticky search is suppressed, so
+  // drop the tint as soon as the page scrolls to keep the navbar solid.
+  const isOverHero =
+    (location.pathname === '/' || isRestaurantsHome || isPlacesHome || isStaysHome) &&
+    !searchBarSticky &&
+    !(isStaysHome && isMobileViewport && elevated)
+
   // Updates the sticky-search state synchronously on scroll — deliberately not
   // rAF-throttled, because iOS Safari pauses rAF during momentum scrolling
   // (the bar would only stick after the user stops). Layout thrash is avoided
@@ -326,6 +343,14 @@ export default function Navbar({ onOpenAuth }: NavbarProps) {
     let navbarHeight = 64
 
     const handleNavScroll = () => {
+      // Stays search scrolls away with the page on mobile/tablet instead of
+      // taking over the navbar like the Tours homepage search does.
+      if (isStaysPath && isMobileViewport) {
+        lastStickyRef.current = false
+        document.body.classList.remove('hero--search-sticky')
+        setSearchBarSticky(false)
+        return
+      }
       if (!heroSearch || !heroSearch.isConnected) {
         heroSearch = document.getElementById('hero-search-bar')
         const navbarEl = document.querySelector('.navbar')
@@ -367,8 +392,9 @@ export default function Navbar({ onOpenAuth }: NavbarProps) {
       window.removeEventListener('scroll', handleNavScroll)
       window.removeEventListener('resize', handleNavScroll)
       document.body.classList.remove('hero--search-sticky')
+      lastStickyRef.current = false
     }
-  }, [])
+  }, [isStaysPath, isMobileViewport])
 
   const navigateToSuggestion = useCallback((suggestion: SearchSuggestion) => {
     if (suggestion.kind === 'tour' && suggestion.slug) {

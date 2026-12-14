@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, fireEvent, cleanup, waitFor } from '@testing-library/react'
-import { MemoryRouter } from 'react-router-dom'
+import { act, render, screen, fireEvent, cleanup, waitFor } from '@testing-library/react'
+import { MemoryRouter, createMemoryRouter, RouterProvider } from 'react-router-dom'
 
 /**
  * The navbar's supplier CTA changes meaning with approval status: it opens the
@@ -324,6 +324,134 @@ describe('Navbar route classes', () => {
     const container = renderNavbarAt('/restaurants?q=Accra')
 
     expect(container.querySelector('.navbar')?.classList.contains('navbar--over-hero')).toBe(false)
+  })
+})
+
+describe('Navbar sticky search by vertical', () => {
+  const originalMatchMedia = Object.getOwnPropertyDescriptor(window, 'matchMedia')
+  const originalScrollY = Object.getOwnPropertyDescriptor(window, 'scrollY')
+  let heroSearch: HTMLDivElement
+
+  function mockMatchMedia(mobile: boolean) {
+    Object.defineProperty(window, 'matchMedia', {
+      configurable: true,
+      writable: true,
+      value: vi.fn().mockImplementation((query: string) => ({
+        matches: mobile && /max-width:\s*1024px/.test(query),
+        media: query,
+        onchange: null,
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        dispatchEvent: vi.fn(),
+      })),
+    })
+  }
+
+  function setScrollY(value: number) {
+    Object.defineProperty(window, 'scrollY', { configurable: true, writable: true, value })
+  }
+
+  function scrollPastSearch() {
+    setScrollY(240)
+    window.dispatchEvent(new Event('scroll'))
+  }
+
+  beforeEach(() => {
+    state.approved = false
+    state.navigate.mockClear()
+    window.localStorage.clear()
+    cleanup()
+    document.body.classList.remove('hero--search-sticky')
+    setScrollY(0)
+
+    heroSearch = document.createElement('div')
+    heroSearch.id = 'hero-search-bar'
+    heroSearch.getBoundingClientRect = () => ({
+      top: -20,
+      bottom: 52,
+      height: 72,
+      width: 300,
+      left: 0,
+      right: 300,
+      x: 0,
+      y: -20,
+      toJSON: () => ({}),
+    })
+    document.body.appendChild(heroSearch)
+  })
+
+  afterEach(() => {
+    cleanup()
+    heroSearch.remove()
+    document.body.classList.remove('hero--search-sticky')
+    if (originalMatchMedia) {
+      Object.defineProperty(window, 'matchMedia', originalMatchMedia)
+    } else {
+      Reflect.deleteProperty(window, 'matchMedia')
+    }
+    if (originalScrollY) {
+      Object.defineProperty(window, 'scrollY', originalScrollY)
+    } else {
+      setScrollY(0)
+    }
+  })
+
+  it('does not stick the search bar in the navbar on mobile Stays pages', () => {
+    mockMatchMedia(true)
+    renderNavbarAt('/stays')
+
+    scrollPastSearch()
+
+    expect(document.body).not.toHaveClass('hero--search-sticky')
+  })
+
+  it('still sticks the search bar on the mobile Tours homepage', () => {
+    mockMatchMedia(true)
+    renderNavbarAt('/')
+
+    scrollPastSearch()
+
+    expect(document.body).toHaveClass('hero--search-sticky')
+  })
+
+  it('keeps the existing desktop Stays sticky search behavior', () => {
+    mockMatchMedia(false)
+    renderNavbarAt('/stays')
+
+    scrollPastSearch()
+
+    expect(document.body).toHaveClass('hero--search-sticky')
+  })
+
+  it('drops the hero tint once a mobile Stays homepage is scrolled', async () => {
+    mockMatchMedia(true)
+    const container = renderNavbarAt('/stays')
+    const navbar = container.querySelector('.navbar')
+
+    expect(navbar).toHaveClass('navbar--over-hero')
+    scrollPastSearch()
+
+    await waitFor(() => expect(navbar).not.toHaveClass('navbar--over-hero'))
+  })
+
+  it('clears a sticky Tours search when navigating to Stays on mobile', async () => {
+    mockMatchMedia(true)
+    const router = createMemoryRouter(
+      [{ path: '*', element: <Navbar onOpenAuth={() => {}} /> }],
+      { initialEntries: ['/'] },
+    )
+    render(<RouterProvider router={router} />)
+
+    scrollPastSearch()
+    await waitFor(() => expect(document.body).toHaveClass('hero--search-sticky'))
+
+    await act(async () => {
+      await router.navigate('/stays')
+    })
+
+    await waitFor(() => expect(document.body).not.toHaveClass('hero--search-sticky'))
   })
 })
 
