@@ -4,10 +4,8 @@ import {
   BedDouble,
   CalendarDays,
   Check,
-  ExternalLink,
   Maximize2,
   RefreshCw,
-  Tag,
   Users,
 } from 'lucide-react'
 import type { DateRange } from 'react-day-picker'
@@ -17,26 +15,31 @@ import StayGuestPicker, {
   DEFAULT_GUEST_SELECTION,
   type GuestSelection,
 } from '../../components/StayGuestPicker'
-import {
-  formatBookingDate,
-  formatRoomSize,
-  getStayRatingLabel,
-} from '../../lib/stayDetail'
-import type { StayDetailView } from '../../lib/stayDetailView'
+import type { StayRoom } from '../../data/stays'
+import type { StayAvailabilityState } from '../../hooks/useStayAvailability'
+import type { ApiCalendarDay } from '../../lib/staysApi'
+import type { CalendarAvailabilityWindow } from '../../lib/stayCalendar'
+import { formatRoomSize } from '../../lib/stayDetail'
+import { policyLabel } from '../../lib/staysFormat'
 import './StayAvailability.css'
 
 interface StayAvailabilityProps {
-  view: StayDetailView
+  rooms?: StayRoom[]
+  availability: StayAvailabilityState
   dateRange: DateRange | undefined
   onDateChange: (range: DateRange | undefined) => void
   guestSelection: GuestSelection | null
   onGuestChange: (value: GuestSelection) => void
   minDate: Date
   guestSummary: string
-  selectedRoomName: string | null
-  onSelectRoom: (roomName: string) => void
-  isFetching: boolean
-  onRefresh: () => void
+  selectedRoomId: string
+  selectedPlanId: string
+  onSelectRoom: (roomId: string, planId: string) => void
+  checkoutEnabled: boolean
+  calendarAvailability?: Record<string, ApiCalendarDay>
+  calendarAvailabilityLoading?: boolean
+  calendarAvailabilityError?: boolean
+  onCalendarVisibleRangeChange?: (range: CalendarAvailabilityWindow) => void
 }
 
 function RoomMeta({ icon, children }: { icon: ReactNode; children: ReactNode }) {
@@ -48,66 +51,124 @@ function RoomMeta({ icon, children }: { icon: ReactNode; children: ReactNode }) 
   )
 }
 
+function sleepsLabel(room: StayRoom | undefined): string | null {
+  if (!room) return null
+  const total = Math.max(1, Number(room.adults) || 1) + Math.max(0, Number(room.children) || 0)
+  return `Sleeps up to ${total} guest${total === 1 ? '' : 's'}`
+}
+
+function RoomDirectory({ rooms }: { rooms: StayRoom[] }) {
+  if (rooms.length === 0) return null
+  return (
+    <div className="sd-room-directory">
+      {rooms.map((room) => {
+        const nightly = Number(room.ratePlans?.[0]?.priceUsd ?? room.priceUsd ?? 0)
+        const size = room.size != null ? formatRoomSize(String(room.size)) : ''
+        return (
+          <article className="sd-room-directory-card" key={room.id}>
+            <div className="sd-room-directory-head">
+              <div>
+                <h3>{room.name}</h3>
+                {sleepsLabel(room) && <p>{sleepsLabel(room)}</p>}
+              </div>
+              {nightly > 0 && (
+                <div className="sd-room-directory-price">
+                  <small>From</small>
+                  <b><FormattedPrice usdPrice={nightly} /></b>
+                  <span>/ night</span>
+                </div>
+              )}
+            </div>
+            <div className="sd-room-meta-row">
+              {room.beds && (
+                <RoomMeta icon={<BedDouble size={15} aria-hidden="true" />}>
+                  {room.beds}
+                </RoomMeta>
+              )}
+              {size && (
+                <RoomMeta icon={<Maximize2 size={15} aria-hidden="true" />}>
+                  {size}
+                </RoomMeta>
+              )}
+              {room.meal && (
+                <RoomMeta icon={<Check size={15} aria-hidden="true" />}>
+                  {room.meal}
+                </RoomMeta>
+              )}
+            </div>
+          </article>
+        )
+      })}
+    </div>
+  )
+}
+
+/**
+ * Live Travio availability section.
+ *
+ * Rendered for `source === 'live-api'` properties only. Reference/Booking.com
+ * stays keep their existing Booking.com rate panel and never use this block.
+ */
 export default function StayAvailability({
-  view,
+  rooms = [],
+  availability,
   dateRange,
   onDateChange,
   guestSelection,
   onGuestChange,
   minDate,
   guestSummary,
-  selectedRoomName,
+  selectedRoomId,
+  selectedPlanId,
   onSelectRoom,
-  isFetching,
-  onRefresh,
+  checkoutEnabled,
+  calendarAvailability,
+  calendarAvailabilityLoading,
+  calendarAvailabilityError,
+  onCalendarVisibleRangeChange,
 }: StayAvailabilityProps) {
-  const { rate, rating } = view
-  const liveApiStay = view.stay.source === 'live-api'
-  const liveRoom = rate.room
-  const live = rate.status === 'live' && liveRoom !== null
-  const soldOut = rate.status === 'sold_out'
-  const loading = rate.status === 'loading'
-  const hasLiveProperty = view.booking !== null && rate.source === 'booking'
-  const hasDates = Boolean(dateRange?.from && dateRange?.to)
-  const hasGuests = guestSelection !== null
-  const hasSelection = hasDates && hasGuests
   const pickerValue = guestSelection ?? DEFAULT_GUEST_SELECTION
+  const hasDates = Boolean(dateRange?.from && dateRange?.to)
+  const hasSelection = hasDates && guestSelection !== null
+  const nights = availability.data?.nights ?? 0
+  const roomCount = availability.rooms.length
+  const availableCount = availability.availableRooms.length
+
+  let subtitle = 'Choose your dates and guests to see live room availability and prices.'
+  if (rooms.length === 0) {
+    subtitle = 'Room types for this property will appear here once they are published.'
+  } else if (!checkoutEnabled) {
+    subtitle = 'Live room availability and online booking are temporarily unavailable for this property.'
+  } else if (hasSelection) {
+    if (availability.isChecking && !availability.data) {
+      subtitle = 'Checking live availability for your dates…'
+    } else if (availability.isError) {
+      subtitle = 'We could not load live availability. Try again or choose different dates.'
+    } else if (availability.data) {
+      subtitle = availableCount === 0
+        ? `No rooms are available for ${nights} ${nights === 1 ? 'night' : 'nights'} · ${guestSummary}`
+        : `${availableCount} of ${roomCount} room ${roomCount === 1 ? 'type' : 'types'} available for ${nights} ${nights === 1 ? 'night' : 'nights'} · ${guestSummary}`
+    }
+  }
 
   return (
     <section className="sd-availability" id="stay-availability" aria-labelledby="stay-availability-title">
       <div className="sd-section-heading-row">
         <div>
           <h2 id="stay-availability-title">Availability</h2>
-          <p className="sd-section-subtitle">
-            {!hasSelection
-              ? (hasDates
-                  ? 'Add your rooms and guests to see available rooms.'
-                  : 'Choose your dates to see available rooms.')
-              : liveApiStay
-                ? (rating.count > 0
-                    ? `Travio Ghana rate for your selected dates · ${rating.source} score ${rating.value.toFixed(1)}/${rating.scale === 10 ? 10 : 5} (${rating.count.toLocaleString()})`
-                    : 'Travio Ghana rate for your selected dates')
-                : live
-                  ? (rating.count > 0
-                      ? `Live Booking.com rate for your selected dates · ${rating.source} score ${rating.value.toFixed(1)}/${rating.scale === 10 ? 10 : 5} (${rating.count.toLocaleString()})`
-                      : 'Live Booking.com rate for your selected dates · new listing')
-                  : soldOut
-                    ? 'Booking.com has no availability for these dates. Travio live availability is checked on the next step.'
-                    : loading
-                      ? 'Checking live Booking.com rates for your dates…'
-                      : 'Live Booking.com rates are temporarily unavailable for these dates. Travio live availability is checked on the next step.'}
-          </p>
+          <p className="sd-section-subtitle">{subtitle}</p>
         </div>
-        {rate.bookingUrl && (
-          <a
-            className="sd-text-link"
-            href={rate.bookingUrl}
-            target="_blank"
-            rel="noopener noreferrer"
+        {hasSelection && checkoutEnabled && (
+          <button
+            type="button"
+            className={`sd-availability-refresh${availability.isChecking ? ' is-busy' : ''}`}
+            onClick={availability.refetch}
+            disabled={availability.isChecking}
+            aria-label="Refresh live availability"
           >
-            View on Booking.com
-            <ExternalLink size={14} aria-hidden="true" />
-          </a>
+            <RefreshCw size={16} aria-hidden="true" />
+            {availability.isChecking ? 'Checking…' : 'Refresh'}
+          </button>
         )}
       </div>
 
@@ -119,6 +180,10 @@ export default function StayAvailability({
             range={dateRange}
             onChange={onDateChange}
             minDate={minDate}
+            availability={calendarAvailability}
+            availabilityLoading={calendarAvailabilityLoading}
+            availabilityError={calendarAvailabilityError}
+            onVisibleRangeChange={onCalendarVisibleRangeChange}
           />
         </div>
         <div className="sd-availability-field">
@@ -130,212 +195,179 @@ export default function StayAvailability({
             summary={guestSummary}
           />
         </div>
-        {hasSelection && (
-          <button
-            type="button"
-            className={`sd-availability-refresh${isFetching ? ' is-busy' : ''}`}
-            onClick={onRefresh}
-            disabled={isFetching}
-            aria-label="Refresh live rate"
-          >
-            <RefreshCw size={16} aria-hidden="true" />
-            {isFetching ? 'Checking…' : 'Refresh'}
-          </button>
-        )}
       </div>
 
       {!hasSelection ? (
-        <div className="sd-room-fallback sd-room-fallback--empty">
+        <>
+          <div className="sd-room-fallback sd-room-fallback--empty">
+            <div className="sd-room-fallback-icon" aria-hidden="true">
+              <CalendarDays size={22} />
+            </div>
+            <div className="sd-room-fallback-copy">
+              <h3>Select your stay dates</h3>
+              <p>
+                {hasDates
+                  ? 'Add your rooms and guests to see which rooms are available for your stay.'
+                  : 'Choose check-in and check-out dates to see live room availability and prices.'}
+              </p>
+            </div>
+          </div>
+          <RoomDirectory rooms={rooms} />
+        </>
+      ) : !checkoutEnabled ? (
+        <RoomDirectory rooms={rooms} />
+      ) : availability.isChecking && !availability.data ? (
+        <div className="sd-room-fallback" role="status">
           <div className="sd-room-fallback-icon" aria-hidden="true">
-            <CalendarDays size={22} />
+            <BedDouble size={22} />
           </div>
           <div className="sd-room-fallback-copy">
-            <h3>{hasDates ? 'Add your rooms and guests' : 'Select your stay dates'}</h3>
-            <p>
-              {hasDates
-                ? 'Choose how many rooms and guests are travelling to see available rooms and rates.'
-                : 'Choose check-in and check-out dates to see available rooms and rates.'}
-            </p>
+            <h3>Checking live availability…</h3>
+            <p>We are checking the property&apos;s live room inventory for your dates.</p>
           </div>
         </div>
-      ) : rate.status === 'live' && liveRoom ? (
-        <article className="sd-room-card">
-          <div className="sd-room-main">
-            <div className="sd-room-heading">
-              <div>
-                <h3>{liveRoom.name}</h3>
-                <p>
-                  {liveRoom.type ? `${liveRoom.type} · ` : ''}
-                  Recommended for your group of {guestSelection.adults + guestSelection.children}{' '}
-                  {guestSelection.adults + guestSelection.children === 1 ? 'guest' : 'guests'}
-                </p>
-              </div>
-              <span className="sd-live-pill">
-                <span className="sd-live-dot" aria-hidden="true" />
-                Live rate
-              </span>
-            </div>
-
-            <div className="sd-room-meta-row">
-              {liveRoom.bedOptions.length > 0 && (
-                <RoomMeta icon={<BedDouble size={15} aria-hidden="true" />}>
-                  {liveRoom.bedOptions.join(' · ')}
-                </RoomMeta>
-              )}
-              {liveRoom.size && (
-                <RoomMeta icon={<Maximize2 size={15} aria-hidden="true" />}>
-                  {formatRoomSize(liveRoom.size)}
-                </RoomMeta>
-              )}
-              <RoomMeta icon={<Users size={15} aria-hidden="true" />}>
-                {guestSelection.rooms} {guestSelection.rooms === 1 ? 'room' : 'rooms'}
-              </RoomMeta>
-            </div>
-
-            <div className="sd-room-perks">
-              {rate.mealPlan && (
-                <span className="sd-room-perk">
-                  <Check size={14} aria-hidden="true" />
-                  {rate.mealPlan}
-                </span>
-              )}
-              {rate.freeCancellation && (
-                <span className="sd-room-perk">
-                  <Check size={14} aria-hidden="true" />
-                  Free cancellation
-                  {rate.freeCancellationUntil
-                    ? ` until ${formatBookingDate(rate.freeCancellationUntil)}`
-                    : ''}
-                </span>
-              )}
-              {rate.noPrepayment && (
-                <span className="sd-room-perk">
-                  <Check size={14} aria-hidden="true" />
-                  No prepayment needed
-                </span>
-              )}
-              {rate.availability && (
-                <span className="sd-room-perk sd-room-perk--warn">
-                  <AlertCircle size={14} aria-hidden="true" />
-                  {rate.availability}
-                </span>
-              )}
-              {rate.deals.map((deal) => (
-                <span className="sd-room-perk sd-room-perk--deal" key={deal}>
-                  <Tag size={14} aria-hidden="true" />
-                  {deal}
-                </span>
-              ))}
-            </div>
-
-            <div className="sd-room-links">
-              {rate.bookingUrl && (
-                <a
-                  className="sd-text-link"
-                  href={rate.bookingUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  See all room types and photos on Booking.com
-                  <ExternalLink size={14} aria-hidden="true" />
-                </a>
-              )}
-              <span className="sd-fine-note">
-                Booking.com returns its best available room for these dates and guests.
-              </span>
-            </div>
-          </div>
-
-          <div className="sd-room-price">
-            <div className="sd-room-price-label">From</div>
-            <div className="sd-room-nightly">
-              {rate.nightlyUsd !== null ? <FormattedPrice usdPrice={rate.nightlyUsd} /> : '—'}
-              <small>/ night</small>
-            </div>
-            {rate.oldPriceUsd !== null && (
-              <div className="sd-room-old-price">
-                <s><FormattedPrice usdPrice={rate.oldPriceUsd} /></s>
-              </div>
-            )}
-            {rate.totalUsd !== null && rate.nights > 0 && (
-              <div className="sd-room-total">
-                {rate.nights} {rate.nights === 1 ? 'night' : 'nights'} ·{' '}
-                <b><FormattedPrice usdPrice={rate.totalUsd} /></b>
-              </div>
-            )}
-            {rate.taxesUsd !== null && (
-              <div className="sd-room-taxes">
-                + <FormattedPrice usdPrice={rate.taxesUsd} /> taxes and fees
-              </div>
-            )}
-            <button
-              type="button"
-              className={`sd-room-select${selectedRoomName === liveRoom.name ? ' is-selected' : ''}`}
-              onClick={() => onSelectRoom(liveRoom.name)}
-            >
-              {selectedRoomName === liveRoom.name ? 'Selected' : 'Select room'}
-            </button>
-            <span className="sd-fine-note">Final rate confirmed by the property.</span>
-          </div>
-        </article>
-      ) : (
-        <div className={`sd-room-fallback${soldOut ? ' is-sold-out' : ''}`}>
+      ) : availability.isError ? (
+        <div className="sd-room-fallback is-sold-out">
           <div className="sd-room-fallback-icon" aria-hidden="true">
-            {soldOut ? <AlertCircle size={22} /> : <BedDouble size={22} />}
+            <AlertCircle size={22} />
           </div>
           <div className="sd-room-fallback-copy">
-            <h3>
-              {soldOut
-                ? (liveApiStay ? 'No Travio availability for these dates' : 'No availability on Booking.com for these dates')
-                : loading
-                  ? (liveApiStay ? 'Checking Travio Ghana availability…' : 'Checking live Booking.com rates…')
-                  : liveApiStay
-                    ? 'Room details confirmed by the property'
-                    : 'Live room details are temporarily unavailable'}
-            </h3>
-            <p>
-              {soldOut
-                ? (liveApiStay
-                    ? 'Try different dates or contact the property.'
-                    : 'Try different dates, or view the full listing on Booking.com for other room options.')
-                : loading
-                  ? (liveApiStay
-                      ? 'The property content and Travio Ghana rate are shown while availability is confirmed.'
-                      : 'The property content and indicative price are shown while we fetch the live rate.')
-                  : liveApiStay
-                    ? 'The page is showing the Travio Ghana rate. The property confirms the exact room and final rate before payment.'
-                    : 'The page is showing its indicative Travio rate. The property confirms the exact room and final rate before payment.'}
-            </p>
-            {!soldOut && rate.nightlyUsd !== null && (
-              <p className="sd-room-fallback-price">
-                Indicative from <b><FormattedPrice usdPrice={rate.nightlyUsd} /></b> per night
-              </p>
-            )}
+            <h3>Live availability is temporarily unavailable</h3>
+            <p>Try again in a moment or choose different dates.</p>
             <div className="sd-room-fallback-actions">
-              {rate.bookingUrl && (
-                <a
-                  className="sd-text-link"
-                  href={rate.bookingUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  View all rooms on Booking.com
-                  <ExternalLink size={14} aria-hidden="true" />
-                </a>
-              )}
-              <button type="button" className="sd-inline-button" onClick={onRefresh} disabled={isFetching}>
-                {isFetching ? 'Checking…' : 'Check again'}
+              <button
+                type="button"
+                className="sd-inline-button"
+                onClick={availability.refetch}
+                disabled={availability.isChecking}
+              >
+                {availability.isChecking ? 'Checking…' : 'Try again'}
               </button>
             </div>
-            <p className="sd-fine-note">
-              {hasLiveProperty
-                ? 'Live Booking.com data is updated for your dates.'
-                : rating.count > 0
-                  ? `Travio guest score ${rating.value.toFixed(1)}/${rating.scale === 10 ? 10 : 5} · ${getStayRatingLabel(rating.value, rating.scale)}`
-                  : 'New property · no guest score yet'}
-            </p>
           </div>
         </div>
+      ) : availability.data ? (
+        <>
+          {availableCount === 0 && (
+            <div className="sd-room-fallback is-sold-out">
+              <div className="sd-room-fallback-icon" aria-hidden="true">
+                <AlertCircle size={22} />
+              </div>
+              <div className="sd-room-fallback-copy">
+                <h3>No rooms available for these dates</h3>
+                <p>Try different dates or adjust your rooms and guests.</p>
+              </div>
+            </div>
+          )}
+
+          <div className="sd-room-list">
+            {availability.rooms.map((room) => {
+              const meta = rooms.find((item) => item.id === room.id)
+              const availablePlans = room.ratePlans.filter((plan) => plan.available)
+              const isAvailable = room.available && availablePlans.length > 0
+              const unavailableReason = room.ratePlans.find((plan) => !plan.available && plan.reason)?.reason
+              const size = meta?.size != null ? formatRoomSize(String(meta.size)) : ''
+
+              return (
+                <article
+                  className={`sd-room-card${isAvailable ? '' : ' is-unavailable'}`}
+                  key={room.id}
+                >
+                  <div className="sd-room-heading">
+                    <div>
+                      <h3>{meta?.name || room.name}</h3>
+                      <p>
+                        {meta?.kind && meta.kind !== meta.name ? `${meta.kind} · ` : ''}
+                        {sleepsLabel(meta) || `Sleeps up to ${Number(room.adults || 1) + Number(room.children || 0)}`}
+                      </p>
+                    </div>
+                    <span className={`sd-live-pill${isAvailable ? '' : ' sd-live-pill--off'}`}>
+                      <span className="sd-live-dot" aria-hidden="true" />
+                      {isAvailable ? 'Available' : 'Unavailable'}
+                    </span>
+                  </div>
+
+                  <div className="sd-room-meta-row">
+                    {meta?.beds && (
+                      <RoomMeta icon={<BedDouble size={15} aria-hidden="true" />}>
+                        {meta.beds}
+                      </RoomMeta>
+                    )}
+                    {size && (
+                      <RoomMeta icon={<Maximize2 size={15} aria-hidden="true" />}>
+                        {size}
+                      </RoomMeta>
+                    )}
+                    <RoomMeta icon={<Users size={15} aria-hidden="true" />}>
+                      {guestSelection!.rooms} {guestSelection!.rooms === 1 ? 'room' : 'rooms'} requested
+                    </RoomMeta>
+                    {meta?.meal && (
+                      <RoomMeta icon={<Check size={15} aria-hidden="true" />}>
+                        {meta.meal}
+                      </RoomMeta>
+                    )}
+                  </div>
+
+                  {isAvailable ? (
+                    <div className="sd-room-plans">
+                      {availablePlans.map((plan) => {
+                        const planId = plan.ratePlanId || ''
+                        const selected = selectedRoomId === room.id && selectedPlanId === planId
+                        const amount = Number(plan.amount ?? 0)
+                        return (
+                          <button
+                            key={`${room.id}:${planId || 'standard'}`}
+                            type="button"
+                            className={`sd-plan-option${selected ? ' is-selected' : ''}`}
+                            onClick={() => onSelectRoom(room.id, planId)}
+                            aria-pressed={selected}
+                          >
+                            <span className="sd-plan-option-main">
+                              <span className="sd-plan-option-name">
+                                {plan.ratePlanName || 'Standard rate'}
+                              </span>
+                              <span className="sd-plan-option-policy">
+                                {policyLabel(plan.cancellationPolicy)}
+                              </span>
+                            </span>
+                            <span className="sd-plan-option-price">
+                              <b><FormattedPrice usdPrice={amount} /></b>
+                              <small>
+                                total · {nights} {nights === 1 ? 'night' : 'nights'}
+                              </small>
+                            </span>
+                            {selected && (
+                              <span className="sd-plan-option-check" aria-hidden="true">
+                                <Check size={14} />
+                              </span>
+                            )}
+                          </button>
+                        )
+                      })}
+                    </div>
+                  ) : (
+                    <p className="sd-room-unavailable-note">
+                      No availability for these dates{unavailableReason ? ` · ${unavailableReason}` : ''}.
+                    </p>
+                  )}
+                </article>
+              )
+            })}
+          </div>
+        </>
+      ) : (
+        <>
+          <div className="sd-room-fallback">
+            <div className="sd-room-fallback-icon" aria-hidden="true">
+              <BedDouble size={22} />
+            </div>
+            <div className="sd-room-fallback-copy">
+              <h3>Room details</h3>
+              <p>Select dates and guests to check live availability.</p>
+            </div>
+          </div>
+          <RoomDirectory rooms={rooms} />
+        </>
       )}
     </section>
   )

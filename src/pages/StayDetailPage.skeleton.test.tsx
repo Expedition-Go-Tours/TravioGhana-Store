@@ -10,6 +10,7 @@ const stayState = vi.hoisted(() => ({
 
 vi.mock('../hooks/useStays', () => ({
   useStay: () => stayState.current,
+  useStaysVersion: () => 0,
 }))
 vi.mock('../lib/serpApiBooking', () => ({
   fetchBookingProperty: vi.fn(),

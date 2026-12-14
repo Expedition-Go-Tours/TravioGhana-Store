@@ -1,18 +1,39 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { STAYS } from '../data/stays'
 import type { ApiAvailability } from '../lib/staysApi'
 import StayDetailPage from './StayDetailPage'
 
 const getAvailabilityMock = vi.hoisted(() => vi.fn())
+const getAvailabilityCalendarMock = vi.hoisted(() => vi.fn())
 
 vi.mock('../lib/staysApi', () => ({
   getAvailability: getAvailabilityMock,
+  getAvailabilityCalendar: getAvailabilityCalendarMock,
 }))
 vi.mock('../hooks/useStays', () => ({
-  useStay: () => ({ stay: { ...STAYS[0], id: 'live-stay', slug: 'live-stay', source: 'live-api' }, loading: false }),
+  useStay: () => ({
+    stay: {
+      ...STAYS[0],
+      id: 'live-stay',
+      slug: 'live-stay',
+      source: 'live-api',
+      rooms: [{
+        id: 'room-1',
+        name: 'Standard Room',
+        kind: 'Standard',
+        adults: 2,
+        children: 0,
+        beds: '1 King Bed',
+        priceUsd: 200,
+        ratePlans: [{ id: 'plan-1', name: 'Flexible rate', priceUsd: 200 }],
+      }],
+    },
+    loading: false,
+  }),
+  useStaysVersion: () => 0,
 }))
 vi.mock('../components/BookingTransition', () => ({
   default: ({ onDone, caption }: { onDone: () => void; caption?: string }) => (
@@ -59,6 +80,15 @@ const availability: ApiAvailability = {
 beforeEach(() => {
   getAvailabilityMock.mockReset()
   getAvailabilityMock.mockResolvedValue(availability)
+  getAvailabilityCalendarMock.mockReset()
+  getAvailabilityCalendarMock.mockResolvedValue({
+    propertyId: 'live-stay',
+    slug: 'live-stay',
+    from: '2026-12-01',
+    to: '2027-01-31',
+    currency: 'USD',
+    days: [],
+  })
   Object.defineProperty(window, 'matchMedia', {
     writable: true,
     value: vi.fn().mockImplementation((query: string) => ({
@@ -100,6 +130,26 @@ describe('StayDetailPage live checkout CTA', () => {
     const book = await screen.findByRole('button', { name: 'Book Reservation' })
     expect(book).toBeEnabled()
     expect(getAvailabilityMock).toHaveBeenCalled()
+    expect(screen.getByRole('heading', { name: 'Availability' })).toBeInTheDocument()
+    expect(await screen.findByText(/1 of 1 room type available for 2 nights/)).toBeInTheDocument()
+    expect(screen.getAllByText('Standard Room').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('Flexible rate').length).toBeGreaterThan(0)
+  })
+
+  it('fetches live calendar availability when the date picker opens', async () => {
+    renderPage(
+      '/stays/live-stay?checkIn=2026-12-20&checkOut=2026-12-22&guests=1%20room%20%C2%B7%202%20guests',
+    )
+
+    await screen.findByRole('button', { name: 'Book Reservation' })
+    fireEvent.click(screen.getAllByRole('button', { name: 'Select dates' })[0])
+
+    await waitFor(() => {
+      expect(getAvailabilityCalendarMock).toHaveBeenCalledWith(
+        'live-stay',
+        expect.objectContaining({ adults: 2, children: 0, rooms: 1 }),
+      )
+    })
   })
 
   it('does not offer booking until dates and guests are selected', async () => {

@@ -152,6 +152,9 @@ describe('StayDetailPage', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Kempinski Hotel Gold Coast City' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Property highlights' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'About this property' })).toBeInTheDocument()
+    // Live Travio availability is the only availability section; Booking.com
+    // reference stays keep their existing layout.
+    expect(screen.queryByRole('heading', { name: 'Availability' })).not.toBeInTheDocument()
     expect(await screen.findByText('Live Booking.com rate', {}, { timeout: 3000 })).toBeInTheDocument()
     expect((await screen.findAllByText('Deluxe Room')).length).toBeGreaterThan(0)
     expect(screen.getAllByText('Breakfast included').length).toBeGreaterThan(0)

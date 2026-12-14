@@ -1,4 +1,4 @@
-/* Booking.com-style availability block inside the Overview tab. */
+/* Live Travio room availability section inside the Overview tab. */
 
 .sd-availability {
   margin: 26px 0 30px;
@@ -23,7 +23,7 @@
 }
 
 .sd-section-subtitle {
-  max-width: 640px;
+  max-width: 680px;
   margin: 5px 0 0;
   color: #6b7280;
   font-size: 13px;
@@ -121,19 +121,24 @@
   }
 }
 
-.sd-room-card {
+.sd-room-list {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 240px;
+  gap: 14px;
+}
+
+.sd-room-card {
   border: 1px solid #dde5e1;
   border-radius: 16px;
   background: #fff;
   overflow: hidden;
+  padding: 20px;
   box-shadow: 0 8px 24px rgba(17, 24, 39, 0.05);
 }
 
-.sd-room-main {
-  min-width: 0;
-  padding: 20px;
+.sd-room-card.is-unavailable {
+  border-color: #e7eaee;
+  background: #fbfcfd;
+  box-shadow: none;
 }
 
 .sd-room-heading {
@@ -174,11 +179,20 @@
   text-transform: uppercase;
 }
 
+.sd-live-pill--off {
+  background: #f1f5f9;
+  color: #64748b;
+}
+
 .sd-live-dot {
   width: 6px;
   height: 6px;
   border-radius: 50%;
   background: #16a34a;
+}
+
+.sd-live-pill--off .sd-live-dot {
+  background: #94a3b8;
 }
 
 .sd-room-meta-row {
@@ -203,131 +217,171 @@
   color: #129f45;
 }
 
-.sd-room-perks {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 7px;
-  margin-top: 13px;
+.sd-room-card.is-unavailable .sd-room-meta svg {
+  color: #94a3b8;
 }
 
-.sd-room-perk {
-  display: inline-flex;
+.sd-room-plans {
+  display: grid;
+  gap: 9px;
+  margin-top: 16px;
+  border-top: 1px solid #eef1f3;
+  padding-top: 14px;
+}
+
+.sd-plan-option {
+  display: flex;
   align-items: center;
-  gap: 5px;
-  border-radius: 7px;
-  background: #edf8f1;
-  color: #176c39;
-  padding: 5px 7px;
-  font-size: 11.5px;
-  font-weight: 750;
+  justify-content: space-between;
+  gap: 14px;
+  width: 100%;
+  border: 1px solid #dbe5df;
+  border-radius: 11px;
+  background: #fff;
+  padding: 12px 13px;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
+}
+
+.sd-plan-option:hover {
+  border-color: #8cc9a4;
+  background: #f9fdfb;
+}
+
+.sd-plan-option:focus-visible {
+  outline: 2px solid rgba(18, 159, 69, 0.35);
+  outline-offset: 2px;
+}
+
+.sd-plan-option.is-selected {
+  border-color: #149447;
+  background: #f1fbf4;
+  box-shadow: inset 0 0 0 1px #149447;
+}
+
+.sd-plan-option-main {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.sd-plan-option-name {
+  color: #172033;
+  font-size: 14px;
+  font-weight: 800;
   line-height: 1.35;
 }
 
-.sd-room-perk svg {
-  flex: none;
-}
-
-.sd-room-perk--warn {
-  background: #fff6e5;
-  color: #925c0a;
-}
-
-.sd-room-perk--deal {
-  background: #eef4ff;
-  color: #1d4ed8;
-}
-
-.sd-room-links {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  margin-top: 15px;
-  border-top: 1px solid #eef1f3;
-  padding-top: 12px;
-}
-
-.sd-room-price {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  justify-content: center;
-  gap: 4px;
-  border-left: 1px solid #eef1f3;
-  background: #fbfdfb;
-  padding: 20px;
-  text-align: right;
-}
-
-.sd-room-price-label {
-  color: #7b8492;
-  font-size: 11px;
-  font-weight: 700;
-}
-
-.sd-room-nightly {
-  color: #111827;
-  font-family: var(--font-heading, 'Manrope', sans-serif);
-  font-size: 28px;
-  font-weight: 800;
-  line-height: 1.1;
-}
-
-.sd-room-nightly small {
-  color: #7c8592;
-  font-family: var(--font-body, 'DM Sans', sans-serif);
-  font-size: 11px;
-  font-weight: 600;
-}
-
-.sd-room-old-price {
-  color: #9aa2ad;
-  font-size: 12px;
-}
-
-.sd-room-total {
-  margin-top: 4px;
-  color: #4f5b6b;
+.sd-plan-option-policy {
+  color: #6b7280;
   font-size: 11.5px;
+  font-weight: 600;
   line-height: 1.4;
 }
 
-.sd-room-taxes {
+.sd-plan-option-price {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  flex: none;
+  text-align: right;
+}
+
+.sd-plan-option-price b {
+  color: #111827;
+  font-family: var(--font-heading, 'Manrope', sans-serif);
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.sd-plan-option-price small {
+  margin-top: 2px;
   color: #7b8492;
-  font-size: 11px;
+  font-size: 10.5px;
+  font-weight: 600;
 }
 
-.sd-room-select {
-  width: 100%;
-  margin-top: 11px;
-  border: 0;
-  border-radius: 9px;
-  background: #119f45;
+.sd-plan-option-check {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #149447;
   color: #fff;
-  padding: 11px 12px;
-  font-family: var(--font-body, 'DM Sans', sans-serif);
-  font-size: 13px;
-  font-weight: 900;
-  cursor: pointer;
 }
 
-.sd-room-select:hover {
-  background: #0c913d;
+.sd-room-unavailable-note {
+  margin: 14px 0 0;
+  border-top: 1px solid #eef1f3;
+  padding-top: 12px;
+  color: #6b7280;
+  font-size: 12.5px;
+  line-height: 1.5;
 }
 
-.sd-room-select.is-selected {
-  background: #eaf7ef;
-  color: #147a43;
-  box-shadow: inset 0 0 0 1px #b9e3c8;
+.sd-room-directory {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.sd-room-directory-card {
+  border: 1px solid #e1e8e4;
+  border-radius: 14px;
+  background: #fff;
+  padding: 16px;
+}
+
+.sd-room-directory-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.sd-room-directory-card h3 {
+  margin: 0;
+  color: #151a23;
+  font-family: var(--font-heading, 'Manrope', sans-serif);
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: -0.1px;
+}
+
+.sd-room-directory-card p {
+  margin: 3px 0 0;
+  color: #6b7280;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.sd-room-directory-price {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  flex: none;
+  color: #7b8492;
+  font-size: 10px;
+  line-height: 1.25;
+}
+
+.sd-room-directory-price b {
+  color: #111827;
+  font-family: var(--font-heading, 'Manrope', sans-serif);
+  font-size: 16px;
+  font-weight: 800;
 }
 
 .sd-fine-note {
   color: #8a93a0;
   font-size: 10.5px;
   line-height: 1.45;
-}
-
-.sd-room-price .sd-fine-note {
-  margin-top: 6px;
 }
 
 .sd-room-fallback {
@@ -379,10 +433,6 @@
   line-height: 1.55;
 }
 
-.sd-room-fallback-price {
-  color: #172033 !important;
-}
-
 .sd-room-fallback-actions {
   display: flex;
   align-items: center;
@@ -418,15 +468,8 @@
     grid-column: 1 / -1;
   }
 
-  .sd-room-card {
+  .sd-room-directory {
     grid-template-columns: 1fr;
-  }
-
-  .sd-room-price {
-    align-items: flex-start;
-    border-top: 1px solid #eef1f3;
-    border-left: 0;
-    text-align: left;
   }
 }
 
@@ -445,14 +488,17 @@
     padding: 10px;
   }
 
-  .sd-room-main,
-  .sd-room-price {
+  .sd-room-card {
     padding: 15px;
   }
 
   .sd-room-heading {
     flex-direction: column;
     gap: 8px;
+  }
+
+  .sd-plan-option {
+    flex-wrap: wrap;
   }
 
   .sd-room-fallback {

@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next'
 import type { DateRange } from 'react-day-picker'
 import { toast } from 'sonner'
 import { useStayAvailability } from '../hooks/useStayAvailability'
+import { useStayAvailabilityCalendar } from '../hooks/useStayAvailabilityCalendar'
 import SEO, { buildBreadcrumbSchema } from '../components/SEO'
 import Footer from '../components/Footer'
 import FormattedPrice from '../components/FormattedPrice'
@@ -24,6 +25,7 @@ import StayGuestPicker, {
 } from '../components/StayGuestPicker'
 import StayHighlights from './stay-detail/StayHighlights'
 import StayAbout from './stay-detail/StayAbout'
+import StayAvailability from './stay-detail/StayAvailability'
 import StayFacilitiesSection from './stay-detail/StayFacilitiesSection'
 import StayHouseRules from './stay-detail/StayHouseRules'
 import StayReviewsSection from './stay-detail/StayReviewsSection'
@@ -39,6 +41,7 @@ import useMediaQuery from '../hooks/useMediaQuery'
 import { addViewedStay } from '../hooks/useViewedStays'
 import { STAY_REVIEWS, stayPriceUsd, type Stay } from '../data/stays'
 import { formatStayDate, todayIsoDate } from '../lib/staysScope'
+import type { CalendarAvailabilityWindow } from '../lib/stayCalendar'
 import {
   getStayCategoryScores,
   getStayCoordinates,
@@ -357,6 +360,9 @@ export default function StayDetailPage() {
   const [guestSelection, setGuestSelection] = useState<GuestSelection | null>(() =>
     initialGuestSelection(searchParams.get('guests')),
   )
+  const [selectedRoomId, setSelectedRoomId] = useState(() => searchParams.get('roomId') || '')
+  const [selectedPlanId, setSelectedPlanId] = useState(() => searchParams.get('ratePlanId') || '')
+  const [calendarWindow, setCalendarWindow] = useState<CalendarAvailabilityWindow | null>(null)
   const noAvailabilityKeyRef = useRef<string | null>(null)
   const viewedStayId = stay?.id
 
@@ -403,6 +409,40 @@ export default function StayDetailPage() {
     debouncedBookingQuery,
     STAYS_CHECKOUT_ENABLED,
   )
+  const calendarGuests = useMemo(
+    () => guestSelection ?? DEFAULT_GUEST_SELECTION,
+    [guestSelection],
+  )
+  const debouncedCalendarGuests = useDebouncedValue(calendarGuests, 300)
+  const liveInventoryAvailable = stay?.source === 'live-api'
+    && STAYS_CHECKOUT_ENABLED
+    && (stay.rooms?.length ?? 0) > 0
+  const calendarAvailability = useStayAvailabilityCalendar(
+    stay,
+    calendarWindow,
+    debouncedCalendarGuests,
+    liveInventoryAvailable,
+  )
+  const handleCalendarWindowChange = useCallback((next: CalendarAvailabilityWindow) => {
+    setCalendarWindow((current) => (
+      current?.from === next.from && current?.to === next.to ? current : next
+    ))
+  }, [])
+  const selectedLiveRoom = useMemo(() => {
+    if (stay?.source !== 'live-api' || !liveAvailability.data) return null
+    const availableRooms = liveAvailability.data.rooms.filter(
+      (room) => room.available && room.ratePlans.some((plan) => plan.available),
+    )
+    return availableRooms.find((room) => room.id === selectedRoomId) || availableRooms[0] || null
+  }, [stay?.source, liveAvailability.data, selectedRoomId])
+  const selectedLivePlanId = useMemo(() => {
+    if (!selectedLiveRoom) return ''
+    const plans = selectedLiveRoom.ratePlans.filter((plan) => plan.available)
+    const match = plans.find((plan) => (plan.ratePlanId || '') === selectedPlanId)
+      || plans.find((plan) => plan.ratePlanId)
+      || plans[0]
+    return match?.ratePlanId || ''
+  }, [selectedLiveRoom, selectedPlanId])
   const stayBookingMatch = stay && allowsBookingCom(stay) ? lookupStayBookingMatch(stay) : null
   const stayGoogleMatch = stay ? lookupStayGoogleMatch(stay) : null
   const precomputedGallery = stay ? lookupStayGallery(stay.id) : null
@@ -998,15 +1038,11 @@ export default function StayDetailPage() {
                     toast.error(noAvailabilityMessage(checkInIso, checkOutIso))
                     return
                   }
-                  const preferredRoom = liveAvailability.availableRooms[0]
-                  if (preferredRoom) {
-                    params.set('roomId', preferredRoom.id)
-                    params.set('room', preferredRoom.name)
-                    const preferredPlan = preferredRoom.ratePlans.find(
-                      (plan) => plan.available && plan.ratePlanId,
-                    )
-                    if (preferredPlan?.ratePlanId) {
-                      params.set('ratePlanId', preferredPlan.ratePlanId)
+                  if (selectedLiveRoom) {
+                    params.set('roomId', selectedLiveRoom.id)
+                    params.set('room', selectedLiveRoom.name)
+                    if (selectedLivePlanId) {
+                      params.set('ratePlanId', selectedLivePlanId)
                     }
                   }
                   const checkoutUrl = `/stays/${stay.slug}/book?${params.toString()}`
@@ -1030,6 +1066,18 @@ export default function StayDetailPage() {
                   range={dateRange}
                   onChange={handleDatesChange}
                   minDate={todayDate}
+                  availability={
+                    liveInventoryAvailable ? calendarAvailability.daysByDate : undefined
+                  }
+                  availabilityLoading={
+                    liveInventoryAvailable ? calendarAvailability.isFetching : false
+                  }
+                  availabilityError={
+                    liveInventoryAvailable ? calendarAvailability.isError : false
+                  }
+                  onVisibleRangeChange={
+                    liveInventoryAvailable ? handleCalendarWindowChange : undefined
+                  }
                 />
               </div>
               <div className="td-book-field">
@@ -1079,6 +1127,37 @@ export default function StayDetailPage() {
             >
                 <StayHighlights highlights={highlights} />
                 <StayAbout view={detail} />
+                {liveApiStay && (
+                  <StayAvailability
+                    rooms={stay.rooms}
+                    availability={liveAvailability}
+                    dateRange={dateRange}
+                    onDateChange={handleDatesChange}
+                    guestSelection={guestSelection}
+                    onGuestChange={handleGuestsChange}
+                    minDate={todayDate}
+                    guestSummary={guests}
+                    selectedRoomId={selectedLiveRoom?.id || ''}
+                    selectedPlanId={selectedLivePlanId}
+                    onSelectRoom={(roomId, planId) => {
+                      setSelectedRoomId(roomId)
+                      setSelectedPlanId(planId)
+                    }}
+                    checkoutEnabled={STAYS_CHECKOUT_ENABLED}
+                    calendarAvailability={
+                      liveInventoryAvailable ? calendarAvailability.daysByDate : undefined
+                    }
+                    calendarAvailabilityLoading={
+                      liveInventoryAvailable ? calendarAvailability.isFetching : false
+                    }
+                    calendarAvailabilityError={
+                      liveInventoryAvailable ? calendarAvailability.isError : false
+                    }
+                    onCalendarVisibleRangeChange={
+                      liveInventoryAvailable ? handleCalendarWindowChange : undefined
+                    }
+                  />
+                )}
                 <StayFacilities
                   features={stay.features}
                   maxItems={6}

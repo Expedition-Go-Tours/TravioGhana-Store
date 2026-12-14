@@ -92,6 +92,7 @@ describe('StayDetailPage live Travio inventory', () => {
 
     expect(screen.getByRole('heading', { level: 1, name: 'Kempinski Hotel Gold Coast City' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Property highlights' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Availability' })).toBeInTheDocument()
     expect(screen.getAllByText(/Travio Ghana rate/).length).toBeGreaterThan(0)
     expect(fetchBookingMock).not.toHaveBeenCalled()
     expectNoBookingCom()
