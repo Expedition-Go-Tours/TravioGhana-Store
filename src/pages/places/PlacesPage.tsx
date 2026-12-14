@@ -8,7 +8,6 @@ import PlaceCard from '../../components/PlaceCard'
 import OptimizedImage from '../../components/shared/OptimizedImage'
 import PlaceHistorySection from '../../components/places/PlaceHistorySection'
 import PlaceRail from '../../components/places/PlaceRail'
-import PlacesNearbyControls from '../../components/places/PlacesNearbyControls'
 import Footer from '../../components/Footer'
 import SEO, { SITE_URL, buildBreadcrumbSchema } from '../../components/SEO'
 import {
@@ -115,9 +114,9 @@ function RegionTile({ region }: { region: PlaceRegionSummary }) {
  * full ranked list for that section, and the cards. Extracted so the eager and
  * the lazily-mounted rails cannot drift apart.
  */
-function PlaceRailGroup({ rail, action }: { rail: PlaceRailData; action?: ReactNode }) {
+function PlaceRailGroup({ rail }: { rail: PlaceRailData }) {
   return (
-    <PlaceRail title={rail.title} viewAllLink={`/places?section=${rail.key}`} action={action}>
+    <PlaceRail title={rail.title} viewAllLink={`/places?section=${rail.key}`}>
       {rail.places.map((place, index) => (
         <PlaceCard
           key={place.slug || place.name}
@@ -525,23 +524,21 @@ export default function PlacesPage() {
               </PlaceRail>
 
               {/* The discovery rails, in the requested order. The Nearby rail
-                  carries the city picker that decides where that row is
-                  centred. The first two rails paint with the page — three
-                  sections of real content above the fold — and the rest mount
-                  as they approach the viewport, so a 231-place catalogue does
-                  not build nineteen carousels before anyone has scrolled. */}
-              {rails.map((rail, railIndex) => {
-                const controls = rail.key === 'nearby'
-                  ? <PlacesNearbyControls nearby={nearby} />
-                  : undefined
-                return railIndex < 2 ? (
-                  <PlaceRailGroup key={rail.key} rail={rail} action={controls} />
+                  measures from the position the network address resolves to,
+                  so it carries no picker of its own. The first two rails paint
+                  with the page — three sections of real content above the fold
+                  — and the rest mount as they approach the viewport, so a
+                  231-place catalogue does not build nineteen carousels before
+                  anyone has scrolled. */}
+              {rails.map((rail, railIndex) =>
+                railIndex < 2 ? (
+                  <PlaceRailGroup key={rail.key} rail={rail} />
                 ) : (
                   <MountOnView key={rail.key}>
-                    <PlaceRailGroup rail={rail} action={controls} />
+                    <PlaceRailGroup rail={rail} />
                   </MountOnView>
-                )
-              })}
+                ),
+              )}
 
             </>
           ) : (

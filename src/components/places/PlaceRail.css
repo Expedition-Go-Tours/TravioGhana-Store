@@ -15,14 +15,6 @@
   position: relative;
 }
 
-/* The controls row under the heading — currently only the Nearby rail's
-   location picker. Its own row rather than another thing crammed into the
-   heading line, which already carries the title, "View all" and the arrows. */
-.place-rail__actions {
-  display: flex;
-  margin: -10px 0 16px;
-}
-
 .place-rail__track {
   --n: 5;
   --gap: clamp(12px, 0.8vw, 18px);

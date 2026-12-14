@@ -473,9 +473,12 @@ describe('RestaurantsPage home', () => {
     uniqueVenuesPerQuery()
     renderPage('/restaurants')
 
-    expect(screen.getByRole('combobox', { name: 'Showing' })).toBeTruthy()
+    // The row resolves the traveller's position from the network address, so
+    // there is neither a locate button nor a "Near me" picker beside it.
+    expect(screen.queryByRole('combobox', { name: 'Showing' })).toBeNull()
     expect(screen.queryByRole('button', { name: /location/i })).toBeNull()
     expect(screen.queryByText(/Use my location/)).toBeNull()
+    expect(screen.queryByText(/Near me/)).toBeNull()
   })
 
   it('presents diner reviews in a tours-style stats rail with a read-more modal', () => {

@@ -97,11 +97,10 @@ vi.mock('../../hooks/usePlaces', () => ({
 }))
 
 // Where the "Nearby" sections measure from: the traveller's shared position
-// when there is one, otherwise a city — auto-detected from their network or
-// picked by hand. There is no location button to mock: the row fills itself.
+// when there is one, otherwise a city auto-detected from their network. There
+// is no location button and no city picker to mock: the row fills itself.
 let mockNearby: {
   city: string
-  setCity: (city: string | null) => void
   nearMe: boolean
   position: { lat: number; lng: number }
 }
@@ -126,7 +125,6 @@ describe('PlacesPage', () => {
   beforeEach(() => {
     mockNearby = {
       city: 'Accra',
-      setCity: vi.fn(),
       nearMe: false,
       position: { lat: 5.6037, lng: -0.187 },
     }
@@ -266,27 +264,11 @@ describe('PlacesPage', () => {
 
     expect(screen.getByRole('heading', { name: 'Places Nearby' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Nearby Place/ })).toBeInTheDocument()
-    // The picker is the only control: nothing to click to "allow" anything.
-    expect(screen.getByRole('combobox', { name: 'Showing' })).toBeInTheDocument()
+    // No picker and nothing to click to "allow" anything: the row measures
+    // from the position the network address resolved to.
+    expect(screen.queryByRole('combobox', { name: 'Showing' })).toBeNull()
     expect(screen.queryByRole('button', { name: /location/i })).toBeNull()
     expect(screen.queryByText(/Turn on location/)).toBeNull()
-  })
-
-  it('centres the row on the detected city and lists the others', () => {
-    renderPage()
-
-    const picker = screen.getByRole('combobox', { name: 'Showing' })
-    expect(picker).toHaveValue('Accra')
-    expect(screen.getAllByRole('option').map((option) => option.textContent))
-      .toEqual(['Accra', 'Kumasi', 'Takoradi', 'Cape Coast', 'Tamale', 'Ho'])
-  })
-
-  it('offers "Near me" once the traveller has shared a position', () => {
-    mockNearby = { ...mockNearby, nearMe: true }
-    renderPage()
-
-    expect(screen.getByRole('combobox', { name: 'Showing' })).toHaveValue('near-me')
-    expect(screen.getByRole('option', { name: 'Near me' })).toBeInTheDocument()
   })
 
   it('lists the ranked places when Nearby is opened from the sort menu', () => {

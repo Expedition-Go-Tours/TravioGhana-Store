@@ -31,7 +31,7 @@ import MoodCarousel, { type MoodCarouselItem } from '../components/MoodCarousel'
 import { fallbackImage as moodFallbackImage } from '../components/RestaurantMoodSection'
 import { regionImage } from '../lib/ghanaRegionImages'
 import { cuisineImage } from '../lib/cuisineImages'
-import { NEARBY_CITIES, useNearbyPlace } from '../hooks/useNearbyPlace'
+import { useNearbyPlace } from '../hooks/useNearbyPlace'
 import {
   useRestaurantVenuePage,
   useRestaurantVenues,
@@ -930,14 +930,12 @@ function RhomeCardRail({
   loading,
   to,
   section,
-  action,
 }: {
   title: string
   venues: RestaurantVenue[]
   loading?: boolean
   to: string
   section: string
-  action?: ReactNode
 }) {
   const railRef = useRef<HTMLDivElement | null>(null)
   if (!loading && venues.length === 0) return null
@@ -945,7 +943,7 @@ function RhomeCardRail({
     <RhomeSection
       title={title}
       railRef={railRef}
-      action={action ?? <Link className="rhome-link" to={to}>View all</Link>}
+      action={<Link className="rhome-link" to={to}>View all</Link>}
     >
       {loading
         ? Array.from({ length: 5 }).map((_, index) => <RestaurantCardSkeleton key={index} />)
@@ -1181,24 +1179,6 @@ function RestaurantHome() {
               near.nearMe
                 ? '/restaurants?sort=rating'
                 : `/restaurants?city=${encodeURIComponent(near.city)}`
-            }
-            action={
-              <div className="rhome-nearby">
-                <label className="rhome-nearby__city">
-                  Showing
-                  <select
-                    value={near.nearMe ? 'near-me' : near.city}
-                    onChange={(event) => near.setCity(event.target.value === 'near-me' ? null : event.target.value)}
-                  >
-                    {near.nearMe && <option value="near-me">Near me</option>}
-                    {NEARBY_CITIES.map((entry) => (
-                      <option key={entry.name} value={entry.name}>
-                        {entry.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              </div>
             }
           />
 

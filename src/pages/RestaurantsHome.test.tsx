@@ -126,7 +126,6 @@ vi.mock('../hooks/useNearbyPlace', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../hooks/useNearbyPlace')>()),
   useNearbyPlace: () => ({
     city: 'Accra',
-    setCity: () => {},
     nearMe: false,
     position: { lat: 5.6037, lng: -0.187 },
   }),
@@ -184,7 +183,7 @@ describe('RestaurantsPage homepage', () => {
       expect(screen.getByRole('heading', { name: heading })).toBeTruthy()
     }
 
-    expect(screen.getByRole('combobox', { name: 'Showing' })).toBeTruthy()
+    expect(screen.queryByRole('combobox', { name: 'Showing' })).toBeNull()
     expect(screen.queryByRole('button', { name: /location/i })).toBeNull()
   })
 })

@@ -1688,46 +1688,6 @@
   scroll-snap-align: start;
 }
 
-/* The city picker on the "Restaurants Near You" rail. No locate button: the
-   row resolves the traveller's position without asking. One row beside the
-   heading on a wide screen; its own row under it on a phone. */
-
-.rhome-nearby {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-}
-
-.rhome-nearby__city {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  color: var(--rv-muted);
-  font-size: 13px;
-  font-weight: 700;
-}
-
-.rhome-nearby__city select {
-  min-width: 0;
-  height: 36px;
-  padding: 0 10px;
-  border: 1px solid var(--rv-line);
-  border-radius: 10px;
-  background: #fff;
-  color: var(--rv-green);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.rhome-nearby__city select:focus-visible {
-  outline: 2px solid var(--rv-green);
-  outline-offset: 2px;
-}
-
 /* Owner banner */
 
 .rhome-banner {
@@ -1797,22 +1757,5 @@
     flex: none;
     order: 2;
     margin-left: auto;
-  }
-
-  .rhome-head__actions > .rhome-nearby {
-    order: 3;
-    flex: 1 0 100%;
-    gap: 8px;
-  }
-
-  .rhome-nearby__city {
-    flex: 1 1 auto;
-  }
-
-  .rhome-nearby__city select {
-    flex: 1 1 auto;
-    max-width: 100%;
-    height: 44px;
-    font-size: 14px;
   }
 }
