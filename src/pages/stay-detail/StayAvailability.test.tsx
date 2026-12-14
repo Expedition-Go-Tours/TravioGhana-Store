@@ -114,7 +114,7 @@ function state(overrides: Partial<StayAvailabilityState> = {}): StayAvailability
 
 function renderSection(overrides: Partial<Parameters<typeof StayAvailability>[0]> = {}) {
   const onSelectRoom = vi.fn()
-  render(
+  const { container } = render(
     <StayAvailability
       rooms={rooms}
       propertyFeatures={['Free WiFi', 'Pool']}
@@ -129,7 +129,7 @@ function renderSection(overrides: Partial<Parameters<typeof StayAvailability>[0]
       {...overrides}
     />,
   )
-  return { onSelectRoom }
+  return { onSelectRoom, container }
 }
 
 describe('StayAvailability — live Travio properties', () => {
@@ -194,6 +194,23 @@ describe('StayAvailability — live Travio properties', () => {
     expect(plan).toHaveAttribute('aria-pressed', 'true')
     fireEvent.click(plan)
     expect(onSelectRoom).toHaveBeenCalledWith('room-1', 'plan-1')
+  })
+
+  it('shows room card skeletons while availability is being checked', () => {
+    const { container } = renderSection({
+      availability: state({ isChecking: true }),
+      dateRange,
+      guestSelection: guests,
+      guestSummary: '1 room · 2 guests',
+    })
+
+    expect(screen.getByText('Checking live room availability…')).toBeInTheDocument()
+    expect(screen.getByText('Checking live availability for your dates…')).toBeInTheDocument()
+    expect(container.querySelectorAll('.sd-room-skeleton')).toHaveLength(2)
+    expect(container.querySelector('.sd-room-skeletons')).toHaveAttribute('role', 'status')
+    expect(container.querySelector('.sd-availability')).toHaveAttribute('aria-busy', 'true')
+    expect(screen.queryByRole('button', { name: /Standard rate/ })).not.toBeInTheDocument()
+    expect(screen.queryByText('No rooms available for these dates')).not.toBeInTheDocument()
   })
 
   it('shows the sold-out state when no rooms are available', () => {

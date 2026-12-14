@@ -101,6 +101,43 @@ function RoomFeatureStrip({
   )
 }
 
+function RoomAvailabilitySkeleton() {
+  return (
+    <div className="sd-room-skeletons" role="status" aria-live="polite">
+      <span className="sd-sr-only">Checking live room availability…</span>
+      {[0, 1].map((index) => (
+        <div className="sd-room-card sd-room-skeleton" key={index} aria-hidden="true">
+          <div className="sd-room-skeleton-head">
+            <div className="sd-skeleton-lines">
+              <span className="sd-skeleton-block sd-skeleton-title" />
+              <span className="sd-skeleton-block sd-skeleton-subtitle" />
+            </div>
+            <span className="sd-skeleton-block sd-skeleton-pill" />
+          </div>
+          <div className="sd-skeleton-meta">
+            <span className="sd-skeleton-block sd-skeleton-chip-sm" />
+          </div>
+          <div className="sd-skeleton-features">
+            {[0, 1, 2, 3].map((chip) => (
+              <span className="sd-skeleton-block sd-skeleton-chip" key={chip} />
+            ))}
+          </div>
+          <div className="sd-room-skeleton-plan">
+            <div className="sd-skeleton-lines">
+              <span className="sd-skeleton-block sd-skeleton-plan-title" />
+              <span className="sd-skeleton-block sd-skeleton-plan-sub" />
+            </div>
+            <div className="sd-skeleton-price">
+              <span className="sd-skeleton-block sd-skeleton-price-main" />
+              <span className="sd-skeleton-block sd-skeleton-price-sub" />
+            </div>
+          </div>
+        </div>
+      ))}
+    </div>
+  )
+}
+
 function RoomDirectory({
   rooms,
   propertyFeatures,
@@ -182,7 +219,12 @@ export default function StayAvailability({
   }
 
   return (
-    <section className="sd-availability" id="stay-availability" aria-labelledby="stay-availability-title">
+    <section
+      className="sd-availability"
+      id="stay-availability"
+      aria-labelledby="stay-availability-title"
+      aria-busy={hasSelection && availability.isChecking ? true : undefined}
+    >
       <div className="sd-section-heading-row">
         <div>
           <h2 id="stay-availability-title">Availability</h2>
@@ -229,15 +271,7 @@ export default function StayAvailability({
       ) : !checkoutEnabled ? (
         <RoomDirectory rooms={rooms} propertyFeatures={propertyFeatures} />
       ) : availability.isChecking && !availability.data ? (
-        <div className="sd-room-fallback" role="status">
-          <div className="sd-room-fallback-icon" aria-hidden="true">
-            <BedDouble size={22} />
-          </div>
-          <div className="sd-room-fallback-copy">
-            <h3>Checking live availability…</h3>
-            <p>We are checking the property&apos;s live room inventory for your dates.</p>
-          </div>
-        </div>
+        <RoomAvailabilitySkeleton />
       ) : availability.isError ? (
         <div className="sd-room-fallback is-sold-out">
           <div className="sd-room-fallback-icon" aria-hidden="true">
