@@ -1,15 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { CreditCard, Loader2, Lock, Wallet } from 'lucide-react'
+import { ExternalLink, Loader2, Lock, ShieldCheck } from 'lucide-react'
 import { toast } from 'sonner'
 import CheckoutElements, { type CheckoutElementsHandle } from '../booking/CheckoutElements'
+import PaymentMethodPicker from '../booking/PaymentMethodPicker'
+import paypalMark from '../../assets/icons/paypal2.svg'
 import type { ApiStayBooking } from '../../lib/staysApi'
 import { createStayPaymentIntent, createStayPaypalOrder } from '../../lib/staysApi'
 import { ApiError } from '../../lib/api'
+import type { PaymentMethod } from '../../lib/paymentSelection'
 import { formatUsd, paymentStatusLabel } from '../../lib/staysFormat'
 import { useAuthContext } from '../../context/AuthContext'
-
-type PayState = 'idle' | 'card' | 'paypal' | 'confirming'
 
 interface StayPaymentPanelProps {
   booking: ApiStayBooking
@@ -21,11 +22,9 @@ interface StayPaymentPanelProps {
 }
 
 /**
- * Provider choice + Stripe Payment Element for a marketplace stay.
- *
- * The booking and its StayPayment row are created by the checkout page; this
- * panel only turns the existing row into a charge. PayPal leaves the app for
- * approval and returns through /stays/payment/paypal/return.
+ * Payment method selection + provider-specific payment UI for a marketplace
+ * stay. Card uses Stripe's Payment Element; PayPal creates a hosted order and
+ * returns through /stays/payment/paypal/return.
  */
 export default function StayPaymentPanel({
   booking,
@@ -35,12 +34,17 @@ export default function StayPaymentPanel({
 }: StayPaymentPanelProps) {
   const navigate = useNavigate()
   const { promptSignIn } = useAuthContext()
-  const [provider, setProvider] = useState<'STRIPE' | 'PAYPAL'>('STRIPE')
-  const [state, setState] = useState<PayState>('idle')
+  const [method, setMethod] = useState<PaymentMethod>('card')
   const [clientSecret, setClientSecret] = useState<string | null>(null)
-  const [ready, setReady] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [cardLoading, setCardLoading] = useState(false)
+  const [cardReady, setCardReady] = useState(false)
+  const [confirming, setConfirming] = useState(false)
+  const [paypalRedirecting, setPaypalRedirecting] = useState(false)
+  const [cardError, setCardError] = useState<string | null>(null)
+  const [paypalError, setPaypalError] = useState<string | null>(null)
   const handleRef = useRef<CheckoutElementsHandle | null>(null)
+  const cardStartingRef = useRef(false)
+  const autoStartedRef = useRef(false)
 
   const amount = Number(booking.payment?.amount ?? booking.amount) || 0
   const paid = booking.paymentStatus === 'SUCCEEDED'
@@ -55,8 +59,10 @@ export default function StayPaymentPanel({
   }, [promptSignIn])
 
   const startCard = async () => {
-    setError(null)
-    setState('card')
+    if (cardStartingRef.current) return
+    cardStartingRef.current = true
+    setCardError(null)
+    setCardLoading(true)
     try {
       const result = await createStayPaymentIntent(booking.id)
       if (result.alreadyPaid) {
@@ -66,50 +72,67 @@ export default function StayPaymentPanel({
       }
       if (!result.clientSecret) throw new Error('Stripe did not return a client secret.')
       setClientSecret(result.clientSecret)
-      setState('idle')
     } catch (err) {
-      setError(handleApiError(err))
-      setState('idle')
+      setCardError(handleApiError(err))
+    } finally {
+      cardStartingRef.current = false
+      setCardLoading(false)
     }
   }
 
   const startPaypal = async () => {
-    setError(null)
-    setState('paypal')
+    if (paypalRedirecting) return
+    setPaypalError(null)
+    setPaypalRedirecting(true)
     try {
       const result = await createStayPaypalOrder(booking.id)
       if (result.alreadyPaid) {
         toast.success('This stay is already paid.')
         onRefresh?.()
+        setPaypalRedirecting(false)
         return
       }
       if (!result.approvalUrl) throw new Error('PayPal did not return an approval link.')
       window.location.assign(result.approvalUrl)
     } catch (err) {
-      setError(handleApiError(err))
-      setState('idle')
+      setPaypalError(handleApiError(err))
+      setPaypalRedirecting(false)
     }
   }
 
-  const autoStartedRef = useRef(false)
   useEffect(() => {
-    if (!checkout || autoStartedRef.current) return
+    if (paid || cancelled || autoStartedRef.current) return
     autoStartedRef.current = true
     void startCard()
-    // The auto-open is a one-shot for the checkout step; provider changes are
-    // user-driven from here.
+    // Card is the default method, so prepare its Payment Element on mount.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [checkout])
+  }, [])
+
+  const handleMethodChange = (next: PaymentMethod) => {
+    if (next === method || confirming || paypalRedirecting) return
+    setMethod(next)
+    setCardError(null)
+    setPaypalError(null)
+    if (next === 'paypal') {
+      handleRef.current = null
+      setCardReady(false)
+    } else if (!clientSecret && !cardStartingRef.current) {
+      void startCard()
+    }
+  }
 
   const confirmCard = async () => {
     const handle = handleRef.current
-    if (!handle) return
-    setError(null)
-    setState('confirming')
+    if (!handle) {
+      setCardError('Card form is still loading. Please try again.')
+      return
+    }
+    setCardError(null)
+    setConfirming(true)
     const result = await handle.confirm()
     if (result.error) {
-      setError(result.error.message || 'Card payment could not be completed.')
-      setState('idle')
+      setCardError(result.error.message || 'Card payment could not be completed.')
+      setConfirming(false)
       return
     }
     navigate(`/stays/bookings/${encodeURIComponent(booking.id)}?payment=processing&provider=stripe`)
@@ -155,68 +178,118 @@ export default function StayPaymentPanel({
         </div>
       </div>
 
-      {(!clientSecret || checkout) && (
-        <div className="mt-4 grid gap-3 sm:grid-cols-2">
-          <button
-            type="button"
-            onClick={() => { setProvider('STRIPE'); if (!clientSecret) void startCard() }}
-            disabled={state !== 'idle'}
-            className={`flex items-center justify-between rounded-lg border p-4 text-left transition ${
-              provider === 'STRIPE' ? 'border-emerald-500 bg-emerald-50' : 'border-slate-200 hover:border-slate-300'
-            } disabled:opacity-60`}
-          >
-            <span className="flex items-center gap-2 text-sm font-semibold text-slate-900">
-              <CreditCard size={18} /> Card
-            </span>
-            {state === 'card' ? <Loader2 size={16} className="animate-spin" /> : <span className="text-xs text-slate-500">Stripe</span>}
-          </button>
-          <button
-            type="button"
-            onClick={() => { setProvider('PAYPAL'); void startPaypal() }}
-            disabled={state !== 'idle'}
-            className={`flex items-center justify-between rounded-lg border p-4 text-left transition ${
-              provider === 'PAYPAL' ? 'border-emerald-500 bg-emerald-50' : 'border-slate-200 hover:border-slate-300'
-            } disabled:opacity-60`}
-          >
-            <span className="flex items-center gap-2 text-sm font-semibold text-slate-900">
-              <Wallet size={18} /> PayPal
-            </span>
-            {state === 'paypal' ? <Loader2 size={16} className="animate-spin" /> : <span className="text-xs text-slate-500">PayPal</span>}
-          </button>
+      <div className="mt-4">
+        <p className="mb-3 text-sm font-bold tracking-tight text-slate-900">
+          Choose payment method
+        </p>
+        <PaymentMethodPicker
+          value={method}
+          onChange={handleMethodChange}
+          disabled={confirming || paypalRedirecting}
+        />
+      </div>
+
+      {method === 'card' && (
+        <div className="mt-5 space-y-4">
+          {clientSecret ? (
+            <>
+              <CheckoutElements
+                clientSecret={clientSecret}
+                returnUrl={`${window.location.origin}/stays/bookings/${encodeURIComponent(booking.id)}?payment=processing&provider=stripe`}
+                email={booking.guestEmail}
+                onReady={(handle) => {
+                  handleRef.current = handle
+                  setCardReady(true)
+                }}
+              />
+              {cardError && (
+                <p role="alert" className="rounded-lg bg-rose-50 px-4 py-3 text-sm text-rose-700">
+                  {cardError}
+                </p>
+              )}
+              <button
+                type="button"
+                onClick={() => void confirmCard()}
+                disabled={!cardReady || confirming}
+                className="flex w-full items-center justify-center gap-2 rounded-full bg-emerald-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {confirming ? <Loader2 size={16} className="animate-spin" /> : <Lock size={16} />}
+                {checkout ? 'Complete booking' : `Pay ${formatUsd(amount)}`}
+              </button>
+              <p className="text-center text-xs text-slate-500">
+                Card details are handled by Stripe. Travio never stores them.
+              </p>
+            </>
+          ) : cardError ? (
+            <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">
+              <p role="alert">{cardError}</p>
+              <button
+                type="button"
+                onClick={() => void startCard()}
+                disabled={cardLoading}
+                className="mt-3 inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-xs font-semibold text-rose-700 ring-1 ring-rose-200 transition hover:bg-rose-100 disabled:opacity-60"
+              >
+                {cardLoading ? <Loader2 size={14} className="animate-spin" /> : null}
+                Try card payment again
+              </button>
+            </div>
+          ) : (
+            <div
+              role="status"
+              className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600"
+            >
+              <Loader2 size={16} className="animate-spin text-emerald-600" />
+              Preparing secure card payment…
+            </div>
+          )}
         </div>
       )}
 
-      {clientSecret && (
-        <div className="mt-5 space-y-4">
-          <CheckoutElements
-            clientSecret={clientSecret}
-            returnUrl={`${window.location.origin}/stays/bookings/${encodeURIComponent(booking.id)}?payment=processing&provider=stripe`}
-            email={booking.guestEmail}
-            onReady={(handle) => {
-              handleRef.current = handle
-              setReady(true)
-            }}
-          />
+      {method === 'paypal' && (
+        <div className="mt-5 space-y-4 rounded-xl border border-slate-200 bg-slate-50/60 p-4">
+          <div className="flex items-start gap-3">
+            <img src={paypalMark} alt="" aria-hidden="true" className="size-9 shrink-0" />
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-slate-900">Continue with PayPal</p>
+              <p className="mt-1 text-sm leading-relaxed text-slate-600">
+                You&apos;ll be redirected to PayPal to approve {formatUsd(amount)} securely. Your
+                room stays held while you finish, and you&apos;ll return to Travio to confirm the
+                payment.
+              </p>
+            </div>
+          </div>
+          {paypalError && (
+            <p role="alert" className="rounded-lg bg-rose-50 px-4 py-3 text-sm text-rose-700">
+              {paypalError}
+            </p>
+          )}
           <button
             type="button"
-            onClick={() => void confirmCard()}
-            disabled={!ready || state === 'confirming'}
+            onClick={() => void startPaypal()}
+            disabled={paypalRedirecting}
             className="flex w-full items-center justify-center gap-2 rounded-full bg-emerald-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {state === 'confirming' ? <Loader2 size={16} className="animate-spin" /> : <Lock size={16} />}
-            {checkout ? 'Complete booking' : `Pay ${formatUsd(amount)}`}
+            {paypalRedirecting ? (
+              <Loader2 size={16} className="animate-spin" />
+            ) : (
+              <ExternalLink size={16} />
+            )}
+            {paypalRedirecting
+              ? 'Redirecting to PayPal…'
+              : `Pay with PayPal — ${formatUsd(amount)}`}
           </button>
           <p className="text-center text-xs text-slate-500">
-            Card details are handled by Stripe. Travio never stores them.
+            PayPal handles your payment details. Travio never stores them.
           </p>
         </div>
       )}
 
-      {error && (
-        <p role="alert" className="mt-4 rounded-lg bg-rose-50 px-4 py-3 text-sm text-rose-700">
-          {error}
+      <div className="mt-4 flex items-center gap-2.5 rounded-xl border border-emerald-200/50 bg-emerald-50/60 px-4 py-2.5">
+        <ShieldCheck className="size-[18px] shrink-0 text-emerald-600" />
+        <p className="text-[13px] font-medium leading-relaxed text-emerald-800">
+          Your payment is secure. We use Stripe and PayPal to keep your information safe.
         </p>
-      )}
+      </div>
     </div>
   )
 }
