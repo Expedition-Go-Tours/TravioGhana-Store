@@ -1438,148 +1438,121 @@
   }
 }
 
-/* ===== MOBILE RESULTS: horizontal cards, same as the tours listing =====
-   Below 640px the restaurants results grid uses the tours page's compact
-   side-by-side card: image on the left (~35%), details on the right. The
-   default vertical restaurant card stays everywhere else (homepage rails,
-   wishlist, desktop results). */
+/* ===== MOBILE RESULTS: compact horizontal cards, same as tours =====
+   Below 640px the restaurants results grid uses a compact side-by-side card:
+   photo on the left, name/score and meta stacked in the middle. The default
+   vertical restaurant card stays everywhere else (homepage rails, wishlist,
+   desktop results). */
 @media (max-width: 640px) {
   .restaurants-grid {
     gap: 12px;
   }
 
-  .restaurants-grid .tour-card {
-    flex-direction: row;
-    max-height: none;
+  .restaurants-grid .rv-card {
+    display: flex;
+    align-items: stretch;
+    gap: 11px;
+    height: 128px;
+    padding: 7px;
+    overflow: hidden;
+    border: 1px solid #e1e8e3;
+    border-radius: 14px;
+    background: #fff;
   }
 
-  /* Outrank RestaurantCard.css's `height: 180px` on the image so the photo
-     fills the card height like the tour card's does. */
-  .restaurants-grid .restaurant-card .tour-card-image {
-    width: 35%;
+  .restaurants-grid .rv-card__photo {
+    flex: 0 0 38%;
+    width: 38%;
     height: auto;
-    flex-shrink: 0;
+    aspect-ratio: auto;
+    border-radius: 10px;
   }
 
-  .restaurants-grid .tour-card-body {
+  .restaurants-grid .rv-card__caption {
+    display: flex;
     flex: 1;
-    min-width: 0;
-    padding: 10px 12px;
+    flex-direction: column;
     justify-content: center;
-  }
-
-  .restaurants-grid .tour-card-title {
-    font-size: 13px;
-    line-height: 1.35;
-    -webkit-line-clamp: 2;
-  }
-
-  .restaurants-grid .tour-card-meta {
     gap: 4px;
+    width: auto;
+    min-width: 0;
+    padding: 2px 2px 2px 0;
   }
 
-  .restaurants-grid .tour-card-badge {
-    font-size: 10px;
-    padding: 3px 6px;
-    gap: 3px;
-  }
-
-  .restaurants-grid .tour-card-badge svg {
-    width: 10px;
-    height: 10px;
-  }
-
-  .restaurants-grid .tour-card-rating-value {
-    font-size: 13px;
-  }
-
-  .restaurants-grid .tour-card-rating-reviews {
-    font-size: 11px;
-  }
-
-  .restaurants-grid .tour-card-bottom {
+  .restaurants-grid .rv-card__row {
+    align-items: baseline;
     gap: 6px;
   }
 
-  .restaurants-grid .tour-card-sellout-tag,
-  .restaurants-grid .tour-card-special-offer,
-  .restaurants-grid .tour-card-new-pill {
-    font-size: 9px;
-    padding: 3px 6px;
+  .restaurants-grid .rv-card__name {
+    flex: 1 1 auto;
+    overflow: hidden;
+    font-size: 14px;
+    line-height: 1.25;
+    letter-spacing: -0.02em;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
   }
 
-  .restaurants-grid .tour-card-image-type-badge {
-    font-size: 9px;
-    padding: 2px 6px;
+  .restaurants-grid .rv-card__rate {
+    font-size: 12px;
   }
 
-  .restaurants-grid .tour-card-image-type-badge svg {
-    width: 9px;
-    height: 9px;
+  .restaurants-grid .rv-card__rate-count {
+    margin-left: 2px;
+    font-size: 10.5px;
   }
 
-  .restaurants-grid .tour-card-wishlist {
-    width: 30px;
-    height: 30px;
+  .restaurants-grid .rv-card__meta {
+    margin-top: 0;
+    font-size: 12px;
+  }
+
+  .restaurants-grid .rv-card__heart {
     top: 6px;
     right: 6px;
+    width: 27px;
+    height: 27px;
+    box-shadow: 0 2px 8px rgb(16 24 40 / 16%);
   }
 
-  .restaurants-grid .tour-card-wishlist svg {
-    width: 12px;
-    height: 12px;
+  .restaurants-grid .rv-card__heart svg {
+    width: 13px;
+    height: 13px;
   }
 
-  .restaurants-grid .restaurant-skeleton,
-  .restaurants-grid .tour-card-skeleton {
-    flex-direction: row;
+  .restaurants-grid .rv-card__badge {
+    top: 6px;
+    left: 6px;
+    max-width: calc(100% - 38px);
+    overflow: hidden;
+    padding: 2px 5px;
+    font-size: 8.5px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
-  .restaurants-grid .restaurant-skeleton .tour-card-image,
-  .restaurants-grid .tour-card-skeleton .tour-card-skeleton-image,
-  .restaurants-grid .tour-card-skeleton-image {
-    width: 35%;
-    height: auto;
-    flex-shrink: 0;
+  .restaurants-grid .rv-card__no-image {
+    gap: 3px;
+    padding: 6px;
+    font-size: 10px;
+    text-align: center;
   }
-}
 
-/* Phone cuisine results: lock the row height so the photo (which stretches to
-   the card) stops inflating the card. 164px keeps location, two-line title,
-   one chip row and the price/rating footer without clipping. */
-@media (max-width: 640px) {
-  .restaurants-grid .tour-card {
-    /* Grid items resolve min-height:auto to their min-content height, which the
-       stretched photo inflates past the row cap — reset it. */
+  .restaurants-grid .rv-card__no-image span {
+    font-size: 16px;
+  }
+
+  .restaurants-grid .rv-card__dots {
+    bottom: 6px;
+  }
+
+  /* Loading placeholder occupies the same horizontal box as a real card. */
+  .restaurants-grid > .restaurant-skeleton {
     min-height: 0;
-    height: 164px;
-    max-height: 164px;
-  }
-
-  .restaurants-grid .restaurant-card .tour-card-image {
-    width: 35%;
-    height: 100%;
-    max-height: none;
-  }
-
-  .restaurants-grid .tour-card-body {
-    justify-content: flex-start;
-    gap: 2px;
-    padding: 9px 11px;
-  }
-
-  .restaurants-grid .tour-card-title {
-    margin: 0;
-    font-size: 13px;
-    line-height: 1.3;
-  }
-
-  .restaurants-grid .stay-card__features {
-    margin-top: 2px;
-  }
-
-  .restaurants-grid .stay-card__footer {
-    margin-top: auto;
+    height: 128px;
+    border-radius: 14px;
   }
 }
 
