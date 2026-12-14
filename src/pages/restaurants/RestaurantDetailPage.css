@@ -519,6 +519,175 @@ a.rvd-meta-item:hover {
   margin-left: auto;
 }
 
+.rvd-love__rail--highlight {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.rvd-love__card--highlight {
+  background: #f7fdf9;
+  box-shadow: 0 10px 24px -22px rgb(16 24 40 / 40%), inset 0 0 0 1px #cdebd7;
+}
+
+.rvd-love__card > .rvd-love__tag {
+  margin-top: 0;
+  align-self: flex-start;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #e7f6ec;
+  color: var(--bv-forest, #065f46);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+/* Imported saved guest excerpts — a separate block so outside scores never
+   read as Travio's own reviews. */
+.rvd-external {
+  margin-bottom: 18px;
+  padding: 18px;
+  border: 1px solid var(--bv-border, #eceef2);
+  border-radius: 16px;
+  background: #fbfcfd;
+}
+
+.rvd-external__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 14px;
+}
+
+.rvd-external__head h3 {
+  margin: 0;
+  color: var(--bv-ink, #101828);
+  font-family: var(--font-heading, 'Manrope', sans-serif);
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1.3;
+}
+
+.rvd-external__score {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  color: var(--bv-muted, #667085);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.rvd-external__score strong {
+  color: var(--bv-ink, #101828);
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.rvd-external__list {
+  display: grid;
+  gap: 10px;
+}
+
+.rvd-external__card {
+  padding: 14px 16px;
+  border: 1px solid var(--bv-border, #eceef2);
+  border-radius: 14px;
+  background: #fff;
+}
+
+.rvd-external__card--highlight {
+  border-color: #b8dfc7;
+  background: #f7fdf9;
+}
+
+.rvd-external__card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.rvd-external__card-head > div {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.rvd-external__card-head strong {
+  color: var(--bv-ink, #101828);
+  font-size: 13.5px;
+}
+
+.rvd-external__card-head span {
+  color: var(--bv-muted, #667085);
+  font-size: 11.5px;
+}
+
+.rvd-external__badge {
+  flex: none;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #f2f4f7;
+  color: #475467 !important;
+  font-size: 11px !important;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.rvd-external__card--highlight .rvd-external__badge {
+  background: #e7f6ec;
+  color: var(--bv-forest, #065f46) !important;
+}
+
+.rvd-external__card h4 {
+  margin: 8px 0 4px;
+  color: var(--bv-ink, #101828);
+  font-size: 14.5px;
+  font-weight: 800;
+  line-height: 1.3;
+}
+
+.rvd-external__card p {
+  margin: 0;
+  color: var(--bv-text, #344054);
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+
+.rvd-external__unrated {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #f2f4f7;
+  color: #667085;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.rvd-external__note {
+  margin: 12px 0 0;
+  color: var(--bv-muted, #667085);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.rvd-review__stars--unrated {
+  color: var(--bv-muted, #667085);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+@media (max-width: 640px) {
+  .rvd-external__head {
+    flex-direction: column;
+  }
+}
+
 /* Traveler photos strip above the review list (Tripadvisor parity). */
 
 .rvd-photos-strip {

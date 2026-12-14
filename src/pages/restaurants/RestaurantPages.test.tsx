@@ -270,6 +270,70 @@ describe('RestaurantDetailPage', () => {
     expect(card.querySelector('.rvd-review-bubble')).toBeNull()
   })
 
+  it('shows saved guest comments separately and features the highlight when Travio has no reviews', () => {
+    const highlight = {
+      ...review,
+      id: 'ext-h',
+      rating: 5,
+      title: 'Live music and sound',
+      body: 'The band and singers were worth the entrance fee 150',
+      source: 'IMPORTED',
+      verified: false,
+      externalSource: 'TRIPADVISOR' as const,
+      isHighlight: true,
+      author: { name: 'Tripadvisor reviewer', photoURL: null },
+    }
+    const unrated = {
+      ...review,
+      id: 'ext-u',
+      rating: null,
+      title: 'Guest impression',
+      body: 'No score recorded.',
+      source: 'IMPORTED',
+      verified: false,
+      externalSource: 'GOOGLE_MAPS' as const,
+      isHighlight: false,
+      author: { name: 'Google Maps reviewer', photoURL: null },
+    }
+    mocks.useRestaurantVenueReviews.mockReturnValue({
+      data: {
+        pages: [
+          {
+            venueId: 'v1',
+            reviews: [],
+            externalReviews: [highlight, unrated],
+            highlight,
+            externalSummary: {
+              rating: 5,
+              reviewCount: 2,
+              sources: { TRIPADVISOR: 1, GOOGLE_MAPS: 1 },
+            },
+            distribution: venue.distribution,
+            pagination: { limit: 10, hasMore: false, nextCursor: null },
+          },
+        ],
+      },
+      isPending: false,
+      isError: false,
+      isFetchingNextPage: false,
+      hasNextPage: false,
+      fetchNextPage: vi.fn(),
+      refetch: vi.fn(),
+    })
+
+    renderAt('/restaurants/the-place', '/restaurants/:slug', <RestaurantDetailPage />)
+
+    expect(
+      screen.getByRole('heading', {
+        name: 'Saved guest comments from Tripadvisor and Google Maps',
+      }),
+    ).toBeInTheDocument()
+    expect(screen.getByText('Highlight · Tripadvisor')).toBeInTheDocument()
+    expect(screen.getAllByText('Live music and sound').length).toBeGreaterThan(0)
+    expect(screen.getByText('No rating recorded')).toBeInTheDocument()
+    expect(screen.getByText(/not included in Travio's rating/)).toBeInTheDocument()
+  })
+
   it('matches the TripAdvisor photo mosaic and opens the lightbox', async () => {
     mocks.useRestaurantVenue.mockReturnValue({
       data: {

@@ -254,6 +254,15 @@ function reviewInitial(name: string | null): string {
   return (name?.trim()[0] || 'D').toUpperCase()
 }
 
+const EXTERNAL_SOURCE_LABELS: Record<string, string> = {
+  TRIPADVISOR: 'Tripadvisor',
+  GOOGLE_MAPS: 'Google Maps',
+}
+
+function externalSourceLabel(source: string | null | undefined): string {
+  return EXTERNAL_SOURCE_LABELS[source || ''] || 'Web review'
+}
+
 function ReviewCard({
   review,
   slug,
@@ -313,16 +322,20 @@ function ReviewCard({
         </div>
       </header>
 
-      <div className="rvd-review__stars">
-        <StarRating
-          value={review.rating}
-          size={18}
-          gap={2}
-          filledColor="#179237"
-          emptyColor="#e5e7eb"
-          ariaLabel={`${review.rating} out of 5 stars`}
-        />
-      </div>
+      {review.rating != null ? (
+        <div className="rvd-review__stars">
+          <StarRating
+            value={review.rating}
+            size={18}
+            gap={2}
+            filledColor="#179237"
+            emptyColor="#e5e7eb"
+            ariaLabel={`${review.rating} out of 5 stars`}
+          />
+        </div>
+      ) : (
+        <div className="rvd-review__stars rvd-review__stars--unrated">No rating recorded</div>
+      )}
 
       {review.title && <h3>{review.title}</h3>}
       {review.body && <p>{review.body}</p>}
@@ -536,6 +549,10 @@ export default function RestaurantDetailPage() {
     () => reviewsQuery.data?.pages.flatMap((page) => page.reviews) ?? [],
     [reviewsQuery.data],
   )
+  const firstReviewsPage = reviewsQuery.data?.pages?.[0] ?? null
+  const externalReviews = firstReviewsPage?.externalReviews ?? []
+  const externalSummary = firstReviewsPage?.externalSummary ?? null
+  const highlightReview = firstReviewsPage?.highlight ?? null
   const distribution =
     reviewsQuery.data?.pages[0]?.distribution ?? venue?.distribution ?? null
   const distributionTotal = distribution
@@ -556,14 +573,14 @@ export default function RestaurantDetailPage() {
         .some((value) => String(value).toLowerCase().includes(needle))
     })
     return [...filtered].sort((a, b) => {
-      if (reviewSort === 'highest') return b.rating - a.rating
-      if (reviewSort === 'lowest') return a.rating - b.rating
+      if (reviewSort === 'highest') return (b.rating ?? 0) - (a.rating ?? 0)
+      if (reviewSort === 'lowest') return (a.rating ?? 0) - (b.rating ?? 0)
       return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
     })
   }, [reviews, reviewRating, reviewSearch, reviewSort])
 
   const recentLoved = useMemo(
-    () => reviews.filter((review) => review.rating >= 4).slice(0, 3),
+    () => reviews.filter((review) => review.rating != null && review.rating >= 4).slice(0, 3),
     [reviews],
   )
 
@@ -1075,12 +1092,26 @@ export default function RestaurantDetailPage() {
                 <div className="rvd-love__rail">
                   {recentLoved.map((review) => (
                     <article key={review.id} className="rvd-love__card">
-                      <StarRating value={review.rating} size={14} />
+                      <StarRating value={review.rating ?? 0} size={14} />
                       <h3>{review.title || 'A recent visit'}</h3>
                       <p>{review.body}</p>
                       <span>{review.author.name ?? 'Travio diner'}</span>
                     </article>
                   ))}
+                </div>
+              ) : highlightReview ? (
+                <div className="rvd-love__rail rvd-love__rail--highlight">
+                  <article className="rvd-love__card rvd-love__card--highlight">
+                    <span className="rvd-love__tag">
+                      Highlight · {externalSourceLabel(highlightReview.externalSource)}
+                    </span>
+                    {highlightReview.rating != null && (
+                      <StarRating value={highlightReview.rating} size={14} />
+                    )}
+                    <h3>{highlightReview.title || 'A diner highlight'}</h3>
+                    <p>{highlightReview.body}</p>
+                    <span>{externalSourceLabel(highlightReview.externalSource)}</span>
+                  </article>
                 </div>
               ) : external ? (
                 <div className="rvd-love__external">
@@ -1178,6 +1209,72 @@ export default function RestaurantDetailPage() {
                   <PenLine size={15} aria-hidden="true" /> Write a review
                 </Link>
               </div>
+
+              {externalReviews.length > 0 && (
+                <section className="rvd-external" aria-labelledby="rvd-external-title">
+                  <div className="rvd-external__head">
+                    <div>
+                      <span className="rvd-eyebrow">From around the web</span>
+                      <h3 id="rvd-external-title">
+                        Saved guest comments from Tripadvisor and Google Maps
+                      </h3>
+                    </div>
+                    {externalSummary && externalSummary.reviewCount > 0 && (
+                      <div className="rvd-external__score">
+                        {externalSummary.rating != null && (
+                          <>
+                            <strong>{externalSummary.rating.toFixed(1)}</strong>
+                            <StarRating value={externalSummary.rating} size={14} />
+                          </>
+                        )}
+                        <span>
+                          {externalSummary.reviewCount}{' '}
+                          {externalSummary.reviewCount === 1 ? 'comment' : 'comments'}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="rvd-external__list">
+                    {externalReviews.map((review) => (
+                      <article
+                        key={review.id}
+                        className={`rvd-external__card${review.isHighlight ? ' rvd-external__card--highlight' : ''}`}
+                      >
+                        <header className="rvd-external__card-head">
+                          <div>
+                            <strong>{externalSourceLabel(review.externalSource)}</strong>
+                            <span>Saved guest comment</span>
+                          </div>
+                          <span className="rvd-external__badge">
+                            {review.isHighlight ? 'Highlight' : 'Guest excerpt'}
+                          </span>
+                        </header>
+                        {review.rating != null ? (
+                          <StarRating
+                            value={review.rating}
+                            size={15}
+                            gap={2}
+                            filledColor="#179237"
+                            emptyColor="#e5e7eb"
+                            ariaLabel={`${review.rating} out of 5 stars`}
+                          />
+                        ) : (
+                          <span className="rvd-external__unrated">No rating recorded</span>
+                        )}
+                        {review.title && <h4>{review.title}</h4>}
+                        {review.body && <p>“{review.body}”</p>}
+                      </article>
+                    ))}
+                  </div>
+
+                  <p className="rvd-external__note">
+                    Quoted excerpts of published guest comments from Tripadvisor and Google Maps, via
+                    Top-Rated.Online. Scores belong to the individual reviews and are not included in
+                    Travio's rating.
+                  </p>
+                </section>
+              )}
 
               <div className={`rvd-review-summary${subScores.length ? '' : ' rvd-review-summary--no-subs'}`}>
                 <div className="rvd-review-summary__score">

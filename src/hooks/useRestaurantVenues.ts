@@ -99,7 +99,7 @@ export interface RestaurantVenuePage {
 
 export interface RestaurantVenueReview {
   id: string
-  rating: number
+  rating: number | null
   foodRating: number | null
   serviceRating: number | null
   atmosphereRating: number | null
@@ -111,14 +111,29 @@ export interface RestaurantVenueReview {
   visitedAt: string | null
   source: string
   verified: boolean
+  /** Set on imported saved guest excerpts: the external site they came from. */
+  externalSource?: 'TRIPADVISOR' | 'GOOGLE_MAPS' | null
+  /** The one selected entry featured for this restaurant. */
+  isHighlight?: boolean
   helpfulCount: number
   author: { name: string | null; photoURL: string | null }
   createdAt: string
 }
 
+export interface RestaurantVenueExternalReviewSummary {
+  rating: number | null
+  reviewCount: number
+  sources: { TRIPADVISOR: number; GOOGLE_MAPS: number }
+}
+
 export interface RestaurantVenueReviewsPage {
   venueId: string
   reviews: RestaurantVenueReview[]
+  /** Published saved guest excerpts, highlight first. Never includes samples. */
+  externalReviews?: RestaurantVenueReview[]
+  /** The selected highlight for this restaurant, if published. */
+  highlight?: RestaurantVenueReview | null
+  externalSummary?: RestaurantVenueExternalReviewSummary
   distribution: RestaurantDistribution
   pagination: {
     limit: number
