@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { readGated, writeGated } from './consentGatedStorage'
+import type { PlaceTag } from '../hooks/usePlaces'
 
 export interface RecentPlace {
   /** Venue id, when the history entry was recorded after this field existed. */
@@ -20,6 +21,7 @@ export interface RecentPlace {
   startingPrice?: number | null
   tourCount?: number
   about?: string | null
+  tags?: PlaceTag[]
   viewedAt: number
 }
 

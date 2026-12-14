@@ -490,6 +490,7 @@ export default function PlaceDetailPage() {
       startingPrice: place.startingPrice ?? null,
       tourCount: place.tourCount ?? 0,
       about: place.about ?? null,
+      tags: place.tags ?? [],
     })
   }, [place])
 

@@ -29,6 +29,7 @@ import BrowseResultsHeader from '../components/BrowseResultsHeader'
 import RestaurantCard from '../components/RestaurantCard'
 import MoodCarousel, { type MoodCarouselItem } from '../components/MoodCarousel'
 import ExploreSidebarModal, { type ExploreSidebarItem } from '../components/ExploreSidebarModal'
+import RestaurantContinueExploringSection from '../components/RestaurantContinueExploringSection'
 import { fallbackImage as moodFallbackImage } from '../components/RestaurantMoodSection'
 import { regionImage } from '../lib/ghanaRegionImages'
 import { cuisineImage } from '../lib/cuisineImages'
@@ -1206,6 +1207,8 @@ function RestaurantHome() {
 
       <VerticalPageTransition className="vertical-page-content">
         <main className="restaurants-page__main">
+          <RestaurantContinueExploringSection />
+
           <MoodCarousel
             title="Explore by Cuisine"
             items={cuisineTiles.length > 0 ? cuisineTiles : null}

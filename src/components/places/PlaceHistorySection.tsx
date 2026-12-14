@@ -27,6 +27,7 @@ function toPlaceSummary(item: RecentPlace): PlaceSummary {
     tripadvisorRating: item.tripadvisorRating ?? null,
     tripadvisorReviewCount: item.tripadvisorReviewCount ?? null,
     startingPrice: item.startingPrice ?? null,
+    tags: item.tags,
   }
 }
 
