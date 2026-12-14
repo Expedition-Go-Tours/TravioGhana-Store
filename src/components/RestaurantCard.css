@@ -297,6 +297,13 @@
   }
 }
 
+@media (max-width: 530px) {
+  .rv-card__photo,
+  .rv-card__photo--skeleton {
+    aspect-ratio: 1.45;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .rv-card__photo--skeleton,
   .rv-skel-line {

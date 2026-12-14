@@ -3,8 +3,8 @@
 
 @media (max-width: 768px) {
   .recently-explored-rail .card-rail__item {
-    flex: 0 0 min(242px, calc(100vw - 72px));
-    width: min(242px, calc(100vw - 72px));
+    flex: 0 0 min(320px, calc(100vw - 56px));
+    width: min(320px, calc(100vw - 56px));
   }
 
   .recently-explored-rail .card-rail__track {

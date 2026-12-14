@@ -395,3 +395,10 @@
     min-width: 260px;
   }
 }
+
+@media (max-width: 530px) {
+  .mood-section--embedded .mood-card-wrap {
+    width: min(242px, calc(100vw - 88px));
+    min-width: min(242px, calc(100vw - 88px));
+  }
+}

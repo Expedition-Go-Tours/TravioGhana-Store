@@ -54,7 +54,7 @@ export default function PlaceHistorySection() {
       title="Continue Exploring"
       className="recently-explored-rail"
       headingVariant="places"
-      cardWidth={isMobile ? 242 : isTablet ? 420 : 460}
+      cardWidth={isMobile ? 320 : isTablet ? 420 : 460}
     >
       {places.map(({ place, viewedAt }, index) => (
         <motion.div

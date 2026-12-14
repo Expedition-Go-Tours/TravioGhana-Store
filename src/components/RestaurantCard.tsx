@@ -211,7 +211,7 @@ export default function RestaurantCard({ venue, section, position }: RestaurantC
                     width={420}
                     height={310}
                     fit="crop"
-                    sizes="(max-width: 640px) 78vw, (max-width: 900px) 48vw, (max-width: 1180px) 32vw, 23vw"
+                    sizes="(max-width: 530px) 242px, (max-width: 730px) 48vw, (max-width: 1180px) 32vw, 23vw"
                     loading={index === current && index === 0 ? 'eager' : 'lazy'}
                   />
                 )}

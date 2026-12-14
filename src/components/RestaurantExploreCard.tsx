@@ -136,7 +136,7 @@ export default function RestaurantExploreCard({
             src={image}
             alt={venue.name}
             width={180}
-            sizes="(max-width: 768px) 96px, 180px"
+            sizes="(max-width: 768px) 112px, 180px"
             fit="crop"
             onError={() => setFailedSrc(image)}
           />
@@ -214,8 +214,7 @@ export default function RestaurantExploreCard({
             </span>
           )}
           <span className="xp-card__cta">
-            <span className="restaurant-xp-card__cta-full">View restaurant</span>
-            <span className="restaurant-xp-card__cta-short">View</span>
+            View restaurant
             <ArrowRight size={13} strokeWidth={2.3} aria-hidden="true" />
           </span>
         </div>
