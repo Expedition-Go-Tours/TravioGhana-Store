@@ -149,6 +149,19 @@ describe('StayAvailability — live Travio properties', () => {
     expect(screen.getAllByText('Flat-screen TV').length).toBeGreaterThan(0)
     expect(screen.getAllByText('Free WiFi').length).toBeGreaterThan(0)
     expect(screen.getAllByText('Pool').length).toBeGreaterThan(0)
+    const iconClass = (label: string) => screen
+      .getAllByText(label)[0]
+      .closest('.sd-room-feature')
+      ?.querySelector('svg')
+      ?.getAttribute('class') || ''
+    expect(iconClass('Private bathroom')).toContain('lucide-bath')
+    expect(iconClass('1 Queen Size Bed')).toContain('lucide-bed-double')
+    expect(iconClass('28 m²')).toContain('lucide-ruler')
+    expect(iconClass('Room only')).toContain('lucide-utensils')
+    expect(iconClass('Air conditioning')).toContain('lucide-snowflake')
+    expect(iconClass('Flat-screen TV')).toContain('lucide-tv')
+    expect(iconClass('Free WiFi')).toContain('lucide-wifi')
+    expect(iconClass('Pool')).toContain('lucide-waves-ladder')
     // Only the booking widget owns the date/guest controls.
     expect(screen.queryByRole('button', { name: 'Select dates' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Rooms & guests' })).not.toBeInTheDocument()

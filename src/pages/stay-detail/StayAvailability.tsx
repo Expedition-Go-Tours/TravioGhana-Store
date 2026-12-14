@@ -7,6 +7,7 @@ import {
   Users,
 } from 'lucide-react'
 import type { DateRange } from 'react-day-picker'
+import FacilityIcon from '../../components/FacilityIcon'
 import FormattedPrice from '../../components/FormattedPrice'
 import type { GuestSelection } from '../../components/StayGuestPicker'
 import type { StayRoom } from '../../data/stays'
@@ -93,7 +94,7 @@ function RoomFeatureStrip({
     <div className="sd-room-features" aria-label="Room features">
       {features.map((feature) => (
         <span className="sd-room-feature" key={feature}>
-          <Check size={12} aria-hidden="true" />
+          <FacilityIcon label={feature} size={13} />
           {feature}
         </span>
       ))}
