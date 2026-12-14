@@ -36,6 +36,7 @@ export default function StayPaymentPanel({
   const { promptSignIn } = useAuthContext()
   const [method, setMethod] = useState<PaymentMethod>('card')
   const [clientSecret, setClientSecret] = useState<string | null>(null)
+  const [publishableKey, setPublishableKey] = useState<string | null>(null)
   const [cardLoading, setCardLoading] = useState(false)
   const [cardReady, setCardReady] = useState(false)
   const [confirming, setConfirming] = useState(false)
@@ -72,6 +73,7 @@ export default function StayPaymentPanel({
       }
       if (!result.clientSecret) throw new Error('Stripe did not return a client secret.')
       setClientSecret(result.clientSecret)
+      setPublishableKey(result.publishableKey || null)
     } catch (err) {
       setCardError(handleApiError(err))
     } finally {
@@ -195,6 +197,7 @@ export default function StayPaymentPanel({
             <>
               <CheckoutElements
                 clientSecret={clientSecret}
+                publishableKey={publishableKey}
                 returnUrl={`${window.location.origin}/stays/bookings/${encodeURIComponent(booking.id)}?payment=processing&provider=stripe`}
                 email={booking.guestEmail}
                 onReady={(handle) => {

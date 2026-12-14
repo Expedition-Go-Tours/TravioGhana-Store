@@ -21,11 +21,13 @@ vi.mock('../../lib/staysApi', () => ({
 vi.mock('../booking/CheckoutElements', () => ({
   default: ({
     clientSecret,
+    publishableKey,
     returnUrl,
     email,
     onReady,
   }: {
     clientSecret: string
+    publishableKey?: string | null
     returnUrl: string
     email?: string
     onReady: (handle: { confirm: () => Promise<{ error?: { message?: string } }> }) => void
@@ -33,6 +35,7 @@ vi.mock('../booking/CheckoutElements', () => ({
     <div
       data-testid="checkout-elements"
       data-secret={clientSecret}
+      data-publishable-key={publishableKey || ''}
       data-return-url={returnUrl}
       data-email={email || ''}
     >
@@ -84,7 +87,10 @@ const originalLocation = window.location
 beforeEach(() => {
   vi.clearAllMocks()
   mocks.confirm.mockResolvedValue({})
-  mocks.createStayPaymentIntent.mockResolvedValue({ clientSecret: 'pi_secret_1' })
+  mocks.createStayPaymentIntent.mockResolvedValue({
+    clientSecret: 'pi_secret_1',
+    publishableKey: 'pk_test_stays',
+  })
   mocks.createStayPaypalOrder.mockResolvedValue({
     approvalUrl: 'https://www.paypal.com/checkoutnow?token=ORDER123',
   })
@@ -120,6 +126,10 @@ describe('StayPaymentPanel', () => {
     expect(await screen.findByTestId('checkout-elements')).toHaveAttribute(
       'data-secret',
       'pi_secret_1',
+    )
+    expect(screen.getByTestId('checkout-elements')).toHaveAttribute(
+      'data-publishable-key',
+      'pk_test_stays',
     )
     expect(screen.getByTestId('checkout-elements')).toHaveAttribute(
       'data-return-url',
