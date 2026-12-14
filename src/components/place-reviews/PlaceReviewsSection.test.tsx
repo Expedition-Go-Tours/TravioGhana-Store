@@ -72,7 +72,7 @@ function page(over: Partial<PlaceReviewsPage> = {}): PlaceReviewsPage {
 }
 
 describe('PlaceReviewsSection', () => {
-  it('shows imported paraphrases separately with source attribution and highlight', () => {
+  it('shows every review source together in one rail with initials and source tags', () => {
     const highlight = externalReview({
       id: 'h1',
       title: 'An hour with a garden guide',
@@ -80,31 +80,63 @@ describe('PlaceReviewsSection', () => {
       isHighlight: true,
     })
     const paraphrased = externalReview()
+    const travio = externalReview({
+      id: 't1',
+      title: 'A great visit',
+      source: 'TRAVIO_VERIFIED',
+      verified: true,
+      externalSource: null,
+      rating: 5,
+      author: { name: 'Ama Mensah', photoURL: null },
+    })
+    const sample = externalReview({
+      id: 's1',
+      title: 'Sample title',
+      body: 'Fictional sample text.',
+      isSample: true,
+      externalSource: null,
+      author: { name: 'Grace Appiah', photoURL: null },
+    })
     mockPage = page({
+      reviews: [travio],
       externalReviews: [highlight, paraphrased],
+      sampleReviews: [sample],
       highlight,
-      externalSummary: {
-        rating: 4.5,
-        reviewCount: 2,
-        sources: { TRIPADVISOR: 1, GOOGLE_MAPS: 1 },
-      },
+      summary: { rating: 4.5, reviewCount: 4, distribution: null },
+      externalSummary: { rating: 4.5, reviewCount: 2, sources: { TRIPADVISOR: 1, GOOGLE_MAPS: 1 } },
     })
     renderSection()
 
-    expect(screen.getByRole('heading', { name: 'Paraphrased reviews from Tripadvisor and Google Maps' })).toBeInTheDocument()
-    expect(screen.getByText('An hour with a garden guide')).toBeInTheDocument()
-    expect(screen.getByText('First time karting in Ghana')).toBeInTheDocument()
-    expect(screen.getByText('Highlight')).toBeInTheDocument()
-    expect(screen.getByText('Paraphrase')).toBeInTheDocument()
-    expect(screen.getByText(/included in the rating shown on this page/)).toBeInTheDocument()
-    expect(screen.getByText('No Travio reviews yet')).toBeInTheDocument()
+    // One merged rail — no per-source partition blocks.
+    expect(screen.queryByText('From around the web')).toBeNull()
+    expect(
+      screen.queryByRole('heading', { name: 'Paraphrased reviews from Tripadvisor and Google Maps' }),
+    ).toBeNull()
+    // All sources appear together in the rail.
+    expect(screen.getAllByText('An hour with a garden guide').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('First time karting in Ghana').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('A great visit').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('Sample title').length).toBeGreaterThan(0)
+    // Fictional sample is tagged "from TravioGhana", not "Sample".
+    expect(screen.getAllByText('from TravioGhana').length).toBeGreaterThan(0)
+    // Reviewer initial avatar.
+    expect(screen.getAllByText('AM').length).toBeGreaterThan(0)
+    expect(screen.getByRole('link', { name: /Write a review/ })).toBeInTheDocument()
   })
 
-  it('renders no external block when there are no imported reviews', () => {
+  it('shows the empty state when there are no reviews', () => {
     mockPage = page()
     renderSection()
 
-    expect(screen.queryByText('From around the web')).toBeNull()
     expect(screen.getByText('No Travio reviews yet')).toBeInTheDocument()
+  })
+
+  it('seeds a rating for a review that has none', () => {
+    mockPage = page({
+      externalReviews: [externalReview({ id: 'u1', rating: null as unknown as number })],
+    })
+    renderSection()
+
+    expect(document.querySelector('.rail-review-card .star-rating')).not.toBeNull()
   })
 })

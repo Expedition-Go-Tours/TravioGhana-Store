@@ -1,0 +1,130 @@
+/* Horizontal swipe review rail for the place + restaurant detail pages.
+   Mirrors ExternalReviewsSection's rail: 4 cards per view on desktop, 3 at
+   1279px, 2 at 1023px, and one card + peek on phones. */
+
+.review-rail {
+  width: 100%;
+  margin: 0 0 8px;
+  container-type: inline-size;
+}
+
+.review-rail__stats {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 2px 0 20px;
+}
+
+.review-rail__rating {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.review-rail__number {
+  font-family: 'Manrope', sans-serif;
+  font-weight: 800;
+  font-size: 22px;
+  color: #1a1a1a;
+  line-height: 1;
+}
+
+.review-rail__divider {
+  width: 1px;
+  height: 20px;
+  background: #e5e7eb;
+  flex-shrink: 0;
+}
+
+.review-rail__text {
+  font-family: 'DM Sans', sans-serif;
+  font-size: 14px;
+  color: #6b7280;
+}
+
+.review-rail__text strong {
+  color: #374151;
+  font-weight: 700;
+}
+
+.review-rail__clip {
+  overflow: hidden;
+}
+
+.review-rail__carousel {
+  --rail-gap: 20px;
+  display: flex;
+  gap: var(--rail-gap);
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+  align-items: stretch;
+  padding: 4px 0 8px;
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+  width: 100%;
+}
+
+.review-rail__carousel::-webkit-scrollbar {
+  display: none;
+}
+
+.rail-review-card-wrap {
+  flex: 0 0 calc((100% - 3 * var(--rail-gap)) / 4);
+  min-width: 0;
+  display: flex;
+  align-self: stretch;
+  scroll-snap-align: start;
+}
+
+.rail-review-card-wrap > * {
+  width: 100%;
+}
+
+@media (max-width: 1279px) {
+  .rail-review-card-wrap {
+    flex-basis: calc((100% - 2 * var(--rail-gap)) / 3);
+  }
+}
+
+@media (max-width: 1023px) {
+  .review-rail__carousel {
+    --rail-gap: 16px;
+  }
+
+  .rail-review-card-wrap {
+    flex-basis: calc((100% - var(--rail-gap)) / 2);
+  }
+}
+
+@media (max-width: 767px) {
+  .review-rail__stats {
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+}
+
+/* The rail often lives in a narrow content column beside a sidebar, so size
+   cards from the rail's own width rather than the viewport: 4 cards on wide
+   rails, 3 in a standard detail column, 2 on tablets, 1 + peek on phones. */
+@container (max-width: 999px) {
+  .rail-review-card-wrap {
+    flex-basis: calc((100% - 2 * var(--rail-gap)) / 3);
+  }
+}
+
+@container (max-width: 759px) {
+  .rail-review-card-wrap {
+    flex-basis: calc((100% - var(--rail-gap)) / 2);
+  }
+}
+
+@container (max-width: 519px) {
+  .rail-review-card-wrap {
+    /* One full review card plus a peek of the next on the right. */
+    flex-basis: calc(100% - 48px);
+  }
+}
