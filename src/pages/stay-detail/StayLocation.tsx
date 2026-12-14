@@ -1,10 +1,14 @@
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Car, ExternalLink, MapPin, Navigation, Plane, Star } from 'lucide-react'
 import type { StayNearby } from '../../lib/stayDetail'
 import type { StayDetailView } from '../../lib/stayDetailView'
-import StayLocationMap from './StayLocationMap'
 import { googleMapsUrlForStay, useStayMapPlace } from './useStayMapPlace'
 import './StayLocation.css'
+
+// MapLibre and the shared map utilities are a large chunk. Load them only when
+// the location section approaches the viewport so the property page can render
+// without waiting on the map bundle.
+const StayLocationMap = lazy(() => import('./StayLocationMap'))
 
 export default function StayLocation({
   view,
@@ -49,6 +53,12 @@ export default function StayLocation({
     location.lat,
     location.lng,
   )
+  const mapFallback = (
+    <div className="sd-location-map-placeholder" role="status">
+      <MapPin size={24} aria-hidden="true" />
+      <span>Loading map…</span>
+    </div>
+  )
 
   return (
     <section
@@ -77,13 +87,19 @@ export default function StayLocation({
       <div className="sd-location-grid">
         <div className="sd-location-left">
           {mapLat !== null && mapLng !== null && googleMapsUrl ? (
-            <StayLocationMap
-              lat={mapLat}
-              lng={mapLng}
-              label={view.stay.name}
-              googleMapsUrl={googleMapsUrl}
-              active={mapActive}
-            />
+            mapActive ? (
+              <Suspense fallback={mapFallback}>
+                <StayLocationMap
+                  lat={mapLat}
+                  lng={mapLng}
+                  label={view.stay.name}
+                  googleMapsUrl={googleMapsUrl}
+                  active={mapActive}
+                />
+              </Suspense>
+            ) : (
+              mapFallback
+            )
           ) : (
             <div className="sd-location-map-placeholder">
               <MapPin size={24} aria-hidden="true" />

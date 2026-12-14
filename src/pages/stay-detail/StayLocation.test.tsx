@@ -122,7 +122,7 @@ describe('StayLocation SerpApi resolution', () => {
     renderLocation()
 
     await waitFor(() => expect(searchGhanaLocations).toHaveBeenCalled())
-    const map = screen.getByTestId('stay-map')
+    const map = await screen.findByTestId('stay-map')
     expect(map).toHaveAttribute('data-lat', '5.6037')
     expect(map).toHaveAttribute('data-lng', '-0.187')
     expect(screen.getByRole('link', { name: /Open map/ })).toHaveAttribute(
