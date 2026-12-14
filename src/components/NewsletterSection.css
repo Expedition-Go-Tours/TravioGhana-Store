@@ -1,8 +1,11 @@
-/* ===== Newsletter Section ===== */
+/* ===== Newsletter section — full-bleed photo band =====
+   The banner is a wide photo with a dark left-to-right scrim so the copy and
+   form sit over a legible dark ground on the left while the rider stays visible
+   on the right. One confident brand CTA, single-row form on desktop. */
 
 .newsletter-section {
   width: 100%;
-  padding: 32px 0 40px;
+  padding: 32px 0 48px;
   background: #fff;
 }
 
@@ -12,108 +15,107 @@
   padding: 0 32px;
 }
 
-.newsletter-card {
-  display: flex;
-  align-items: stretch;
-  /* The section shares one modest rounding language — card, email field,
-     button and success chip all sit at 12px (the site's image/card radius),
-     so the outer block no longer reads as a pill-shaped blob. */
-  border-radius: 12px;
-  overflow: hidden;
-  /* The content side (title + copy + form + legal line) sets the height;
-     the photo stretches to match instead of clipping on narrower screens. */
-  min-height: 320px;
-}
-
-/* --- Image side --- */
-.newsletter-image-wrap {
+.newsletter-band {
   position: relative;
-  flex: 0 0 50%;
   overflow: hidden;
+  border-radius: 20px;
+  min-height: 340px;
+  display: flex;
+  align-items: center;
+  isolation: isolate;
+  background: #0c2418;
 }
 
-/* The markup uses <picture> so the eager image only downloads on the
-   breakpoints where it is shown. Keep it absolutely positioned so the tall
-   portrait source can't inflate the card height; the content side (with its
-   320px min-height) governs instead and the photo covers whatever remains. */
-.newsletter-image-wrap picture {
+.newsletter-band__img {
   position: absolute;
   inset: 0;
-  display: block;
-}
-
-.newsletter-image {
-  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  /* 9:16 portrait rendered in a wide 50%-width half: the subject (rider and
-     quad) sits around 25–55% of the frame, so bias the crop there. A top-
-     biased crop would show only sky and treetops. */
-  object-position: center 35%;
+  object-position: center;
+  z-index: 0;
 }
 
-/* --- Content side --- */
+.newsletter-band__scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(
+    90deg,
+    rgba(6, 24, 16, 0.93) 0%,
+    rgba(6, 24, 16, 0.78) 34%,
+    rgba(6, 24, 16, 0.34) 66%,
+    rgba(6, 24, 16, 0.08) 100%
+  );
+}
+
 .newsletter-content {
-  flex: 1;
-  min-width: 0;
-  background: #C6F0DE;
-  padding: 16px 48px;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
+  position: relative;
+  z-index: 2;
+  max-width: 540px;
+  padding: 44px 48px;
+  color: #fff;
+}
+
+.newsletter-eyebrow {
+  display: inline-block;
+  margin-bottom: 12px;
+  font-family: var(--font-body);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #7ee2a8;
 }
 
 .newsletter-title {
-  margin: 0 0 8px;
+  margin: 0 0 10px;
   font-family: var(--font-heading);
-  font-size: clamp(1.35rem, 2.2vw, 1.75rem);
+  font-size: clamp(1.6rem, 2.8vw, 2.2rem);
   font-weight: 800;
-  line-height: 1.2;
-  color: #1a1a2e;
-  letter-spacing: -0.02em;
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+  color: #fff;
 }
 
 .newsletter-sub {
-  margin: 0 0 12px;
+  margin: 0 0 20px;
+  max-width: 440px;
   font-family: var(--font-body);
-  font-size: 14px;
+  font-size: 15px;
   line-height: 1.5;
-  color: #2d3748;
+  color: rgba(255, 255, 255, 0.88);
 }
 
-/* --- Form --- */
-/* Mirrors the reference layout: a white rounded input with the envelope
-   icon inline at its right edge, and a separate pill button beside it.
-   Colors stay on the section's existing palette (dark green #14513D on
-   the mint #C6F0DE panel). */
+/* --- Form: one row on desktop --- */
 .newsletter-form {
   display: flex;
-  flex-direction: row;
+  flex-wrap: wrap;
   align-items: stretch;
-  gap: 14px;
+  gap: 10px;
 }
 
 .newsletter-input-wrap {
-  /* Basis `auto` (not `0%`) so the explicit height survives when the form
-     switches to a column stack on mobile — a 0% basis would override the
-     height there and collapse the field. */
   flex: 1 1 auto;
   min-width: 0;
   display: flex;
   align-items: center;
   gap: 10px;
   height: 52px;
-  padding: 0 16px 0 18px;
+  padding: 0 16px;
   border-radius: 12px;
-  border: 1.5px solid #d1d5db;
-  background: #ffffff;
+  background: rgba(255, 255, 255, 0.97);
+  border: 1.5px solid transparent;
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .newsletter-input-wrap:focus-within {
-  border-color: #16a34a;
-  box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.15);
+  border-color: #3ddc84;
+  box-shadow: 0 0 0 3px rgba(61, 220, 132, 0.3);
+}
+
+.newsletter-input-wrap--error {
+  border-color: #f87171;
 }
 
 .newsletter-input {
@@ -125,22 +127,17 @@
   background: transparent;
   font-family: var(--font-body);
   font-size: 15px;
-  color: #1a1a2e;
+  color: #10231a;
   outline: none;
 }
 
-/* "EMAIL" reads as a small caps label in the reference; only the
-   placeholder is styled, so typed text keeps its normal casing. */
 .newsletter-input::placeholder {
-  color: #9a9ab0;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.07em;
+  color: #7a8a80;
 }
 
 .newsletter-input-icon {
   flex-shrink: 0;
-  color: #9a9ab0;
+  color: #7a8a80;
 }
 
 .newsletter-btn {
@@ -148,71 +145,80 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 0 32px;
+  height: 52px;
+  padding: 0 22px;
   border: 0;
   border-radius: 12px;
-  background: #14513D;
+  background: var(--primary, #179237);
   color: #fff;
   font-family: var(--font-body);
   font-size: 15px;
   font-weight: 700;
   cursor: pointer;
-  transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
   white-space: nowrap;
+  transition: transform 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
 }
 
 .newsletter-btn:hover {
+  background: var(--primary-hover, #0e6b27);
   transform: translateY(-1px);
-  box-shadow: 0 4px 16px rgba(20, 81, 61, 0.3);
-  filter: brightness(1.08);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28);
 }
 
 .newsletter-btn:active {
   transform: translateY(0);
-  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.15);
 }
 
 .newsletter-btn:focus-visible {
-  outline: 3px solid rgba(20, 81, 61, 0.35);
+  outline: 3px solid rgba(126, 226, 168, 0.6);
   outline-offset: 2px;
+}
+
+.newsletter-error {
+  flex-basis: 100%;
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 600;
+  color: #ffb4b4;
 }
 
 /* --- Small print --- */
 .newsletter-legal {
   margin: 14px 0 0;
   font-family: var(--font-body);
-  font-size: 12px;
-  line-height: 1.55;
-  color: #4a5568;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.74);
 }
 
 .newsletter-legal a {
-  color: #14513D;
+  color: #fff;
   font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 2px;
 }
 
 .newsletter-legal a:hover {
-  color: #0e3a2c;
+  color: #c9f7dc;
 }
 
 .newsletter-legal a:focus-visible {
-  outline: 3px solid rgba(20, 81, 61, 0.35);
+  outline: 3px solid rgba(126, 226, 168, 0.6);
   outline-offset: 2px;
   border-radius: 3px;
 }
 
 /* --- Success state --- */
 .newsletter-success {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 10px;
   padding: 12px 16px;
   border-radius: 12px;
-  background: rgba(22, 163, 74, 0.1);
-  border: 1px solid rgba(22, 163, 74, 0.2);
-  color: #15803d;
+  background: rgba(22, 163, 74, 0.24);
+  border: 1px solid rgba(126, 226, 168, 0.5);
+  color: #e2fff0;
   font-family: var(--font-body);
   font-size: 14px;
   font-weight: 600;
@@ -220,7 +226,7 @@
 
 .newsletter-success svg {
   flex-shrink: 0;
-  color: #16a34a;
+  color: #7ee2a8;
 }
 
 /* --- Responsive --- */
@@ -233,38 +239,26 @@
     padding: 0 16px;
   }
 
-  .newsletter-card {
+  .newsletter-band {
     min-height: 0;
   }
 
-  .newsletter-image-wrap {
-    display: none;
+  .newsletter-band__scrim {
+    background: linear-gradient(
+      180deg,
+      rgba(6, 24, 16, 0.55) 0%,
+      rgba(6, 24, 16, 0.86) 60%,
+      rgba(6, 24, 16, 0.95) 100%
+    );
   }
 
   .newsletter-content {
-    padding: 24px 20px;
+    padding: 28px 20px;
   }
 
-  .newsletter-form {
-    gap: 10px;
-  }
-
-  .newsletter-input-wrap {
-    height: 48px;
-  }
-
-  /* ≥16px stops iOS Safari from auto-zooming the page when the field is
-     focused; the label-sized "EMAIL" placeholder is unaffected. */
   .newsletter-input {
+    /* ≥16px stops iOS Safari from auto-zooming on focus. */
     font-size: 16px;
-  }
-
-  .newsletter-btn {
-    padding: 0 24px;
-  }
-
-  .newsletter-success {
-    justify-content: flex-start;
   }
 }
 
@@ -287,8 +281,6 @@
 
 /* --- Reduced motion --- */
 @media (prefers-reduced-motion: reduce) {
-  .newsletter-image-wrap,
-  .newsletter-content,
   .newsletter-input-wrap,
   .newsletter-btn {
     transition: none;
