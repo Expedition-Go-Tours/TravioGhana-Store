@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { Link, useSearchParams } from 'react-router-dom'
-import { Search, Sparkles } from 'lucide-react'
+import { AnimatePresence, motion } from 'framer-motion'
+import { ChevronLeft, ChevronRight, Search, SlidersHorizontal, Sparkles, X } from 'lucide-react'
 import VerticalPageTransition from '../../components/VerticalPageTransition'
 import MountOnView from '../../components/MountOnView'
 import PlaceCard from '../../components/PlaceCard'
@@ -19,6 +21,7 @@ import {
 } from '../../hooks/usePlaces'
 import { useNearbyPlace } from '../../hooks/useNearbyPlace'
 import { regionImage } from '../../lib/ghanaRegionImages'
+import { getLenis } from '../../lib/LenisProvider'
 import './PlacesPage.css'
 
 /**
@@ -58,6 +61,29 @@ const SECTION_SORT_KEYS = Object.keys(SECTION_TITLES).filter((key) => key !== 'r
 /** Old links and typed URLs still reach the catalogue; resolve them once. */
 const SECTION_ALIASES: Record<string, string> = {
   'hidden-gems': 'hiddenGems',
+}
+
+const RATING_OPTIONS = [
+  { value: 0, label: 'Any rating' },
+  { value: 4, label: '4.0+' },
+  { value: 4.5, label: '4.5+' },
+  { value: 4.8, label: '4.8+' },
+] as const
+
+type PageToken = number | 'ellipsis-start' | 'ellipsis-end'
+
+function paginationTokens(current: number, total: number): PageToken[] {
+  if (total <= 7) return Array.from({ length: total }, (_, index) => index + 1)
+  const tokens: PageToken[] = [1]
+  let start = Math.max(2, current - 1)
+  let end = Math.min(total - 1, current + 1)
+  if (current <= 3) end = Math.min(total - 1, 4)
+  if (current >= total - 2) start = Math.max(2, total - 3)
+  if (start > 2) tokens.push('ellipsis-start')
+  for (let page = start; page <= end; page += 1) tokens.push(page)
+  if (end < total - 1) tokens.push('ellipsis-end')
+  tokens.push(total)
+  return tokens
 }
 
 /** The canonical key for a `?section=` value, whatever case it was written. */
@@ -117,7 +143,7 @@ function PlaceCardSkeleton() {
 /** Results loading state: the same grid shape, so nothing jumps when data lands. */
 function PlacesResultsSkeleton({ count = 8 }: { count?: number }) {
   return (
-    <div className="places-results__skeleton places-grid" aria-hidden="true" aria-busy="true">
+    <div className="places-results__skeleton places-grid places-results__grid" aria-hidden="true" aria-busy="true">
       {Array.from({ length: count }).map((_, index) => (
         <PlaceCardSkeleton key={index} />
       ))}
@@ -190,14 +216,18 @@ function ResultsSearch({ value, onCommit }: { value: string; onCommit: (next: st
     return () => window.clearTimeout(timer)
   }, [draft])
 
+  const commitNow = (next: string) => {
+    committed.current = next
+    commitRef.current(next.trim())
+  }
+
   return (
     <form
       className="places-results__search"
       role="search"
       onSubmit={(event) => {
         event.preventDefault()
-        committed.current = draft
-        commitRef.current(draft.trim())
+        commitNow(draft)
       }}
     >
       <Search size={16} aria-hidden="true" />
@@ -208,8 +238,116 @@ function ResultsSearch({ value, onCommit }: { value: string; onCommit: (next: st
         placeholder="Search a place or attraction"
         aria-label="Search places"
       />
-      <button type="submit">Search</button>
+      {draft && (
+        <button
+          type="button"
+          className="places-results__search-clear"
+          aria-label="Clear search"
+          onClick={() => {
+            setDraft('')
+            commitNow('')
+          }}
+        >
+          <X size={14} aria-hidden="true" />
+        </button>
+      )}
+      <button type="submit" className="places-results__search-submit">Search</button>
     </form>
+  )
+}
+
+/**
+ * Filter groups shared by the desktop rail and the mobile drawer. Buttons with
+ * aria-pressed keep every option visible and touch-friendly — no native
+ * selects or hidden off-canvas controls.
+ */
+function PlacesFilterPanel({
+  sections,
+  region,
+  category,
+  minRating,
+  onRegionChange,
+  onCategoryChange,
+  onRatingChange,
+}: {
+  sections: { regions: Array<{ name: string; count: number }>; moods: Array<{ key: string; label: string }> } | null
+  region: string
+  category: string
+  minRating: number
+  onRegionChange: (name: string) => void
+  onCategoryChange: (key: string) => void
+  onRatingChange: (value: number) => void
+}) {
+  return (
+    <div className="places-filter-panel">
+      <fieldset className="places-filter-group">
+        <legend>Region</legend>
+        <div className="places-filter-options">
+          <button
+            type="button"
+            className={`places-filter-pill${!region ? ' active' : ''}`}
+            aria-pressed={!region}
+            onClick={() => onRegionChange('')}
+          >
+            All regions
+          </button>
+          {(sections?.regions ?? []).map((entry) => (
+            <button
+              key={entry.name}
+              type="button"
+              className={`places-filter-pill${region === entry.name ? ' active' : ''}`}
+              aria-pressed={region === entry.name}
+              onClick={() => onRegionChange(entry.name)}
+            >
+              {entry.name}
+              <span className="places-filter-pill__count" aria-hidden="true">{entry.count}</span>
+            </button>
+          ))}
+        </div>
+      </fieldset>
+
+      <fieldset className="places-filter-group">
+        <legend>Type</legend>
+        <div className="places-filter-options">
+          <button
+            type="button"
+            className={`places-filter-pill${!category ? ' active' : ''}`}
+            aria-pressed={!category}
+            onClick={() => onCategoryChange('')}
+          >
+            All types
+          </button>
+          {(sections?.moods ?? []).map((mood) => (
+            <button
+              key={mood.key}
+              type="button"
+              className={`places-filter-pill${category === mood.key ? ' active' : ''}`}
+              aria-pressed={category === mood.key}
+              onClick={() => onCategoryChange(mood.key)}
+            >
+              {mood.label}
+            </button>
+          ))}
+        </div>
+      </fieldset>
+
+      <fieldset className="places-filter-group">
+        <legend>Rating</legend>
+        <div className="places-filter-options">
+          {RATING_OPTIONS.map((option) => (
+            <button
+              key={option.value}
+              type="button"
+              className={`places-filter-pill${minRating === option.value ? ' active' : ''}`}
+              aria-pressed={minRating === option.value}
+              onClick={() => onRatingChange(option.value)}
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
+      </fieldset>
+    </div>
   )
 }
 
@@ -228,6 +366,10 @@ function PlacesErrorState({ onRetry }: { onRetry: () => void }) {
 export default function PlacesPage() {
   const [params, setParams] = useSearchParams()
   const [regionsModalOpen, setRegionsModalOpen] = useState(false)
+  const [filtersOpen, setFiltersOpen] = useState(false)
+  const headingRef = useRef<HTMLHeadingElement>(null)
+  const drawerCloseRef = useRef<HTMLButtonElement>(null)
+  const previousFocusRef = useRef<HTMLElement | null>(null)
   // Where the "Nearby" sections measure from — the same logic the Restaurants
   // home runs for "Restaurants Near You": a city (Accra until the traveller
   // picks another) or their own position, chosen from the rail's controls.
@@ -243,6 +385,39 @@ export default function PlacesPage() {
   const hasFilter = q.length > 0 || region.length > 0 || category.length > 0 || section.length > 0 || minRating > 0
   const isBrowseAll = params.get('view') === 'all'
   const isResults = hasFilter || isBrowseAll
+
+  // Mobile filter drawer: lock the page, close on Escape and restore focus.
+  useEffect(() => {
+    if (!filtersOpen) return
+    previousFocusRef.current = document.activeElement instanceof HTMLElement
+      ? document.activeElement
+      : null
+    const root = document.documentElement
+    const body = document.body
+    const lenis = getLenis()
+    const prevRootOverflow = root.style.overflow
+    const prevBodyOverflow = body.style.overflow
+    const prevPaddingRight = body.style.paddingRight
+    const scrollbarWidth = window.innerWidth - root.clientWidth
+    lenis?.stop()
+    root.style.overflow = 'hidden'
+    body.style.overflow = 'hidden'
+    if (scrollbarWidth > 0) body.style.paddingRight = `${scrollbarWidth}px`
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setFiltersOpen(false)
+    }
+    document.addEventListener('keydown', onKey)
+    const focusTimer = window.setTimeout(() => drawerCloseRef.current?.focus(), 0)
+    return () => {
+      window.clearTimeout(focusTimer)
+      document.removeEventListener('keydown', onKey)
+      lenis?.start()
+      root.style.overflow = prevRootOverflow
+      body.style.overflow = prevBodyOverflow
+      body.style.paddingRight = prevPaddingRight
+      previousFocusRef.current?.focus?.()
+    }
+  }, [filtersOpen])
 
   const { data: home, isLoading, isError, refetch: refetchHome } = usePlacesHome(nearby.position)
   const {
@@ -283,7 +458,19 @@ export default function PlacesPage() {
   const total = directoryPage?.total ?? 0
   const pages = directoryPage?.pages ?? 1
 
-  const updateParam = (key: string, value: string, resetPage = true) => {
+  const scrollToResultsTop = () => {
+    const reduceMotion =
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    try {
+      window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' })
+    } catch {
+      /* jsdom has no scroll implementation */
+    }
+    headingRef.current?.focus({ preventScroll: true })
+  }
+
+  const updateParam = (key: string, value: string | null, resetPage = true) => {
     const next = new URLSearchParams(params)
     if (value) next.set(key, value)
     else next.delete(key)
@@ -291,10 +478,21 @@ export default function PlacesPage() {
     setParams(next, { replace: true })
   }
 
+  const goToPage = (nextPage: number) => {
+    if (nextPage < 1 || nextPage > pages || nextPage === page) return
+    const next = new URLSearchParams(params)
+    if (nextPage > 1) next.set('page', String(nextPage))
+    else next.delete('page')
+    setParams(next, { replace: true })
+    scrollToResultsTop()
+  }
+
   const clearFilters = () => {
     const next = new URLSearchParams()
     next.set('view', 'all')
     setParams(next, { replace: true })
+    setFiltersOpen(false)
+    scrollToResultsTop()
   }
 
   const moodLabel = category
@@ -306,19 +504,129 @@ export default function PlacesPage() {
       ?? null
     : null
 
-  // The sort menu mirrors the rails the page actually renders, so it can never
-  // offer a section the API does not serve. Nearby is always listed — choosing
-  // it is one route to the location prompt. While the home payload is still in
-  // flight (or failed) the static section list stands in.
-  const sortOptions: Array<{ key: string; title: string }> = rails.length
-    ? rails.map((rail) => ({ key: rail.key, title: rail.title }))
-    : SECTION_SORT_KEYS.map((key) => ({ key, title: SECTION_TITLES[key] }))
-  if (!sortOptions.some((option) => option.key === 'nearby')) {
-    sortOptions.splice(1, 0, { key: 'nearby', title: SECTION_TITLES.nearby })
+  // Collections mirror the rails the page actually renders, so the chip row
+  // can never offer a curated list the API does not serve. Sharing one
+  // scrollable row keeps the editorial collections separate from filters.
+  const collectionOptions: Array<{ key: string; title: string }> = [
+    { key: '', title: 'All places' },
+    ...(rails.length
+      ? rails.map((rail) => ({ key: rail.key, title: rail.title }))
+      : SECTION_SORT_KEYS.map((key) => ({ key, title: SECTION_TITLES[key] }))),
+  ]
+  if (!collectionOptions.some((option) => option.key === 'nearby')) {
+    collectionOptions.splice(2, 0, { key: 'nearby', title: SECTION_TITLES.nearby })
   }
-  if (section && !sortOptions.some((option) => option.key === section)) {
-    sortOptions.push({ key: section, title: sectionLabel ?? section })
+  if (section && !collectionOptions.some((option) => option.key === section)) {
+    collectionOptions.push({ key: section, title: sectionLabel ?? section })
   }
+
+  const activeChips: Array<{ key: string; label: string; remove: () => void }> = []
+  if (q) {
+    activeChips.push({ key: 'q', label: `Search: “${q}”`, remove: () => updateParam('q', null) })
+  }
+  if (region) {
+    activeChips.push({ key: 'region', label: region, remove: () => updateParam('region', null) })
+  }
+  if (category) {
+    activeChips.push({
+      key: 'category',
+      label: moodLabel ?? category,
+      remove: () => updateParam('category', null),
+    })
+  }
+  if (minRating > 0) {
+    activeChips.push({
+      key: 'minRating',
+      label: `${minRating}+ rating`,
+      remove: () => updateParam('minRating', null),
+    })
+  }
+  if (section) {
+    activeChips.push({
+      key: 'section',
+      label: sectionLabel ?? section,
+      remove: () => updateParam('section', null),
+    })
+  }
+
+  const pageSize = 24
+  const rangeStart = results.length > 0 ? (page - 1) * pageSize + 1 : 0
+  const rangeEnd = results.length > 0 ? rangeStart + results.length - 1 : 0
+
+  const filterDrawer = typeof document !== 'undefined'
+    ? createPortal(
+        <AnimatePresence>
+          {filtersOpen && (
+            <>
+              <motion.div
+                className="places-drawer-overlay"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.2, ease: 'easeOut' }}
+                onClick={() => setFiltersOpen(false)}
+              />
+              <motion.aside
+                id="places-mobile-filters"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="places-mobile-filters-title"
+                className="places-filter-drawer"
+                initial={{ x: '100%' }}
+                animate={{ x: 0 }}
+                exit={{ x: '100%' }}
+                transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+              >
+                <div className="places-filter-drawer__head">
+                  <h2 id="places-mobile-filters-title">Filters</h2>
+                  <button
+                    ref={drawerCloseRef}
+                    type="button"
+                    className="places-filter-drawer__close"
+                    aria-label="Close filters"
+                    onClick={() => setFiltersOpen(false)}
+                  >
+                    <X size={20} aria-hidden="true" />
+                  </button>
+                </div>
+                <div className="places-filter-drawer__body" data-lenis-prevent>
+                  <PlacesFilterPanel
+                    sections={sections}
+                    region={region}
+                    category={category}
+                    minRating={minRating}
+                    onRegionChange={(name) => updateParam('region', name)}
+                    onCategoryChange={(key) => updateParam('category', key)}
+                    onRatingChange={(value) => updateParam('minRating', value > 0 ? String(value) : null)}
+                  />
+                </div>
+                <div className="places-filter-drawer__foot">
+                  {hasFilter && (
+                    <button
+                      type="button"
+                      className="places-filter-drawer__clear"
+                      onClick={clearFilters}
+                    >
+                      Clear all
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="places-filter-drawer__apply"
+                    onClick={() => setFiltersOpen(false)}
+                  >
+                    {isDirectoryFetching
+                      ? 'Show results'
+                      : `Show ${total} ${total === 1 ? 'place' : 'places'}`}
+                  </button>
+                </div>
+              </motion.aside>
+            </>
+          )}
+        </AnimatePresence>,
+        document.body,
+      )
+    : null
 
   return (
     <>
@@ -368,10 +676,10 @@ export default function PlacesPage() {
           ) : isResults ? (
             <>
             <BrowseResultsHeader vertical="places" />
-            <section className="places-results" aria-live="polite">
+            <section className="places-results" aria-labelledby="places-results-title">
               <div className="places-results__head">
-                <div>
-                  <h2>
+                <div className="places-results__heading">
+                  <h1 id="places-results-title" ref={headingRef} tabIndex={-1}>
                     {q
                       ? `Places matching “${q}”`
                       : moodLabel
@@ -381,118 +689,178 @@ export default function PlacesPage() {
                           : region
                             ? `Places in ${region}`
                             : 'Places in Ghana'}
-                  </h2>
-                  <p>
+                  </h1>
+                  <p className="places-results__summary" aria-live="polite">
                     {isDirectoryFetching
                       ? 'Searching…'
-                      : `${total} ${total === 1 ? 'place' : 'places'} found`}
+                      : results.length > 0
+                        ? `Showing ${rangeStart}–${rangeEnd} of ${total} ${total === 1 ? 'place' : 'places'}`
+                        : 'No places found'}
                   </p>
                 </div>
-                {hasFilter && (
-                  <button type="button" className="places-results__clear" onClick={clearFilters}>
-                    Clear filters
-                  </button>
-                )}
+                <ResultsSearch
+                  value={q}
+                  onCommit={(next) => {
+                    if (next !== q) updateParam('q', next)
+                  }}
+                />
               </div>
 
-              <ResultsSearch
-                value={q}
-                onCommit={(next) => {
-                  if (next !== q) updateParam('q', next)
-                }}
-              />
-
-              <div className="places-filters">
-                <label className="places-filter">
-                  <span>Region</span>
-                  <select value={region} onChange={(e) => updateParam('region', e.target.value)}>
-                    <option value="">All regions</option>
-                    {(sections?.regions ?? []).map((entry) => (
-                      <option key={entry.name} value={entry.name}>{entry.name}</option>
-                    ))}
-                  </select>
-                </label>
-                <label className="places-filter">
-                  <span>Type</span>
-                  <select value={category} onChange={(e) => updateParam('category', e.target.value)}>
-                    <option value="">All types</option>
-                    {(sections?.moods ?? []).map((mood) => (
-                      <option key={mood.key} value={mood.key}>{mood.label}</option>
-                    ))}
-                  </select>
-                </label>
-                <label className="places-filter">
-                  <span>Sort</span>
-                  <select value={section} onChange={(e) => updateParam('section', e.target.value)}>
-                    <option value="">Recommended</option>
-                    {sortOptions.map((option) => (
-                      <option key={option.key} value={option.key}>{option.title}</option>
-                    ))}
-                  </select>
-                </label>
-                <label className="places-filter">
-                  <span>Rating</span>
-                  <select
-                    value={String(minRating)}
-                    onChange={(e) => updateParam('minRating', e.target.value)}
-                  >
-                    <option value="0">Any</option>
-                    <option value="4">4.0+</option>
-                    <option value="4.5">4.5+</option>
-                    <option value="4.8">4.8+</option>
-                  </select>
-                </label>
-              </div>
-
-              {isDirectoryLoading && results.length === 0 ? (
-                <PlacesResultsSkeleton />
-              ) : isDirectoryError && results.length === 0 ? (
-                <PlacesErrorState onRetry={() => void refetchDirectory()} />
-              ) : results.length > 0 ? (
-                <>
-                  <div
-                    className={`places-grid${isDirectoryFetching ? ' places-grid--stale' : ''}`}
-                    aria-busy={isDirectoryFetching}
-                  >
-                    {results.map((place, index) => (
-                      <PlaceCard
-                        key={`${place.slug}-${index}`}
-                        place={place}
-                        priority={index < 4}
-                        section="places-results"
-                        position={index}
-                      />
-                    ))}
+              <div className="places-results__layout">
+                <aside className="places-filter-rail" aria-label="Place filters" data-lenis-prevent>
+                  <div className="places-filter-rail__head">
+                    <h2>Filters</h2>
+                    {hasFilter && (
+                      <button type="button" className="places-filter-rail__clear" onClick={clearFilters}>
+                        Clear all
+                      </button>
+                    )}
                   </div>
-                  {pages > 1 && (
-                    <nav className="places-pagination" aria-label="Places pages">
+                  <PlacesFilterPanel
+                    sections={sections}
+                    region={region}
+                    category={category}
+                    minRating={minRating}
+                    onRegionChange={(name) => updateParam('region', name)}
+                    onCategoryChange={(key) => updateParam('category', key)}
+                    onRatingChange={(value) => updateParam('minRating', value > 0 ? String(value) : null)}
+                  />
+                </aside>
+
+                <div className="places-results__main">
+                  <div className="places-toolbar">
+                    <div className="places-collections" role="group" aria-label="Collections">
+                      {collectionOptions.map((option) => (
+                        <button
+                          key={option.key || 'all'}
+                          type="button"
+                          className={`places-collection-chip${section === option.key ? ' active' : ''}`}
+                          aria-pressed={section === option.key}
+                          onClick={() => updateParam('section', option.key || null)}
+                        >
+                          {option.title}
+                        </button>
+                      ))}
+                    </div>
+                    <div className="places-toolbar__actions">
                       <button
                         type="button"
-                        disabled={page <= 1}
-                        onClick={() => updateParam('page', String(page - 1), false)}
+                        className="places-filters-toggle"
+                        aria-expanded={filtersOpen}
+                        aria-controls="places-mobile-filters"
+                        onClick={() => setFiltersOpen(true)}
                       >
-                        Previous
+                        <SlidersHorizontal size={16} aria-hidden="true" />
+                        Filters
+                        {activeChips.length > 0 && (
+                          <span className="places-filters-toggle__count">{activeChips.length}</span>
+                        )}
                       </button>
-                      <span>Page {page} of {pages}</span>
+                    </div>
+                  </div>
+
+                  {activeChips.length > 0 && (
+                    <div className="places-active-filters" aria-label="Active filters">
+                      {activeChips.map((chip) => (
+                        <button
+                          key={chip.key}
+                          type="button"
+                          onClick={chip.remove}
+                          aria-label={`Remove ${chip.label} filter`}
+                        >
+                          {chip.label}
+                          <X size={13} aria-hidden="true" />
+                        </button>
+                      ))}
                       <button
                         type="button"
-                        disabled={page >= pages}
-                        onClick={() => updateParam('page', String(page + 1), false)}
+                        className="places-active-filters__clear"
+                        onClick={clearFilters}
                       >
-                        Next
+                        Clear filters
                       </button>
-                    </nav>
+                    </div>
                   )}
-                </>
-              ) : !isDirectoryLoading ? (
-                <div className="places-empty">
-                  <Search size={22} aria-hidden="true" />
-                  <h3>No places match that search yet</h3>
-                  <p>Try a city, region or attraction name — or browse every place below.</p>
-                  <button type="button" onClick={clearFilters}>Show all places</button>
+
+                  {isDirectoryLoading && results.length === 0 ? (
+                    <PlacesResultsSkeleton />
+                  ) : isDirectoryError && results.length === 0 ? (
+                    <PlacesErrorState onRetry={() => void refetchDirectory()} />
+                  ) : results.length > 0 ? (
+                    <>
+                      <div
+                        className={`places-grid places-results__grid${isDirectoryFetching ? ' places-grid--stale' : ''}`}
+                        aria-busy={isDirectoryFetching}
+                      >
+                        {results.map((place, index) => (
+                          <PlaceCard
+                            key={`${place.slug}-${index}`}
+                            place={place}
+                            variant="results"
+                            priority={index < 4}
+                            section="places-results"
+                            position={index}
+                          />
+                        ))}
+                      </div>
+                      {pages > 1 && (
+                        <nav className="places-pagination" aria-label="Places pages">
+                          <button
+                            type="button"
+                            className="places-pagination__arrow"
+                            disabled={page <= 1}
+                            onClick={() => goToPage(page - 1)}
+                          >
+                            <ChevronLeft size={15} aria-hidden="true" />
+                            Previous
+                          </button>
+                          <div className="places-pagination__pages">
+                            {paginationTokens(page, pages).map((token, index) =>
+                              typeof token === 'number' ? (
+                                <button
+                                  key={token}
+                                  type="button"
+                                  className={`places-pagination__page${token === page ? ' active' : ''}`}
+                                  aria-current={token === page ? 'page' : undefined}
+                                  aria-label={`Page ${token}`}
+                                  onClick={() => goToPage(token)}
+                                >
+                                  {token}
+                                </button>
+                              ) : (
+                                <span key={`${token}-${index}`} className="places-pagination__ellipsis" aria-hidden="true">
+                                  …
+                                </span>
+                              ),
+                            )}
+                          </div>
+                          <button
+                            type="button"
+                            className="places-pagination__arrow"
+                            disabled={page >= pages}
+                            onClick={() => goToPage(page + 1)}
+                          >
+                            Next
+                            <ChevronRight size={15} aria-hidden="true" />
+                          </button>
+                          <span className="places-pagination__status">
+                            Page {page} of {pages}
+                          </span>
+                        </nav>
+                      )}
+                    </>
+                  ) : !isDirectoryLoading ? (
+                    <div className="places-empty">
+                      <Search size={22} aria-hidden="true" />
+                      <h3>No places match that search yet</h3>
+                      <p>Try a city, region or attraction name — or reset the filters to browse every place.</p>
+                      <button type="button" onClick={clearFilters}>Show all places</button>
+                    </div>
+                  ) : null}
                 </div>
-              ) : null}
+              </div>
             </section>
+            {filterDrawer}
             </>
           ) : sections ? (
             <>

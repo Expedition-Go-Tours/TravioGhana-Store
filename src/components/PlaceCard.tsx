@@ -70,6 +70,12 @@ interface PlaceCardProps {
   /** Where the card sits, for analytics. */
   section?: string
   position?: number
+  /**
+   * `results` adds the decision-making metadata the /places catalogue returns
+   * (category, tour count and a short description) so result cards do not look
+   * emptier than the home rails.
+   */
+  variant?: 'default' | 'results'
 }
 
 interface PlaceScore {
@@ -90,7 +96,7 @@ interface PlaceScore {
  * single tab stop that steps with the arrow keys, and the arrow buttons are
  * pointer affordances for it.
  */
-export default function PlaceCard({ place, priority = false, section = 'places', position = 0 }: PlaceCardProps) {
+export default function PlaceCard({ place, priority = false, section = 'places', position = 0, variant = 'default' }: PlaceCardProps) {
   const wishlist = useOptionalWishlist()
   const itemId = place.id || place.slug || place.name
   const saved = wishlist?.isInWishlist(itemId) ?? false
@@ -224,7 +230,7 @@ export default function PlaceCard({ place, priority = false, section = 'places',
 
   return (
     <article
-      className="place-card"
+      className={`place-card${variant === 'results' ? ' place-card--results' : ''}`}
       onMouseEnter={warmPlaceDetailChunk}
       onFocus={warmPlaceDetailChunk}
       onTouchStart={warmPlaceDetailChunk}
@@ -382,11 +388,31 @@ export default function PlaceCard({ place, priority = false, section = 'places',
           <span>{location || 'Ghana'}</span>
         </p>
 
-        {signature && (
-          <p className="place-card__signature">
-            {createElement(signatureIcon, { 'aria-hidden': true })}
-            <span>{signature}</span>
-          </p>
+        {variant === 'results' ? (
+          <>
+            {(place.category || (place.tourCount ?? 0) > 0) && (
+              <div className="place-card__facts">
+                {place.category && (
+                  <span className="place-card__category">{place.category}</span>
+                )}
+                {(place.tourCount ?? 0) > 0 && (
+                  <span className="place-card__tour-count">
+                    {place.tourCount} {place.tourCount === 1 ? 'tour' : 'tours'}
+                  </span>
+                )}
+              </div>
+            )}
+            {(place.about || signature) && (
+              <p className="place-card__about">{place.about || signature}</p>
+            )}
+          </>
+        ) : (
+          signature && (
+            <p className="place-card__signature">
+              {createElement(signatureIcon, { 'aria-hidden': true })}
+              <span>{signature}</span>
+            </p>
+          )
         )}
       </div>
     </article>

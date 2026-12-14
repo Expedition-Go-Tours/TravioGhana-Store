@@ -352,6 +352,60 @@
   color: #50565c;
 }
 
+/* ── Results variant ───────────────────────────────────────────────────── */
+
+.place-card--results .place-card__body {
+  padding-bottom: 14px;
+}
+
+.place-card__facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  margin-top: 8px;
+}
+
+.place-card__category {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  background: #ecfdf3;
+  color: #166534;
+  padding: 3px 8px;
+  font-family: var(--font-body);
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.place-card__tour-count {
+  color: #50565c;
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.place-card__about {
+  margin: 8px 0 0;
+  overflow: hidden;
+  color: #50565c;
+  font-family: var(--font-body);
+  font-size: 13px;
+  line-height: 1.45;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+@media (max-width: 768px) {
+  .place-card__about {
+    font-size: 12px;
+    line-height: 1.4;
+  }
+}
+
 /* ── Focus ─────────────────────────────────────────────────────────────── */
 
 .place-card__name a:focus-visible {

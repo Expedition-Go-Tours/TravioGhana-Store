@@ -123,6 +123,7 @@ function renderPage(path = '/places') {
 
 describe('PlacesPage', () => {
   beforeEach(() => {
+    window.scrollTo = vi.fn()
     mockNearby = {
       city: 'Accra',
       nearMe: false,
@@ -142,7 +143,9 @@ describe('PlacesPage', () => {
   it('renders the 21 sections in the prototype order', () => {
     renderPage()
 
-    const headings = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)
+    const headings = Array.from(document.querySelectorAll('.places-page__inner h2')).map(
+      (heading) => heading.textContent,
+    )
     // Region tiles lead, then the 20 discovery rails, exactly as ordered —
     // Nearby included, because the row fills itself from a city or a position.
     expect(headings).toEqual([
@@ -275,7 +278,7 @@ describe('PlacesPage', () => {
     renderPage('/places?section=nearby')
 
     expect(screen.getByRole('heading', { name: 'Places Nearby' })).toBeInTheDocument()
-    expect(screen.getByText(/places found/)).toBeInTheDocument()
+    expect(screen.getByText(/Showing 1–2 of 2 places/)).toBeInTheDocument()
     expect(screen.queryByText(/Turn on location/)).toBeNull()
   })
 
@@ -331,7 +334,11 @@ describe('PlacesPage', () => {
     fireEvent.click(within(reopened).getByRole('button', { name: /Ashanti/ }))
 
     expect(screen.getByRole('heading', { name: 'Places in Ashanti' })).toBeInTheDocument()
-    expect(screen.getByRole('combobox', { name: 'Region' })).toHaveValue('Ashanti')
+    const filters = screen.getByRole('complementary', { name: 'Place filters' })
+    expect(within(filters).getByRole('button', { name: 'Ashanti' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
   })
 
   it('renders region tiles with a count pill and place names, not a "Top:" label', () => {
@@ -359,15 +366,71 @@ describe('PlacesPage', () => {
   it('keeps the browse view when filters are applied and then cleared', () => {
     renderPage('/places?view=all')
 
-    fireEvent.change(screen.getByRole('combobox', { name: 'Region' }), {
-      target: { value: 'Central' },
-    })
+    const filters = screen.getByRole('complementary', { name: 'Place filters' })
+    fireEvent.click(within(filters).getByRole('button', { name: 'Central' }))
     expect(screen.getByRole('heading', { name: 'Places in Central' })).toBeInTheDocument()
-    expect(screen.getByRole('combobox', { name: 'Region' })).toHaveValue('Central')
+    expect(within(filters).getByRole('button', { name: 'Central' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    expect(screen.getByRole('button', { name: 'Remove Central filter' })).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
     expect(screen.getByRole('heading', { name: 'Places in Ghana' })).toBeInTheDocument()
     expect(document.querySelector('.places-results')).not.toBeNull()
+  })
+
+  it('opens the mobile filter drawer, applies filters and closes on Escape', async () => {
+    renderPage('/places?view=all')
+
+    fireEvent.click(screen.getByRole('button', { name: /^Filters/ }))
+    const dialog = screen.getByRole('dialog', { name: 'Filters' })
+    expect(within(dialog).getByRole('group', { name: 'Region' })).toBeInTheDocument()
+    expect(within(dialog).getByRole('group', { name: 'Type' })).toBeInTheDocument()
+    expect(within(dialog).getByRole('group', { name: 'Rating' })).toBeInTheDocument()
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Central' }))
+    expect(screen.getByRole('heading', { name: 'Places in Central' })).toBeInTheDocument()
+    expect(within(dialog).getByRole('button', { name: /Show 2 places/ })).toBeInTheDocument()
+
+    fireEvent.keyDown(document, { key: 'Escape' })
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  })
+
+  it('renders result cards with category, tour count and description', () => {
+    mockDirectoryState = {
+      ...mockDirectoryState,
+      data: {
+        rows: [
+          {
+            ...card('Cape Coast Castle', 'cape-coast-castle'),
+            about: 'A UNESCO site on the Atlantic coast with a difficult history.',
+          },
+          card('Kakum National Park', 'kakum-national-park'),
+        ],
+        total: 2,
+        page: 1,
+        pages: 1,
+      },
+    }
+    renderPage('/places?view=all')
+
+    expect(screen.getAllByText('Nature & Wildlife').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('2 tours').length).toBeGreaterThan(0)
+    expect(
+      screen.getByText('A UNESCO site on the Atlantic coast with a difficult history.'),
+    ).toBeInTheDocument()
+  })
+
+  it('navigates numbered pagination pages and returns focus to the heading', () => {
+    window.scrollTo = vi.fn()
+    renderPage('/places?view=all')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Page 2' }))
+
+    expect(screen.getByRole('heading', { name: 'Places in Ghana' })).toHaveFocus()
+    expect(screen.getByRole('button', { name: 'Page 2' })).toHaveAttribute('aria-current', 'page')
+    expect(window.scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'smooth' })
   })
 
   it('shows the mood-section filtered results with the mood label', () => {
@@ -392,27 +455,33 @@ describe('PlacesPage', () => {
     renderPage('/places?section=topattractions')
 
     expect(screen.getByRole('heading', { name: 'Top Attractions in Ghana' })).toBeInTheDocument()
-    expect(screen.getByRole('combobox', { name: 'Sort' })).toHaveValue('topAttractions')
+    const collections = screen.getByRole('group', { name: 'Collections' })
+    expect(within(collections).getByRole('button', { name: 'Top Attractions in Ghana' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
   })
 
-  it('lists the sections in the sort menu', () => {
+  it('lists the collections in the catalogue bar', () => {
     renderPage('/places?q=castle')
 
-    const sort = screen.getByRole('combobox', { name: 'Sort' })
-    const options = Array.from(sort.querySelectorAll('option')).map((option) => option.textContent)
-    expect(options[0]).toBe('Recommended')
+    const collections = screen.getByRole('group', { name: 'Collections' })
+    const options = within(collections)
+      .getAllByRole('button')
+      .map((button) => button.textContent)
+    expect(options[0]).toBe('All places')
     expect(options).toContain('Places Nearby')
     expect(options).toContain('Picture-Perfect Places')
     expect(options).toHaveLength(rails.length + 1)
   })
 
-  it('shows the filter bar and pagination on the results view', () => {
+  it('shows the filter rail, collections and pagination on the results view', () => {
     renderPage('/places?section=popular')
 
-    expect(screen.getByRole('combobox', { name: 'Region' })).toBeInTheDocument()
-    expect(screen.getByRole('combobox', { name: 'Type' })).toBeInTheDocument()
-    expect(screen.getByRole('combobox', { name: 'Sort' })).toBeInTheDocument()
-    expect(screen.getByRole('combobox', { name: 'Rating' })).toBeInTheDocument()
+    expect(screen.getByRole('group', { name: 'Region' })).toBeInTheDocument()
+    expect(screen.getByRole('group', { name: 'Type' })).toBeInTheDocument()
+    expect(screen.getByRole('group', { name: 'Rating' })).toBeInTheDocument()
+    expect(screen.getByRole('group', { name: 'Collections' })).toBeInTheDocument()
     expect(screen.getByRole('navigation', { name: 'Places pages' })).toBeInTheDocument()
     expect(screen.getByText('Page 1 of 2')).toBeInTheDocument()
   })
