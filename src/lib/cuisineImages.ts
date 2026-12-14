@@ -128,9 +128,10 @@ export const CUISINE_IMAGE_SETS: Record<string, string[]> = {
 const ROTATION_EPOCH_UTC = Date.UTC(2026, 0, 5)
 const WEEK_MS = 7 * 86_400_000
 
-/** Weeks since the epoch — the rotation step. */
+/** Weeks since the epoch — the rotation step. Read in UTC so every visitor
+ *  and server changes photo on the same Monday, regardless of timezone. */
 export function cuisineWeekIndex(date: Date = new Date()): number {
-  const day = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate())
+  const day = Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate())
   return Math.floor((day - ROTATION_EPOCH_UTC) / WEEK_MS)
 }
 
