@@ -245,7 +245,7 @@ describe('RestaurantDetailPage', () => {
 
     expect(screen.getByRole('heading', { name: 'The Place' })).toBeInTheDocument()
     expect(mocks.addViewedRestaurant).toHaveBeenCalledWith(venue)
-    expect(screen.getAllByText(/1 review/).length).toBeGreaterThan(0)
+    expect(document.querySelector('.review-rail__text')?.textContent).toContain('1 review')
     expect(screen.getByRole('heading', { name: 'Ratings from other sites' })).toBeInTheDocument()
     expect(screen.getAllByText('Google').length).toBeGreaterThan(0)
     expect(screen.getAllByText('Good jollof').length).toBeGreaterThan(0)
@@ -257,17 +257,14 @@ describe('RestaurantDetailPage', () => {
     )
     expect(screen.getByTitle('Map showing The Place')).toBeInTheDocument()
 
-    const card = document.querySelector('.rvd-review') as HTMLElement
-    expect(card.querySelector('.rvd-review__avatar--fallback')).toHaveTextContent('A')
-    expect(card.querySelector('.rvd-review__person-meta')).toHaveTextContent('Feb 2026')
-    expect(card.querySelector('.rvd-review__person-meta')).toHaveTextContent('Verified visit')
-    expect(card.querySelector('.rvd-review__trip')).toHaveTextContent('Couples')
-    expect(card.querySelector('.rvd-review__stars .star-rating')).toHaveAttribute(
+    const card = document.querySelector('.rail-review-card') as HTMLElement
+    expect(card.querySelector('.rail-review-card__avatar')).toHaveTextContent('A')
+    expect(card.querySelector('.rail-review-card__date')).toHaveTextContent('Feb 2026')
+    expect(card.querySelector('.rail-review-card__badge--verified')).toHaveTextContent('Verified visit')
+    expect(card.querySelector('.rail-review-card__stars .star-rating')).toHaveAttribute(
       'aria-label',
       '5 out of 5 stars',
     )
-    expect(card).toHaveTextContent('Helpful · 2')
-    expect(card.querySelector('.rvd-review-bubble')).toBeNull()
   })
 
   it('matches the TripAdvisor photo mosaic and opens the lightbox', async () => {
@@ -292,25 +289,6 @@ describe('RestaurantDetailPage', () => {
     fireEvent.click(hero)
     expect(await screen.findByRole('dialog')).toBeInTheDocument()
     expect(screen.getByText('1 / 5')).toBeInTheDocument()
-  })
-
-  it('submits a review report through the real hook', async () => {
-    renderAt('/restaurants/the-place', '/restaurants/:slug', <RestaurantDetailPage />)
-
-    fireEvent.click(screen.getByRole('button', { name: /Report/ }))
-    fireEvent.change(screen.getByLabelText('More detail (optional)'), {
-      target: { value: 'This was not a first-hand visit.' },
-    })
-    fireEvent.click(screen.getByRole('button', { name: 'Send report' }))
-
-    await vi.waitFor(() =>
-      expect(mocks.reportMutate).toHaveBeenCalledWith(
-        expect.objectContaining({
-          reviewId: 'r1',
-          detail: 'This was not a first-hand visit.',
-        }),
-      ),
-    )
   })
 
   it('smooth-scrolls section links and marks the clicked section active', () => {

@@ -3,7 +3,6 @@ import {
   useMemo,
   useRef,
   useState,
-  type FormEvent,
   type MouseEvent,
 } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
@@ -18,7 +17,6 @@ import {
   Coffee,
   CreditCard,
   ExternalLink,
-  Flag,
   Leaf,
   MapPin,
   Moon,
@@ -29,7 +27,6 @@ import {
   ShieldCheck,
   Sparkles,
   Sun,
-  ThumbsUp,
   Users,
   UtensilsCrossed,
   Wifi,
@@ -40,28 +37,25 @@ import {
 import { toast } from 'sonner'
 import SEO, { SITE_URL } from '../../components/SEO'
 import Footer from '../../components/Footer'
+import { prefetchLightboxImages } from '../../lib/prefetchImages'
 import RestaurantDetailSkeleton from './RestaurantDetailSkeleton'
 import GalleryDialog from '../tour-detail/GalleryDialog'
 import OptimizedImage from '../../components/shared/OptimizedImage'
 import RestaurantCard from '../../components/RestaurantCard'
 import StarRating from '../../components/StarRating'
+import ReviewCarousel from '../../components/reviews/ReviewCarousel'
+import { toRailReview } from '../../components/reviews/reviewRail'
 import { useAuthUser } from '../../hooks/useAuthUser'
-import { useAuthContext } from '../../context/AuthContext'
 import { useRestaurantViewHistory } from '../../context/RestaurantViewHistoryContext'
 import {
   useRestaurantVenue,
   useRestaurantVenueReviews,
   useRestaurantVenues,
   type RestaurantVenueDetail,
-  type RestaurantVenueReview,
 } from '../../hooks/useRestaurantVenues'
-import {
-  useMyRestaurantClaim,
-  useReportRestaurantReview,
-} from '../../hooks/useRestaurantActions'
+import { useMyRestaurantClaim } from '../../hooks/useRestaurantActions'
 import {
   displayLabel,
-  formatDate,
   formatHourValue,
   locationText,
   priceLabel,
@@ -70,21 +64,6 @@ import {
 import '../RestaurantsPage.css'
 import './RestaurantPages.css'
 import './RestaurantDetailPage.css'
-
-const REPORT_REASONS = [
-  'Not a first-hand visit',
-  'Review is about a different restaurant',
-  'Offensive or irrelevant content',
-  'Conflict of interest',
-]
-
-const COMPANION_LABELS: Record<string, string> = {
-  BUSINESS: 'Business',
-  COUPLES: 'Couples',
-  FAMILY: 'Family',
-  FRIENDS: 'Friends',
-  SOLO: 'Solo',
-}
 
 const SECTION_LABELS: Record<string, string> = {
   overview: 'Overview',
@@ -230,196 +209,18 @@ function formatHours(hours: Record<string, unknown> | null): { day: string; valu
     .filter((row) => row.value)
 }
 
-function average(values: (number | null)[]): number | null {
-  const present = values.filter((value): value is number => typeof value === 'number' && value > 0)
-  if (!present.length) return null
-  return present.reduce((sum, value) => sum + value, 0) / present.length
-}
-
-function RatingBar({ stars, count, total }: { stars: number; count: number; total: number }) {
-  const percent = total > 0 ? Math.round((count / total) * 100) : 0
-  return (
-    <div className="rvd-bar">
-      <span className="rvd-bar__label">{stars}</span>
-      <span className="rvd-bar__track">
-        <span style={{ width: `${percent}%` }} />
-      </span>
-      <span className="rvd-bar__count">{count}</span>
-    </div>
-  )
-}
-
-function reviewInitial(name: string | null): string {
-  return (name?.trim()[0] || 'D').toUpperCase()
-}
-
-function ReviewCard({
-  review,
-  slug,
-  user,
-  promptSignIn,
-  onReport,
-  reporting,
-  reportState,
-}: {
-  review: RestaurantVenueReview
-  slug: string
-  user: unknown
-  promptSignIn: (path: string) => void
-  onReport: (reviewId: string | null) => void
-  reporting: boolean
-  reportState: {
-    reason: string
-    detail: string
-    setReason: (value: string) => void
-    setDetail: (value: string) => void
-    submit: (event: FormEvent<HTMLFormElement>) => void
-    pending: boolean
-  }
-}) {
-  return (
-    <article className="rvd-review">
-      <header className="rvd-review__head">
-        <div className="rvd-review__person">
-          {review.author.photoURL ? (
-            <img
-              src={review.author.photoURL}
-              alt=""
-              aria-hidden="true"
-              className="rvd-review__avatar"
-              loading="lazy"
-              decoding="async"
-              width={44}
-              height={44}
-            />
-          ) : (
-            <span className="rvd-review__avatar rvd-review__avatar--fallback" aria-hidden="true">
-              {reviewInitial(review.author.name)}
-            </span>
-          )}
-          <div className="rvd-review__person-copy">
-            <strong>{review.author.name ?? 'Travio diner'}</strong>
-            <span className="rvd-review__person-meta">
-              {formatDate(review.visitedAt || review.createdAt)}
-              {review.verified && (
-                <>
-                  {' · '}
-                  <BadgeCheck size={12} aria-hidden="true" /> Verified visit
-                </>
-              )}
-            </span>
-          </div>
-        </div>
-      </header>
-
-      <div className="rvd-review__stars">
-        <StarRating
-          value={review.rating}
-          size={18}
-          gap={2}
-          filledColor="#179237"
-          emptyColor="#e5e7eb"
-          ariaLabel={`${review.rating} out of 5 stars`}
-        />
-      </div>
-
-      {review.title && <h3>{review.title}</h3>}
-      {review.body && <p>{review.body}</p>}
-
-      {review.companions.length > 0 && (
-        <div className="rvd-review__trip" aria-label="Who they went with">
-          <span className="rvd-review__trip-label">Trip type:</span>
-          <strong>
-            {review.companions
-              .map((companion) => COMPANION_LABELS[companion] ?? displayLabel(companion))
-              .join(', ')}
-          </strong>
-        </div>
-      )}
-
-      {review.photos.length > 0 && (
-        <div className="rvd-review__photos">
-          {review.photos.map((photo) => (
-            <OptimizedImage key={photo} src={photo} alt="" width={150} height={110} fit="crop" />
-          ))}
-        </div>
-      )}
-
-      <footer className="rvd-review__foot">
-        <span className="rvd-review__helpful">
-          <ThumbsUp size={14} aria-hidden="true" />
-          Helpful · {review.helpfulCount}
-        </span>
-        <button
-          type="button"
-          onClick={() => {
-            if (!user) {
-              promptSignIn(`/restaurants/${slug}`)
-              return
-            }
-            onReport(reporting ? null : review.id)
-          }}
-        >
-          <Flag size={13} aria-hidden="true" /> Report
-        </button>
-      </footer>
-
-      {reporting && (
-        <form className="rvd-report" onSubmit={(event) => reportState.submit(event)}>
-          <label>
-            Reason
-            <select
-              value={reportState.reason}
-              onChange={(event) => reportState.setReason(event.target.value)}
-            >
-              {REPORT_REASONS.map((reason) => (
-                <option key={reason}>{reason}</option>
-              ))}
-            </select>
-          </label>
-          <label>
-            More detail (optional)
-            <textarea
-              value={reportState.detail}
-              onChange={(event) => reportState.setDetail(event.target.value)}
-              rows={2}
-              maxLength={1000}
-            />
-          </label>
-          <div>
-            <button type="submit" disabled={reportState.pending}>
-              {reportState.pending ? 'Sending…' : 'Send report'}
-            </button>
-            <button type="button" onClick={() => onReport(null)}>
-              Cancel
-            </button>
-          </div>
-        </form>
-      )}
-    </article>
-  )
-}
-
 export default function RestaurantDetailPage() {
   const { slug = '' } = useParams<{ slug: string }>()
   const [searchParams, setSearchParams] = useSearchParams()
   const user = useAuthUser()
-  const { promptSignIn } = useAuthContext()
   const venueQuery = useRestaurantVenue(slug)
   const { addViewedRestaurant } = useRestaurantViewHistory()
   const recordedVenueSlug = useRef<string | null>(null)
   const reviewsQuery = useRestaurantVenueReviews(slug)
   const claimQuery = useMyRestaurantClaim(slug, Boolean(user))
-  const report = useReportRestaurantReview(slug)
   const [galleryOpen, setGalleryOpen] = useState(false)
   const [galleryIndex, setGalleryIndex] = useState(0)
   const [aboutOpen, setAboutOpen] = useState(false)
-  const [reportingReview, setReportingReview] = useState<string | null>(null)
-  const [reportReason, setReportReason] = useState(REPORT_REASONS[0])
-  const [reportDetail, setReportDetail] = useState('')
-  const [reviewSearch, setReviewSearch] = useState('')
-  const [reviewRating, setReviewRating] = useState('all')
-  const [reviewSort, setReviewSort] = useState('recent')
 
   useEffect(() => {
     const venue = venueQuery.data
@@ -527,38 +328,22 @@ export default function RestaurantDetailPage() {
   const mealTypes = venue?.mealTypes ?? []
   const nearbyQuery = useRestaurantVenues({ city: venue?.city ?? undefined, sort: 'rating' })
   const images = useMemo(() => (venue ? galleryImages(venue) : []), [venue])
+
+  // Warm the photo viewer while idle so "next" in full screen paints from
+  // cache, matching the tours gallery.
+  useEffect(() => prefetchLightboxImages(images), [images])
   const reviews = useMemo(
     () => reviewsQuery.data?.pages.flatMap((page) => page.reviews) ?? [],
     [reviewsQuery.data],
   )
-  const distribution =
-    reviewsQuery.data?.pages[0]?.distribution ?? venue?.distribution ?? null
-  const distributionTotal = distribution
-    ? Object.values(distribution).reduce((sum, count) => sum + Number(count || 0), 0)
-    : 0
+  const railReviews = useMemo(() => reviews.map(toRailReview), [reviews])
   const hours = formatHours(venue?.hours ?? null)
   const todayLabel = new Date().toLocaleDateString('en-GB', { weekday: 'long' })
   const todayHours = hours.find((row) => row.day === todayLabel) ?? null
   const isManager = Boolean(claimQuery.data?.membership)
 
-  const filteredReviews = useMemo(() => {
-    const needle = reviewSearch.trim().toLowerCase()
-    const filtered = reviews.filter((review) => {
-      if (reviewRating !== 'all' && review.rating !== Number(reviewRating)) return false
-      if (!needle) return true
-      return [review.title, review.body, review.author.name]
-        .filter(Boolean)
-        .some((value) => String(value).toLowerCase().includes(needle))
-    })
-    return [...filtered].sort((a, b) => {
-      if (reviewSort === 'highest') return b.rating - a.rating
-      if (reviewSort === 'lowest') return a.rating - b.rating
-      return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-    })
-  }, [reviews, reviewRating, reviewSearch, reviewSort])
-
   const recentLoved = useMemo(
-    () => reviews.filter((review) => review.rating >= 4).slice(0, 3),
+    () => reviews.filter((review) => review.rating != null && review.rating >= 4).slice(0, 3),
     [reviews],
   )
 
@@ -582,21 +367,6 @@ export default function RestaurantDetailPage() {
   }, [nearbyQuery.data, venue?.id])
 
   const external = venue?.externalStats[0] ?? null
-  const foodAverage = average(reviews.map((review) => review.foodRating))
-  const serviceAverage = average(reviews.map((review) => review.serviceRating))
-  const atmosphereAverage = average(reviews.map((review) => review.atmosphereRating))
-  const valueAverage = average(reviews.map((review) => review.valueRating))
-  // Only render category scores diners actually gave; four em-dashes read as
-  // an unfinished feature.
-  const subScores = [
-    { label: 'Food', value: foodAverage },
-    { label: 'Service', value: serviceAverage },
-    { label: 'Atmosphere', value: atmosphereAverage },
-    { label: 'Value', value: valueAverage },
-  ].filter((entry): entry is { label: string; value: number } =>
-    typeof entry.value === 'number' && entry.value > 0,
-  )
-
   if (venueQuery.isPending) {
     return <RestaurantDetailSkeleton />
   }
@@ -615,27 +385,6 @@ export default function RestaurantDetailPage() {
         <Footer />
       </div>
     )
-  }
-
-  const submitReport = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    if (!user) {
-      promptSignIn(`/restaurants/${slug}`)
-      return
-    }
-    if (!reportingReview) return
-    try {
-      await report.mutateAsync({
-        reviewId: reportingReview,
-        reason: reportReason,
-        detail: reportDetail.trim() || undefined,
-      })
-      setReportingReview(null)
-      setReportDetail('')
-      toast.success('Thanks. Our moderators will review this report.')
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'We could not send that report.')
-    }
   }
 
   const share = async () => {
@@ -1070,7 +819,7 @@ export default function RestaurantDetailPage() {
                 <div className="rvd-love__rail">
                   {recentLoved.map((review) => (
                     <article key={review.id} className="rvd-love__card">
-                      <StarRating value={review.rating} size={14} />
+                      <StarRating value={review.rating ?? 0} size={14} />
                       <h3>{review.title || 'A recent visit'}</h3>
                       <p>{review.body}</p>
                       <span>{review.author.name ?? 'Travio diner'}</span>
@@ -1164,88 +913,16 @@ export default function RestaurantDetailPage() {
                 </div>
               )}
 
-              <div className="rvd-section__heading rvd-section__heading--row">
-                <div>
-                  <h2>All reviews ({venue.reviewCount})</h2>
-                  <p>Only Travio diner reviews shape this rating. Outside scores stay separate.</p>
-                </div>
-                <Link className="rvd-button rvd-button--small" to={`/restaurants/${venue.slug}/review`}>
-                  <PenLine size={15} aria-hidden="true" /> Write a review
-                </Link>
-              </div>
-
-              <div className={`rvd-review-summary${subScores.length ? '' : ' rvd-review-summary--no-subs'}`}>
-                <div className="rvd-review-summary__score">
-                  <strong>{venue.rating != null ? venue.rating.toFixed(1) : '—'}</strong>
-                  <StarRating value={venue.rating ?? 0} size={18} />
-                  <span>
-                    {venue.reviewCount} {venue.reviewCount === 1 ? 'review' : 'reviews'}
-                  </span>
-                </div>
-                <div className="rvd-review-summary__bars">
-                  {[5, 4, 3, 2, 1].map((stars) => (
-                    <RatingBar
-                      key={stars}
-                      stars={stars}
-                      count={Number(distribution?.[String(stars)] ?? 0)}
-                      total={distributionTotal}
-                    />
-                  ))}
-                </div>
-                {subScores.length > 0 && (
-                  <div className="rvd-review-summary__subs">
-                    {subScores.map(({ label, value }) => (
-                      <div key={label}>
-                        <span>{label}</span>
-                        <strong>{value.toFixed(1)}</strong>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              <div className="rvd-review-tools">
-                <label className="rvd-search">
-                  <span className="sr-only">Search reviews</span>
-                  <input
-                    type="search"
-                    placeholder="Search reviews"
-                    value={reviewSearch}
-                    onChange={(event) => setReviewSearch(event.target.value)}
-                  />
-                </label>
-                <label>
-                  <span className="sr-only">Filter by rating</span>
-                  <select value={reviewRating} onChange={(event) => setReviewRating(event.target.value)}>
-                    <option value="all">All ratings</option>
-                    <option value="5">5 stars</option>
-                    <option value="4">4 stars</option>
-                    <option value="3">3 stars</option>
-                    <option value="2">2 stars</option>
-                    <option value="1">1 star</option>
-                  </select>
-                </label>
-                <label>
-                  <span className="sr-only">Sort reviews</span>
-                  <select value={reviewSort} onChange={(event) => setReviewSort(event.target.value)}>
-                    <option value="recent">Most recent</option>
-                    <option value="highest">Highest rated</option>
-                    <option value="lowest">Lowest rated</option>
-                  </select>
-                </label>
-              </div>
-
-              {reviewsQuery.isPending && <p className="rvd-muted">Loading reviews…</p>}
-              {reviewsQuery.isError && (
+              {reviewsQuery.isPending ? (
+                <p className="rvd-muted">Loading reviews…</p>
+              ) : reviewsQuery.isError ? (
                 <div className="rvd-inline-state">
                   <p>We could not load reviews right now.</p>
                   <button type="button" onClick={() => void reviewsQuery.refetch()}>
                     Try again
                   </button>
                 </div>
-              )}
-
-              {!reviewsQuery.isPending && !reviewsQuery.isError && reviews.length === 0 && (
+              ) : railReviews.length === 0 ? (
                 <div className="rvd-empty-reviews">
                   <div>
                     <StarRating value={0} size={18} />
@@ -1254,43 +931,20 @@ export default function RestaurantDetailPage() {
                   </div>
                   <Link to={`/restaurants/${venue.slug}/review`}>Be the first to review</Link>
                 </div>
-              )}
-
-              {!reviewsQuery.isPending && reviews.length > 0 && filteredReviews.length === 0 && (
-                <p className="rvd-muted">No reviews match that search.</p>
-              )}
-
-              <div className="rvd-reviews">
-                {filteredReviews.map((review) => (
-                  <ReviewCard
-                    key={review.id}
-                    review={review}
-                    slug={slug}
-                    user={user}
-                    promptSignIn={promptSignIn}
-                    onReport={setReportingReview}
-                    reporting={reportingReview === review.id}
-                    reportState={{
-                      reason: reportReason,
-                      detail: reportDetail,
-                      setReason: setReportReason,
-                      setDetail: setReportDetail,
-                      submit: submitReport,
-                      pending: report.isPending,
-                    }}
-                  />
-                ))}
-              </div>
-
-              {reviewsQuery.hasNextPage && (
-                <button
-                  className="rvd-load-more"
-                  type="button"
-                  disabled={reviewsQuery.isFetchingNextPage}
-                  onClick={() => void reviewsQuery.fetchNextPage()}
-                >
-                  {reviewsQuery.isFetchingNextPage ? 'Loading…' : 'Show more reviews'}
-                </button>
+              ) : (
+                <ReviewCarousel
+                  reviews={railReviews}
+                  rating={venue.rating ?? null}
+                  reviewCount={venue.reviewCount ?? railReviews.length}
+                  action={
+                    <Link
+                      className="rvd-button rvd-button--small"
+                      to={`/restaurants/${venue.slug}/review`}
+                    >
+                      <PenLine size={15} aria-hidden="true" /> Write a review
+                    </Link>
+                  }
+                />
               )}
             </section>
 
