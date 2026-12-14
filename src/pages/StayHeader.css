@@ -161,9 +161,10 @@
   }
 
   .stay-header-map-link {
-    flex: 0 0 100%;
+    flex: 0 0 auto;
     padding: 2px 0;
     text-align: center;
+    white-space: nowrap;
   }
 }
 
