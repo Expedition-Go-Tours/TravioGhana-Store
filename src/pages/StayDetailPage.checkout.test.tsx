@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { STAYS } from '../data/stays'
 import type { ApiAvailability } from '../lib/staysApi'
@@ -71,6 +71,7 @@ const availability: ApiAvailability = {
   rooms: [{
     id: 'room-1',
     name: 'Standard Room',
+    kind: 'Standard',
     available: true,
     ratePlans: [{
       ratePlanId: 'plan-1',
@@ -147,6 +148,56 @@ describe('StayDetailPage live checkout CTA', () => {
     expect(screen.getAllByText('Flat-screen TV').length).toBeGreaterThan(0)
     expect(screen.getAllByText('Free WiFi').length).toBeGreaterThan(0)
     expect(screen.getAllByText('30 m²').length).toBeGreaterThan(0)
+
+    const bookingCard = document.querySelector<HTMLElement>('.td-book-card')!
+    expect(within(bookingCard).getByText('Selected room')).toBeInTheDocument()
+    expect(within(bookingCard).getByText('Standard Room')).toBeInTheDocument()
+    expect(bookingCard.querySelector('.td-selected-room span')?.textContent)
+      .toMatch(/Flexible rate.*Standard/)
+    // Live plan total is $200 for 2 nights → $100/night, not the $248 base rate.
+    expect(within(bookingCard).getByText('$100')).toBeInTheDocument()
+    expect(within(bookingCard).getByText('$200')).toBeInTheDocument()
+    expect(within(bookingCard).queryByText('$248')).not.toBeInTheDocument()
+  })
+
+  it('updates the booking widget price when another live room plan is selected', async () => {
+    getAvailabilityMock.mockResolvedValue({
+      ...availability,
+      rooms: [
+        availability.rooms[0],
+        {
+          id: 'room-2',
+          name: 'Master Private Room',
+          kind: 'Private Room',
+          adults: 3,
+          children: 0,
+          available: true,
+          ratePlans: [{
+            ratePlanId: 'plan-2',
+            ratePlanName: 'Deluxe rate',
+            available: true,
+            amount: 900,
+          }],
+        },
+      ],
+    })
+    renderPage(
+      '/stays/live-stay?checkIn=2026-12-20&checkOut=2026-12-22&guests=1%20room%20%C2%B7%202%20guests',
+    )
+
+    await screen.findByRole('button', { name: 'Book Reservation' })
+    const bookingCard = document.querySelector<HTMLElement>('.td-book-card')!
+    expect(within(bookingCard).getByText('$100')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: /Deluxe rate/ }))
+
+    await waitFor(() => {
+      expect(within(bookingCard).getByText('$450')).toBeInTheDocument()
+      expect(within(bookingCard).getByText('$900')).toBeInTheDocument()
+      expect(within(bookingCard).getByText('Master Private Room')).toBeInTheDocument()
+      expect(bookingCard.querySelector('.td-selected-room span')?.textContent)
+        .toMatch(/Deluxe rate.*Private Room/)
+    })
   })
 
   it('fetches live calendar availability when the date picker opens', async () => {

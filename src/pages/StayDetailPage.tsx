@@ -437,14 +437,15 @@ export default function StayDetailPage() {
     )
     return availableRooms.find((room) => room.id === selectedRoomId) || availableRooms[0] || null
   }, [stay?.source, liveAvailability.data, selectedRoomId])
-  const selectedLivePlanId = useMemo(() => {
-    if (!selectedLiveRoom) return ''
+  const selectedLivePlan = useMemo(() => {
+    if (!selectedLiveRoom) return null
     const plans = selectedLiveRoom.ratePlans.filter((plan) => plan.available)
-    const match = plans.find((plan) => (plan.ratePlanId || '') === selectedPlanId)
+    return plans.find((plan) => (plan.ratePlanId || '') === selectedPlanId)
       || plans.find((plan) => plan.ratePlanId)
       || plans[0]
-    return match?.ratePlanId || ''
+      || null
   }, [selectedLiveRoom, selectedPlanId])
+  const selectedLivePlanId = selectedLivePlan?.ratePlanId || ''
   const stayBookingMatch = stay && allowsBookingCom(stay) ? lookupStayBookingMatch(stay) : null
   const stayGoogleMatch = stay ? lookupStayGoogleMatch(stay) : null
   const precomputedGallery = stay ? lookupStayGallery(stay.id) : null
@@ -677,6 +678,26 @@ export default function StayDetailPage() {
       )
     : false
   const displayNightlyUsd = detail.rate.nightlyUsd ?? stayPriceUsd(stay)
+  const selectedLiveAmount = selectedLivePlan ? Number(selectedLivePlan.amount) : NaN
+  const liveSelectedTotalUsd = liveApiStay
+    && selectedLiveRoom
+    && selectedLivePlan
+    && Number.isFinite(selectedLiveAmount)
+    && selectedLiveAmount > 0
+    ? selectedLiveAmount
+    : null
+  const liveSelectedNights = liveAvailability.data?.nights ?? detail.rate.nights
+  const liveSelectedNightlyUsd = liveSelectedTotalUsd !== null && liveSelectedNights > 0
+    ? liveSelectedTotalUsd / liveSelectedNights
+    : null
+  const widgetNightlyUsd = liveSelectedNightlyUsd ?? displayNightlyUsd
+  const widgetTotalUsd = liveSelectedTotalUsd ?? detail.rate.totalUsd
+  const widgetNights = liveSelectedTotalUsd !== null ? liveSelectedNights : detail.rate.nights
+  const widgetRooms = liveSelectedTotalUsd !== null
+    ? (guestSelection?.rooms ?? 1)
+    : detail.rate.rooms
+  const widgetOldPriceUsd = liveSelectedTotalUsd !== null ? null : detail.rate.oldPriceUsd
+  const widgetTaxesUsd = liveSelectedTotalUsd !== null ? null : detail.rate.taxesUsd
   const saved = isSaved(stay.id)
   const stayReviews = STAY_REVIEWS.filter((review) => review.stayId === stay.id)
   const todayDate = detailDateFromIso(today) ?? new Date()
@@ -928,47 +949,56 @@ export default function StayDetailPage() {
             ) : (
               <>
                 <div className="td-price-label">
-                  {detail.rate.room ? 'Selected room' : 'From'}
+                  {detail.rate.room || liveSelectedTotalUsd !== null ? 'Selected room' : 'From'}
                 </div>
-                {detail.rate.room && (
+                {(detail.rate.room || (liveSelectedTotalUsd !== null && selectedLiveRoom)) && (
                   <div className="td-selected-room">
-                    <b>{detail.rate.room.name}</b>
+                    <b>{detail.rate.room?.name || selectedLiveRoom?.name}</b>
                     <span>
-                      {detail.rate.room.type
-                        ? `${detail.rate.room.type} · `
-                        : ''}
-                      {detail.rate.room.bedOptions.join(' · ') || stay.type}
+                      {detail.rate.room ? (
+                        <>
+                          {detail.rate.room.type
+                            ? `${detail.rate.room.type} · `
+                            : ''}
+                          {detail.rate.room.bedOptions.join(' · ') || stay.type}
+                        </>
+                      ) : (
+                        <>
+                          {selectedLivePlan?.ratePlanName || 'Standard rate'}
+                          {selectedLiveRoom?.kind ? ` · ${selectedLiveRoom.kind}` : ''}
+                        </>
+                      )}
                     </span>
                   </div>
                 )}
                 <div className="td-price">
-                  <FormattedPrice usdPrice={displayNightlyUsd} />
+                  <FormattedPrice usdPrice={widgetNightlyUsd} />
                   <small>per night</small>
                 </div>
-                {detail.rate.oldPriceUsd !== null && (
+                {widgetOldPriceUsd !== null && (
                   <div className="td-book-old-price">
-                    <s><FormattedPrice usdPrice={detail.rate.oldPriceUsd} /></s>
+                    <s><FormattedPrice usdPrice={widgetOldPriceUsd} /></s>
                   </div>
                 )}
-                {detail.rate.totalUsd !== null && detail.rate.nights > 0 && (
+                {widgetTotalUsd !== null && widgetNights > 0 && (
                   <div className="td-book-total">
                     <span>
-                      {detail.rate.nights} {detail.rate.nights === 1 ? 'night' : 'nights'}
-                      {detail.rate.rooms > 1 ? ` · ${detail.rate.rooms} rooms` : ''}
+                      {widgetNights} {widgetNights === 1 ? 'night' : 'nights'}
+                      {widgetRooms > 1 ? ` · ${widgetRooms} rooms` : ''}
                     </span>
-                    <b><FormattedPrice usdPrice={detail.rate.totalUsd} /></b>
+                    <b><FormattedPrice usdPrice={widgetTotalUsd} /></b>
                   </div>
                 )}
-                {detail.rate.taxesUsd !== null && (
+                {widgetTaxesUsd !== null && (
                   <div className="td-book-taxes">
-                    + <FormattedPrice usdPrice={detail.rate.taxesUsd} /> taxes and fees
+                    + <FormattedPrice usdPrice={widgetTaxesUsd} /> taxes and fees
                   </div>
                 )}
-                {detail.rate.totalUsd !== null && detail.rate.taxesUsd !== null && (
+                {widgetTotalUsd !== null && widgetTaxesUsd !== null && (
                   <div className="td-book-grand-total">
                     <span>Total incl. taxes</span>
                     <b>
-                      <FormattedPrice usdPrice={detail.rate.totalUsd + detail.rate.taxesUsd} />
+                      <FormattedPrice usdPrice={widgetTotalUsd + widgetTaxesUsd} />
                     </b>
                   </div>
                 )}

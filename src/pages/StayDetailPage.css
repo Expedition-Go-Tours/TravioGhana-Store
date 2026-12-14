@@ -548,50 +548,54 @@
 .stay-detail-page .td-selected-room {
   display: flex;
   flex-direction: column;
-  gap: 1px;
-  margin-bottom: 5px;
+  gap: 2px;
+  margin-bottom: 7px;
 }
 
 .stay-detail-page .td-selected-room b {
   color: #172033;
-  font-size: 12.5px;
-  font-weight: 800;
+  font-size: 14px;
+  font-weight: 850;
   line-height: 1.35;
 }
 
 .stay-detail-page .td-selected-room span {
   color: #7b8492;
-  font-size: 10.5px;
+  font-size: 11.5px;
   line-height: 1.4;
 }
 
 .stay-detail-page .td-book-old-price {
   color: #9aa2ad;
-  font-size: 12px;
+  font-size: 12.5px;
 }
 
 .stay-detail-page .td-book-total {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  margin-top: 7px;
-  border-top: 1px solid #edf0f2;
-  padding-top: 8px;
+  gap: 12px;
+  margin-top: 10px;
+  border-top: 1px solid #e2e8ed;
+  padding-top: 10px;
   color: #4f5b6b;
-  font-size: 11.5px;
+  font-size: 12.5px;
+  font-weight: 600;
 }
 
 .stay-detail-page .td-book-total b {
-  color: #172033;
-  font-size: 13px;
-  font-weight: 850;
+  color: #0f172a;
+  font-family: var(--font-heading, 'Manrope', sans-serif);
+  font-size: 20px;
+  font-weight: 900;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
 }
 
 .stay-detail-page .td-book-taxes {
   margin-top: 2px;
   color: #8a93a0;
-  font-size: 10.5px;
+  font-size: 11px;
 }
 
 .stay-detail-page .td-book-grand-total {
@@ -599,19 +603,21 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  margin-top: 6px;
-  border-radius: 7px;
+  margin-top: 7px;
+  border-radius: 8px;
   background: #f4f8f5;
-  padding: 7px 8px;
+  padding: 9px 10px;
   color: #344a3d;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
 }
 
 .stay-detail-page .td-book-grand-total b {
   color: #172033;
-  font-size: 13px;
+  font-family: var(--font-heading, 'Manrope', sans-serif);
+  font-size: 19px;
   font-weight: 900;
+  line-height: 1.1;
 }
 
 .stay-detail-page .td-rate-loading {
@@ -701,23 +707,30 @@
 }
 
 .stay-detail-page .td-price-label {
-  color: #7b8492;
-  font-size: 12px;
+  color: #64748b;
+  font-size: 11px;
+  font-weight: 850;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
 }
 
 .stay-detail-page .td-price {
-  margin-top: 2px;
-  color: #111827;
+  margin-top: 4px;
+  color: #0f172a;
   font-family: var(--font-heading, 'Manrope', sans-serif);
-  font-size: 31px;
-  font-weight: 800;
+  font-size: 42px;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.045em;
 }
 
 .stay-detail-page .td-price small {
+  margin-left: 5px;
   color: #7c8592;
   font-family: var(--font-body, 'DM Sans', sans-serif);
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0;
 }
 
 .stay-detail-page .vertical-book-context {
@@ -939,6 +952,14 @@
 
   .stay-detail-page .td-gallery-mobile {
     display: block;
+  }
+
+  .stay-detail-page .td-price {
+    font-size: 38px;
+  }
+
+  .stay-detail-page .td-book-total b {
+    font-size: 19px;
   }
 }
 
