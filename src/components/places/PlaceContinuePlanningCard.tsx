@@ -1,42 +1,79 @@
+import { createElement, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Building2, Heart, Landmark, MapPin, Star } from 'lucide-react'
+import { ArrowRight, Clock, Heart, MapPin, Star } from 'lucide-react'
 import OptimizedImage from '../shared/OptimizedImage'
 import { toPlaceWishlistItem, useOptionalWishlist } from '../../context/WishlistContext'
 import { trackPlaceClick } from '../../lib/analytics'
 import { placeIcon } from '../../lib/placeIcons'
+import { formatRecentViewedTime } from '../../lib/placeHistory'
 import type { PlaceSummary } from '../../hooks/usePlaces'
 import '../ContinuePlanningCard.css'
 import './PlaceContinuePlanningCard.css'
 
-const FALLBACK_IMAGE =
-  'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=800&q=80'
-
 /**
- * Place counterpart to the tours/restaurants Continue Planning card. Same
- * `.cp-card` structure, media width, heart placement and rating line, so the
- * "Recently Explored" rail reads exactly like the other verticals.
+ * Horizontal "Continue Exploring" card for a recently viewed place.
+ *
+ * Keeps the GetYourGuide-style media-left / details-right layout, but uses the
+ * Places visual language: a large photo plate, frosted recency pill, a real
+ * score and a clear next action instead of a generic "Place" badge.
  */
-export default function PlaceContinuePlanningCard({ place }: { place: PlaceSummary }) {
+export default function PlaceContinuePlanningCard({
+  place,
+  viewedAt,
+  position = 0,
+}: {
+  place: PlaceSummary
+  viewedAt?: number
+  position?: number
+}) {
   const navigate = useNavigate()
   const wishlist = useOptionalWishlist()
+  const [failedSrc, setFailedSrc] = useState<string | null>(null)
+
   const itemId = place.id || place.slug || place.name
   const to = place.slug ? `/places/${place.slug}` : `/places?q=${encodeURIComponent(place.name)}`
   const saved = wishlist?.isInWishlist(itemId) ?? false
   const canSave = !!place.id && !!wishlist
+  const showImage = !!place.image && failedSrc !== place.image
 
   const town = place.city || place.region
   const location = [town, place.region && town !== place.region ? place.region : null]
     .filter(Boolean)
     .join(', ')
-  const facts = [place.category]
-    .filter((value): value is string => Boolean(value))
-    .map((value) => value.charAt(0).toUpperCase() + value.slice(1))
-  // One icon per idea: the badge says what kind of thing this is, the location
-  // line says where it is, the category row says what you do there. The pin
-  // belongs to the location alone — three of them on one card reads as three
-  // places.
-  const TypeIcon = place.type === 'city' ? Building2 : Landmark
+
   const CategoryIcon = placeIcon(place.category)
+  const viewedText = viewedAt ? formatRecentViewedTime(viewedAt) : null
+
+  const score = (() => {
+    if (place.tripadvisorRating != null && place.tripadvisorRating > 0) {
+      return {
+        rating: place.tripadvisorRating,
+        reviews: place.tripadvisorReviewCount ?? null,
+        source: 'Tripadvisor',
+      }
+    }
+    if (
+      place.reviewAvgRating != null &&
+      place.reviewAvgRating > 0 &&
+      (place.reviewCount ?? 0) > 0
+    ) {
+      return {
+        rating: place.reviewAvgRating,
+        reviews: place.reviewCount ?? null,
+        source: 'Travio',
+      }
+    }
+    if (place.avgRating != null && place.avgRating > 0) {
+      return { rating: place.avgRating, reviews: place.reviewCount ?? null, source: 'Travio' }
+    }
+    return null
+  })()
+
+  const tourLabel =
+    (place.tourCount ?? 0) > 0
+      ? `${place.tourCount} ${place.tourCount === 1 ? 'tour' : 'tours'}`
+      : null
+  const ctaLabel = tourLabel ?? 'View place'
 
   const openPlace = (event?: React.MouseEvent) => {
     const wantsNewTab =
@@ -71,28 +108,41 @@ export default function PlaceContinuePlanningCard({ place }: { place: PlaceSumma
       role="link"
       tabIndex={0}
       onClick={(event) => {
-        trackPlaceClick(itemId, 'recently-explored', 0, place.category, place.region)
+        trackPlaceClick(itemId, 'recently-explored', position, place.category, place.region)
         openPlace(event)
       }}
       onKeyDown={handleKeyDown}
-      aria-label={`View ${place.name}`}
+      aria-label={`Resume ${place.name}`}
     >
-      <div className="cp-card-media">
-        <OptimizedImage
-          src={place.image || FALLBACK_IMAGE}
-          alt={place.name}
-          width={150}
-          sizes="150px"
-          fit="crop"
-        />
-        <span className="cp-card-type-badge cp-card-type-badge-default place-cp-card__badge">
-          <TypeIcon size={11} strokeWidth={2.4} aria-hidden="true" />
-          {place.type === 'city' ? 'City' : 'Place'}
+      <div className="cp-card-media place-cp-card__media">
+        {showImage ? (
+          <OptimizedImage
+            src={place.image}
+            alt={place.name}
+            width={200}
+            sizes="(max-width: 768px) 120px, 200px"
+            fit="crop"
+            onError={() => setFailedSrc(place.image)}
+          />
+        ) : (
+          <span className="place-cp-card__no-image" aria-hidden="true">
+            <span className="place-cp-card__no-image-icon">
+              {createElement(CategoryIcon, { size: 20, strokeWidth: 1.8 })}
+            </span>
+            <span>Photo coming soon</span>
+          </span>
+        )}
+
+        <span className="place-cp-card__recent">
+          <Clock size={11} strokeWidth={2.4} aria-hidden="true" />
+          <span className="place-cp-card__recent-full">Recently viewed</span>
+          <span className="place-cp-card__recent-short">Recent</span>
         </span>
+
         {canSave && (
           <button
             type="button"
-            className={`cp-card-wishlist${saved ? ' wishlist-active' : ''}`}
+            className={`cp-card-wishlist place-cp-card__heart${saved ? ' wishlist-active' : ''}`}
             onClick={handleWishlist}
             aria-label={saved ? 'Remove from wishlist' : 'Add to wishlist'}
           >
@@ -101,15 +151,30 @@ export default function PlaceContinuePlanningCard({ place }: { place: PlaceSumma
         )}
       </div>
 
-      <div className="cp-card-content">
-        <h3 className="cp-card-title">
+      <div className="cp-card-content place-cp-card__content">
+        {(place.category || viewedText) && (
+          <p className="place-cp-card__eyebrow">
+            {place.category && (
+              <span className="place-cp-card__category">
+                {createElement(CategoryIcon, { size: 12, strokeWidth: 2.2, 'aria-hidden': true })}
+                <span>{place.category}</span>
+              </span>
+            )}
+            {place.category && viewedText && (
+              <span className="place-cp-card__dot" aria-hidden="true">·</span>
+            )}
+            {viewedText && <span className="place-cp-card__viewed">Viewed {viewedText}</span>}
+          </p>
+        )}
+
+        <h3 className="cp-card-title place-cp-card__title">
           <Link
             to={to}
             onClick={(event) => {
               event.stopPropagation()
               if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
               event.preventDefault()
-              trackPlaceClick(itemId, 'recently-explored', 0, place.category, place.region)
+              trackPlaceClick(itemId, 'recently-explored', position, place.category, place.region)
               navigate(to)
             }}
           >
@@ -124,28 +189,24 @@ export default function PlaceContinuePlanningCard({ place }: { place: PlaceSumma
           </p>
         )}
 
-        {facts.length > 0 && (
-          <ul className="cp-card-facts">
-            {facts.map((fact) => (
-              <li key={fact}>
-                <CategoryIcon size={12} strokeWidth={2.2} aria-hidden="true" />
-                <span>{fact}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-
-        <div className="cp-card-rating">
-          <Star
-            size={17}
-            className="cp-card-star"
-            fill={place.avgRating != null && place.avgRating > 0 ? 'currentColor' : 'none'}
-            stroke="currentColor"
-            strokeWidth={1}
-            aria-hidden="true"
-          />
-          <span className="cp-card-rating-value">
-            {place.avgRating != null && place.avgRating > 0 ? place.avgRating.toFixed(1) : 'New'}
+        <div className="place-cp-card__footer">
+          {score && (
+            <span
+              className="place-cp-card__score"
+              aria-label={`${score.rating.toFixed(1)} out of 5 on ${score.source}`}
+            >
+              <Star size={13} fill="currentColor" strokeWidth={0} aria-hidden="true" />
+              <strong>{score.rating.toFixed(1)}</strong>
+              {score.reviews != null && (
+                <span className="place-cp-card__score-count">
+                  ({score.reviews.toLocaleString()})
+                </span>
+              )}
+            </span>
+          )}
+          <span className="place-cp-card__cta">
+            {ctaLabel}
+            <ArrowRight size={14} strokeWidth={2.3} aria-hidden="true" />
           </span>
         </div>
       </div>

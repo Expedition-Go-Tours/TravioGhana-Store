@@ -13,6 +13,13 @@ export interface RecentPlace {
   /** Detail-page extras, optional so older stored entries keep working. */
   placeType?: string | null
   avgRating?: number | null
+  reviewAvgRating?: number | null
+  reviewCount?: number
+  tripadvisorRating?: number | null
+  tripadvisorReviewCount?: number | null
+  startingPrice?: number | null
+  tourCount?: number
+  about?: string | null
   viewedAt: number
 }
 
@@ -46,6 +53,28 @@ function getSnapshot(): RecentPlace[] {
 function subscribe(listener: () => void): () => void {
   listeners.add(listener)
   return () => listeners.delete(listener)
+}
+
+/** Clear this browser's recently viewed places. */
+export function clearRecentPlaces(): RecentPlace[] {
+  writeGated(KEY, JSON.stringify([]))
+  snapshot = []
+  for (const listener of listeners) listener()
+  return snapshot
+}
+
+/** "just now", "12m ago", "2h ago", "yesterday" … for the Continue Exploring card. */
+export function formatRecentViewedTime(viewedAt: number, now: number = Date.now()): string {
+  const elapsed = Math.max(0, now - viewedAt)
+  const minutes = Math.floor(elapsed / 60_000)
+  if (minutes < 1) return 'just now'
+  if (minutes < 60) return `${minutes}m ago`
+  const hours = Math.floor(minutes / 60)
+  if (hours < 24) return `${hours}h ago`
+  const days = Math.floor(hours / 24)
+  if (days === 1) return 'yesterday'
+  if (days < 7) return `${days}d ago`
+  return new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' }).format(new Date(viewedAt))
 }
 
 /** Record a place view and return the updated list (current place included). */

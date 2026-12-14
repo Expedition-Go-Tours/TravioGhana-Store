@@ -483,6 +483,13 @@ export default function PlaceDetailPage() {
       category: place.category,
       placeType: place.placeType,
       avgRating: place.avgRating,
+      reviewAvgRating: place.reviewAvgRating ?? null,
+      reviewCount: place.reviewCount ?? 0,
+      tripadvisorRating: place.visit?.tripadvisor?.rating ?? null,
+      tripadvisorReviewCount: place.visit?.tripadvisor?.reviews ?? null,
+      startingPrice: place.startingPrice ?? null,
+      tourCount: place.tourCount ?? 0,
+      about: place.about ?? null,
     })
   }, [place])
 

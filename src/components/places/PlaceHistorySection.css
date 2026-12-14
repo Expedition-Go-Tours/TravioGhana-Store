@@ -1,0 +1,13 @@
+/* Continue Exploring — keep the standard white rail surface; only the responsive
+   horizontal card width is customised here. */
+
+@media (max-width: 768px) {
+  .recently-explored-rail .card-rail__item {
+    flex: 0 0 min(360px, calc(100vw - 72px));
+    width: min(360px, calc(100vw - 72px));
+  }
+
+  .recently-explored-rail .card-rail__track {
+    gap: 12px;
+  }
+}
