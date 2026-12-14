@@ -2827,3 +2827,32 @@
   .rd-settings-transfer__notice { flex-wrap: wrap; }
   .rd-settings-transfer__notice a { align-self: flex-start; margin-left: 0; }
 }
+
+/* Draft / status banner */
+.rd-draft-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 12px;
+  margin-bottom: 20px;
+  padding: 14px 16px;
+  border: 1px solid #f4d58d;
+  border-radius: 14px;
+  background: #fffbeb;
+  color: #7a5b00;
+}
+.rd-draft-banner strong {
+  color: #5c4300;
+  font-size: 13px;
+  font-weight: 800;
+}
+.rd-draft-banner span {
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+.rd-draft-banner--muted {
+  border-color: #e5e7eb;
+  background: #f9fafb;
+  color: #4b5563;
+}
+.rd-draft-banner--muted strong { color: #111827; }

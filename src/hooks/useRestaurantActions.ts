@@ -252,3 +252,42 @@ export function useUpdateOwnRestaurantVenue(slugOrId: string) {
     },
   })
 }
+
+export interface RestaurantDraftInput {
+  name: string
+  city: string
+  region?: string
+  addressLine?: string
+  neighbourhood?: string
+  cuisines?: string[]
+  dietary?: string[]
+  amenities?: string[]
+  mealTypes?: string[]
+  priceBand?: number
+  phone?: string
+  website?: string
+  description?: string
+  businessName?: string
+  role?: string
+  contactEmail?: string
+  contactPhone?: string
+  message: string
+  evidenceUrl?: string
+  honeypot?: string
+}
+
+export function useSubmitRestaurantDraft() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (input: RestaurantDraftInput) =>
+      apiFetch<{
+        venue: RestaurantVenueDetail
+        claim: RestaurantClaim
+        membership: { id: string; role: string; status: string }
+      }>('/v1/restaurant-venues/drafts?brand=ghana', writeOptions('POST', withoutEmpty(input))),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['restaurant-venue-my-venues'] })
+    },
+  })
+}
+

@@ -3,10 +3,14 @@ import { guestHeaders } from './guestSession'
 
 export class ApiError extends Error {
   status: number
-  constructor(message: string, status: number) {
+  code?: string
+  details?: unknown
+  constructor(message: string, status: number, opts?: { code?: string; details?: unknown }) {
     super(message)
     this.name = 'ApiError'
     this.status = status
+    this.code = opts?.code
+    this.details = opts?.details
   }
 }
 
@@ -129,7 +133,7 @@ export function apiUploadWithProgress<T>(
         typeof result.payload.message === 'string'
           ? result.payload.message
           : `Request failed (${result.status})`
-      throw new ApiError(message, result.status)
+      throw new ApiError(message, result.status, { code: typeof result.payload.code === 'string' ? result.payload.code : undefined, details: result.payload.details })
     }
 
     return (result.payload.data ?? result.payload) as T
@@ -141,7 +145,7 @@ export async function apiFetch<T>(path: string, options?: RequestInit): Promise<
 
   const payload = await res.json().catch(() => ({}))
   if (!res.ok) {
-    throw new ApiError(payload.message || `Request failed (${res.status})`, res.status)
+    throw new ApiError(payload.message || `Request failed (${res.status})`, res.status, { code: typeof payload.code === 'string' ? payload.code : undefined, details: payload.details })
   }
 
   return payload.data ?? payload

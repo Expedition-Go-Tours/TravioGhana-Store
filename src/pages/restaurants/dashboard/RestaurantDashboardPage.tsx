@@ -82,6 +82,18 @@ export default function RestaurantDashboardPage() {
             <div className="rd-main">
               <DashboardTopbar slug={slug!} session={session.data} onMenu={() => setMenuOpen(true)} />
               <div className="rd-content">
+                {session.data.venue.status === 'DRAFT' && (
+                  <div className="rd-draft-banner" role="status">
+                    <strong>Under review</strong>
+                    <span>This listing isn’t public yet. You can complete the details now — we’ll publish it after verification.</span>
+                  </div>
+                )}
+                {session.data.venue.status === 'PAUSED' && (
+                  <div className="rd-draft-banner rd-draft-banner--muted" role="status">
+                    <strong>Listing paused</strong>
+                    <span>This listing is hidden from diners until it’s set live.</span>
+                  </div>
+                )}
                 <Outlet context={session.data} />
               </div>
             </div>

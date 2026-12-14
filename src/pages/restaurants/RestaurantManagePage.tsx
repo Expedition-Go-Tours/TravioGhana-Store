@@ -684,8 +684,8 @@ function MyRestaurants() {
             <BadgeCheck size={17} aria-hidden="true" />
           </span>
           <div>
-            <strong>Your approved listings</strong>
-            <small>Only claims an admin has approved appear here.</small>
+            <strong>Your listings</strong>
+            <small>Manage listings you own. New submissions stay private until verified.</small>
           </div>
         </aside>
       </header>
@@ -704,9 +704,9 @@ function MyRestaurants() {
 
       {venuesQuery.data?.venues.length === 0 && (
         <div className="rvo-state">
-          <h2>No approved claims yet</h2>
-          <p>Claim a restaurant and wait for an admin to review your evidence.</p>
-          <Link to="/restaurants">Find your restaurant</Link>
+          <h2>No restaurants yet</h2>
+          <p>Claim a restaurant that’s already on Travio, or add yours if it isn’t listed.</p>
+          <Link to="/restaurants/own">List your restaurant</Link>
         </div>
       )}
 
@@ -730,9 +730,10 @@ function MyRestaurants() {
                 <p>{locationText(venue) || 'Ghana'}</p>
                 <span>
                   <BadgeCheck size={13} aria-hidden="true" /> {membership.role.toLowerCase()}
+                  {venue.status === 'DRAFT' ? ' · under review' : venue.status === 'PAUSED' ? ' · paused' : ''}
                 </span>
               </div>
-              <Link to={`/restaurants/${venue.slug}/manage`}>Manage</Link>
+              <Link to={`/restaurants/${venue.slug}/manage`}>{venue.status === 'DRAFT' ? 'View draft' : 'Manage'}</Link>
             </article>
           ))}
         </div>

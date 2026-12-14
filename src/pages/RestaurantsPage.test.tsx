@@ -398,6 +398,10 @@ describe('RestaurantsPage home', () => {
     ]) {
       expect(screen.getByRole('heading', { name: heading })).toBeTruthy()
     }
+
+    expect(screen.getByRole('link', { name: /List your restaurant/i }).getAttribute('href')).toBe(
+      '/restaurants/own',
+    )
   })
 
   it('shows each venue once, wherever the allocation claims it', () => {

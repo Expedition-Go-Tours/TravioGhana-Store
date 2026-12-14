@@ -45,6 +45,7 @@ export interface RestaurantVenue {
   id: string
   slug: string
   name: string
+  status?: 'DRAFT' | 'ACTIVE' | 'PAUSED' | 'CLOSED'
   city: string | null
   region: string | null
   country: string | null
@@ -214,7 +215,10 @@ export function buildRestaurantVenueReviewsPath(
   return `/v1/restaurant-venues/${encodeURIComponent(slugOrId)}/reviews?${params.toString()}`
 }
 
-export function useRestaurantVenues(filters: RestaurantVenueFilters) {
+export function useRestaurantVenues(
+  filters: RestaurantVenueFilters,
+  options?: { enabled?: boolean },
+) {
   return useInfiniteQuery<
     RestaurantVenuePage,
     Error,
@@ -229,6 +233,7 @@ export function useRestaurantVenues(filters: RestaurantVenueFilters) {
     getNextPageParam: (lastPage) =>
       lastPage.pagination.hasMore ? lastPage.pagination.nextCursor ?? undefined : undefined,
     staleTime: 60_000,
+    enabled: options?.enabled ?? true,
   })
 }
 
@@ -241,12 +246,16 @@ export function useRestaurantVenues(filters: RestaurantVenueFilters) {
  * rendered "Showing 12 places" and hid the pager — the visitor could never
  * reach the other 500-odd venues.
  */
-export function useRestaurantVenuePage(filters: RestaurantVenueFilters) {
+export function useRestaurantVenuePage(
+  filters: RestaurantVenueFilters,
+  options?: { enabled?: boolean },
+) {
   const page = filters.page ?? 1
   return useQuery<RestaurantVenuePage, Error>({
     queryKey: ['restaurant-venues-page', { ...filters, page }],
     queryFn: () => apiFetch<RestaurantVenuePage>(buildRestaurantVenuePath({ ...filters, page })),
     staleTime: 60_000,
+    enabled: options?.enabled ?? true,
   })
 }
 

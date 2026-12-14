@@ -44,6 +44,7 @@ const RestaurantDetailPage = lazy(() => import('./pages/restaurants/RestaurantDe
 const RestaurantReviewFormPage = lazy(() => import('./pages/restaurants/RestaurantReviewFormPage'))
 const RestaurantClaimPage = lazy(() => import('./pages/restaurants/RestaurantClaimPage'))
 const RestaurantManagePage = lazy(() => import('./pages/restaurants/RestaurantManagePage'))
+const RestaurantOwnersPage = lazy(() => import('./pages/restaurants/RestaurantOwnersPage'))
 const RestaurantDashboardPage = lazy(() => import('./pages/restaurants/dashboard/RestaurantDashboardPage'))
 const DashboardOverviewPage = lazy(() => import('./pages/restaurants/dashboard/DashboardOverview'))
 const DashboardReviewsPage = lazy(() => import('./pages/restaurants/dashboard/DashboardReviews'))
@@ -353,6 +354,7 @@ function AppContent() {
           <Route path="/places/:slug/reviews/:reviewId/edit" element={<PlaceReviewFormPage />} />
           <Route path="/restaurants/manage/invite" element={<RestaurantInvitePage />} />
           <Route path="/restaurants/manage" element={<RestaurantManagePage />} />
+          <Route path="/restaurants/own" element={<RestaurantOwnersPage />} />
           <Route path="/restaurants/:slug/review" element={<RestaurantReviewFormPage />} />
           <Route
             path="/restaurants/:slug/reviews/:reviewId/edit"

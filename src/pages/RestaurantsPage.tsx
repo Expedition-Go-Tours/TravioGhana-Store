@@ -1300,7 +1300,7 @@ function RestaurantHome() {
               <h2>Own a restaurant?</h2>
               <p>Introduce your kitchen to diners across Ghana.</p>
             </div>
-            <Link className="rhome-banner__cta" to="/supplier/list-experience">
+            <Link className="rhome-banner__cta" to="/restaurants/own">
               List your restaurant →
             </Link>
           </section>
