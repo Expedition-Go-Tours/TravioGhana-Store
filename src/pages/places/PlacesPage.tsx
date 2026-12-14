@@ -1,21 +1,19 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Search, Sparkles } from 'lucide-react'
-import { trackPlaceFilter } from '../../lib/analytics'
 import VerticalPageTransition from '../../components/VerticalPageTransition'
 import MountOnView from '../../components/MountOnView'
 import PlaceCard from '../../components/PlaceCard'
-import OptimizedImage from '../../components/shared/OptimizedImage'
 import PlaceHistorySection from '../../components/places/PlaceHistorySection'
 import PlaceRail from '../../components/places/PlaceRail'
 import PlacesNearbyPrompt from '../../components/places/PlacesNearbyPrompt'
+import RegionCard from '../../components/places/RegionCard'
 import Footer from '../../components/Footer'
 import SEO, { SITE_URL, buildBreadcrumbSchema } from '../../components/SEO'
 import {
   usePlacesDirectory,
   usePlacesHome,
   type PlaceRail as PlaceRailData,
-  type PlaceRegionSummary,
 } from '../../hooks/usePlaces'
 import { useStoredCoordinates } from '../../hooks/useStoredCoordinates'
 import './PlacesPage.css'
@@ -67,47 +65,6 @@ function resolveSectionKey(value: string) {
   if (SECTION_TITLES[aliased]) return aliased
   const lower = aliased.toLowerCase()
   return SECTION_SORT_KEYS.find((candidate) => candidate.toLowerCase() === lower) ?? aliased
-}
-
-function RegionTile({ region }: { region: PlaceRegionSummary }) {
-  const places = `${region.count} ${region.count === 1 ? 'place' : 'places'}`
-  const context = (region.topPlaces?.length ? region.topPlaces : region.topPlace ? [region.topPlace] : [])
-    .slice(0, 2)
-    .join(' · ')
-
-  return (
-    <Link
-      to={`/places?region=${encodeURIComponent(region.name)}`}
-      className="places-region-card"
-      aria-label={`Explore the ${region.name} Region — ${places}`}
-      onClick={() => trackPlaceFilter({ region: region.name })}
-    >
-      <div className="places-region-card__media">
-        {region.image ? (
-          <OptimizedImage
-            src={region.image}
-            alt=""
-            width={300}
-            height={380}
-            fit="crop"
-            gravity="auto"
-            sizes="(max-width: 640px) 80vw, 295px"
-            loading="lazy"
-          />
-        ) : (
-          <span className="places-region-card__fallback" aria-hidden="true" />
-        )}
-      </div>
-      <span className="places-region-card__gradient" aria-hidden="true" />
-      <span className="places-region-card__count">{places}</span>
-      <div className="places-region-card__footer">
-        <div className="places-region-card__copy">
-          <h3 className="places-region-card__title">{region.name}</h3>
-          {context && <p className="places-region-card__context">{context}</p>}
-        </div>
-      </div>
-    </Link>
-  )
 }
 
 /**
@@ -502,7 +459,7 @@ export default function PlacesPage() {
               {/* Explore Ghana by Region — the primary browse affordance. */}
               <PlaceRail title={SECTION_TITLES.regions}>
                 {sections.regions.map((entry) => (
-                  <RegionTile region={entry} key={entry.name} />
+                  <RegionCard region={entry} key={entry.name} />
                 ))}
               </PlaceRail>
 
