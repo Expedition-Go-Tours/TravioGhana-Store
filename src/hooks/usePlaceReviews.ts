@@ -23,6 +23,12 @@ export interface PlaceReview {
   visitedAt: string | null
   source: 'TRAVIO_VERIFIED' | 'TRAVIO_COMMUNITY' | 'IMPORTED'
   verified: boolean
+  /** Set on imported paraphrases: the external site the review came from. */
+  externalSource?: 'TRIPADVISOR' | 'GOOGLE_MAPS' | null
+  /** The date the external review was published, when the source carries it. */
+  externalPublishedOn?: string | null
+  /** The one selected account featured for this place. */
+  isHighlight?: boolean
   helpfulCount: number
   author: { name: string; photoURL: string | null }
   createdAt: string
@@ -34,10 +40,26 @@ export interface PlaceReviewSummary {
   distribution: Record<string, number> | null
 }
 
+/**
+ * Imported published reviews (paraphrased Tripadvisor / Google Maps accounts).
+ * Kept apart from Travio's own reviews and rating: outside scores stay outside.
+ */
+export interface PlaceExternalReviewSummary {
+  rating: number | null
+  reviewCount: number
+  sources: { TRIPADVISOR: number; GOOGLE_MAPS: number }
+}
+
 export interface PlaceReviewsPage {
   attractionId: string
   reviews: PlaceReview[]
+  /** Published imported paraphrases, highlight first. Never includes samples. */
+  externalReviews?: PlaceReview[]
+  /** The selected highlight for this place, if it is a published external one. */
+  highlight?: PlaceReview | null
+  /** Travio's own review aggregate and distribution. */
   summary: PlaceReviewSummary
+  externalSummary?: PlaceExternalReviewSummary
   distribution: Record<string, number> | null
   pagination: { limit: number; hasMore: boolean; nextCursor: string | null }
 }

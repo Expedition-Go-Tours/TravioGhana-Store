@@ -71,8 +71,20 @@ let mockPlaceReviews: Array<{
   author: { name: string }
 }> = []
 
+let mockHighlight: {
+  id: string
+  rating: number
+  title: string | null
+  body: string | null
+  externalSource: 'TRIPADVISOR' | 'GOOGLE_MAPS'
+  externalPublishedOn: string | null
+  visitedAt: string | null
+  isHighlight: boolean
+  author: { name: string }
+} | null = null
+
 vi.mock('../../hooks/usePlaceReviews', () => ({
-  usePlaceReviews: () => ({ data: { pages: [{ reviews: mockPlaceReviews }] } }),
+  usePlaceReviews: () => ({ data: { pages: [{ reviews: mockPlaceReviews, highlight: mockHighlight }] } }),
 }))
 
 vi.mock('../../hooks/useHomepageSections', () => ({
@@ -348,6 +360,28 @@ describe('PlaceDetailPage', () => {
     expect(screen.getByText('The canopy walk is worth the climb')).toBeInTheDocument()
     expect(screen.queryByText('447 reviews on Tripadvisor')).toBeNull()
     mockPlaceReviews = []
+  })
+
+  it('features the imported highlight when there are no Travio reviews yet', () => {
+    mockPlaceReviews = []
+    mockHighlight = {
+      id: 'h1',
+      rating: 5,
+      title: 'An hour with a garden guide',
+      body: 'The guide explained the main sights and left time to wander.',
+      externalSource: 'TRIPADVISOR',
+      externalPublishedOn: '2023-10-30T00:00:00.000Z',
+      visitedAt: '2023-08-01T00:00:00.000Z',
+      isHighlight: true,
+      author: { name: 'Tripadvisor reviewer' },
+    }
+    mockDetail = detail
+    renderPage()
+
+    expect(screen.getByText('Highlight · Tripadvisor')).toBeInTheDocument()
+    expect(screen.getByText('An hour with a garden guide')).toBeInTheDocument()
+    expect(screen.queryByText('Be the first to put this place on the map')).toBeNull()
+    mockHighlight = null
   })
 
   it('invites the first review when there are neither Travio reviews nor Tripadvisor data', () => {

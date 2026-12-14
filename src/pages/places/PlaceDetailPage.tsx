@@ -59,6 +59,18 @@ function websiteLabel(url: string) {
   }
 }
 
+const EXTERNAL_REVIEW_SOURCES: Record<string, string> = {
+  TRIPADVISOR: 'Tripadvisor',
+  GOOGLE_MAPS: 'Google Maps',
+}
+
+function formatReviewMonth(value: string | null | undefined): string {
+  if (!value) return ''
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return ''
+  return date.toLocaleDateString('en-GB', { month: 'short', year: 'numeric' })
+}
+
 /** Hours sharing a published source are shown plainly; the rest get a caveat. */
 function hoursCaveat(status: string | null) {
   if (!status) return null
@@ -411,6 +423,12 @@ export default function PlaceDetailPage() {
     const rows = (placeReviews.data?.pages ?? []).flatMap((page) => page.reviews)
     return rows.filter((review) => review.rating >= 4).slice(0, 3)
   }, [placeReviews.data])
+  // The selected highlight for this place (an imported paraphrase). Only a
+  // published one reaches the client; samples never do.
+  const highlightReview = useMemo(
+    () => placeReviews.data?.pages?.[0]?.highlight ?? null,
+    [placeReviews.data],
+  )
   const cityPlace = place ? isCityPlace(place) : false
 
   // Sticky anchor-nav tabs. Only the sections that render are listed, so the
@@ -862,6 +880,24 @@ export default function PlaceDetailPage() {
                         <span>{review.author.name || 'Travio traveller'}</span>
                       </article>
                     ))}
+                  </div>
+                ) : highlightReview ? (
+                  <div className="place-love__rail place-love__rail--highlight">
+                    <article className="place-love__card place-love__card--highlight">
+                      <span className="place-love__tag">
+                        Highlight ·{' '}
+                        {EXTERNAL_REVIEW_SOURCES[highlightReview.externalSource || ''] || 'Web review'}
+                      </span>
+                      <StarRating value={highlightReview.rating} size={14} />
+                      <h3>{highlightReview.title || 'A traveller highlight'}</h3>
+                      <p>{highlightReview.body}</p>
+                      <span>
+                        {EXTERNAL_REVIEW_SOURCES[highlightReview.externalSource || ''] || 'Web review'}
+                        {formatReviewMonth(highlightReview.visitedAt || highlightReview.externalPublishedOn)
+                          ? ` · ${formatReviewMonth(highlightReview.visitedAt || highlightReview.externalPublishedOn)}`
+                          : ''}
+                      </span>
+                    </article>
                   </div>
                 ) : visit?.tripadvisor ? (
                   // Outside scores stay outside: the star, the count and the

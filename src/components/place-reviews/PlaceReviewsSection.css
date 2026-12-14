@@ -425,9 +425,90 @@
   line-height: 1.5;
 }
 
+/* Imported external paraphrases — a separate block so outside scores never
+   read as Travio's own reviews. */
+.prv-external {
+  margin-bottom: 18px;
+  padding: 18px;
+  border: 1px solid var(--bv-border, #eceef2);
+  border-radius: 16px;
+  background: #fbfcfd;
+}
+
+.prv-external__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 14px;
+}
+
+.prv-external__head h3 {
+  margin: 0;
+  color: var(--bv-ink, #101828);
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1.3;
+}
+
+.prv-external__score {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  color: #667085;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.prv-external__score strong {
+  color: var(--bv-ink, #101828);
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.prv-external__list {
+  display: grid;
+  gap: 10px;
+}
+
+.prv-card--external {
+  margin-bottom: 0;
+  background: #fff;
+}
+
+.prv-card--highlight {
+  border-color: #b8dfc7;
+  background: #f7fdf9;
+}
+
+.prv-card__verified--external {
+  background: #f2f4f7;
+  color: #475467;
+}
+
+.prv-card--highlight .prv-card__verified--external {
+  background: #e7f6ec;
+  color: var(--bv-forest, #065f46);
+}
+
+.prv-external__note {
+  display: flex;
+  margin: 12px 0 0;
+  color: #667085;
+  font-size: 12px;
+  line-height: 1.55;
+}
+
 @media (max-width: 640px) {
   .prv-head {
     align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .prv-external__head {
     flex-direction: column;
   }
 

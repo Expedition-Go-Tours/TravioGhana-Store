@@ -32,6 +32,15 @@ function average(values: (number | null)[]): number | null {
   return Math.round((present.reduce((sum, value) => sum + value, 0) / present.length) * 10) / 10
 }
 
+const EXTERNAL_SOURCE_LABELS: Record<string, string> = {
+  TRIPADVISOR: 'Tripadvisor',
+  GOOGLE_MAPS: 'Google Maps',
+}
+
+function externalSourceLabel(source: string | null | undefined): string {
+  return EXTERNAL_SOURCE_LABELS[source || ''] || 'Web review'
+}
+
 interface PlaceReviewsSectionProps {
   slug: string
 }
@@ -49,10 +58,13 @@ export default function PlaceReviewsSection({ slug }: PlaceReviewsSectionProps) 
   const reviewsQuery = usePlaceReviews(slug, { rating: ratingFilter })
   const reportReview = useReportPlaceReview(slug)
 
-  const pages = reviewsQuery.data?.pages ?? []
+  const pages = useMemo(() => reviewsQuery.data?.pages ?? [], [reviewsQuery.data])
   const loadedReviews = useMemo(() => pages.flatMap((page) => page.reviews), [pages])
-  const summary = pages[0]?.summary ?? null
-  const distribution = pages[0]?.distribution ?? null
+  const firstPage = pages[0] ?? null
+  const externalReviews = firstPage?.externalReviews ?? []
+  const externalSummary = firstPage?.externalSummary ?? null
+  const summary = firstPage?.summary ?? null
+  const distribution = firstPage?.distribution ?? null
   const distributionTotal = distribution
     ? Object.values(distribution).reduce((sum, value) => sum + Number(value || 0), 0)
     : 0
@@ -125,6 +137,74 @@ export default function PlaceReviewsSection({ slug }: PlaceReviewsSectionProps) 
         </Link>
       </div>
 
+      {externalReviews.length > 0 && (
+        <section className="prv-external" aria-labelledby="prv-external-title">
+          <div className="prv-external__head">
+            <div>
+              <span className="prv-eyebrow">From around the web</span>
+              <h3 id="prv-external-title">Paraphrased reviews from Tripadvisor and Google Maps</h3>
+            </div>
+            {externalSummary && externalSummary.reviewCount > 0 && (
+              <div className="prv-external__score">
+                {externalSummary.rating != null && (
+                  <>
+                    <strong>{externalSummary.rating.toFixed(1)}</strong>
+                    <StarRating value={externalSummary.rating} size={14} />
+                  </>
+                )}
+                <span>
+                  {externalSummary.reviewCount} {externalSummary.reviewCount === 1 ? 'review' : 'reviews'}
+                </span>
+              </div>
+            )}
+          </div>
+
+          <div className="prv-external__list">
+            {externalReviews.map((review) => {
+              const label = externalSourceLabel(review.externalSource)
+              const published = formatMonth(review.externalPublishedOn || review.createdAt)
+              const visited = formatMonth(review.visitedAt)
+              return (
+                <article
+                  key={review.id}
+                  className={`prv-card prv-card--external${review.isHighlight ? ' prv-card--highlight' : ''}`}
+                >
+                  <header className="prv-card__head">
+                    <div className="prv-card__person">
+                      <strong>{label}</strong>
+                      <span>
+                        {published}
+                        {visited ? ` · Visited ${visited}` : ''}
+                      </span>
+                    </div>
+                    <span className="prv-card__verified prv-card__verified--external">
+                      {review.isHighlight ? 'Highlight' : 'Paraphrase'}
+                    </span>
+                  </header>
+                  <StarRating value={review.rating} size={15} />
+                  {review.title && <h3>{review.title}</h3>}
+                  {review.body && <p>{review.body}</p>}
+                  {review.companions.length > 0 && (
+                    <p className="prv-card__trip">
+                      Trip type:{' '}
+                      {review.companions
+                        .map((companion) => COMPANION_LABELS[companion] || companion)
+                        .join(', ')}
+                    </p>
+                  )}
+                </article>
+              )
+            })}
+          </div>
+
+          <p className="prv-external__note">
+            Paraphrased summaries of published reviews from Tripadvisor and Google Maps, via
+            Top-Rated.Online. Ratings are the original reviewers' and are not included in Travio's
+            rating.
+          </p>
+        </section>
+      )}
+
       <div className="prv-summary">
         <div className="prv-summary__score">
           <strong>{summary?.rating != null ? summary.rating.toFixed(1) : '—'}</strong>
@@ -160,8 +240,8 @@ export default function PlaceReviewsSection({ slug }: PlaceReviewsSectionProps) 
           type="search"
           value={search}
           onChange={(event) => setSearch(event.target.value)}
-          placeholder="Search reviews"
-          aria-label="Search reviews"
+          placeholder="Search Travio reviews"
+          aria-label="Search Travio reviews"
         />
         <select
           value={ratingFilter ?? ''}
