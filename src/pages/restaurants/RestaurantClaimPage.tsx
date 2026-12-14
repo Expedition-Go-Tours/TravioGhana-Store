@@ -13,6 +13,7 @@ import {
   Sparkles,
 } from 'lucide-react'
 import { toast } from 'sonner'
+import PhoneNumberField from '../../components/PhoneNumberField'
 import SEO from '../../components/SEO'
 import Footer from '../../components/Footer'
 import OptimizedImage from '../../components/shared/OptimizedImage'
@@ -20,6 +21,10 @@ import { useAuthUser } from '../../hooks/useAuthUser'
 import { useAuthContext } from '../../context/AuthContext'
 import { useRestaurantVenue } from '../../hooks/useRestaurantVenues'
 import { useMyRestaurantClaim, useSubmitRestaurantClaim } from '../../hooks/useRestaurantActions'
+import {
+  DEFAULT_COUNTRY_CODE,
+  validatePhoneNumber,
+} from '../../lib/phone'
 import { formatDate, locationText, priceLabel } from './RestaurantPageBits'
 import '../RestaurantsPage.css'
 import './RestaurantPages.css'
@@ -35,10 +40,17 @@ export default function RestaurantClaimPage() {
   const [businessName, setBusinessName] = useState('')
   const [role, setRole] = useState('')
   const [contactEmail, setContactEmail] = useState('')
+  const [phoneCountryCode, setPhoneCountryCode] = useState(DEFAULT_COUNTRY_CODE)
   const [phone, setPhone] = useState('')
+  const [phoneTouched, setPhoneTouched] = useState(false)
   const [message, setMessage] = useState('')
   const [evidenceUrl, setEvidenceUrl] = useState('')
 
+  const phoneValue = phone.trim()
+  const phoneValidation = validatePhoneNumber(phoneCountryCode, phoneValue)
+  const phoneError = phoneTouched && phoneValue.length > 0 && !phoneValidation.valid
+    ? phoneValidation.message
+    : null
   const email = contactEmail || user?.email || ''
   const venue = venueQuery.data
   const claim = claimQuery.data?.claim
@@ -52,12 +64,17 @@ export default function RestaurantClaimPage() {
       promptSignIn(`/restaurants/${slug}/claim`)
       return
     }
+    if (phoneValue.length > 0 && !phoneValidation.valid) {
+      setPhoneTouched(true)
+      toast.error(phoneValidation.message || 'Enter a valid phone number.')
+      return
+    }
     try {
       await submitClaim.mutateAsync({
         businessName: businessName.trim(),
         role: role.trim(),
         contactEmail: email.trim(),
-        phone: phone.trim(),
+        phone: phoneValue.length > 0 ? (phoneValidation.e164 ?? phoneValue) : '',
         message: message.trim(),
         evidenceUrl: evidenceUrl.trim(),
       })
@@ -265,15 +282,21 @@ export default function RestaurantClaimPage() {
                       maxLength={200}
                     />
                   </label>
-                  <label>
-                    Phone number
-                    <input
-                      type="tel"
-                      value={phone}
-                      onChange={(event) => setPhone(event.target.value)}
-                      maxLength={40}
-                    />
-                  </label>
+                  <PhoneNumberField
+                    id="claim-phone"
+                    label="Phone number"
+                    countryCode={phoneCountryCode}
+                    nationalNumber={phone}
+                    onCountryCodeChange={(value) => {
+                      setPhoneCountryCode(value)
+                      setPhoneTouched(true)
+                    }}
+                    onNationalNumberChange={setPhone}
+                    onBlur={() => setPhoneTouched(true)}
+                    error={phoneError}
+                    helperText="Optional. Pick a country code or paste a full international number."
+                    allowEmpty
+                  />
                 </div>
               </section>
 

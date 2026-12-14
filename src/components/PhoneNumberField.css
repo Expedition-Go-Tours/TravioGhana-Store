@@ -1,0 +1,86 @@
+.phone-number-field {
+  min-width: 0;
+}
+
+.phone-number-field__label {
+  display: block;
+  color: #1e293b;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.phone-number-field__controls {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.phone-number-field__country,
+.phone-number-field__input {
+  min-height: 2.5rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.5rem;
+  background: #fff;
+  color: #0f172a;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.875rem;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.phone-number-field__country {
+  flex: 0 0 10.5rem;
+  min-width: 0;
+  cursor: pointer;
+}
+
+.phone-number-field__input {
+  flex: 1;
+  min-width: 0;
+}
+
+.phone-number-field__country:focus-visible,
+.phone-number-field__input:focus-visible {
+  border-color: #10b981;
+  box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.12);
+}
+
+.phone-number-field__controls.is-invalid .phone-number-field__input {
+  border-color: #f87171;
+}
+
+.phone-number-field__controls.is-invalid .phone-number-field__input:focus-visible {
+  border-color: #ef4444;
+  box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.12);
+}
+
+.phone-number-field__error {
+  margin: 0.375rem 0 0;
+  color: #b91c1c;
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
+.phone-number-field__helper {
+  margin: 0.375rem 0 0;
+  color: #64748b;
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
+.phone-number-field__country:disabled,
+.phone-number-field__input:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+@media (max-width: 480px) {
+  .phone-number-field__controls {
+    flex-direction: column;
+  }
+
+  .phone-number-field__country {
+    flex-basis: auto;
+    width: 100%;
+  }
+}

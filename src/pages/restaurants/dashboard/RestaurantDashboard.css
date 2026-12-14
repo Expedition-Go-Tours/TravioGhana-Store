@@ -2827,3 +2827,21 @@
   .rd-settings-transfer__notice { flex-wrap: wrap; }
   .rd-settings-transfer__notice a { align-self: flex-start; margin-left: 0; }
 }
+
+/* International phone field inside dashboard forms */
+.rd-field .phone-number-field__label {
+  color: var(--bv-text, #344054);
+  font-size: 11.5px;
+  font-weight: 800;
+}
+
+.rd-field .phone-number-field__controls {
+  margin-top: 7px;
+}
+
+.rd-field .phone-number-field__helper,
+.rd-field .phone-number-field__error {
+  margin-top: 4px;
+  font-size: 10.5px;
+  font-weight: 500;
+}

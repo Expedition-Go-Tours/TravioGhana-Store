@@ -1,15 +1,22 @@
 import { useState, type FormEvent } from 'react'
 import { useOutletContext, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
+import PhoneNumberField from '../../../components/PhoneNumberField'
 import { useUpdateOwnRestaurantVenue } from '../../../hooks/useRestaurantActions'
 import {
   dashboardError,
   type DashboardSession,
 } from '../../../hooks/useRestaurantDashboard'
+import {
+  DEFAULT_COUNTRY_CODE,
+  splitE164Phone,
+  validatePhoneNumber,
+} from '../../../lib/phone'
 import { DashboardPageHeader, InfoNote, SaveBar } from './components'
 
 interface Form {
   description: string
+  phoneCountryCode: string
   phone: string
   website: string
   menuUrl: string
@@ -21,9 +28,12 @@ interface Form {
 
 function fromSession(session: DashboardSession): Form {
   const d = session.venue.details
+  const storedPhone = d.phone || ''
+  const splitPhone = splitE164Phone(storedPhone)
   return {
     description: d.description || '',
-    phone: d.phone || '',
+    phoneCountryCode: splitPhone?.countryCode ?? DEFAULT_COUNTRY_CODE,
+    phone: splitPhone ? splitPhone.nationalNumber : storedPhone,
     website: d.website || '',
     menuUrl: d.menuUrl || '',
     cuisines: d.cuisines.join(', '),
@@ -48,7 +58,13 @@ export default function DashboardBusinessInfo() {
   const session = useOutletContext<DashboardSession>()
   const [form, setForm] = useState<Form>(() => fromSession(session))
   const [saved, setSaved] = useState<Form>(() => fromSession(session))
+  const [phoneTouched, setPhoneTouched] = useState(false)
   const update = useUpdateOwnRestaurantVenue(slug)
+  const phoneValue = form.phone.trim()
+  const phoneValidation = validatePhoneNumber(form.phoneCountryCode, phoneValue)
+  const phoneError = phoneTouched && phoneValue.length > 0 && !phoneValidation.valid
+    ? phoneValidation.message
+    : null
 
   const set = (key: keyof Form, value: string) =>
     setForm((current) => ({ ...current, [key]: value }))
@@ -57,10 +73,15 @@ export default function DashboardBusinessInfo() {
 
   const save = (event?: FormEvent<HTMLFormElement>) => {
     event?.preventDefault()
+    if (phoneValue.length > 0 && !phoneValidation.valid) {
+      setPhoneTouched(true)
+      toast.error(phoneValidation.message || 'Enter a valid phone number.')
+      return
+    }
     update.mutate(
       {
         description: form.description.trim(),
-        phone: form.phone.trim(),
+        phone: phoneValue.length > 0 ? (phoneValidation.e164 ?? phoneValue) : '',
         website: absolute(form.website) || undefined,
         menuUrl: absolute(form.menuUrl),
         cuisines: commaList(form.cuisines),
@@ -114,16 +135,22 @@ export default function DashboardBusinessInfo() {
           <h2 id="rd-contact-title">Contact & links</h2>
         </div>
         <div className="rd-field-grid">
-          <label className="rd-field">
-            Phone
-            <input
-              type="tel"
-              value={form.phone}
-              onChange={(event) => set('phone', event.target.value)}
-              maxLength={40}
-              placeholder="+233 20 000 0000"
+          <div className="rd-field">
+            <PhoneNumberField
+              id="business-info-phone"
+              label="Phone"
+              countryCode={form.phoneCountryCode}
+              nationalNumber={form.phone}
+              onCountryCodeChange={(value) => {
+                set('phoneCountryCode', value)
+                setPhoneTouched(true)
+              }}
+              onNationalNumberChange={(value) => set('phone', value)}
+              onBlur={() => setPhoneTouched(true)}
+              error={phoneError}
+              allowEmpty
             />
-          </label>
+          </div>
           <label className="rd-field">
             Website
             <input

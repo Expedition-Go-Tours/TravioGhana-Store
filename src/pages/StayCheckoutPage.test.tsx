@@ -307,6 +307,61 @@ describe('StayCheckoutPage', () => {
     expect(screen.getByRole('heading', { name: 'Confirm your reservation' })).toBeInTheDocument()
   })
 
+  it('accepts international phone numbers and submits canonical E.164', async () => {
+    render(
+      <MemoryRouter initialEntries={['/stays/test-stay/book?checkIn=2026-12-20&checkOut=2026-12-22&adults=2&children=0&rooms=1']}>
+        <Routes>
+          <Route path="/stays/:slug/book" element={<StayCheckoutPage />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+
+    expect(await screen.findByRole('heading', { name: 'Enter your details' })).toBeInTheDocument()
+
+    fireEvent.change(screen.getByLabelText('First name *'), { target: { value: 'Test' } })
+    fireEvent.change(screen.getByLabelText('Last name *'), { target: { value: 'Guest' } })
+    fireEvent.change(screen.getByLabelText('Email address *'), { target: { value: 'guest@example.com' } })
+    fireEvent.change(screen.getByLabelText('Country calling code'), { target: { value: '+44' } })
+    fireEvent.change(screen.getByLabelText('Telephone (mobile preferred)'), {
+      target: { value: '20 7946 0958' },
+    })
+
+    const next = screen.getByRole('button', { name: /Next: Final details/ })
+    await waitFor(() => expect(next).toBeEnabled())
+    fireEvent.click(next)
+
+    await waitFor(() => expect(api.createStayBooking).toHaveBeenCalledTimes(1))
+    expect(api.createStayBooking).toHaveBeenCalledWith(expect.objectContaining({
+      guestPhone: '+442079460958',
+    }))
+  })
+
+  it('shows an inline error and blocks submit for an invalid phone number', async () => {
+    render(
+      <MemoryRouter initialEntries={['/stays/test-stay/book?checkIn=2026-12-20&checkOut=2026-12-22&adults=2&children=0&rooms=1']}>
+        <Routes>
+          <Route path="/stays/:slug/book" element={<StayCheckoutPage />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+
+    expect(await screen.findByRole('heading', { name: 'Enter your details' })).toBeInTheDocument()
+
+    fireEvent.change(screen.getByLabelText('First name *'), { target: { value: 'Test' } })
+    fireEvent.change(screen.getByLabelText('Last name *'), { target: { value: 'Guest' } })
+    fireEvent.change(screen.getByLabelText('Email address *'), { target: { value: 'guest@example.com' } })
+    fireEvent.change(screen.getByLabelText('Telephone (mobile preferred)'), {
+      target: { value: '123' },
+    })
+
+    const next = screen.getByRole('button', { name: /Next: Final details/ })
+    await waitFor(() => expect(next).toBeEnabled())
+    fireEvent.click(next)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/valid phone number/i)
+    expect(api.createStayBooking).not.toHaveBeenCalled()
+  })
+
   it('resumes an existing reservation and uses its dates on the payment step', async () => {
     render(
       <MemoryRouter initialEntries={['/stays/test-stay/book?bookingId=booking-1']}>

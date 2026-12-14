@@ -583,6 +583,37 @@ describe('RestaurantClaimPage', () => {
     )
   })
 
+  it('normalizes an optional phone number into E.164 when sending a claim', async () => {
+    renderAt('/restaurants/the-place/claim', '/restaurants/:slug/claim', <RestaurantClaimPage />)
+
+    fireEvent.change(screen.getByLabelText(/Why should we believe/), {
+      target: { value: 'I have managed this restaurant for six years.' },
+    })
+    fireEvent.change(screen.getByLabelText('Phone number'), {
+      target: { value: '024 123 4567' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Send claim' }))
+
+    await vi.waitFor(() =>
+      expect(mocks.claimMutate).toHaveBeenCalledWith(
+        expect.objectContaining({ phone: '+233241234567' }),
+      ),
+    )
+  })
+
+  it('blocks a claim with an invalid phone number', async () => {
+    renderAt('/restaurants/the-place/claim', '/restaurants/:slug/claim', <RestaurantClaimPage />)
+
+    fireEvent.change(screen.getByLabelText(/Why should we believe/), {
+      target: { value: 'I have managed this restaurant for six years.' },
+    })
+    fireEvent.change(screen.getByLabelText('Phone number'), { target: { value: '123' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Send claim' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/valid phone number/i)
+    expect(mocks.claimMutate).not.toHaveBeenCalled()
+  })
+
   it('shows a pending claim without a second submit form', () => {
     mocks.useMyRestaurantClaim.mockReturnValue({
       data: {
@@ -652,5 +683,23 @@ describe('RestaurantManagePage', () => {
     )
     expect(payload).not.toHaveProperty('rating')
     expect(payload).not.toHaveProperty('externalStats')
+  })
+
+  it('normalizes editable phone numbers into E.164 when saving', async () => {
+    renderAt(
+      '/restaurants/the-place/manage',
+      '/restaurants/:slug/manage',
+      <RestaurantManagePage />,
+    )
+
+    fireEvent.change(screen.getByLabelText('Country calling code'), { target: { value: '+44' } })
+    fireEvent.change(screen.getByLabelText('Phone'), { target: { value: '20 7946 0958' } })
+    fireEvent.click(screen.getByRole('button', { name: /Save changes/ }))
+
+    await vi.waitFor(() =>
+      expect(mocks.updateMutate).toHaveBeenCalledWith(
+        expect.objectContaining({ phone: '+442079460958' }),
+      ),
+    )
   })
 })

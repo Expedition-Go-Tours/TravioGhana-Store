@@ -13,6 +13,7 @@ import {
 import type { DateRange } from 'react-day-picker'
 import { toast } from 'sonner'
 import FacilityIcon from '../components/FacilityIcon'
+import PhoneNumberField from '../components/PhoneNumberField'
 import SEO from '../components/SEO'
 import StayDateRangePicker from '../components/StayDateRangePicker'
 import StayGuestPicker, {
@@ -36,6 +37,11 @@ import {
   quoteStay,
 } from '../lib/staysApi'
 import { ApiError } from '../lib/api'
+import {
+  DEFAULT_COUNTRY_CODE,
+  splitE164Phone,
+  validatePhoneNumber,
+} from '../lib/phone'
 import { useAuthContext } from '../context/AuthContext'
 import { useAuthUser } from '../hooks/useAuthUser'
 import useDebouncedValue from '../hooks/useDebouncedValue'
@@ -406,17 +412,33 @@ export default function StayCheckoutPage() {
   const [guestFirstName, setGuestFirstName] = useState('')
   const [guestLastName, setGuestLastName] = useState('')
   const [guestEmail, setGuestEmail] = useState('')
+  const [guestPhoneCountryCode, setGuestPhoneCountryCode] = useState(DEFAULT_COUNTRY_CODE)
   const [guestPhone, setGuestPhone] = useState('')
+  const [guestPhoneTouched, setGuestPhoneTouched] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const prefilledGuest = useRef(false)
 
   useEffect(() => {
     if (!user || prefilledGuest.current) return
-    prefilledGuest.current = true
-    const { first, last } = splitName(user.name)
-    setGuestFirstName((current) => current || first)
-    setGuestLastName((current) => current || last)
-    setGuestEmail((current) => current || user.email || '')
+    const timeoutId = window.setTimeout(() => {
+      if (prefilledGuest.current) return
+      prefilledGuest.current = true
+      const { first, last } = splitName(user.name)
+      setGuestFirstName((current) => current || first)
+      setGuestLastName((current) => current || last)
+      setGuestEmail((current) => current || user.email || '')
+      const profilePhone = (user as { phone?: string | null }).phone
+      if (profilePhone) {
+        const split = splitE164Phone(profilePhone)
+        if (split) {
+          setGuestPhoneCountryCode(split.countryCode)
+          setGuestPhone(split.nationalNumber)
+        } else {
+          setGuestPhone(profilePhone)
+        }
+      }
+    }, 0)
+    return () => window.clearTimeout(timeoutId)
   }, [user])
 
   useEffect(() => {
@@ -690,6 +712,13 @@ export default function StayCheckoutPage() {
     setSearchParams,
   ])
 
+  const guestPhoneValidation = validatePhoneNumber(guestPhoneCountryCode, guestPhone)
+  const guestPhoneError = guestPhoneTouched
+    && guestPhone.trim().length > 0
+    && !guestPhoneValidation.valid
+    ? guestPhoneValidation.message
+    : null
+
   const handleDetailsNext = async (event: FormEvent) => {
     event.preventDefault()
     if (!stay || !selectedRoomId || !quote) {
@@ -705,6 +734,11 @@ export default function StayCheckoutPage() {
     }
     if (!EMAIL_RE.test(email)) {
       toast.error('Enter a valid email address.')
+      return
+    }
+    if (guestPhone.trim().length > 0 && !guestPhoneValidation.valid) {
+      setGuestPhoneTouched(true)
+      toast.error(guestPhoneValidation.message || 'Enter a valid phone number.')
       return
     }
     if (!user) {
@@ -730,7 +764,9 @@ export default function StayCheckoutPage() {
         guestFirstName: first,
         guestLastName: last,
         guestEmail: email,
-        guestPhone: guestPhone.trim() || undefined,
+        guestPhone: guestPhone.trim().length > 0
+          ? (guestPhoneValidation.e164 ?? undefined)
+          : undefined,
         specialRequests: specialRequests.trim() || undefined,
       })
       setBooking(result.booking)
@@ -948,21 +984,23 @@ export default function StayCheckoutPage() {
                         className="mt-2 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"
                       />
                     </label>
-                    <label className="block sm:col-span-2" htmlFor="stay-checkout-phone">
-                      <span className="text-sm font-semibold text-slate-800">
-                        Telephone (mobile preferred)
-                      </span>
-                      <input
-                        id="stay-checkout-phone"
-                        type="tel"
-                        value={guestPhone}
-                        onChange={(event) => setGuestPhone(event.target.value)}
-                        autoComplete="tel"
-                        maxLength={40}
-                        placeholder="+233 …"
-                        className="mt-2 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"
-                      />
-                    </label>
+                    <PhoneNumberField
+                      id="stay-checkout-phone"
+                      label="Telephone (mobile preferred)"
+                      countryCode={guestPhoneCountryCode}
+                      nationalNumber={guestPhone}
+                      onCountryCodeChange={(value) => {
+                        setGuestPhoneCountryCode(value)
+                        setGuestPhoneTouched(true)
+                      }}
+                      onNationalNumberChange={(value) => setGuestPhone(value)}
+                      onBlur={() => setGuestPhoneTouched(true)}
+                      error={guestPhoneError}
+                      helperText="Optional. Pick a country code or paste a full international number."
+                      allowEmpty
+                      autoComplete="tel"
+                      className="sm:col-span-2"
+                    />
                   </div>
                 </section>
 
