@@ -32,7 +32,7 @@ export default function RestaurantContinueExploringSection() {
       title="Continue Exploring"
       className="recently-explored-rail"
       headingVariant="places"
-      cardWidth={isMobile ? 320 : isTablet ? 440 : 520}
+      cardWidth={isMobile ? 242 : isTablet ? 420 : 460}
     >
       {recent.map((venue, index) => (
         <motion.div

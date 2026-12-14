@@ -171,7 +171,7 @@
 .xp-card__badges {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-start;
   gap: 4px;
   margin-top: 3px;
 }
@@ -179,6 +179,7 @@
 /* TourCard-style compact pills: icon-led, one soft accent per badge type. */
 .xp-card__badge {
   display: inline-flex;
+  flex: 0 0 auto;
   align-items: center;
   gap: 3px;
   max-width: 100%;
@@ -310,8 +311,8 @@
   }
 
   .cp-card.xp-card .xp-card__media {
-    width: 112px;
-    min-width: 112px;
+    width: 96px;
+    min-width: 96px;
     min-height: 118px;
     border-radius: 11px;
   }
@@ -356,7 +357,7 @@
   }
 
   .xp-card__badges {
-    gap: 3px;
+    gap: 4px 3px;
     margin-top: 2px;
   }
 

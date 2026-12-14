@@ -136,7 +136,7 @@ export default function RestaurantExploreCard({
             src={image}
             alt={venue.name}
             width={180}
-            sizes="(max-width: 768px) 112px, 180px"
+            sizes="(max-width: 768px) 96px, 180px"
             fit="crop"
             onError={() => setFailedSrc(image)}
           />

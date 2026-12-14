@@ -131,7 +131,7 @@ export default function PlaceContinuePlanningCard({
             src={place.image}
             alt={place.name}
             width={180}
-            sizes="(max-width: 768px) 112px, 180px"
+            sizes="(max-width: 768px) 96px, 180px"
             fit="crop"
             onError={() => setFailedSrc(place.image)}
           />
