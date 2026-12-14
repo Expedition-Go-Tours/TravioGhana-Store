@@ -16,3 +16,4 @@ export const StayDetailPage = lazyWithPreload(() => import('../pages/StayDetailP
 export const PlacesPage = lazyWithPreload(() => import('../pages/places/PlacesPage'))
 export const PlaceDetailPage = lazyWithPreload(() => import('../pages/places/PlaceDetailPage'))
 export const RestaurantsPage = lazyWithPreload(() => import('../pages/RestaurantsPage'))
+export const DashboardApp = lazyWithPreload(() => import('../pages/dashboard/DashboardApp'))

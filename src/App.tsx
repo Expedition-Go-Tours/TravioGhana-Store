@@ -31,6 +31,7 @@ import { trackGaPageView } from './lib/googleAnalytics'
 import { prefetchPlacesHome, prefetchRestaurantHome, prefetchStaysHome, prefetchToursBrowse, prefetchToursHome } from './lib/prefetchVertical'
 import {
   AllToursPage,
+  DashboardApp,
   PlaceDetailPage,
   PlacesPage,
   RestaurantDetailPage,
@@ -49,7 +50,6 @@ import { resolveStoryRedirect } from './lib/storyRedirects'
 
 // Route-level code splitting
 const AuthForm = lazy(() => import('./pages/AuthForm'))
-const DashboardApp = lazy(() => import('./pages/dashboard/DashboardApp'))
 const RestaurantReviewFormPage = lazy(() => import('./pages/restaurants/RestaurantReviewFormPage'))
 const RestaurantClaimPage = lazy(() => import('./pages/restaurants/RestaurantClaimPage'))
 const RestaurantManagePage = lazy(() => import('./pages/restaurants/RestaurantManagePage'))

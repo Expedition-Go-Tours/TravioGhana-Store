@@ -63,7 +63,6 @@ import {
   mixRecentReviews,
   type RecentRestaurantReview,
 } from '../hooks/useRecentRestaurantReviews'
-import useMediaQuery from '../hooks/useMediaQuery'
 import useRafCallback from '../hooks/useRafCallback'
 import './RestaurantsPage.css'
 
@@ -380,18 +379,22 @@ function DinerReviewsRail() {
   const [pageVisible, setPageVisible] = useState(() =>
     typeof document === 'undefined' ? true : document.visibilityState !== 'hidden',
   )
-  // Touch users swipe the rail themselves; auto-advancing fights their scroll.
-  const isMobile = useMediaQuery('(max-width: 1023px)')
   const reduceMotion = useReducedMotion()
   const isHovering = useRef(false)
+  const pauseUntilRef = useRef(0)
   const autoScrollTimer = useRef<ReturnType<typeof setInterval> | null>(null)
+  // Pause auto-advance while the traveller is swiping, pointing or tabbing
+  // through the rail; it resumes automatically after a short grace period.
+  const pauseForInteraction = useCallback(() => {
+    pauseUntilRef.current = Date.now() + 6000
+  }, [])
 
   const query = useRecentRestaurantReviews()
   const allReviews = useMemo(
     () => query.data?.pages.flatMap((page) => page.reviews) ?? [],
     [query.data],
   )
-  const reviews = useMemo(() => mixRecentReviews(allReviews, 6), [allReviews])
+  const reviews = useMemo(() => mixRecentReviews(allReviews, 12), [allReviews])
   const stats = query.data?.pages[0]?.stats ?? null
   const looping = reviews.length > 1
 
@@ -411,9 +414,10 @@ function DinerReviewsRail() {
 
     if (looping) {
       const setWidth = measureStep() * reviews.length
-      if (setWidth > 0) {
-        if (el.scrollLeft <= 1) el.scrollLeft += setWidth
-        else if (el.scrollLeft >= setWidth * 2) el.scrollLeft -= setWidth
+      if (setWidth > 0 && el.scrollLeft <= 1) {
+        el.scrollLeft += setWidth
+      } else if (setWidth > 0 && el.scrollLeft >= setWidth * 2) {
+        el.scrollLeft -= setWidth
       }
       setCanScrollLeft(true)
       setCanScrollRight(true)
@@ -484,7 +488,11 @@ function DinerReviewsRail() {
     if (autoScrollTimer.current) return
     autoScrollTimer.current = setInterval(() => {
       const el = scrollRef.current
-      if (!el || isHovering.current) return
+      if (
+        !el ||
+        isHovering.current ||
+        Date.now() < pauseUntilRef.current
+      ) return
       const step = measureStep()
       if (!step) return
       scrollTo(el.scrollLeft + step)
@@ -542,13 +550,13 @@ function DinerReviewsRail() {
   }, [])
 
   useEffect(() => {
-    if (isMobile || reduceMotion || !sectionVisible || !pageVisible || reviews.length === 0) {
+    if (reduceMotion || !sectionVisible || !pageVisible || reviews.length === 0) {
       stopAutoScroll()
       return
     }
     startAutoScroll()
     return () => stopAutoScroll()
-  }, [isMobile, reduceMotion, sectionVisible, pageVisible, reviews, startAutoScroll, stopAutoScroll])
+  }, [reduceMotion, sectionVisible, pageVisible, reviews, startAutoScroll, stopAutoScroll])
 
   return (
     <section className="rh-diner-reviews-section" ref={sectionRef}>
@@ -559,8 +567,8 @@ function DinerReviewsRail() {
             subtitle="Recent reviews from people who ate and reviewed on Travio."
             viewAllLink="/restaurants?sort=reviews"
             viewAllChevron
-            onScrollLeft={() => scroll('left')}
-            onScrollRight={() => scroll('right')}
+            onScrollLeft={() => { pauseForInteraction(); scroll('left') }}
+            onScrollRight={() => { pauseForInteraction(); scroll('right') }}
             disableLeft={!canScrollLeft}
             disableRight={!canScrollRight}
           />
@@ -615,8 +623,15 @@ function DinerReviewsRail() {
           {!query.isPending && !query.isError && reviews.length > 0 && (
             <div
               className="rh-diner-reviews-clip"
-              onMouseEnter={() => { isHovering.current = true }}
-              onMouseLeave={() => { isHovering.current = false }}
+              onPointerEnter={(event) => {
+                if (event.pointerType === 'mouse') isHovering.current = true
+              }}
+              onPointerLeave={(event) => {
+                if (event.pointerType === 'mouse') isHovering.current = false
+              }}
+              onPointerDown={pauseForInteraction}
+              onTouchStart={pauseForInteraction}
+              onFocusCapture={pauseForInteraction}
             >
               <div
                 className="rh-diner-reviews-carousel"
@@ -983,17 +998,23 @@ type VenueTheme =
 function themeAccepts(theme: VenueTheme, venue: RestaurantVenue, nearbyCity: string | null): boolean {
   const cuisines = (venue.cuisines || []).map((c) => String(c).toLowerCase())
   const amenities = (venue.amenities || []).map((a) => String(a).toLowerCase())
-  // The Travio mean wins when the venue has its own reviews; most of the
-  // catalogue is still unrated here, and the attributed outside score is the
-  // one the card falls back to as well — same signal, same judgement.
-  const score = venue.rating ?? venue.external?.rating ?? venue.recentRating ?? 0
+  // The card shows the attributed outside score first and falls back to the
+  // Travio mean. The Top Rated receipt uses the same displayed score, otherwise
+  // imported Travio review averages (typically 4.1–4.4) hide venues whose card
+  // clearly shows a 4.5+ Tripadvisor/Google rating.
+  const displayedScore = Math.max(
+    venue.external?.rating ?? 0,
+    venue.rating ?? 0,
+    venue.recentRating ?? 0,
+  )
+  const score = displayedScore
   switch (theme) {
     case 'nearby':
       // Geolocation rails are bounded by distance instead of a city name.
       return nearbyCity == null
         || String(venue.city || '').toLowerCase() === nearbyCity.toLowerCase()
     case 'top-rated':
-      return score >= 4.5
+      return displayedScore >= 4.5
     case 'ghanaian':
       // Ghanaian kitchens, not "somewhere on the menu": the venue must cook
       // Ghanaian AND be an African/Ghanaian restaurant at heart — a vegetarian

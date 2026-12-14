@@ -721,3 +721,82 @@
     width: 110px;
   }
 }
+
+
+/* ── Dashboard shell shape ─────────────────────────────────────────── */
+.route-skeleton--dashboard {
+  min-height: 100vh;
+  background: #f7f9f7;
+  padding-top: 64px;
+}
+
+.route-skeleton__dash-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 14px 32px;
+  border-bottom: 1px solid #e6ece8;
+  background: #fff;
+}
+
+.route-skeleton__line--dash-brand {
+  width: 150px;
+  height: 30px;
+}
+
+.route-skeleton__dash-tabs {
+  display: flex;
+  gap: 22px;
+}
+
+.route-skeleton__line--dash-tab {
+  width: 74px;
+  height: 16px;
+}
+
+.route-skeleton__line--dash-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+}
+
+.route-skeleton__dash-body {
+  width: min(1200px, calc(100% - 48px));
+  margin: 0 auto;
+  padding: 32px 0 60px;
+}
+
+.route-skeleton__line--dash-title {
+  width: 220px;
+  height: 30px;
+  margin-bottom: 24px;
+}
+
+.route-skeleton__line--dash-brand,
+.route-skeleton__line--dash-tab,
+.route-skeleton__line--dash-avatar,
+.route-skeleton__line--dash-title {
+  background: linear-gradient(100deg, #eef1f4 30%, #f7f9fa 50%, #eef1f4 70%);
+  background-size: 200% 100%;
+  animation: routeSkeletonPulse 1.6s ease-in-out infinite;
+}
+
+@media (max-width: 640px) {
+  .route-skeleton__dash-top {
+    padding: 12px 16px;
+  }
+
+  .route-skeleton__dash-tabs {
+    display: none;
+  }
+
+  .route-skeleton__dash-body {
+    width: calc(100% - 32px);
+    padding-top: 24px;
+  }
+
+  .route-skeleton--dashboard .route-skeleton__results-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

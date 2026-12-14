@@ -35,6 +35,8 @@ import {
 } from '../lib/restaurantScope'
 import { placeSuggestionHref, resolvePlaceSearch } from '../lib/placeSearch'
 import { verticalHomeForPath } from '../lib/heroVertical'
+import { DashboardApp } from '../lib/storefrontPages'
+import { BookingHistoryPage, WishlistPage } from '../lib/dashboardSubpages'
 import { prepareVerticalSwitch } from '../lib/useVerticalScrollReset'
 import { scrollToPosition } from '../lib/scrollToTop'
 import { useRecentSearches, type RecentSearch } from '../hooks/useRecentSearches'
@@ -548,9 +550,9 @@ export default function Navbar({ onOpenAuth }: NavbarProps) {
   // opening them from the navbar is instant instead of a lazy fetch — fired on
   // hover/focus of the wishlist and bookings entry points.
   const prefetchDashboard = useCallback(() => {
-    void import('../pages/dashboard/DashboardLayout').catch(() => {})
-    void import('../pages/BookingHistory').catch(() => {})
-    void import('../pages/Wishlist').catch(() => {})
+    void DashboardApp.preload().catch(() => {})
+    void BookingHistoryPage.preload().catch(() => {})
+    void WishlistPage.preload().catch(() => {})
   }, [])
 
   useEffect(() => {
@@ -577,18 +579,14 @@ export default function Navbar({ onOpenAuth }: NavbarProps) {
   // lazy fetch.
   useEffect(() => {
     if (!user) return
-    import('../pages/dashboard/DashboardLayout').catch(() => {})
-    import('../pages/BookingHistory').catch(() => {})
-    import('../pages/Wishlist').catch(() => {})
-  }, [user])
+    prefetchDashboard()
+  }, [user, prefetchDashboard])
 
   useEffect(() => {
     if (mobileMenuOpen && user) {
-      import('../pages/dashboard/DashboardLayout').catch(() => {})
-      import('../pages/BookingHistory').catch(() => {})
-      import('../pages/Wishlist').catch(() => {})
+      prefetchDashboard()
     }
-  }, [mobileMenuOpen, user])
+  }, [mobileMenuOpen, user, prefetchDashboard])
 
   // Prefetch the dashboard + wishlist chunks during browser idle so the first
   // tap on the wishlist/bookings icons is instant even on touch devices
@@ -596,8 +594,7 @@ export default function Navbar({ onOpenAuth }: NavbarProps) {
   useEffect(() => {
     if (!shouldIdlePrefetch()) return
     const prefetchDashboardIdle = () => {
-      import('../pages/dashboard/DashboardLayout').catch(() => {})
-      import('../pages/Wishlist').catch(() => {})
+      prefetchDashboard()
     }
     const canIdle = 'requestIdleCallback' in window
     const id = canIdle
@@ -607,7 +604,7 @@ export default function Navbar({ onOpenAuth }: NavbarProps) {
       if (canIdle) window.cancelIdleCallback(id)
       else window.clearTimeout(id)
     }
-  }, [])
+  }, [prefetchDashboard])
 
   // "Back to menu" from the dashboard reopens the mobile drawer on arrival.
   useEffect(() => {
@@ -1067,7 +1064,7 @@ export default function Navbar({ onOpenAuth }: NavbarProps) {
               <span className="nav-icon-label">{t('nav.bookings')}</span>
             </a>
           )}
-          <a href="#" className="nav-icon-item" onClick={(e) => { e.preventDefault(); e.stopPropagation(); navigate(wishlistHref) }} aria-label={t('nav.wishlist')} onPointerEnter={prefetchDashboard} onFocus={prefetchDashboard}>
+          <a href="#" className="nav-icon-item" onClick={(e) => { e.preventDefault(); e.stopPropagation(); navigate(wishlistHref) }} aria-label={t('nav.wishlist')} onPointerEnter={prefetchDashboard} onPointerDown={prefetchDashboard} onFocus={prefetchDashboard}>
             <span className="nav-icon-glyph">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
@@ -1202,7 +1199,7 @@ export default function Navbar({ onOpenAuth }: NavbarProps) {
             <span className="nav-icon-label">{t('nav.bookings')}</span>
           </a>
         )}
-        <a href="#" className="nav-wishlist-mobile" onClick={(e) => { e.preventDefault(); e.stopPropagation(); navigate(wishlistHref) }} aria-label={t('nav.wishlist')} onPointerEnter={prefetchDashboard} onFocus={prefetchDashboard}>
+        <a href="#" className="nav-wishlist-mobile" onClick={(e) => { e.preventDefault(); e.stopPropagation(); navigate(wishlistHref) }} aria-label={t('nav.wishlist')} onPointerEnter={prefetchDashboard} onPointerDown={prefetchDashboard} onFocus={prefetchDashboard}>
           <span className="nav-icon-glyph">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />

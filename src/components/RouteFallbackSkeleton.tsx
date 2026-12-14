@@ -78,6 +78,7 @@ export default function RouteFallbackSkeleton() {
   if (pathname === '/stays' && !search) return <StaysHomeSkeleton />
   if (isStayDetailPath(pathname)) return <StayDetailSkeleton />
   const variant = fallbackVariantFor(pathname, search)
+  if (pathname.startsWith('/dashboard')) return <DashboardShape />
   if (variant === 'restaurants') return <RestaurantsShape />
   if (variant === 'results') return <ResultsShape />
 
@@ -221,6 +222,39 @@ function ResultsShape() {
               </div>
             </div>
           ))}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/** Dashboard shell: top bar with tabs and a grid of saved-card tiles. */
+function DashboardShape() {
+  return (
+    <div className="route-skeleton route-skeleton--dashboard" aria-busy="true" aria-label="Loading dashboard" role="status">
+      <div className="route-skeleton__dash">
+        <div className="route-skeleton__dash-top">
+          <span className="route-skeleton__line route-skeleton__line--dash-brand" />
+          <div className="route-skeleton__dash-tabs">
+            {[0, 1, 2, 3].map((tab) => (
+              <span className="route-skeleton__line route-skeleton__line--dash-tab" key={tab} />
+            ))}
+          </div>
+          <span className="route-skeleton__line route-skeleton__line--dash-avatar" />
+        </div>
+        <div className="route-skeleton__dash-body">
+          <span className="route-skeleton__line route-skeleton__line--dash-title" />
+          <div className="route-skeleton__results-grid">
+            {Array.from({ length: 6 }, (_, index) => (
+              <div className="route-skeleton__card" key={index}>
+                <div className="route-skeleton__card-media" />
+                <div className="route-skeleton__card-copy">
+                  <span className="route-skeleton__line" />
+                  <span className="route-skeleton__line route-skeleton__line--short" />
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
       </div>
     </div>

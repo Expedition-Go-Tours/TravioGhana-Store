@@ -439,6 +439,31 @@ describe('RestaurantsPage home', () => {
     expect(screen.queryByText('Ratings Weak')).not.toBeInTheDocument()
   })
 
+  it('includes venues whose displayed outside score qualifies for Top Rated', () => {
+    const external = {
+      ...railVenue('v-ext', 'External Star'),
+      rating: 4.2,
+      external: { source: 'TRIPADVISOR' as const, rating: 4.8, reviewCount: 120 },
+    }
+    const weak = {
+      ...railVenue('v-weak', 'Ratings Weak'),
+      rating: 3.2,
+      external: { source: 'TRIPADVISOR' as const, rating: 4.4, reviewCount: 20 },
+    }
+    mockHook.mockImplementation((filters) =>
+      queryResult({
+        data: {
+          pages: [page(filters && filters.minReviews === 5 ? [external, weak] : [])],
+        },
+      }),
+    )
+    renderPage('/restaurants')
+
+    const topRated = railSection('Top-Rated Restaurants')
+    expect(within(topRated).getByText('External Star')).toBeInTheDocument()
+    expect(within(topRated).queryByText('Ratings Weak')).not.toBeInTheDocument()
+  })
+
   it('hides a rail when nothing in its pool qualifies', () => {
     mockHook.mockImplementation((filters) =>
       queryResult({

@@ -124,6 +124,13 @@ describe('RouteFallbackSkeleton', () => {
     expect(container.querySelector('.route-skeleton__banner')).toBeTruthy()
   })
 
+  it('uses a dashboard-shaped skeleton instead of a form card for dashboard routes', () => {
+    const { container } = renderAt('/dashboard/wishlist')
+    expect(screen.getByRole('status', { name: 'Loading dashboard' })).toBeInTheDocument()
+    expect(container.querySelector('.route-skeleton__form')).toBeNull()
+    expect(container.querySelector('.route-skeleton--dashboard')).toBeTruthy()
+  })
+
   it('announces itself as busy', () => {
     const { container } = renderAt('/places/elmina-castle')
     const status = container.querySelector('[role="status"]')

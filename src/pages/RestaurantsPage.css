@@ -437,6 +437,7 @@
   overflow-x: auto;
   align-items: stretch;
   scroll-snap-type: x mandatory;
+  overscroll-behavior-inline: contain;
   -webkit-overflow-scrolling: touch;
   -ms-overflow-style: none;
   scrollbar-width: none;
