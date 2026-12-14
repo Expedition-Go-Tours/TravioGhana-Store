@@ -397,7 +397,7 @@ describe('PlacesPage', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   })
 
-  it('renders result cards with category, tour count and description', () => {
+  it('renders result cards with category and tour count, without the description', () => {
     mockDirectoryState = {
       ...mockDirectoryState,
       data: {
@@ -417,9 +417,10 @@ describe('PlacesPage', () => {
 
     expect(screen.getAllByText('Nature & Wildlife').length).toBeGreaterThan(0)
     expect(screen.getAllByText('2 tours').length).toBeGreaterThan(0)
+    // The about blurb was dropped from the view-all result cards.
     expect(
-      screen.getByText('A UNESCO site on the Atlantic coast with a difficult history.'),
-    ).toBeInTheDocument()
+      screen.queryByText('A UNESCO site on the Atlantic coast with a difficult history.'),
+    ).toBeNull()
   })
 
   it('navigates numbered pagination pages and returns focus to the heading', () => {
