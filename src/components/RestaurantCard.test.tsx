@@ -97,7 +97,8 @@ describe('RestaurantCard', () => {
       '/restaurants/the-place',
     )
     expect(container.querySelector('.rv-card__meta')?.textContent).toBe('Accra · Ghanaian')
-    expect(container.querySelector('.rv-card__rate')?.textContent).toContain('4.6')
+    expect(container.querySelector('.rv-card__rate')?.textContent).toContain('4.4')
+    expect(container.querySelector('.rv-card__rate')?.textContent).toContain('(80)')
     expect(container.querySelector('.rv-card__more')?.textContent).toContain('View restaurant')
   })
 
@@ -193,7 +194,8 @@ describe('RestaurantCard (prototype surface)', () => {
   it('shows the rating without a price band', () => {
     const { container } = renderCard()
 
-    expect(container.querySelector('.rv-card__rate')?.textContent).toContain('4.6')
+    expect(container.querySelector('.rv-card__rate')?.textContent).toContain('4.4')
+    expect(container.querySelector('.rv-card__rate')?.textContent).toContain('(80)')
     // The band came from an external listing's price *bucket*, not the venue's
     // own menu, and read as a real price next to the rating. Removed on request;
     // the fixture still carries `priceBand: 2`, so this proves it stays hidden.
@@ -204,17 +206,22 @@ describe('RestaurantCard (prototype surface)', () => {
   it('says "New" instead of inventing a score when the venue has no rating', () => {
     const { container } = render(
       <MemoryRouter>
-        <RestaurantCard venue={{ ...venue, rating: null, reviewCount: 0, offers: [] }} />
+        <RestaurantCard
+          venue={{ ...venue, rating: null, reviewCount: 0, external: null, offers: [] }}
+        />
       </MemoryRouter>,
     )
 
     expect(container.querySelector('.rv-card__rate')?.textContent).toContain('New')
   })
 
-  it('keeps the external review feed on the detail page, not the card', () => {
+  it('shows the aggregated rating on the card without stamping the source label on it', () => {
     const { container } = renderCard()
 
-    expect(container.textContent).not.toContain('Google 4.4')
+    // The aggregate rating is shown, but the external source name stays in the
+    // tooltip/aria — not stamped onto the card face.
+    expect(container.querySelector('.rv-card__rate')?.textContent).toContain('4.4')
+    expect(container.textContent).not.toContain('Google')
     expect(container.textContent).not.toContain('3 verified')
   })
 })

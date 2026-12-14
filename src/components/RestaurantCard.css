@@ -204,6 +204,21 @@
   font-style: normal;
 }
 
+/* The review tally rides next to the score, muted like the places card. */
+.rv-card__rate-count {
+  margin-left: 3px;
+  color: #5b6b61;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* Attributed external rating (Tripadvisor / Google): the star takes the
+   source's own green so an aggregated score reads differently from a Travio
+   mean, without adding text to the card. */
+.rv-card__rate--external i {
+  color: #00aa6c;
+}
+
 .rv-card__meta {
   display: block;
   overflow: hidden;
