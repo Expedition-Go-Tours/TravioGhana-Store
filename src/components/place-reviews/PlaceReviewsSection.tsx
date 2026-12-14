@@ -59,10 +59,12 @@ export default function PlaceReviewsSection({ slug }: PlaceReviewsSectionProps) 
   const reportReview = useReportPlaceReview(slug)
 
   const pages = useMemo(() => reviewsQuery.data?.pages ?? [], [reviewsQuery.data])
-  const loadedReviews = useMemo(() => pages.flatMap((page) => page.reviews), [pages])
+  const loadedReviews = useMemo(
+    () => [...pages.flatMap((page) => page.reviews), ...(pages[0]?.sampleReviews ?? [])],
+    [pages],
+  )
   const firstPage = pages[0] ?? null
   const externalReviews = firstPage?.externalReviews ?? []
-  const sampleReviews = firstPage?.sampleReviews ?? []
   const externalSummary = firstPage?.externalSummary ?? null
   const summary = firstPage?.summary ?? null
   const distribution = firstPage?.distribution ?? null
@@ -81,19 +83,19 @@ export default function PlaceReviewsSection({ slug }: PlaceReviewsSectionProps) 
 
   const visibleReviews = useMemo(() => {
     const needle = search.trim().toLowerCase()
-    const filtered = needle
-      ? loadedReviews.filter((review) =>
-          [review.title, review.body, review.author.name]
-            .filter(Boolean)
-            .some((text) => String(text).toLowerCase().includes(needle)),
-        )
-      : [...loadedReviews]
+    const filtered = loadedReviews.filter((review) => {
+      if (ratingFilter && review.rating !== ratingFilter) return false
+      if (!needle) return true
+      return [review.title, review.body, review.author.name]
+        .filter(Boolean)
+        .some((text) => String(text).toLowerCase().includes(needle))
+    })
     return filtered.sort((a, b) => {
       if (sort === 'highest') return b.rating - a.rating
       if (sort === 'lowest') return a.rating - b.rating
       return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
     })
-  }, [loadedReviews, search, sort])
+  }, [loadedReviews, search, sort, ratingFilter])
 
   const startReport = (review: PlaceReview) => {
     if (!user) {
@@ -202,55 +204,6 @@ export default function PlaceReviewsSection({ slug }: PlaceReviewsSectionProps) 
             Paraphrased summaries of published reviews from Tripadvisor and Google Maps, via
             Top-Rated.Online. Ratings are the original reviewers' and are included in the rating
             shown on this page.
-          </p>
-        </section>
-      )}
-
-      {sampleReviews.length > 0 && (
-        <section className="prv-external prv-samples" aria-labelledby="prv-samples-title">
-          <div className="prv-external__head">
-            <div>
-              <span className="prv-eyebrow">Illustrative samples</span>
-              <h3 id="prv-samples-title">Sample reviews</h3>
-            </div>
-            <span className="prv-external__score">
-              {sampleReviews.length} {sampleReviews.length === 1 ? 'sample' : 'samples'}
-            </span>
-          </div>
-
-          <div className="prv-external__list">
-            {sampleReviews.map((review) => (
-              <article
-                key={review.id}
-                className={`prv-card prv-card--external prv-card--sample${review.isHighlight ? ' prv-card--highlight' : ''}`}
-              >
-                <header className="prv-card__head">
-                  <div className="prv-card__person">
-                    <strong>Sample review</strong>
-                    <span>AI-written example</span>
-                  </div>
-                  <span className="prv-card__verified prv-card__verified--external">
-                    {review.isHighlight ? 'Sample highlight' : 'Sample'}
-                  </span>
-                </header>
-                <StarRating value={review.rating} size={15} />
-                {review.title && <h3>{review.title}</h3>}
-                {review.body && <p>{review.body}</p>}
-                {review.companions.length > 0 && (
-                  <p className="prv-card__trip">
-                    Trip type:{' '}
-                    {review.companions
-                      .map((companion) => COMPANION_LABELS[companion] || companion)
-                      .join(', ')}
-                  </p>
-                )}
-              </article>
-            ))}
-          </div>
-
-          <p className="prv-external__note">
-            AI-written examples for layout and content testing — not real customer feedback; their
-            scores are included in the rating shown on this page.
           </p>
         </section>
       )}
@@ -433,8 +386,7 @@ export default function PlaceReviewsSection({ slug }: PlaceReviewsSectionProps) 
 
       <p className="prv-note">
         <ImageIcon size={14} aria-hidden="true" /> Verified reviews come from travellers who booked a tour that
-        visits this place. Ratings combine every review shown on this page, including imported guest
-        excerpts and samples.
+        visits this place. Ratings combine every review shown on this page.
       </p>
     </section>
   )

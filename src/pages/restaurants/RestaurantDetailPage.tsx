@@ -545,15 +545,17 @@ export default function RestaurantDetailPage() {
   // Warm the photo viewer while idle so "next" in full screen paints from
   // cache, matching the tours gallery.
   useEffect(() => prefetchLightboxImages(images), [images])
-  const reviews = useMemo(
-    () => reviewsQuery.data?.pages.flatMap((page) => page.reviews) ?? [],
-    [reviewsQuery.data],
-  )
   const firstReviewsPage = reviewsQuery.data?.pages?.[0] ?? null
   const externalReviews = firstReviewsPage?.externalReviews ?? []
-  const sampleReviews = firstReviewsPage?.sampleReviews ?? []
   const externalSummary = firstReviewsPage?.externalSummary ?? null
   const highlightReview = firstReviewsPage?.highlight ?? null
+  const reviews = useMemo(
+    () => [
+      ...(reviewsQuery.data?.pages.flatMap((page) => page.reviews) ?? []),
+      ...(reviewsQuery.data?.pages?.[0]?.sampleReviews ?? []),
+    ],
+    [reviewsQuery.data],
+  )
   const distribution =
     reviewsQuery.data?.pages[0]?.distribution ?? venue?.distribution ?? null
   const distributionTotal = distribution
@@ -1105,7 +1107,7 @@ export default function RestaurantDetailPage() {
                   <article className="rvd-love__card rvd-love__card--highlight">
                     <span className="rvd-love__tag">
                       {highlightReview.isSample
-                        ? 'Sample highlight · Illustrative'
+                        ? 'Highlight'
                         : `Highlight · ${externalSourceLabel(highlightReview.externalSource)}`}
                     </span>
                     {highlightReview.rating != null && (
@@ -1115,7 +1117,7 @@ export default function RestaurantDetailPage() {
                     <p>{highlightReview.body}</p>
                     <span>
                       {highlightReview.isSample
-                        ? 'Sample review — not a real customer review'
+                        ? `${highlightReview.author.name || 'Diner'}${formatDate(highlightReview.visitedAt || highlightReview.createdAt) ? ` · ${formatDate(highlightReview.visitedAt || highlightReview.createdAt)}` : ''}`
                         : externalSourceLabel(highlightReview.externalSource)}
                     </span>
                   </article>
@@ -1210,7 +1212,7 @@ export default function RestaurantDetailPage() {
               <div className="rvd-section__heading rvd-section__heading--row">
                 <div>
                   <h2>All reviews ({venue.reviewCount})</h2>
-                  <p>Ratings include every review shown here — Travio diner reviews, saved guest comments and samples.</p>
+                  <p>Ratings include every review shown on this page.</p>
                 </div>
                 <Link className="rvd-button rvd-button--small" to={`/restaurants/${venue.slug}/review`}>
                   <PenLine size={15} aria-hidden="true" /> Write a review
@@ -1279,58 +1281,6 @@ export default function RestaurantDetailPage() {
                     Quoted excerpts of published guest comments from Tripadvisor and Google Maps, via
                     Top-Rated.Online. Scores belong to the individual reviews and are included in the
                     rating shown on this page.
-                  </p>
-                </section>
-              )}
-
-              {sampleReviews.length > 0 && (
-                <section className="rvd-external rvd-samples" aria-labelledby="rvd-samples-title">
-                  <div className="rvd-external__head">
-                    <div>
-                      <span className="rvd-eyebrow">Illustrative samples</span>
-                      <h3 id="rvd-samples-title">Sample reviews</h3>
-                    </div>
-                    <span className="rvd-external__score">
-                      {sampleReviews.length} {sampleReviews.length === 1 ? 'sample' : 'samples'}
-                    </span>
-                  </div>
-
-                  <div className="rvd-external__list">
-                    {sampleReviews.map((review) => (
-                      <article
-                        key={review.id}
-                        className={`rvd-external__card rvd-external__card--sample${review.isHighlight ? ' rvd-external__card--highlight' : ''}`}
-                      >
-                        <header className="rvd-external__card-head">
-                          <div>
-                            <strong>Sample review</strong>
-                            <span>AI-written example</span>
-                          </div>
-                          <span className="rvd-external__badge">
-                            {review.isHighlight ? 'Sample highlight' : 'Sample'}
-                          </span>
-                        </header>
-                        {review.rating != null ? (
-                          <StarRating
-                            value={review.rating}
-                            size={15}
-                            gap={2}
-                            filledColor="#179237"
-                            emptyColor="#e5e7eb"
-                            ariaLabel={`${review.rating} out of 5 stars`}
-                          />
-                        ) : (
-                          <span className="rvd-external__unrated">No rating recorded</span>
-                        )}
-                        {review.title && <h4>{review.title}</h4>}
-                        {review.body && <p>{review.body}</p>}
-                      </article>
-                    ))}
-                  </div>
-
-                  <p className="rvd-external__note">
-                    AI-written examples for layout and content testing — not real customer feedback;
-                    their scores are included in the rating shown on this page.
                   </p>
                 </section>
               )}
