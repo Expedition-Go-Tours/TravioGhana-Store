@@ -39,7 +39,7 @@ const stay: ApiStay = {
   address: '1 Test Road',
   photos: [],
   coverPhoto: null,
-  features: ['Free Wi-Fi'],
+  features: ['Free Wi-Fi', 'Air conditioning', 'Kitchen', 'Flat-screen TV'],
   categories: ['hotels'],
   priceGhs: 1550,
   priceUsd: 100,
@@ -144,6 +144,16 @@ describe('StayCheckoutPage', () => {
     expect(screen.getAllByText('Selection').length).toBeGreaterThan(0)
     expect(screen.getAllByText('Confirm your reservation').length).toBeGreaterThan(0)
     expect(screen.getAllByText('Payment').length).toBeGreaterThan(0)
+
+    const summaryCard = screen
+      .getAllByText('Your stay')
+      .map((node) => node.closest('section'))
+      .find((section) => section?.querySelector('.lucide-wifi'))
+    expect(summaryCard).toBeTruthy()
+    expect(summaryCard?.querySelector('.lucide-snowflake')).toBeTruthy()
+    expect(summaryCard?.querySelector('.lucide-cooking-pot')).toBeTruthy()
+    expect(summaryCard?.querySelector('.lucide-tv')).toBeTruthy()
+    expect(summaryCard?.querySelector('.lucide-check')).toBeNull()
   })
 
   it('shows the selected room first and reveals other rooms only when changing', async () => {

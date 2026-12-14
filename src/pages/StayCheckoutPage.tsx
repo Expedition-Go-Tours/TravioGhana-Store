@@ -12,6 +12,7 @@ import {
 } from 'lucide-react'
 import type { DateRange } from 'react-day-picker'
 import { toast } from 'sonner'
+import FacilityIcon from '../components/FacilityIcon'
 import SEO from '../components/SEO'
 import StayDateRangePicker from '../components/StayDateRangePicker'
 import StayGuestPicker, {
@@ -247,8 +248,12 @@ function CheckoutSummary({
             <ul className="mt-3 grid gap-1.5 text-xs text-slate-600">
               {features.map((feature) => (
                 <li key={feature} className="flex items-start gap-1.5">
-                  <Check size={13} className="mt-0.5 shrink-0 text-emerald-600" />
-                  <span>{feature}</span>
+                  <FacilityIcon
+                    label={feature}
+                    size={14}
+                    className="mt-0.5 shrink-0 text-emerald-600"
+                  />
+                  <span className="min-w-0 break-words">{feature}</span>
                 </li>
               ))}
             </ul>
