@@ -136,8 +136,33 @@
 }
 
 @media (max-width: 767.98px) {
+  /* The gallery owns the mobile save/share pair; keep the header actions for
+     tablet and desktop only. */
+  .stay-header-actions {
+    display: none;
+  }
+
   .stay-header-address {
     justify-content: center;
+    align-items: flex-start;
+    gap: 4px 6px;
+    margin: 10px auto 0;
+    text-align: center;
+  }
+
+  .stay-header-address svg {
+    margin-top: 2px;
+  }
+
+  .stay-header-address > span {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .stay-header-map-link {
+    flex: 0 0 100%;
+    padding: 2px 0;
     text-align: center;
   }
 }
