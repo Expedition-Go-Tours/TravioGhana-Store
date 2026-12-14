@@ -885,17 +885,17 @@ export default function PlaceDetailPage() {
                   <div className="place-love__rail place-love__rail--highlight">
                     <article className="place-love__card place-love__card--highlight">
                       <span className="place-love__tag">
-                        Highlight ·{' '}
-                        {EXTERNAL_REVIEW_SOURCES[highlightReview.externalSource || ''] || 'Web review'}
+                        {highlightReview.isSample
+                          ? 'Sample highlight · Illustrative'
+                          : `Highlight · ${EXTERNAL_REVIEW_SOURCES[highlightReview.externalSource || ''] || 'Web review'}`}
                       </span>
                       <StarRating value={highlightReview.rating} size={14} />
                       <h3>{highlightReview.title || 'A traveller highlight'}</h3>
                       <p>{highlightReview.body}</p>
                       <span>
-                        {EXTERNAL_REVIEW_SOURCES[highlightReview.externalSource || ''] || 'Web review'}
-                        {formatReviewMonth(highlightReview.visitedAt || highlightReview.externalPublishedOn)
-                          ? ` · ${formatReviewMonth(highlightReview.visitedAt || highlightReview.externalPublishedOn)}`
-                          : ''}
+                        {highlightReview.isSample
+                          ? 'Sample review — not a real customer review'
+                          : `${EXTERNAL_REVIEW_SOURCES[highlightReview.externalSource || ''] || 'Web review'}${formatReviewMonth(highlightReview.visitedAt || highlightReview.externalPublishedOn) ? ` · ${formatReviewMonth(highlightReview.visitedAt || highlightReview.externalPublishedOn)}` : ''}`}
                       </span>
                     </article>
                   </div>

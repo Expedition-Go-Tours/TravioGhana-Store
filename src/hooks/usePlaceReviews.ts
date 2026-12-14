@@ -29,6 +29,8 @@ export interface PlaceReview {
   externalPublishedOn?: string | null
   /** The one selected account featured for this place. */
   isHighlight?: boolean
+  /** True for AI-written fictional samples (illustrative only, never rated). */
+  isSample?: boolean
   helpfulCount: number
   author: { name: string; photoURL: string | null }
   createdAt: string
@@ -55,7 +57,9 @@ export interface PlaceReviewsPage {
   reviews: PlaceReview[]
   /** Published imported paraphrases, highlight first. Never includes samples. */
   externalReviews?: PlaceReview[]
-  /** The selected highlight for this place, if it is a published external one. */
+  /** Fictional sample entries, labelled and excluded from every rating. */
+  sampleReviews?: PlaceReview[]
+  /** The selected highlight for this place (published or sample). */
   highlight?: PlaceReview | null
   /** Travio's own review aggregate and distribution. */
   summary: PlaceReviewSummary

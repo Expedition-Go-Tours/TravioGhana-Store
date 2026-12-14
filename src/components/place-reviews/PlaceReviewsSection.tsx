@@ -62,6 +62,7 @@ export default function PlaceReviewsSection({ slug }: PlaceReviewsSectionProps) 
   const loadedReviews = useMemo(() => pages.flatMap((page) => page.reviews), [pages])
   const firstPage = pages[0] ?? null
   const externalReviews = firstPage?.externalReviews ?? []
+  const sampleReviews = firstPage?.sampleReviews ?? []
   const externalSummary = firstPage?.externalSummary ?? null
   const summary = firstPage?.summary ?? null
   const distribution = firstPage?.distribution ?? null
@@ -199,8 +200,57 @@ export default function PlaceReviewsSection({ slug }: PlaceReviewsSectionProps) 
 
           <p className="prv-external__note">
             Paraphrased summaries of published reviews from Tripadvisor and Google Maps, via
-            Top-Rated.Online. Ratings are the original reviewers' and are not included in Travio's
-            rating.
+            Top-Rated.Online. Ratings are the original reviewers' and are included in the rating
+            shown on this page.
+          </p>
+        </section>
+      )}
+
+      {sampleReviews.length > 0 && (
+        <section className="prv-external prv-samples" aria-labelledby="prv-samples-title">
+          <div className="prv-external__head">
+            <div>
+              <span className="prv-eyebrow">Illustrative samples</span>
+              <h3 id="prv-samples-title">Sample reviews</h3>
+            </div>
+            <span className="prv-external__score">
+              {sampleReviews.length} {sampleReviews.length === 1 ? 'sample' : 'samples'}
+            </span>
+          </div>
+
+          <div className="prv-external__list">
+            {sampleReviews.map((review) => (
+              <article
+                key={review.id}
+                className={`prv-card prv-card--external prv-card--sample${review.isHighlight ? ' prv-card--highlight' : ''}`}
+              >
+                <header className="prv-card__head">
+                  <div className="prv-card__person">
+                    <strong>Sample review</strong>
+                    <span>AI-written example</span>
+                  </div>
+                  <span className="prv-card__verified prv-card__verified--external">
+                    {review.isHighlight ? 'Sample highlight' : 'Sample'}
+                  </span>
+                </header>
+                <StarRating value={review.rating} size={15} />
+                {review.title && <h3>{review.title}</h3>}
+                {review.body && <p>{review.body}</p>}
+                {review.companions.length > 0 && (
+                  <p className="prv-card__trip">
+                    Trip type:{' '}
+                    {review.companions
+                      .map((companion) => COMPANION_LABELS[companion] || companion)
+                      .join(', ')}
+                  </p>
+                )}
+              </article>
+            ))}
+          </div>
+
+          <p className="prv-external__note">
+            AI-written examples for layout and content testing — not real customer feedback; their
+            scores are included in the rating shown on this page.
           </p>
         </section>
       )}
@@ -383,7 +433,8 @@ export default function PlaceReviewsSection({ slug }: PlaceReviewsSectionProps) 
 
       <p className="prv-note">
         <ImageIcon size={14} aria-hidden="true" /> Verified reviews come from travellers who booked a tour that
-        visits this place. Only Travio reviews shape this rating — outside scores stay separate.
+        visits this place. Ratings combine every review shown on this page, including imported guest
+        excerpts and samples.
       </p>
     </section>
   )

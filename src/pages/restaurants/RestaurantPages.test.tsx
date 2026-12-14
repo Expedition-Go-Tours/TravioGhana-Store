@@ -331,7 +331,7 @@ describe('RestaurantDetailPage', () => {
     expect(screen.getByText('Highlight · Tripadvisor')).toBeInTheDocument()
     expect(screen.getAllByText('Live music and sound').length).toBeGreaterThan(0)
     expect(screen.getByText('No rating recorded')).toBeInTheDocument()
-    expect(screen.getByText(/not included in Travio's rating/)).toBeInTheDocument()
+    expect(screen.getByText(/included in the rating shown on this page/)).toBeInTheDocument()
   })
 
   it('matches the TripAdvisor photo mosaic and opens the lightbox', async () => {

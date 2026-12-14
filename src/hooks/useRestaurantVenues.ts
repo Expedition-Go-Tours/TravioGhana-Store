@@ -115,6 +115,8 @@ export interface RestaurantVenueReview {
   externalSource?: 'TRIPADVISOR' | 'GOOGLE_MAPS' | null
   /** The one selected entry featured for this restaurant. */
   isHighlight?: boolean
+  /** True for AI-written fictional samples (illustrative only, never rated). */
+  isSample?: boolean
   helpfulCount: number
   author: { name: string | null; photoURL: string | null }
   createdAt: string
@@ -131,7 +133,9 @@ export interface RestaurantVenueReviewsPage {
   reviews: RestaurantVenueReview[]
   /** Published saved guest excerpts, highlight first. Never includes samples. */
   externalReviews?: RestaurantVenueReview[]
-  /** The selected highlight for this restaurant, if published. */
+  /** Fictional sample entries, labelled and excluded from every rating. */
+  sampleReviews?: RestaurantVenueReview[]
+  /** The selected highlight for this restaurant (published or sample). */
   highlight?: RestaurantVenueReview | null
   externalSummary?: RestaurantVenueExternalReviewSummary
   distribution: RestaurantDistribution

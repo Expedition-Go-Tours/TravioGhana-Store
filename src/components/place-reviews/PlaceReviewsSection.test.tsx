@@ -96,7 +96,7 @@ describe('PlaceReviewsSection', () => {
     expect(screen.getByText('First time karting in Ghana')).toBeInTheDocument()
     expect(screen.getByText('Highlight')).toBeInTheDocument()
     expect(screen.getByText('Paraphrase')).toBeInTheDocument()
-    expect(screen.getByText(/not included in Travio's rating/)).toBeInTheDocument()
+    expect(screen.getByText(/included in the rating shown on this page/)).toBeInTheDocument()
     expect(screen.getByText('No Travio reviews yet')).toBeInTheDocument()
   })
 
