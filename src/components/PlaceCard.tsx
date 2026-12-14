@@ -1,3 +1,4 @@
+import { PlaceDetailPage } from '../lib/storefrontPages'
 import { createElement, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
@@ -52,6 +53,15 @@ export function PlaceTagChips({ tags, showIcon = true }: { tags?: PlaceTag[]; sh
 const MAX_PHOTO_DOTS = 5
 /** Above this length the title drops to the smaller step, as the design does. */
 const LONG_TITLE = 26
+
+/** Warm the lazy place-detail chunk on hover/focus/touch so the click does not
+ *  pay a route-fallback loader before the page's own skeleton appears. */
+let placeDetailWarmed = false
+function warmPlaceDetailChunk() {
+  if (placeDetailWarmed) return
+  placeDetailWarmed = true
+  void PlaceDetailPage.preload().catch(() => {})
+}
 
 interface PlaceCardProps {
   place: PlaceSummary
@@ -213,7 +223,12 @@ export default function PlaceCard({ place, priority = false, section = 'places',
   }
 
   return (
-    <article className="place-card">
+    <article
+      className="place-card"
+      onMouseEnter={warmPlaceDetailChunk}
+      onFocus={warmPlaceDetailChunk}
+      onTouchStart={warmPlaceDetailChunk}
+    >
       <div className="place-card__shot" onTouchStart={onShotTouchStart} onTouchEnd={onShotTouchEnd}>
         <Link
           to={href}

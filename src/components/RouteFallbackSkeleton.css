@@ -28,7 +28,7 @@
   border: 1px solid #e1e7e3;
   border-radius: 18px;
   background: rgba(255, 255, 255, 0.97);
-  box-shadow: 0 18px 48px rgba(17, 64, 40, 0.13);
+  box-shadow: 0 2px 10px rgba(17, 64, 40, 0.05);
   flex-direction: column;
   gap: 10px;
 }
@@ -630,5 +630,94 @@
 @media (prefers-reduced-motion: reduce) {
   .route-skeleton--stay-detail .skeleton-block {
     animation: none;
+  }
+}
+
+
+/* ── Results / filter page shape ───────────────────────────────────── */
+.route-skeleton--results {
+  min-height: 100vh;
+  padding: calc(64px + var(--preview-banner-height, 0px)) 0 48px;
+}
+
+.route-skeleton__results {
+  width: min(1540px, calc(100% - 64px));
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.route-skeleton__line--crumb {
+  width: 150px;
+  height: 13px;
+}
+
+.route-skeleton__line--tabs {
+  width: 250px;
+  height: 32px;
+  margin-top: 2px;
+  border-radius: 999px;
+}
+
+.route-skeleton__line--results-title {
+  width: min(360px, 60%);
+  height: 34px;
+  margin-top: 8px;
+}
+
+.route-skeleton__results-filters {
+  display: flex;
+  gap: 12px;
+  margin: 4px 0 8px;
+}
+
+.route-skeleton__line--filter {
+  width: 150px;
+  height: 38px;
+  border-radius: 10px;
+}
+
+.route-skeleton__results-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.route-skeleton__line--crumb,
+.route-skeleton__line--tabs,
+.route-skeleton__line--results-title,
+.route-skeleton__line--filter {
+  background: linear-gradient(100deg, #eef1f4 30%, #f7f9fa 50%, #eef1f4 70%);
+  background-size: 200% 100%;
+  animation: routeSkeletonPulse 1.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .route-skeleton__line--crumb,
+  .route-skeleton__line--tabs,
+  .route-skeleton__line--results-title,
+  .route-skeleton__line--filter {
+    animation: none;
+  }
+}
+
+@media (max-width: 900px) {
+  .route-skeleton__results-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .route-skeleton__results {
+    width: calc(100% - 32px);
+  }
+
+  .route-skeleton__results-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .route-skeleton__line--filter {
+    width: 110px;
   }
 }

@@ -25,9 +25,10 @@ import Footer from '../components/Footer'
 import VerticalPageTransition from '../components/VerticalPageTransition'
 import SectionHeading from '../components/SectionHeading'
 import StarRating from '../components/StarRating'
-import VerticalSwitch from '../components/VerticalSwitch'
+import BrowseResultsHeader from '../components/BrowseResultsHeader'
 import RestaurantCard from '../components/RestaurantCard'
 import MoodCarousel, { type MoodCarouselItem } from '../components/MoodCarousel'
+import ExploreSidebarModal, { type ExploreSidebarItem } from '../components/ExploreSidebarModal'
 import { fallbackImage as moodFallbackImage } from '../components/RestaurantMoodSection'
 import { regionImage } from '../lib/ghanaRegionImages'
 import { cuisineImage } from '../lib/cuisineImages'
@@ -1038,6 +1039,7 @@ function themeAccepts(theme: VenueTheme, venue: RestaurantVenue, nearbyCity: str
 function RestaurantHome() {
   const navigate = useNavigate()
   const facets = useRestaurantFacets()
+  const [exploreModal, setExploreModal] = useState<'cuisine' | 'region' | null>(null)
   // Where "Restaurants Near You" measures from, resolved without asking: the
   // traveller's shared position, else the city their network address points
   // at, else the city they pick. Same logic as the places page's "Places
@@ -1150,6 +1152,27 @@ function RestaurantHome() {
     href: `/restaurants?region=${encodeURIComponent(facet.key)}`,
   }))
   const regionCity = new Map((facets.data?.regions ?? []).map((facet) => [facet.key, facet.city]))
+  const cuisineExploreItems: ExploreSidebarItem[] = cuisineTiles.map((tile) => ({
+    key: tile.key,
+    label: tile.label,
+    meta: `${tile.count} restaurant${tile.count === 1 ? '' : 's'}`,
+    image: tile.image,
+    href: tile.href,
+  }))
+  const regionExploreItems: ExploreSidebarItem[] = regionTiles.map((tile) => {
+    const city = regionCity.get(tile.key)
+    return {
+      key: tile.key,
+      label: tile.label,
+      meta: `${city ? `${city} · ` : ''}${tile.count} restaurant${tile.count === 1 ? '' : 's'}`,
+      image: tile.image,
+      href: tile.href,
+    }
+  })
+  const exploreIsRegion = exploreModal === 'region'
+  const exploreFallbackImage = exploreIsRegion
+    ? (label: string) => regionImage(label) ?? moodFallbackImage(label)
+    : (label: string) => cuisineImage(label) ?? moodFallbackImage(label)
 
   return (
     <div className="restaurants-page restaurants-page--rhome">
@@ -1169,6 +1192,7 @@ function RestaurantHome() {
             countLabel={(count) => `${count} restaurant${count === 1 ? '' : 's'}`}
             fallbackImage={(label) => cuisineImage(label) ?? moodFallbackImage(label)}
             onSelect={(item) => navigate(item.href)}
+            onViewAllClick={() => setExploreModal('cuisine')}
             embedded
           />
 
@@ -1194,6 +1218,7 @@ function RestaurantHome() {
             }}
             fallbackImage={(label) => regionImage(label) ?? moodFallbackImage(label)}
             onSelect={(item) => navigate(item.href)}
+            onViewAllClick={() => setExploreModal('region')}
             embedded
           />
 
@@ -1294,6 +1319,24 @@ function RestaurantHome() {
           </aside>
         </main>
 
+        <ExploreSidebarModal
+          isOpen={exploreModal !== null}
+          onClose={() => setExploreModal(null)}
+          title={exploreIsRegion ? 'Explore Restaurants by Region' : 'Explore by Cuisine'}
+          subtitle={
+            exploreIsRegion
+              ? 'Browse every region and find restaurants across Ghana.'
+              : 'Browse every cuisine served across Ghana.'
+          }
+          searchPlaceholder={exploreIsRegion ? 'Search regions or cities...' : 'Search cuisines...'}
+          allLabel={exploreIsRegion ? 'All regions' : 'All cuisines'}
+          resultSingular={exploreIsRegion ? 'region' : 'cuisine'}
+          resultPlural={exploreIsRegion ? 'regions' : 'cuisines'}
+          emptyText={exploreIsRegion ? 'No regions match your search.' : 'No cuisines match your search.'}
+          items={exploreIsRegion ? regionExploreItems : cuisineExploreItems}
+          fallbackImage={exploreFallbackImage}
+        />
+
         <Footer />
       </VerticalPageTransition>
     </div>
@@ -1385,7 +1428,7 @@ function RestaurantResults() {
 
   const clearFilters = () => {
     const next = new URLSearchParams()
-    next.delete('section')
+    next.set('view', 'all')
     if (filters.sort) next.set('sort', filters.sort)
     setSearchParams(next, { replace: true })
     setMobileFiltersOpen(false)
@@ -1515,16 +1558,9 @@ function RestaurantResults() {
         canonical="https://www.travioghana.com/restaurants"
       />
 
+      <VerticalPageTransition className="vertical-page-content">
       <main className="restaurants-page__main">
-        <nav className="rh-breadcrumb" aria-label="Breadcrumb">
-          <Link to="/">Home</Link>
-          <span aria-hidden="true">/</span>
-          <span>Restaurants</span>
-        </nav>
-
-        <div className="rh-results-switch">
-          <VerticalSwitch />
-        </div>
+        <BrowseResultsHeader vertical="restaurants" />
 
         <div className="rh-results-heading">
           <div>
@@ -1869,6 +1905,7 @@ function RestaurantResults() {
       </main>
 
       <Footer />
+      </VerticalPageTransition>
     </div>
   )
 }

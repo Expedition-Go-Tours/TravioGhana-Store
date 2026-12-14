@@ -3,10 +3,10 @@ import { createMemoryRouter, MemoryRouter, RouterProvider } from 'react-router-d
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import VerticalSwitch from './VerticalSwitch'
 
-function renderSwitch(path: string) {
+function renderSwitch(path: string, mode: 'home' | 'browse' = 'home') {
   return render(
     <MemoryRouter initialEntries={[path]}>
-      <VerticalSwitch />
+      <VerticalSwitch mode={mode} />
     </MemoryRouter>,
   )
 }
@@ -67,6 +67,46 @@ describe('VerticalSwitch', () => {
     renderSwitch('/stays/kempinski-hotel-gold-coast-city')
     expect(screen.queryByRole('link', { name: 'Hotels & Stays' })).toBeNull()
     expect(screen.getByRole('link', { name: 'Tours & Activities' })).toHaveAttribute('href', '/')
+  })
+
+  it('links to each vertical filter page in browse mode', () => {
+    renderSwitch('/restaurants?view=all', 'browse')
+
+    const tours = screen.getByRole('link', { name: 'Tours & Activities' })
+    const places = screen.getByRole('link', { name: 'Places' })
+    const restaurants = screen.getByRole('link', { name: 'Restaurants' })
+
+    expect(tours).toHaveAttribute('href', '/tours')
+    expect(places).toHaveAttribute('href', '/places?view=all')
+    expect(restaurants).toHaveAttribute('href', '/restaurants?view=all')
+    expect(restaurants).toHaveAttribute('aria-current', 'page')
+  })
+
+  it('does not wipe filters when the active browse tab is clicked', async () => {
+    const router = createMemoryRouter(
+      [{ path: '/restaurants', element: <VerticalSwitch mode="browse" /> }],
+      { initialEntries: ['/restaurants?city=Accra'] },
+    )
+    render(<RouterProvider router={router} />)
+
+    fireEvent.click(screen.getByRole('link', { name: 'Restaurants' }))
+    await Promise.resolve()
+
+    expect(router.state.location.search).toBe('?city=Accra')
+  })
+
+  it('does not apply hero navbar chrome on a browse switch', async () => {
+    const navbar = document.createElement('nav')
+    navbar.className = 'navbar navbar--over-hero'
+    document.body.appendChild(navbar)
+
+    renderSwitch('/restaurants?view=all', 'browse')
+    fireEvent.click(screen.getByRole('link', { name: 'Places' }))
+
+    expect(navbar.classList.contains('navbar--over-hero')).toBe(false)
+    expect(document.body.classList.contains('vertical-switch-enter')).toBe(true)
+
+    await waitFor(() => expect(document.body.classList.contains('vertical-switching')).toBe(false))
   })
 
   it('replaces the history entry so tabs do not stack and Back stays useful', async () => {

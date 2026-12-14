@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { verticalHomeForPath } from './heroVertical'
+import { heroVisibleForRoute, verticalHomeForPath } from './heroVertical'
 
 /**
  * The logo target is the home of the tab being browsed, never a fixed `/`.
@@ -37,5 +37,16 @@ describe('verticalHomeForPath', () => {
     expect(verticalHomeForPath('/booking/confirmation/42')).toBe('/')
     expect(verticalHomeForPath('/about-us')).toBe('/')
     expect(verticalHomeForPath('/login')).toBe('/')
+  })
+})
+
+describe('heroVisibleForRoute', () => {
+  it('hides the hero for the browse/filter views', () => {
+    expect(heroVisibleForRoute('/', '')).toBe(true)
+    expect(heroVisibleForRoute('/places', '')).toBe(true)
+    expect(heroVisibleForRoute('/places', '?view=all')).toBe(false)
+    expect(heroVisibleForRoute('/places', '?region=Central')).toBe(false)
+    expect(heroVisibleForRoute('/restaurants', '')).toBe(true)
+    expect(heroVisibleForRoute('/restaurants', '?view=all')).toBe(false)
   })
 })

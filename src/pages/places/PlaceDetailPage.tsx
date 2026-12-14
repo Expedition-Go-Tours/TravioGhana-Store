@@ -18,6 +18,7 @@ import SEO, { SITE_URL, buildBreadcrumbSchema } from '../../components/SEO'
 import Footer from '../../components/Footer'
 import { PlaceTagChips } from '../../components/PlaceCard'
 import GalleryDialog from '../tour-detail/GalleryDialog'
+import PlaceDetailSkeleton from '../../components/places/PlaceDetailSkeleton'
 import TourCard from '../../components/TourCard'
 import OptimizedImage from '../../components/shared/OptimizedImage'
 import NotFoundPage from '../NotFoundPage'
@@ -510,28 +511,7 @@ export default function PlaceDetailPage() {
     return (placeScoped?.tours ?? []).slice(0, 9)
   }, [cityPlace, directTours, place, placeScoped])
 
-  if (isLoading) {
-    return (
-      <>
-        <div className="place-detail place-detail--loading" aria-busy="true">
-          <div className="place-detail__inner">
-            <div className="place-detail__skeleton place-detail__skeleton--crumb" />
-            <div className="place-detail__skeleton place-detail__skeleton--title" />
-            {/* The gallery mosaic, in the loaded gallery's own split and box. */}
-            <div className="place-detail__skeleton-gallery">
-              <div className="place-detail__skeleton place-detail__skeleton--gallery-main" />
-              <div className="place-detail__skeleton-gallery__tiles">
-                <div className="place-detail__skeleton place-detail__skeleton--gallery-tile" />
-                <div className="place-detail__skeleton place-detail__skeleton--gallery-tile" />
-                <div className="place-detail__skeleton place-detail__skeleton--gallery-tile" />
-              </div>
-            </div>
-          </div>
-        </div>
-        <Footer />
-      </>
-    )
-  }
+  if (isLoading) return <PlaceDetailSkeleton />
 
   if (isError || !place) return <NotFoundPage />
 

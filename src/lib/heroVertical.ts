@@ -75,7 +75,8 @@ export function heroVisibleForRoute(pathname: string, search: string): boolean {
       Boolean(params.get('region')) ||
       Boolean(params.get('category')) ||
       Boolean(params.get('section')) ||
-      Number(params.get('minRating') ?? '0') > 0
+      Number(params.get('minRating') ?? '0') > 0 ||
+      params.get('view') === 'all'
     return !hasFilter
   }
   if (variant === 'restaurants') {

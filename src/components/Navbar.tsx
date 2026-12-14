@@ -14,6 +14,7 @@ import userSrc from '../assets/icons/User Circle.png'
 import { subscribeToAuthState, signOutUser, getStoredAuthUser, type AuthUser } from '../lib/auth'
 import { readBookingsSeen, writeBookingsSeen } from '../lib/bookingsBadge'
 import { shouldIdlePrefetch } from '../lib/perfProfile'
+import { prefetchPlacesHome, prefetchRestaurantHome, prefetchStaysHome, prefetchToursHome } from '../lib/prefetchVertical'
 import { prefetchSupportPages } from '../lib/prefetchSupport'
 import { useSupplierStatus } from '../hooks/useSupplierStatus'
 import { getSupplierPortalUrl } from '../lib/supplier'
@@ -204,6 +205,12 @@ export default function Navbar({ onOpenAuth }: NavbarProps) {
   // The logo is the home button of the vertical being browsed: on a restaurant
   // detail page it returns to the restaurants tab, not to the tours homepage.
   const logoHome = verticalHomeForPath(location.pathname)
+  const prefetchLogoHome = useCallback(() => {
+    if (logoHome === '/places') prefetchPlacesHome()
+    else if (logoHome === '/restaurants') prefetchRestaurantHome()
+    else if (logoHome === '/stays') prefetchStaysHome()
+    else prefetchToursHome()
+  }, [logoHome])
   // The wishlist entry point is contextual to the storefront the traveller is
   // browsing: on the tours side it opens (and counts) saved tours, on the
   // restaurant side saved restaurants. The page's toggle can still switch.
@@ -730,6 +737,9 @@ export default function Navbar({ onOpenAuth }: NavbarProps) {
         <div className="nav-logo">
           <a
             href={logoHome}
+            onMouseEnter={prefetchLogoHome}
+            onFocus={prefetchLogoHome}
+            onPointerDown={prefetchLogoHome}
             onClick={(e) => {
               // The href is the real destination, so the browser handles
               // new-tab and modified clicks on its own.

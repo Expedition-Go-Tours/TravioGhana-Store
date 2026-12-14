@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import VerticalShell from '../components/VerticalShell'
 import { LocationSearchProvider, useLocationSearch } from '../context/LocationSearchContext'
@@ -482,6 +482,78 @@ describe('RestaurantsPage home', () => {
     expect(screen.queryByText(/Near me/)).toBeNull()
   })
 
+  it('opens the full cuisine sidebar from View All, filters and navigates', () => {
+    mockFacets.mockReturnValue({
+      data: {
+        cuisines: [
+          { key: 'seafood', label: 'Seafood', count: 5, image: 'https://cdn.example/seafood.jpg', filter: { cuisine: 'seafood' } },
+          { key: 'ghanaian', label: 'Ghanaian', count: 13, image: null, filter: { cuisine: 'ghanaian' } },
+          { key: 'italian', label: 'Italian', count: 8, image: null, filter: { cuisine: 'italian' } },
+        ],
+        regions: [
+          { key: 'Greater Accra', label: 'Greater Accra', city: 'Accra', count: 22, image: null, filter: { region: 'Greater Accra' } },
+        ],
+      },
+      isLoading: false,
+      isError: false,
+    } as unknown as ReturnType<typeof useRestaurantFacets>)
+    renderPage('/restaurants')
+
+    const cuisineSection = railSection('Explore by Cuisine')
+    fireEvent.click(within(cuisineSection).getByRole('button', { name: 'View All' }))
+
+    const dialog = screen.getByRole('dialog', { name: 'Explore by Cuisine' })
+    expect(within(dialog).getByRole('button', { name: /Seafood/ })).toBeInTheDocument()
+    expect(within(dialog).getByRole('button', { name: /Ghanaian/ })).toBeInTheDocument()
+    expect(within(dialog).getByRole('button', { name: /Italian/ })).toBeInTheDocument()
+
+    const search = within(dialog).getByRole('textbox', { name: 'Search cuisines...' })
+    fireEvent.change(search, { target: { value: 'ital' } })
+    expect(within(dialog).getByRole('button', { name: /Italian/ })).toBeInTheDocument()
+    expect(within(dialog).queryByRole('button', { name: /Seafood/ })).not.toBeInTheDocument()
+
+    fireEvent.click(within(dialog).getByRole('button', { name: /Italian/ }))
+    expect(screen.getByTestId('location')).toHaveTextContent('/restaurants?cuisine=italian')
+  })
+
+  it('opens the full region sidebar from View All, filters by city and closes', async () => {
+    mockFacets.mockReturnValue({
+      data: {
+        cuisines: [
+          { key: 'seafood', label: 'Seafood', count: 5, image: null, filter: { cuisine: 'seafood' } },
+        ],
+        regions: [
+          { key: 'Greater Accra', label: 'Greater Accra', city: 'Accra', count: 22, image: null, filter: { region: 'Greater Accra' } },
+          { key: 'Ashanti', label: 'Ashanti', city: 'Kumasi', count: 9, image: null, filter: { region: 'Ashanti' } },
+        ],
+      },
+      isLoading: false,
+      isError: false,
+    } as unknown as ReturnType<typeof useRestaurantFacets>)
+    renderPage('/restaurants')
+
+    const regionSection = railSection('Explore Restaurants by Region')
+    fireEvent.click(within(regionSection).getByRole('button', { name: 'View All' }))
+
+    const dialog = screen.getByRole('dialog', { name: 'Explore Restaurants by Region' })
+    expect(within(dialog).getByText('Accra · 22 restaurants')).toBeInTheDocument()
+    expect(within(dialog).getByText('Kumasi · 9 restaurants')).toBeInTheDocument()
+
+    fireEvent.change(within(dialog).getByRole('textbox', { name: 'Search regions or cities...' }), {
+      target: { value: 'kumasi' },
+    })
+    expect(within(dialog).getByRole('button', { name: /Ashanti/ })).toBeInTheDocument()
+    expect(within(dialog).queryByRole('button', { name: /Greater Accra/ })).not.toBeInTheDocument()
+
+    fireEvent.keyDown(document, { key: 'Escape' })
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+
+    fireEvent.click(within(regionSection).getByRole('button', { name: 'View All' }))
+    const reopened = screen.getByRole('dialog', { name: 'Explore Restaurants by Region' })
+    fireEvent.click(within(reopened).getByRole('button', { name: /Ashanti/ }))
+    expect(screen.getByTestId('location')).toHaveTextContent('/restaurants?region=Ashanti')
+  })
+
   it('presents diner reviews in a tours-style stats rail with a read-more modal', () => {
     const originalScrollHeight = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'scrollHeight')
     const originalClientHeight = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'clientHeight')
@@ -531,7 +603,18 @@ describe('RestaurantsPage results', () => {
     expect(container.querySelector('.hero')).not.toBeInTheDocument()
     expect(container.querySelector('.rh-results-layout')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Restaurants' })).toHaveAttribute('aria-current', 'page')
-    expect(screen.getByRole('link', { name: 'Tours & Activities' })).toHaveAttribute('href', '/')
+    expect(screen.getByRole('link', { name: 'Tours & Activities' })).toHaveAttribute('href', '/tours')
+  })
+
+  it('opens the all-restaurants browse view with browse-mode tabs', () => {
+    renderPage('/restaurants?view=all')
+
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Restaurants in Ghana')
+    expect(screen.getByRole('navigation', { name: 'Breadcrumb' })).toHaveTextContent('Home/Restaurants')
+    expect(screen.getByRole('link', { name: 'Tours & Activities' })).toHaveAttribute('href', '/tours')
+    expect(screen.getByRole('link', { name: 'Places' })).toHaveAttribute('href', '/places?view=all')
+    expect(screen.getByRole('link', { name: 'Restaurants' })).toHaveAttribute('href', '/restaurants?view=all')
+    expect(screen.getByRole('link', { name: 'Restaurants' })).toHaveAttribute('aria-current', 'page')
   })
 
   it('seeds location history from a shared place URL', () => {
@@ -631,7 +714,7 @@ describe('RestaurantsPage results', () => {
 
     fireEvent.click(screen.getAllByRole('button', { name: 'Clear all' })[0])
 
-    expect(screen.getByTestId('location')).toHaveTextContent('/restaurants')
+    expect(screen.getByTestId('location')).toHaveTextContent('/restaurants?view=all')
   })
 
   it('passes URL filters to the venue hook and renders the venue list', () => {
@@ -859,7 +942,7 @@ describe('RestaurantsPage results', () => {
     expect(screen.getByText('No restaurants match yet')).toBeInTheDocument()
     fireEvent.click(screen.getAllByRole('button', { name: 'Clear filters' })[0])
 
-    expect(screen.getByTestId('location')).toHaveTextContent('/restaurants')
+    expect(screen.getByTestId('location')).toHaveTextContent('/restaurants?view=all')
   })
 
   it('reveals filters on small screens', () => {

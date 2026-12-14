@@ -3,12 +3,13 @@ import { useTranslation } from 'react-i18next'
 import { Landmark, Map, UtensilsCrossed, type LucideIcon } from 'lucide-react'
 import { heroVariantFromPath } from '../lib/heroVertical'
 import { prepareVerticalSwitch } from '../lib/useVerticalScrollReset'
-import { prefetchPlacesHome, prefetchRestaurantHome } from '../lib/prefetchVertical'
+import { prefetchPlacesHome, prefetchRestaurantHome, prefetchToursBrowse } from '../lib/prefetchVertical'
 import './VerticalSwitch.css'
 
 interface VerticalOption {
-  id: string
-  to: string
+  id: 'tours' | 'places' | 'restaurants'
+  homeTo: string
+  browseTo: string
   labelKey: string
   label: string
   /** Phone-only compact label — the full label is kept for the a11y name. */
@@ -21,14 +22,19 @@ interface VerticalOption {
  * the location pin in the search field already owns the "place" metaphor.
  */
 const OPTIONS: VerticalOption[] = [
-  { id: 'tours', to: '/', labelKey: 'hero.verticalTours', label: 'Tours & Activities', shortLabel: 'Tours', icon: Map },
-  { id: 'places', to: '/places', labelKey: 'hero.verticalPlaces', label: 'Places', shortLabel: 'Places', icon: Landmark },
-  { id: 'restaurants', to: '/restaurants', labelKey: 'hero.verticalRestaurants', label: 'Restaurants', shortLabel: 'Restaurants', icon: UtensilsCrossed },
+  { id: 'tours', homeTo: '/', browseTo: '/tours', labelKey: 'hero.verticalTours', label: 'Tours & Activities', shortLabel: 'Tours', icon: Map },
+  { id: 'places', homeTo: '/places', browseTo: '/places?view=all', labelKey: 'hero.verticalPlaces', label: 'Places', shortLabel: 'Places', icon: Landmark },
+  { id: 'restaurants', homeTo: '/restaurants', browseTo: '/restaurants?view=all', labelKey: 'hero.verticalRestaurants', label: 'Restaurants', shortLabel: 'Restaurants', icon: UtensilsCrossed },
 ]
 
 interface VerticalSwitchProps {
   /** 'pill' (default) is the compact text switch; 'hero' adds icons and the full-width tab bar. */
   variant?: 'pill' | 'hero'
+  /**
+   * 'home' links to vertical landing pages. 'browse' links to each vertical's
+   * filter page and is used by the shared results header.
+   */
+  mode?: 'home' | 'browse'
 }
 
 /**
@@ -39,7 +45,7 @@ interface VerticalSwitchProps {
  * or focusing a tab warms its chunk + data (and App warms all three on idle),
  * which keeps the first switch free of a Suspense fallback.
  */
-export default function VerticalSwitch({ variant = 'pill' }: VerticalSwitchProps) {
+export default function VerticalSwitch({ variant = 'pill', mode = 'home' }: VerticalSwitchProps) {
   const { t } = useTranslation()
   const { pathname } = useLocation()
   const active = heroVariantFromPath(pathname)
@@ -59,12 +65,15 @@ export default function VerticalSwitch({ variant = 'pill' }: VerticalSwitchProps
             ? prefetchRestaurantHome
             : option.id === 'places'
               ? prefetchPlacesHome
-              : undefined
+              : mode === 'browse'
+                ? prefetchToursBrowse
+                : undefined
+        const to = mode === 'browse' ? option.browseTo : option.homeTo
 
         return (
           <Link
             key={option.id}
-            to={option.to}
+            to={to}
             replace
             viewTransition
             className={`vertical-switch__option${isActive ? ' vertical-switch__option--active' : ''}`}
@@ -78,7 +87,13 @@ export default function VerticalSwitch({ variant = 'pill' }: VerticalSwitchProps
             onClick={(event) => {
               // Let the browser handle new-tab / modified clicks as usual.
               if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-              prepareVerticalSwitch()
+              // The active browse tab must not wipe the filters the visitor
+              // already applied; its href still supports opening a fresh tab.
+              if (mode === 'browse' && isActive) {
+                event.preventDefault()
+                return
+              }
+              prepareVerticalSwitch(mode)
             }}
           >
             <Icon className="vertical-switch__icon" size={isHero ? 20 : 16} aria-hidden="true" />

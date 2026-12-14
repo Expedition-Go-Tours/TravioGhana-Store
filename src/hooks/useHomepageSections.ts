@@ -146,36 +146,38 @@ export interface HomepageData {
  * Returns pre-computed data from Redis (0 DB queries) when available.
  * Pass `enabled: false` to skip the request.
  */
+export async function fetchHomepageData(): Promise<HomepageData> {
+  const data = await fetchHomepageSection<HomepageData>('')
+
+  // The homepage endpoints don't project specialOffers on the tour slices
+  // (only the dedicated /offers list carries them). Merge the offers in by
+  // tour id so a tour with a live offer renders its "Special Offer" badge
+  // on every card it appears on.
+  const byId = new Map<string, SpecialOfferData[]>()
+  for (const offerTour of data.offers ?? []) {
+    if (offerTour.specialOffers?.length) byId.set(offerTour.id, offerTour.specialOffers)
+  }
+
+  return {
+    ...data,
+    recommended: applyOffersById(await enrichTourBadgeFields(data.recommended), byId),
+    topRated: applyOffersById(await enrichTourBadgeFields(data.topRated), byId),
+    sellOut: applyOffersById(await enrichTourBadgeFields(data.sellOut), byId),
+    trending: applyOffersById(await enrichTourBadgeFields(data.trending), byId),
+    new: applyOffersById(await enrichTourBadgeFields(newRowsOf(data)), byId),
+    offers: await enrichTourBadgeFields(data.offers),
+    recommendedBackfill: await enrichBackfill(data.recommendedBackfill, byId),
+    topRatedBackfill: await enrichBackfill(data.topRatedBackfill, byId),
+    sellOutBackfill: await enrichBackfill(data.sellOutBackfill, byId),
+    newExperiencesBackfill: await enrichBackfill(data.newExperiencesBackfill, byId),
+    trendingBackfill: await enrichBackfill(data.trendingBackfill, byId),
+  }
+}
+
 export function useHomepage({ enabled = true } = {}) {
   return useQuery({
     queryKey: ['homepage', 'all'],
-    queryFn: async () => {
-      const data = await fetchHomepageSection<HomepageData>('')
-
-      // The homepage endpoints don't project specialOffers on the tour slices
-      // (only the dedicated /offers list carries them). Merge the offers in by
-      // tour id so a tour with a live offer renders its "Special Offer" badge
-      // on every card it appears on.
-      const byId = new Map<string, SpecialOfferData[]>()
-      for (const offerTour of data.offers ?? []) {
-        if (offerTour.specialOffers?.length) byId.set(offerTour.id, offerTour.specialOffers)
-      }
-
-      return {
-        ...data,
-        recommended: applyOffersById(await enrichTourBadgeFields(data.recommended), byId),
-        topRated: applyOffersById(await enrichTourBadgeFields(data.topRated), byId),
-        sellOut: applyOffersById(await enrichTourBadgeFields(data.sellOut), byId),
-        trending: applyOffersById(await enrichTourBadgeFields(data.trending), byId),
-        new: applyOffersById(await enrichTourBadgeFields(newRowsOf(data)), byId),
-        offers: await enrichTourBadgeFields(data.offers),
-        recommendedBackfill: await enrichBackfill(data.recommendedBackfill, byId),
-        topRatedBackfill: await enrichBackfill(data.topRatedBackfill, byId),
-        sellOutBackfill: await enrichBackfill(data.sellOutBackfill, byId),
-        newExperiencesBackfill: await enrichBackfill(data.newExperiencesBackfill, byId),
-        trendingBackfill: await enrichBackfill(data.trendingBackfill, byId),
-      }
-    },
+    queryFn: fetchHomepageData,
     staleTime: 5 * 60 * 1000,
     enabled,
   })

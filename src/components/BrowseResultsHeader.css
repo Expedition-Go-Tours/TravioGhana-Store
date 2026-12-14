@@ -1,0 +1,41 @@
+.browse-results-header {
+  margin-bottom: 14px;
+}
+
+.browse-results-breadcrumb {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--bv-muted, #667085);
+  font-family: var(--font-body, 'DM Sans', sans-serif);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.browse-results-breadcrumb a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.browse-results-breadcrumb a:hover {
+  color: var(--bv-forest, #16452f);
+  text-decoration: underline;
+}
+
+.browse-results-breadcrumb [aria-current='page'] {
+  color: var(--bv-ink, #14271f);
+  font-weight: 600;
+}
+
+.browse-results-switch {
+  display: flex;
+  align-items: center;
+}
+
+@media (max-width: 640px) {
+  .browse-results-header {
+    margin-bottom: 12px;
+  }
+}

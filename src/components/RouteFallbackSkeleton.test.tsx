@@ -14,7 +14,7 @@ describe('fallbackVariantFor', () => {
   it.each([
     // Listings and marketing pages keep the catalogue shell.
     ['/', 'listing'],
-    ['/tours', 'listing'],
+    ['/tours', 'results'],
     ['/places', 'listing'],
     ['/restaurants', 'restaurants'],
     ['/stays', 'listing'],
@@ -48,6 +48,13 @@ describe('fallbackVariantFor', () => {
   it('tolerates a trailing slash', () => {
     expect(fallbackVariantFor('/places/elmina-castle/')).toBe('detail')
   })
+
+  it('uses the results skeleton for filtered catalogue URLs', () => {
+    expect(fallbackVariantFor('/places', '?view=all')).toBe('results')
+    expect(fallbackVariantFor('/places', '?region=Central')).toBe('results')
+    expect(fallbackVariantFor('/restaurants', '?view=all')).toBe('results')
+    expect(fallbackVariantFor('/restaurants', '?city=Accra')).toBe('results')
+  })
 })
 
 
@@ -56,6 +63,23 @@ describe('RouteFallbackSkeleton', () => {
     const { container } = renderAt('/places')
     expect(container.querySelector('.route-skeleton__hero')).toBeTruthy()
     expect(container.querySelector('.route-skeleton__cards')).toBeTruthy()
+  })
+
+  it('uses a no-hero results skeleton for the tours filter page', () => {
+    const { container } = renderAt('/tours')
+    expect(container.querySelector('.route-skeleton__hero')).toBeNull()
+    expect(screen.getByRole('status', { name: 'Loading results' })).toBeInTheDocument()
+  })
+
+  it('uses a no-hero results skeleton for filtered places and restaurants', () => {
+    const places = renderAt('/places?view=all')
+    expect(places.container.querySelector('.route-skeleton__hero')).toBeNull()
+    expect(screen.getByRole('status', { name: 'Loading results' })).toBeInTheDocument()
+    places.unmount()
+
+    const restaurants = renderAt('/restaurants?view=all')
+    expect(restaurants.container.querySelector('.route-skeleton__hero')).toBeNull()
+    expect(screen.getByRole('status', { name: 'Loading results' })).toBeInTheDocument()
   })
 
   it('paints a detail shape, not the hero, on a place page', () => {

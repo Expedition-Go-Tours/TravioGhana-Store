@@ -1,3 +1,4 @@
+import { RestaurantDetailPage } from '../lib/storefrontPages'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -111,7 +112,7 @@ export default function RestaurantCard({ venue, section, position }: RestaurantC
   const prefetchDetail = () => {
     // Warm the lazy detail chunk so the click lands instantly. Fire-and-forget;
     // a failed prefetch is invisible — the route still loads on demand.
-    import('../pages/restaurants/RestaurantDetailPage').catch(() => {})
+    void RestaurantDetailPage.preload().catch(() => {})
   }
 
   const trackActivation = () => {

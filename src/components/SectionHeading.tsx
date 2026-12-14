@@ -64,7 +64,14 @@ export default function SectionHeading({
             </Link>
           )}
           {onViewAllClick && (
-            <button className="section-view-all" onClick={onViewAllClick}>{t('sections.viewAll')}</button>
+            <button
+              type="button"
+              className="section-view-all"
+              onClick={onViewAllClick}
+              aria-haspopup="dialog"
+            >
+              {t('sections.viewAll')}
+            </button>
           )}
           {(onScrollLeft || onScrollRight) && (
             <div className="section-arrows">

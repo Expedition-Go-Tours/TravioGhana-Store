@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import VerticalShell from '../../components/VerticalShell'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import PlacesPage from './PlacesPage'
 import type { PlaceHomeCard, PlacesHomeData } from '../../hooks/usePlaces'
 
@@ -285,6 +285,55 @@ describe('PlacesPage', () => {
     expect(screen.getByRole('link', { name: /Central.*places/ })).toHaveAttribute('href', '/places?region=Central')
   })
 
+  it('opens the full region sidebar from View All, filters and navigates', async () => {
+    mockHomeState = {
+      data: {
+        ...home,
+        regions: [
+          ...home.regions,
+          {
+            name: 'Ashanti',
+            count: 12,
+            tourCount: 5,
+            image: null,
+            slug: 'kumasi',
+            topPlace: 'Manhyia Palace',
+            topPlaces: ['Manhyia Palace', 'Kumasi Fort'],
+          },
+        ],
+      },
+      isLoading: false,
+      isError: false,
+    }
+    renderPage()
+
+    const regionSection = screen.getByRole('heading', { name: 'Explore Ghana by Region' }).closest('section')
+    if (!regionSection) throw new Error('No region rail section')
+    fireEvent.click(within(regionSection).getByRole('button', { name: 'View All' }))
+
+    const dialog = screen.getByRole('dialog', { name: 'Explore Ghana by Region' })
+    expect(within(dialog).getByRole('button', { name: /Central/ })).toBeInTheDocument()
+    expect(within(dialog).getByRole('button', { name: /Ashanti/ })).toBeInTheDocument()
+    expect(within(dialog).getByText('Cape Coast Castle · Kakum National Park')).toBeInTheDocument()
+    expect(within(dialog).getByText('Manhyia Palace · Kumasi Fort')).toBeInTheDocument()
+
+    fireEvent.change(within(dialog).getByRole('textbox', { name: 'Search regions or places...' }), {
+      target: { value: 'manhyia' },
+    })
+    expect(within(dialog).getByRole('button', { name: /Ashanti/ })).toBeInTheDocument()
+    expect(within(dialog).queryByRole('button', { name: /Central/ })).not.toBeInTheDocument()
+
+    fireEvent.keyDown(document, { key: 'Escape' })
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+
+    fireEvent.click(within(regionSection).getByRole('button', { name: 'View All' }))
+    const reopened = screen.getByRole('dialog', { name: 'Explore Ghana by Region' })
+    fireEvent.click(within(reopened).getByRole('button', { name: /Ashanti/ }))
+
+    expect(screen.getByRole('heading', { name: 'Places in Ashanti' })).toBeInTheDocument()
+    expect(screen.getByRole('combobox', { name: 'Region' })).toHaveValue('Ashanti')
+  })
+
   it('renders region tiles with a count pill and place names, not a "Top:" label', () => {
     renderPage()
 
@@ -292,6 +341,33 @@ describe('PlacesPage', () => {
     expect(tile.textContent).toContain('4 places')
     expect(tile.textContent).toContain('Cape Coast Castle · Kakum National Park')
     expect(tile.textContent).not.toContain('Top:')
+  })
+
+  it('renders the all-places results view with the browse header', () => {
+    renderPage('/places?view=all')
+
+    expect(screen.queryByTestId('hero')).toBeNull()
+    expect(screen.getByRole('heading', { name: 'Places in Ghana' })).toBeInTheDocument()
+    expect(document.querySelector('.places-results')).not.toBeNull()
+    expect(screen.getByRole('navigation', { name: 'Breadcrumb' })).toHaveTextContent('Home/Places')
+    expect(screen.getByRole('link', { name: 'Tours & Activities' })).toHaveAttribute('href', '/tours')
+    expect(screen.getByRole('link', { name: 'Places' })).toHaveAttribute('href', '/places?view=all')
+    expect(screen.getByRole('link', { name: 'Restaurants' })).toHaveAttribute('href', '/restaurants?view=all')
+    expect(screen.queryByRole('button', { name: 'Clear filters' })).toBeNull()
+  })
+
+  it('keeps the browse view when filters are applied and then cleared', () => {
+    renderPage('/places?view=all')
+
+    fireEvent.change(screen.getByRole('combobox', { name: 'Region' }), {
+      target: { value: 'Central' },
+    })
+    expect(screen.getByRole('heading', { name: 'Places in Central' })).toBeInTheDocument()
+    expect(screen.getByRole('combobox', { name: 'Region' })).toHaveValue('Central')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
+    expect(screen.getByRole('heading', { name: 'Places in Ghana' })).toBeInTheDocument()
+    expect(document.querySelector('.places-results')).not.toBeNull()
   })
 
   it('shows the mood-section filtered results with the mood label', () => {
@@ -309,7 +385,7 @@ describe('PlacesPage', () => {
     expect(screen.getByRole('link', { name: /Cape Coast Castle/ })).toHaveAttribute('href', '/places/cape-coast-castle')
 
     fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
-    expect(screen.getByRole('heading', { name: 'Top Attractions in Ghana' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Places in Ghana' })).toBeInTheDocument()
   })
 
   it('resolves a section key whatever case the link was written in', () => {
@@ -341,13 +417,13 @@ describe('PlacesPage', () => {
     expect(screen.getByText('Page 1 of 2')).toBeInTheDocument()
   })
 
-  it('shows the filtered results view and clears back to the sections', () => {
+  it('shows the filtered results view and clears filters in place', () => {
     renderPage('/places?q=castle')
 
     expect(screen.getByRole('heading', { name: 'Places matching “castle”' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Cape Coast Castle/ })).toHaveAttribute('href', '/places/cape-coast-castle')
 
     fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
-    expect(screen.getByRole('heading', { name: 'Top Attractions in Ghana' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Places in Ghana' })).toBeInTheDocument()
   })
 })

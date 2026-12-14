@@ -14,6 +14,8 @@ import { useSectionTourIds, useHomepageOffers, useAttractionTours, useLikelySell
 import { useTourDescriptionsByIds } from '../hooks/useTourDescriptions'
 import TopRecommendationsGrid, { type TopRecItem } from '../components/TopRecommendationsGrid'
 import Footer from '../components/Footer'
+import BrowseResultsHeader from '../components/BrowseResultsHeader'
+import VerticalPageTransition from '../components/VerticalPageTransition'
 import './AllToursPage.css'
 
 const PAGE_SIZE = 12
@@ -571,7 +573,8 @@ export default function AllToursPage() {
           )] : []),
         ]}
       />
-      <div className="all-tours-container">
+      <VerticalPageTransition className="all-tours-container">
+        <BrowseResultsHeader vertical="tours" />
         <div className="all-tours-header">
           <div className="all-tours-header-left">
             <div>
@@ -813,7 +816,7 @@ export default function AllToursPage() {
             </div>
           </div>
         )}
-      </div>
+      </VerticalPageTransition>
 
       <AnimatePresence>
         {drawerOpen && (

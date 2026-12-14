@@ -7,7 +7,10 @@ import PlaceCard from '../../components/PlaceCard'
 import PlaceHistorySection from '../../components/places/PlaceHistorySection'
 import PlaceRail from '../../components/places/PlaceRail'
 import RegionCard from '../../components/places/RegionCard'
+import BrowseResultsHeader from '../../components/BrowseResultsHeader'
+import ExploreSidebarModal, { type ExploreSidebarItem } from '../../components/ExploreSidebarModal'
 import Footer from '../../components/Footer'
+import NewsletterSection from '../../components/NewsletterSection'
 import SEO, { SITE_URL, buildBreadcrumbSchema } from '../../components/SEO'
 import {
   usePlacesDirectory,
@@ -15,6 +18,7 @@ import {
   type PlaceRail as PlaceRailData,
 } from '../../hooks/usePlaces'
 import { useNearbyPlace } from '../../hooks/useNearbyPlace'
+import { regionImage } from '../../lib/ghanaRegionImages'
 import './PlacesPage.css'
 
 /**
@@ -223,6 +227,7 @@ function PlacesErrorState({ onRetry }: { onRetry: () => void }) {
 
 export default function PlacesPage() {
   const [params, setParams] = useSearchParams()
+  const [regionsModalOpen, setRegionsModalOpen] = useState(false)
   // Where the "Nearby" sections measure from — the same logic the Restaurants
   // home runs for "Restaurants Near You": a city (Accra until the traveller
   // picks another) or their own position, chosen from the rail's controls.
@@ -236,6 +241,8 @@ export default function PlacesPage() {
   const minRating = Number(params.get('minRating')) || 0
   const page = Math.max(1, Number(params.get('page')) || 1)
   const hasFilter = q.length > 0 || region.length > 0 || category.length > 0 || section.length > 0 || minRating > 0
+  const isBrowseAll = params.get('view') === 'all'
+  const isResults = hasFilter || isBrowseAll
 
   const { data: home, isLoading, isError, refetch: refetchHome } = usePlacesHome(nearby.position)
   const {
@@ -253,11 +260,25 @@ export default function PlacesPage() {
     minRating,
     page,
     position: nearby.position,
-    enabled: hasFilter,
+    enabled: isResults,
   })
 
   const sections = home ?? null
   const rails = sections?.rails ?? []
+  const regionExploreItems: ExploreSidebarItem[] = (sections?.regions ?? []).map((entry) => {
+    const context = (entry.topPlaces?.length ? entry.topPlaces : entry.topPlace ? [entry.topPlace] : [])
+      .slice(0, 2)
+      .join(' · ')
+    return {
+      key: entry.name,
+      label: entry.name,
+      meta: `${entry.count} ${entry.count === 1 ? 'place' : 'places'}`,
+      detail: context || undefined,
+      image: regionImage(entry.name) || entry.image,
+      href: `/places?region=${encodeURIComponent(entry.name)}`,
+      searchText: context,
+    }
+  })
   const results = directoryPage?.rows ?? []
   const total = directoryPage?.total ?? 0
   const pages = directoryPage?.pages ?? 1
@@ -271,8 +292,8 @@ export default function PlacesPage() {
   }
 
   const clearFilters = () => {
-    const next = new URLSearchParams(params)
-    for (const key of ['q', 'region', 'category', 'section', 'minRating', 'page']) next.delete(key)
+    const next = new URLSearchParams()
+    next.set('view', 'all')
     setParams(next, { replace: true })
   }
 
@@ -339,12 +360,14 @@ export default function PlacesPage() {
         })()}
       />
       <VerticalPageTransition className="vertical-page-content places-page">
-        <div className={`places-page__inner${hasFilter ? ' places-page__inner--results' : ''}`}>
-          {isLoading && !hasFilter ? (
+        <div className={`places-page__inner${isResults ? ' places-page__inner--results' : ''}`}>
+          {isLoading && !isResults ? (
             <PlacesHomeSkeleton />
-          ) : !hasFilter && isError ? (
+          ) : !isResults && isError ? (
             <PlacesErrorState onRetry={() => void refetchHome()} />
-          ) : hasFilter ? (
+          ) : isResults ? (
+            <>
+            <BrowseResultsHeader vertical="places" />
             <section className="places-results" aria-live="polite">
               <div className="places-results__head">
                 <div>
@@ -355,7 +378,9 @@ export default function PlacesPage() {
                         ? `${moodLabel} places`
                         : sectionLabel
                           ? sectionLabel
-                          : `Places in ${region}`}
+                          : region
+                            ? `Places in ${region}`
+                            : 'Places in Ghana'}
                   </h2>
                   <p>
                     {isDirectoryFetching
@@ -363,9 +388,11 @@ export default function PlacesPage() {
                       : `${total} ${total === 1 ? 'place' : 'places'} found`}
                   </p>
                 </div>
-                <button type="button" className="places-results__clear" onClick={clearFilters}>
-                  Clear filters
-                </button>
+                {hasFilter && (
+                  <button type="button" className="places-results__clear" onClick={clearFilters}>
+                    Clear filters
+                  </button>
+                )}
               </div>
 
               <ResultsSearch
@@ -466,6 +493,7 @@ export default function PlacesPage() {
                 </div>
               ) : null}
             </section>
+            </>
           ) : sections ? (
             <>
               {/* Continue Exploring: a returning visitor resumes where they
@@ -474,7 +502,10 @@ export default function PlacesPage() {
               <PlaceHistorySection />
 
               {/* Explore Ghana by Region — the primary browse affordance. */}
-              <PlaceRail title={SECTION_TITLES.regions}>
+              <PlaceRail
+                title={SECTION_TITLES.regions}
+                onViewAllClick={() => setRegionsModalOpen(true)}
+              >
                 {sections.regions.map((entry) => (
                   <RegionCard region={entry} key={entry.name} />
                 ))}
@@ -507,6 +538,20 @@ export default function PlacesPage() {
             </div>
           )}
         </div>
+        <ExploreSidebarModal
+          isOpen={regionsModalOpen}
+          onClose={() => setRegionsModalOpen(false)}
+          title={SECTION_TITLES.regions}
+          subtitle="Browse every region and discover places across Ghana."
+          searchPlaceholder="Search regions or places..."
+          allLabel="All regions"
+          resultSingular="region"
+          resultPlural="regions"
+          emptyText="No regions match your search."
+          items={regionExploreItems}
+          fallbackImage={(label) => regionImage(label)}
+        />
+        <NewsletterSection />
         <Footer />
       </VerticalPageTransition>
     </>

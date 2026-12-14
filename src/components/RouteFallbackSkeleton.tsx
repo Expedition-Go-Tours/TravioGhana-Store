@@ -1,5 +1,6 @@
 import { useLocation } from 'react-router-dom'
 import StaysHomeSkeleton from './StaysHomeSkeleton'
+import StayDetailSkeleton from './StayDetailSkeleton'
 import './RouteFallbackSkeleton.css'
 
 const STAY_DETAIL_RESERVED_SLUGS = new Set(['bookings', 'payment'])
@@ -11,73 +12,11 @@ function isStayDetailPath(pathname: string): boolean {
 }
 
 /**
- * Property-detail fallback. `StayDetailPage` is lazy, so this renders first
- * while its chunk is in flight. It mirrors the detail shell (gallery, title,
- * booking card and tabs) instead of the homepage-shaped hero/rails fallback,
- * which used to flash before the real detail skeleton appeared.
- */
-function StayDetailRouteSkeleton() {
-  return (
-    <div
-      className="route-skeleton route-skeleton--stay-detail"
-      aria-busy="true"
-      aria-label="Loading property"
-      role="status"
-    >
-      <div className="route-skeleton__detail-shell">
-        <span className="skeleton-block route-skeleton__detail-breadcrumb" />
-
-        <div className="route-skeleton__detail-grid">
-          <div className="route-skeleton__detail-header">
-            <div className="route-skeleton__detail-header-copy">
-              <span className="skeleton-block route-skeleton__detail-title" />
-              <span className="skeleton-block route-skeleton__detail-subtitle" />
-              <span className="skeleton-block route-skeleton__detail-meta" />
-            </div>
-          </div>
-
-          <div className="route-skeleton__detail-gallery">
-            {[0, 1, 2, 3, 4].map((tile) => (
-              <span className="skeleton-block route-skeleton__detail-tile" key={tile} />
-            ))}
-          </div>
-
-          <aside className="route-skeleton__detail-book">
-            <span className="skeleton-block route-skeleton__detail-line route-skeleton__detail-line--short" />
-            <span className="skeleton-block route-skeleton__detail-price" />
-            <span className="skeleton-block route-skeleton__detail-line" />
-            <span className="skeleton-block route-skeleton__detail-button" />
-            <span className="skeleton-block route-skeleton__detail-line route-skeleton__detail-line--short" />
-            <span className="skeleton-block route-skeleton__detail-button" />
-            <span className="skeleton-block route-skeleton__detail-button route-skeleton__detail-button--solid" />
-          </aside>
-
-          <div className="route-skeleton__detail-bottom">
-            <div className="route-skeleton__detail-tabs">
-              {[0, 1, 2, 3].map((tab) => (
-                <span className="skeleton-block route-skeleton__detail-tab" key={tab} />
-              ))}
-            </div>
-            <div className="route-skeleton__detail-content">
-              <span className="skeleton-block route-skeleton__detail-heading" />
-              <span className="skeleton-block route-skeleton__detail-line" />
-              <span className="skeleton-block route-skeleton__detail-line route-skeleton__detail-line--wide" />
-              <span className="skeleton-block route-skeleton__detail-line route-skeleton__detail-line--medium" />
-              <span className="skeleton-block route-skeleton__detail-panel" />
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  )
-}
-
-/**
  * Restaurants catalogue fallback: rail-first, no hero band — matching the
  * redesigned page. Section headings with card rails, then the dark banner.
  */
 
-export type FallbackVariant = 'listing' | 'detail' | 'form' | 'restaurants'
+export type FallbackVariant = 'listing' | 'detail' | 'form' | 'restaurants' | 'results'
 
 /**
  * Which shape the route fallback should take for a given pathname.
@@ -93,8 +32,9 @@ export type FallbackVariant = 'listing' | 'detail' | 'form' | 'restaurants'
  * skeleton. Anything unmatched keeps the listing shape, which is the safe
  * default because most routes are listings or marketing pages.
  */
-export function fallbackVariantFor(pathname: string): FallbackVariant {
+export function fallbackVariantFor(pathname: string, search = ''): FallbackVariant {
   const path = `/${String(pathname || '')}`.replace(/\/{2,}/g, '/').replace(/\/$/, '') || '/'
+  const hasSearch = Array.from(new URLSearchParams(search).keys()).length > 0
 
   // Task screens: checkout, auth, booking, the review/claim forms and the
   // restaurant management shell. A catalogue hero with search tabs would read
@@ -117,9 +57,12 @@ export function fallbackVariantFor(pathname: string): FallbackVariant {
   if (/^\/(places|restaurants|stays|blog|supplier)\/[^/]+(\/|$)/.test(path)) return 'detail'
   if (/^\/review\/[^/]+(\/|$)/.test(path)) return 'detail'
 
-  // The restaurants catalogue is rail-first and has no hero band — a hero
-  // flash would read as the wrong page.
-  if (path === '/restaurants') return 'restaurants'
+  // The filter/listing surfaces have no hero band. `/tours` is the tours
+  // results page, and any Places/Restaurants query switches that vertical into
+  // its results layout.
+  if (path === '/tours') return 'results'
+  if (path === '/places' && hasSearch) return 'results'
+  if (path === '/restaurants') return hasSearch ? 'results' : 'restaurants'
 
   return 'listing'
 }
@@ -133,9 +76,10 @@ export function fallbackVariantFor(pathname: string): FallbackVariant {
 export default function RouteFallbackSkeleton() {
   const { pathname, search } = useLocation()
   if (pathname === '/stays' && !search) return <StaysHomeSkeleton />
-  if (isStayDetailPath(pathname)) return <StayDetailRouteSkeleton />
-  if (pathname === '/restaurants') return <RestaurantsShape />
-  const variant = fallbackVariantFor(pathname)
+  if (isStayDetailPath(pathname)) return <StayDetailSkeleton />
+  const variant = fallbackVariantFor(pathname, search)
+  if (variant === 'restaurants') return <RestaurantsShape />
+  if (variant === 'results') return <ResultsShape />
 
   return (
     <div
@@ -250,6 +194,35 @@ function RestaurantsShape() {
         </div>
       ))}
       <div className="route-skeleton__banner" />
+    </div>
+  )
+}
+
+/** Results / filter page: breadcrumb + switch, heading, filter row and grid. */
+function ResultsShape() {
+  return (
+    <div className="route-skeleton route-skeleton--results" aria-busy="true" aria-label="Loading results" role="status">
+      <div className="route-skeleton__results">
+        <span className="route-skeleton__line route-skeleton__line--crumb" />
+        <span className="route-skeleton__line route-skeleton__line--tabs" />
+        <span className="route-skeleton__line route-skeleton__line--results-title" />
+        <div className="route-skeleton__results-filters">
+          {[0, 1, 2, 3].map((item) => (
+            <span className="route-skeleton__line route-skeleton__line--filter" key={item} />
+          ))}
+        </div>
+        <div className="route-skeleton__results-grid">
+          {Array.from({ length: 8 }, (_, index) => (
+            <div className="route-skeleton__card" key={index}>
+              <div className="route-skeleton__card-media" />
+              <div className="route-skeleton__card-copy">
+                <span className="route-skeleton__line" />
+                <span className="route-skeleton__line route-skeleton__line--short" />
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
     </div>
   )
 }

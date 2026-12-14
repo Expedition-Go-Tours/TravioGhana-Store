@@ -9,6 +9,7 @@ import Footer from '../components/Footer'
 import FormattedPrice from '../components/FormattedPrice'
 import OptimizedImage from '../components/shared/OptimizedImage'
 import GalleryDialog from './tour-detail/GalleryDialog'
+import StayDetailSkeleton from '../components/StayDetailSkeleton'
 import StickyNavHeader from './tour-detail/StickyNavHeader'
 import TourImageGallery from './tour-detail/TourImageGallery'
 import TourDetailTabs from './tour-detail/TourDetailTabs'
@@ -73,67 +74,6 @@ function StayNotFound() {
         <Link to="/stays">Browse all stays</Link>
       </main>
       <Footer />
-    </div>
-  )
-}
-
-/** Skeleton placeholder shown while the property detail is loading. */
-function StayDetailSkeleton() {
-  return (
-    <div className="stay-detail-page stay-detail-skeleton" role="status" aria-label="Loading property">
-      <main className="td-shell">
-        <div className="td-breadcrumb">
-          <div className="skeleton-block stay-skeleton-breadcrumb" />
-        </div>
-
-        <div className="td-content">
-          <div className="td-gallery-col">
-            <div className="td-gallery-skeleton">
-              <div className="skeleton-block stay-skeleton-gallery-mobile" />
-              <div className="stay-skeleton-gallery-desktop">
-                <div className="skeleton-block" />
-                <div className="skeleton-block" />
-                <div className="skeleton-block" />
-                <div className="skeleton-block" />
-                <div className="skeleton-block" />
-              </div>
-            </div>
-          </div>
-
-          <div className="td-header-row">
-            <div className="min-w-0 flex-1">
-              <div className="skeleton-block h-9 w-2/3 max-w-md rounded-lg" />
-              <div className="skeleton-block mt-3 h-4 w-1/3 max-w-xs rounded-md" />
-              <div className="skeleton-block mt-2 h-4 w-1/4 max-w-[140px] rounded-md" />
-            </div>
-          </div>
-
-          <aside className="td-book-card td-book-card--skeleton">
-            <div className="skeleton-block h-4 w-2/3 rounded" />
-            <div className="skeleton-block mt-5 h-8 w-1/2 rounded" />
-            <div className="skeleton-block mt-5 h-3 w-1/3 rounded" />
-            <div className="skeleton-block mt-2 h-11 w-full rounded-xl" />
-            <div className="skeleton-block mt-4 h-3 w-1/3 rounded" />
-            <div className="skeleton-block mt-2 h-11 w-full rounded-xl" />
-            <div className="skeleton-block mt-5 h-12 w-full rounded-xl" />
-          </aside>
-
-          <div className="td-bottom">
-            <div className="stay-skeleton-tabs">
-              {Array.from({ length: 4 }, (_, index) => (
-                <div key={index} className="skeleton-block h-4 w-20 rounded" />
-              ))}
-            </div>
-            <div className="stay-skeleton-content">
-              <div className="skeleton-block h-6 w-1/3 rounded" />
-              <div className="skeleton-block mt-3 h-4 w-full rounded" />
-              <div className="skeleton-block mt-2 h-4 w-11/12 rounded" />
-              <div className="skeleton-block mt-2 h-4 w-4/5 rounded" />
-              <div className="skeleton-block mt-6 h-40 w-full rounded-xl" />
-            </div>
-          </div>
-        </div>
-      </main>
     </div>
   )
 }

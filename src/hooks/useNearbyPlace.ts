@@ -1,6 +1,7 @@
 import { useApproximateLocation } from './useApproximateLocation'
 import { useLocationSharing } from './useLocationSharing'
 import { useStoredCoordinates } from './useStoredCoordinates'
+import { getStoredLocation } from '../lib/analytics'
 
 /**
  * The cities the "Nearby" sections know how to centre on, with the centroid
@@ -50,6 +51,31 @@ function matchingCity(name: string | null): string | null {
  * shared one (and when the browser has granted access, it is resolved silently
  * on mount), then the city their network address points at.
  */
+function resolveNearbyPlace(
+  approximateCity: string | null | undefined,
+  shared: { lat: number; lng: number } | null,
+): NearbyPlaceState {
+  const detected = matchingCity(approximateCity ?? null) ?? DEFAULT_NEARBY_CITY
+  return {
+    city: detected,
+    nearMe: shared != null,
+    position: shared ?? cityCoords(detected),
+  }
+}
+
+/**
+ * Synchronous snapshot for prefetching outside React. Mirrors the hook's
+ * initial state (stored coordinates when shared, else the approximate/default
+ * city centroid) so prefetched query keys match the page's first render.
+ */
+export function getNearbyPlaceSnapshot(
+  approximateCity?: string | null,
+): NearbyPlaceState {
+  const stored = getStoredLocation()
+  const shared = stored ? { lat: stored.lat, lng: stored.lng } : null
+  return resolveNearbyPlace(approximateCity, shared)
+}
+
 export function useNearbyPlace(): NearbyPlaceState {
   // Mount the sharing hook for its silent resolve: when the browser has already
   // granted access the exact position lands in storage without any gesture.
@@ -57,11 +83,5 @@ export function useNearbyPlace(): NearbyPlaceState {
   const shared = useStoredCoordinates()
   const approximate = useApproximateLocation()
 
-  const detected = matchingCity(approximate?.city ?? null) ?? DEFAULT_NEARBY_CITY
-
-  return {
-    city: detected,
-    nearMe: shared != null,
-    position: shared ?? cityCoords(detected),
-  }
+  return resolveNearbyPlace(approximate?.city ?? null, shared)
 }
