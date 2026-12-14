@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { MemoryRouter } from 'react-router-dom'
 import { render, screen } from '@testing-library/react'
 import PlaceReviewsSection from './PlaceReviewsSection'
-import type { PlaceReviewsPage } from '../../hooks/usePlaceReviews'
+import type { PlaceReview, PlaceReviewsPage } from '../../hooks/usePlaceReviews'
 
 vi.mock('../../hooks/useAuthUser', () => ({ useAuthUser: () => null }))
 vi.mock('../../context/AuthContext', () => ({
@@ -33,7 +33,7 @@ function renderSection() {
   )
 }
 
-function externalReview(over: Record<string, unknown> = {}) {
+function externalReview(over: Partial<PlaceReview> = {}): PlaceReview {
   return {
     id: 'e1',
     rating: 4,
