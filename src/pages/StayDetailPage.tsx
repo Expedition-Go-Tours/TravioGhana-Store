@@ -807,6 +807,35 @@ export default function StayDetailPage() {
     }, prefersReducedMotion() ? 0 : 350)
   }
 
+  const startLiveCheckout = (roomId: string, planId: string) => {
+    if (!liveApiStay || !STAYS_CHECKOUT_ENABLED) return
+    if (!dateRange?.from || !dateRange?.to || !guestSelection) return
+    const room = liveAvailability.data?.rooms.find((item) => item.id === roomId)
+    if (!room) return
+
+    setSelectedRoomId(roomId)
+    setSelectedPlanId(planId)
+
+    const params = new URLSearchParams({
+      checkIn: isoFromDate(dateRange.from),
+      checkOut: isoFromDate(dateRange.to),
+      adults: String(guestSelection.adults),
+      children: String(guestSelection.children),
+      rooms: String(guestSelection.rooms),
+      roomId: room.id,
+      room: room.name,
+    })
+    if (guestSelection.childAges.length) {
+      params.set('childAges', guestSelection.childAges.join(','))
+    }
+    if (planId) params.set('ratePlanId', planId)
+
+    pendingCheckoutUrlRef.current = `/stays/${stay.slug}/book?${params.toString()}`
+    checkoutCommittedRef.current = false
+    warmStayCheckoutTransition()
+    setShowCheckoutTransition(true)
+  }
+
   const jsonLd = [
     {
       '@context': 'https://schema.org',
@@ -1079,22 +1108,11 @@ export default function StayDetailPage() {
                     liveAvailability.refetch()
                     return
                   }
-                  if (!liveAvailability.hasAvailability) {
+                  if (!liveAvailability.hasAvailability || !selectedLiveRoom) {
                     toast.error(noAvailabilityMessage(checkInIso, checkOutIso))
                     return
                   }
-                  if (selectedLiveRoom) {
-                    params.set('roomId', selectedLiveRoom.id)
-                    params.set('room', selectedLiveRoom.name)
-                    if (selectedLivePlanId) {
-                      params.set('ratePlanId', selectedLivePlanId)
-                    }
-                  }
-                  const checkoutUrl = `/stays/${stay.slug}/book?${params.toString()}`
-                  pendingCheckoutUrlRef.current = checkoutUrl
-                  checkoutCommittedRef.current = false
-                  warmStayCheckoutTransition()
-                  setShowCheckoutTransition(true)
+                  startLiveCheckout(selectedLiveRoom.id, selectedLivePlanId)
                   return
                 }
                 if (!travioLive) {
@@ -1186,6 +1204,7 @@ export default function StayDetailPage() {
                       setSelectedRoomId(roomId)
                       setSelectedPlanId(planId)
                     }}
+                    onBookRoom={startLiveCheckout}
                     checkoutEnabled={STAYS_CHECKOUT_ENABLED}
                     onOpenBooking={handleOpenBooking}
                   />

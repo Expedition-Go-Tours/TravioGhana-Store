@@ -114,6 +114,7 @@ function state(overrides: Partial<StayAvailabilityState> = {}): StayAvailability
 
 function renderSection(overrides: Partial<Parameters<typeof StayAvailability>[0]> = {}) {
   const onSelectRoom = vi.fn()
+  const onBookRoom = vi.fn()
   const { container } = render(
     <StayAvailability
       rooms={rooms}
@@ -125,11 +126,12 @@ function renderSection(overrides: Partial<Parameters<typeof StayAvailability>[0]
       selectedRoomId=""
       selectedPlanId=""
       onSelectRoom={onSelectRoom}
+      onBookRoom={onBookRoom}
       checkoutEnabled
       {...overrides}
     />,
   )
-  return { onSelectRoom, container }
+  return { onSelectRoom, onBookRoom, container }
 }
 
 describe('StayAvailability — live Travio properties', () => {
@@ -175,7 +177,7 @@ describe('StayAvailability — live Travio properties', () => {
   })
 
   it('lists available rooms and rate plans with stay totals for the selected dates', () => {
-    const { onSelectRoom } = renderSection({
+    const { onSelectRoom, onBookRoom } = renderSection({
       availability: state({
         data,
         rooms: data.rooms,
@@ -207,6 +209,49 @@ describe('StayAvailability — live Travio properties', () => {
     expect(plan).toHaveAttribute('aria-pressed', 'true')
     fireEvent.click(plan)
     expect(onSelectRoom).toHaveBeenCalledWith('room-1', 'plan-1')
+
+    const book = screen.getByRole('button', { name: 'Continue to booking' })
+    fireEvent.click(book)
+    expect(onBookRoom).toHaveBeenCalledWith('room-1', 'plan-1')
+  })
+
+  it('offers direct booking only on available rooms', () => {
+    const { onBookRoom } = renderSection({
+      availability: state({
+        data,
+        rooms: data.rooms,
+        availableRooms: [data.rooms[0]],
+        hasAvailability: true,
+      }),
+      dateRange,
+      guestSelection: guests,
+      guestSummary: '1 room · 2 guests',
+    })
+
+    const bookButtons = screen.getAllByRole('button', { name: 'Book this room' })
+    expect(bookButtons).toHaveLength(1)
+    expect(screen.queryByRole('button', { name: 'Continue to booking' })).not.toBeInTheDocument()
+
+    fireEvent.click(bookButtons[0])
+    expect(onBookRoom).toHaveBeenCalledWith('room-1', 'plan-1')
+  })
+
+  it('hides direct booking when checkout is disabled', () => {
+    renderSection({
+      availability: state({
+        data,
+        rooms: data.rooms,
+        availableRooms: [data.rooms[0]],
+        hasAvailability: true,
+      }),
+      dateRange,
+      guestSelection: guests,
+      guestSummary: '1 room · 2 guests',
+      checkoutEnabled: false,
+    })
+
+    expect(screen.queryByRole('button', { name: /book this room|continue to booking/i }))
+      .not.toBeInTheDocument()
   })
 
   it('shows room card skeletons while availability is being checked', () => {

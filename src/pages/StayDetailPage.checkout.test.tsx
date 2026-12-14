@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { STAYS } from '../data/stays'
 import type { ApiAvailability } from '../lib/staysApi'
 import StayDetailPage from './StayDetailPage'
@@ -45,6 +45,25 @@ vi.mock('../components/BookingTransition', () => ({
     <button type="button" onClick={onDone}>{caption || 'transition'}</button>
   ),
   warmBookingTransition: vi.fn(),
+}))
+vi.mock('@lottiefiles/dotlottie-react', async () => {
+  const React = await import('react')
+  return {
+    setWasmUrl: () => {},
+    DotLottieReact: ({ dotLottieRefCallback }: { dotLottieRefCallback?: (player: unknown) => void }) => {
+      React.useEffect(() => {
+        dotLottieRefCallback?.({
+          isLoaded: true,
+          addEventListener: () => {},
+          removeEventListener: () => {},
+        })
+      }, [dotLottieRefCallback])
+      return null
+    },
+  }
+})
+vi.mock('@lottiefiles/dotlottie-web/dotlottie-player.wasm?url', () => ({
+  default: '/assets/dotlottie-player.test.wasm',
 }))
 vi.mock('../components/SEO', () => ({
   default: () => null,
@@ -109,7 +128,20 @@ beforeEach(() => {
     })),
   })
   window.scrollTo = vi.fn()
+  if (!('IntersectionObserver' in globalThis)) {
+    vi.stubGlobal('IntersectionObserver', class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+      takeRecords() { return [] }
+    })
+  }
 })
+
+function CheckoutProbe() {
+  const location = useLocation()
+  return <div>CHECKOUT ROUTE {location.search}</div>
+}
 
 function renderPage(path: string) {
   const queryClient = new QueryClient({
@@ -120,7 +152,7 @@ function renderPage(path: string) {
       <MemoryRouter initialEntries={[path]}>
         <Routes>
           <Route path="/stays/:slug" element={<StayDetailPage />} />
-          <Route path="/stays/:slug/book" element={<div>CHECKOUT ROUTE</div>} />
+          <Route path="/stays/:slug/book" element={<CheckoutProbe />} />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>,
@@ -198,6 +230,31 @@ describe('StayDetailPage live checkout CTA', () => {
       expect(bookingCard.querySelector('.td-selected-room span')?.textContent)
         .toMatch(/Deluxe rate.*Private Room/)
     })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Continue to booking' }))
+    const probe = await screen.findByText(/CHECKOUT ROUTE/, {}, { timeout: 6000 })
+    expect(probe.textContent).toContain('roomId=room-2')
+    expect(probe.textContent).toContain('ratePlanId=plan-2')
+    expect(probe.textContent).toContain('room=Master+Private+Room')
+  })
+
+  it('books the selected room directly from its availability card', async () => {
+    renderPage(
+      '/stays/live-stay?checkIn=2026-12-20&checkOut=2026-12-22&guests=1%20room%20%C2%B7%202%20guests',
+    )
+
+    await screen.findByRole('button', { name: 'Book Reservation' })
+    fireEvent.click(await screen.findByRole('button', { name: 'Continue to booking' }))
+
+    const probe = await screen.findByText(/CHECKOUT ROUTE/, {}, { timeout: 6000 })
+    expect(probe.textContent).toContain('checkIn=2026-12-20')
+    expect(probe.textContent).toContain('checkOut=2026-12-22')
+    expect(probe.textContent).toContain('adults=2')
+    expect(probe.textContent).toContain('children=0')
+    expect(probe.textContent).toContain('rooms=1')
+    expect(probe.textContent).toContain('roomId=room-1')
+    expect(probe.textContent).toContain('room=Standard+Room')
+    expect(probe.textContent).toContain('ratePlanId=plan-1')
   })
 
   it('fetches live calendar availability when the date picker opens', async () => {

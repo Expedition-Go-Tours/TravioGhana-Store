@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import {
   AlertCircle,
+  ArrowRight,
   BedDouble,
   CalendarDays,
   Check,
@@ -26,6 +27,7 @@ interface StayAvailabilityProps {
   selectedRoomId: string
   selectedPlanId: string
   onSelectRoom: (roomId: string, planId: string) => void
+  onBookRoom?: (roomId: string, planId: string) => void
   checkoutEnabled: boolean
   onOpenBooking?: () => void
 }
@@ -191,6 +193,7 @@ export default function StayAvailability({
   selectedRoomId,
   selectedPlanId,
   onSelectRoom,
+  onBookRoom,
   checkoutEnabled,
   onOpenBooking,
 }: StayAvailabilityProps) {
@@ -313,6 +316,12 @@ export default function StayAvailability({
               const availablePlans = room.ratePlans.filter((plan) => plan.available)
               const isAvailable = room.available && availablePlans.length > 0
               const unavailableReason = room.ratePlans.find((plan) => !plan.available && plan.reason)?.reason
+              const roomSelected = selectedRoomId === room.id
+              const selectedPlanForRoom = roomSelected
+                ? availablePlans.find((plan) => (plan.ratePlanId || '') === selectedPlanId)
+                  || availablePlans[0]
+                : availablePlans[0]
+              const bookPlanId = selectedPlanForRoom?.ratePlanId || ''
 
               return (
                 <article
@@ -342,42 +351,54 @@ export default function StayAvailability({
                   <RoomFeatureStrip room={meta} propertyFeatures={propertyFeatures} />
 
                   {isAvailable ? (
-                    <div className="sd-room-plans">
-                      {availablePlans.map((plan) => {
-                        const planId = plan.ratePlanId || ''
-                        const selected = selectedRoomId === room.id && selectedPlanId === planId
-                        const amount = Number(plan.amount ?? 0)
-                        return (
-                          <button
-                            key={`${room.id}:${planId || 'standard'}`}
-                            type="button"
-                            className={`sd-plan-option${selected ? ' is-selected' : ''}`}
-                            onClick={() => onSelectRoom(room.id, planId)}
-                            aria-pressed={selected}
-                          >
-                            <span className="sd-plan-option-main">
-                              <span className="sd-plan-option-name">
-                                {plan.ratePlanName || 'Standard rate'}
+                    <>
+                      <div className="sd-room-plans">
+                        {availablePlans.map((plan) => {
+                          const planId = plan.ratePlanId || ''
+                          const selected = selectedRoomId === room.id && selectedPlanId === planId
+                          const amount = Number(plan.amount ?? 0)
+                          return (
+                            <button
+                              key={`${room.id}:${planId || 'standard'}`}
+                              type="button"
+                              className={`sd-plan-option${selected ? ' is-selected' : ''}`}
+                              onClick={() => onSelectRoom(room.id, planId)}
+                              aria-pressed={selected}
+                            >
+                              <span className="sd-plan-option-main">
+                                <span className="sd-plan-option-name">
+                                  {plan.ratePlanName || 'Standard rate'}
+                                </span>
+                                <span className="sd-plan-option-policy">
+                                  {policyLabel(plan.cancellationPolicy)}
+                                </span>
                               </span>
-                              <span className="sd-plan-option-policy">
-                                {policyLabel(plan.cancellationPolicy)}
+                              <span className="sd-plan-option-price">
+                                <b><FormattedPrice usdPrice={amount} /></b>
+                                <small>
+                                  total · {nights} {nights === 1 ? 'night' : 'nights'}
+                                </small>
                               </span>
-                            </span>
-                            <span className="sd-plan-option-price">
-                              <b><FormattedPrice usdPrice={amount} /></b>
-                              <small>
-                                total · {nights} {nights === 1 ? 'night' : 'nights'}
-                              </small>
-                            </span>
-                            {selected && (
-                              <span className="sd-plan-option-check" aria-hidden="true">
-                                <Check size={14} />
-                              </span>
-                            )}
-                          </button>
-                        )
-                      })}
-                    </div>
+                              {selected && (
+                                <span className="sd-plan-option-check" aria-hidden="true">
+                                  <Check size={14} />
+                                </span>
+                              )}
+                            </button>
+                          )
+                        })}
+                      </div>
+                      {checkoutEnabled && onBookRoom && availablePlans.length > 0 && (
+                        <button
+                          type="button"
+                          className={`sd-room-book-btn${roomSelected ? ' is-selected' : ''}`}
+                          onClick={() => onBookRoom(room.id, bookPlanId)}
+                        >
+                          {roomSelected ? 'Continue to booking' : 'Book this room'}
+                          <ArrowRight size={16} aria-hidden="true" />
+                        </button>
+                      )}
+                    </>
                   ) : (
                     <p className="sd-room-unavailable-note">
                       No availability for these dates{unavailableReason ? ` · ${unavailableReason}` : ''}.
