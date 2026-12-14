@@ -54,6 +54,15 @@ export default function PlaceReviewsSection({ slug }: PlaceReviewsSectionProps) 
   const [reportTarget, setReportTarget] = useState<PlaceReview | null>(null)
   const [reportReason, setReportReason] = useState<string>(PLACE_REVIEW_REPORT_REASONS[0])
   const [reportDetail, setReportDetail] = useState('')
+  const [expanded, setExpanded] = useState<Set<string>>(new Set())
+
+  const toggleExpand = (id: string) =>
+    setExpanded((prev) => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
 
   const reviewsQuery = usePlaceReviews(slug, { rating: ratingFilter })
   const reportReview = useReportPlaceReview(slug)
@@ -172,6 +181,9 @@ export default function PlaceReviewsSection({ slug }: PlaceReviewsSectionProps) 
                   key={review.id}
                   className={`prv-card prv-card--external${review.isHighlight ? ' prv-card--highlight' : ''}`}
                 >
+                  <div className="prv-card__stars">
+                    <StarRating value={review.rating} size={16} filledColor="#16a34a" emptyColor="#e2e8f0" />
+                  </div>
                   <header className="prv-card__head">
                     <div className="prv-card__person">
                       <strong>{label}</strong>
@@ -184,16 +196,21 @@ export default function PlaceReviewsSection({ slug }: PlaceReviewsSectionProps) 
                       {review.isHighlight ? 'Highlight' : 'Paraphrase'}
                     </span>
                   </header>
-                  <StarRating value={review.rating} size={15} />
-                  {review.title && <h3>{review.title}</h3>}
-                  {review.body && <p>{review.body}</p>}
+                  {review.title && <h3 className="prv-card__title">{review.title}</h3>}
+                  <div className={`prv-card__text-wrap${expanded.has(review.id) ? ' expanded' : ' collapsed'}`}>
+                    <p className={`prv-card__text${expanded.has(review.id) ? '' : ' truncated'}`}>{review.body}</p>
+                  </div>
+                  {(review.body || '').length > 150 && (
+                    <button type="button" onClick={() => toggleExpand(review.id)} className="prv-card__toggle">
+                      {expanded.has(review.id) ? 'See less' : 'See more'}
+                    </button>
+                  )}
                   {review.companions.length > 0 && (
-                    <p className="prv-card__trip">
-                      Trip type:{' '}
-                      {review.companions
-                        .map((companion) => COMPANION_LABELS[companion] || companion)
-                        .join(', ')}
-                    </p>
+                    <div className="prv-card__tags">
+                      {review.companions.map((companion) => (
+                        <span key={companion} className="prv-card__chip">{COMPANION_LABELS[companion] || companion}</span>
+                      ))}
+                    </div>
                   )}
                 </article>
               )
@@ -284,6 +301,9 @@ export default function PlaceReviewsSection({ slug }: PlaceReviewsSectionProps) 
 
       {visibleReviews.map((review) => (
         <article className="prv-card" key={review.id}>
+          <div className="prv-card__stars">
+            <StarRating value={review.rating} size={16} filledColor="#16a34a" emptyColor="#e2e8f0" />
+          </div>
           <header className="prv-card__head">
             <span className="prv-card__avatar-wrap">
               {review.author.photoURL ? (
@@ -305,14 +325,34 @@ export default function PlaceReviewsSection({ slug }: PlaceReviewsSectionProps) 
             )}
           </header>
 
-          <StarRating value={review.rating} size={15} />
-          {review.title && <h3>{review.title}</h3>}
-          {review.body && <p>{review.body}</p>}
+          {review.title && <h3 className="prv-card__title">{review.title}</h3>}
+          <div className={`prv-card__text-wrap${expanded.has(review.id) ? ' expanded' : ' collapsed'}`}>
+            <p className={`prv-card__text${expanded.has(review.id) ? '' : ' truncated'}`}>{review.body}</p>
+          </div>
+          {(review.body || '').length > 150 && (
+            <button type="button" onClick={() => toggleExpand(review.id)} className="prv-card__toggle">
+              {expanded.has(review.id) ? 'See less' : 'See more'}
+            </button>
+          )}
+          {(review.sceneryRating != null || review.historyRating != null || review.valueRating != null) && (
+            <div className="prv-card__subratings">
+              {review.sceneryRating != null && review.sceneryRating > 0 && (
+                <span className="prv-card__chip">Scenery: {review.sceneryRating}/5</span>
+              )}
+              {review.historyRating != null && review.historyRating > 0 && (
+                <span className="prv-card__chip">History: {review.historyRating}/5</span>
+              )}
+              {review.valueRating != null && review.valueRating > 0 && (
+                <span className="prv-card__chip">Value: {review.valueRating}/5</span>
+              )}
+            </div>
+          )}
           {review.companions.length > 0 && (
-            <p className="prv-card__trip">
-              Trip type:{' '}
-              {review.companions.map((companion) => COMPANION_LABELS[companion] || companion).join(', ')}
-            </p>
+            <div className="prv-card__tags">
+              {review.companions.map((companion) => (
+                <span key={companion} className="prv-card__chip">{COMPANION_LABELS[companion] || companion}</span>
+              ))}
+            </div>
           )}
           {review.photos.length > 0 && (
             <div className="prv-card__photos">
