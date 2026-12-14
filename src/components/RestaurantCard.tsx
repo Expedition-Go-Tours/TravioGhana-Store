@@ -44,6 +44,29 @@ export default function RestaurantCard({ venue, section, position }: RestaurantC
   const { isInWishlist, addToWishlist, removeFromWishlist } = useWishlist()
   const inWishlist = isInWishlist(item.id)
 
+  /**
+   * One aggregated score, mirroring the places card: the attributed external
+   * rating (Tripadvisor / Google) is the more auditable signal and wins when
+   * present; otherwise the Travio mean. The review count always comes from the
+   * same source as the rating so the number and its tally agree.
+   */
+  const score: { rating: number; reviews: number; source: string; external: boolean } | null = (() => {
+    const external = venue.external
+    if (external?.rating != null && external.rating > 0) {
+      const source =
+        external.source === 'TRIPADVISOR'
+          ? 'Tripadvisor'
+          : /google/i.test(external.source)
+            ? 'Google'
+            : 'the web'
+      return { rating: external.rating, reviews: external.reviewCount, source, external: true }
+    }
+    if (venue.rating != null && venue.rating > 0 && venue.reviewCount > 0) {
+      return { rating: venue.rating, reviews: venue.reviewCount, source: 'Travio', external: false }
+    }
+    return null
+  })()
+
   const photos = [...new Set([venue.coverPhoto, ...venue.photos].filter(Boolean))] as string[]
   const isCarousel = photos.length > 1
   const dotStart = Math.max(
@@ -266,9 +289,19 @@ export default function RestaurantCard({ venue, section, position }: RestaurantC
               {venue.name}
             </Link>
           </b>
-          <span className="rv-card__rate" title={`${venue.reviewCount} Travio review${venue.reviewCount === 1 ? '' : 's'}`}>
-            <i aria-hidden="true">★</i> {venue.rating != null ? venue.rating.toFixed(1) : 'New'}
-          </span>
+          {score ? (
+            <span
+              className={`rv-card__rate${score.external ? ' rv-card__rate--external' : ''}`}
+              title={`${score.reviews.toLocaleString()} review${score.reviews === 1 ? '' : 's'} on ${score.source}`}
+            >
+              <i aria-hidden="true">★</i> {score.rating.toFixed(1)}
+              <span className="rv-card__rate-count">({score.reviews.toLocaleString()})</span>
+            </span>
+          ) : (
+            <span className="rv-card__rate rv-card__rate--new" title="No reviews yet">
+              <i aria-hidden="true">★</i> New
+            </span>
+          )}
         </span>
         {meta && <span className="rv-card__meta">{meta}</span>}
       </div>
