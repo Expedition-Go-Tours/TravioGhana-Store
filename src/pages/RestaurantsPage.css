@@ -1353,7 +1353,8 @@
   }
 
   .restaurants-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 12px;
   }
 
   .rh-section-head {
@@ -1438,61 +1439,24 @@
   }
 }
 
-/* ===== MOBILE RESULTS: compact horizontal cards, same as tours =====
-   Below 640px the restaurants results grid uses a compact side-by-side card:
-   photo on the left, name/score and meta stacked in the middle. The default
-   vertical restaurant card stays everywhere else (homepage rails, wishlist,
-   desktop results). */
+/* ===== MOBILE RESULTS: two-column grid, same as Places =====
+   Below 640px the results grid keeps the vertical restaurant card and scales
+   it to the same two-column ladder as the Places results page: ~166px cards
+   on a phone, photo on top, name/score and meta underneath. */
 @media (max-width: 640px) {
-  .restaurants-grid {
-    gap: 12px;
-  }
-
-  .restaurants-grid .rv-card {
-    display: flex;
-    align-items: stretch;
-    gap: 11px;
-    height: 128px;
-    padding: 7px;
-    overflow: hidden;
-    border: 1px solid #e1e8e3;
-    border-radius: 14px;
-    background: #fff;
-  }
-
-  .restaurants-grid .rv-card__photo {
-    flex: 0 0 38%;
-    width: 38%;
-    height: auto;
-    aspect-ratio: auto;
-    border-radius: 10px;
-  }
-
-  .restaurants-grid .rv-card__caption {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    justify-content: center;
-    gap: 4px;
-    width: auto;
-    min-width: 0;
-    padding: 2px 2px 2px 0;
-  }
-
   .restaurants-grid .rv-card__row {
-    align-items: baseline;
-    gap: 6px;
+    gap: 5px;
   }
 
   .restaurants-grid .rv-card__name {
-    flex: 1 1 auto;
-    overflow: hidden;
-    font-size: 14px;
-    line-height: 1.25;
+    font-size: 15px;
+    line-height: 1.22;
     letter-spacing: -0.02em;
     display: -webkit-box;
-    -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    overflow-wrap: anywhere;
   }
 
   .restaurants-grid .rv-card__rate {
@@ -1505,53 +1469,48 @@
   }
 
   .restaurants-grid .rv-card__meta {
-    margin-top: 0;
+    margin-top: 4px;
     font-size: 12px;
   }
 
+  .restaurants-grid .rv-card__caption {
+    padding: 10px 2px 12px;
+  }
+
   .restaurants-grid .rv-card__heart {
-    top: 6px;
-    right: 6px;
-    width: 27px;
-    height: 27px;
-    box-shadow: 0 2px 8px rgb(16 24 40 / 16%);
+    top: 8px;
+    right: 8px;
+    width: 31px;
+    height: 31px;
   }
 
   .restaurants-grid .rv-card__heart svg {
-    width: 13px;
-    height: 13px;
+    width: 14px;
+    height: 14px;
   }
 
   .restaurants-grid .rv-card__badge {
-    top: 6px;
-    left: 6px;
-    max-width: calc(100% - 38px);
+    top: 8px;
+    left: 8px;
+    max-width: calc(100% - 48px);
     overflow: hidden;
-    padding: 2px 5px;
-    font-size: 8.5px;
+    padding: 4px 7px;
+    font-size: 10px;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
   .restaurants-grid .rv-card__no-image {
-    gap: 3px;
-    padding: 6px;
-    font-size: 10px;
-    text-align: center;
+    gap: 4px;
+    font-size: 11px;
   }
 
   .restaurants-grid .rv-card__no-image span {
-    font-size: 16px;
+    font-size: 18px;
   }
 
-  .restaurants-grid .rv-card__dots {
-    bottom: 6px;
-  }
-
-  /* Loading placeholder occupies the same horizontal box as a real card. */
   .restaurants-grid > .restaurant-skeleton {
-    min-height: 0;
-    height: 128px;
+    min-height: 188px;
     border-radius: 14px;
   }
 }

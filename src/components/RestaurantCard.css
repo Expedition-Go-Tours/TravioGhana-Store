@@ -297,7 +297,7 @@
   }
 }
 
-@media (max-width: 530px) {
+@media (max-width: 768px) {
   .rv-card__photo,
   .rv-card__photo--skeleton {
     aspect-ratio: 1.45;
