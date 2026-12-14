@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import {
   ArrowLeft,
   Check,
+  ChevronDown,
   ChevronRight,
   Loader2,
   Lock,
@@ -10,6 +11,7 @@ import {
   Sparkles,
   Users,
 } from 'lucide-react'
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import type { DateRange } from 'react-day-picker'
 import { toast } from 'sonner'
 import FacilityIcon from '../components/FacilityIcon'
@@ -319,7 +321,7 @@ function CheckoutSummary({
         <div className="mt-3 border-t border-slate-100 pt-3">
           <div className="flex items-baseline justify-between gap-3">
             <span className="text-sm font-bold text-slate-900">Price</span>
-            <span className="text-xl font-bold text-slate-900">
+            <span className="text-2xl font-bold text-slate-900 tabular-nums sm:text-xl">
               {total > 0 ? formatUsd(total) : '—'}
             </span>
           </div>
@@ -371,6 +373,7 @@ export default function StayCheckoutPage() {
   const { promptSignIn } = useAuthContext()
   const user = useAuthUser()
   const liveVersion = useStaysVersion()
+  const reduceMotion = useReducedMotion() ?? false
 
   const bookingIdParam = searchParams.get('bookingId') || ''
   const stepParam = searchParams.get('step') || ''
@@ -1078,10 +1081,18 @@ export default function StayCheckoutPage() {
                           <button
                             type="button"
                             aria-expanded={roomPickerOpen}
+                            aria-controls="checkout-room-picker"
                             onClick={() => setRoomPickerOpen((open) => !open)}
-                            className="rounded-full border border-emerald-300 bg-white px-4 py-2 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-50"
+                            className="inline-flex min-w-[10.5rem] items-center justify-center gap-1.5 rounded-full border border-emerald-300 bg-white px-4 py-2 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-50"
                           >
                             {roomPickerOpen ? 'Close room list' : 'Change room or rate'}
+                            <ChevronDown
+                              size={14}
+                              aria-hidden="true"
+                              className={`shrink-0 transition-transform duration-200 ${
+                                roomPickerOpen ? 'rotate-180' : ''
+                              }`}
+                            />
                           </button>
                         </div>
 
@@ -1109,92 +1120,130 @@ export default function StayCheckoutPage() {
                         )}
                       </div>
 
-                      {roomPickerOpen && (
-                        <div className="mt-4 space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
-                          <div className="flex items-center justify-between gap-3">
-                            <h3 className="text-sm font-bold text-slate-900">
-                              Available rooms
-                            </h3>
-                            <button
-                              type="button"
-                              onClick={() => setRoomPickerOpen(false)}
-                              className="text-xs font-semibold text-slate-600 hover:text-slate-900"
-                            >
-                              Keep current room
-                            </button>
-                          </div>
-                          {availableRooms.map((room) => (
-                            <div key={room.id} className="rounded-xl border border-slate-200 bg-white p-4">
-                              <div className="flex flex-wrap items-start justify-between gap-2">
-                                <div>
-                                  <h4 className="font-semibold text-slate-900">{room.name}</h4>
-                                  <p className="text-xs text-slate-500">
-                                    Sleeps up to {Number(room.adults || 1) + Number(room.children || 0)} guests
-                                  </p>
+                      <AnimatePresence>
+                        {roomPickerOpen && (
+                          <motion.div
+                            key="checkout-room-picker"
+                            id="checkout-room-picker"
+                            initial={reduceMotion ? { opacity: 0 } : { height: 0, opacity: 0 }}
+                            animate={reduceMotion ? { opacity: 1 } : { height: 'auto', opacity: 1 }}
+                            exit={reduceMotion ? { opacity: 0 } : { height: 0, opacity: 0 }}
+                            transition={
+                              reduceMotion
+                                ? { duration: 0 }
+                                : {
+                                    height: {
+                                      duration: 0.28,
+                                      ease: [0.22, 1, 0.36, 1],
+                                    },
+                                    opacity: { duration: 0.2, ease: 'easeOut' },
+                                  }
+                            }
+                            className="overflow-hidden"
+                          >
+                            <div className="pt-4">
+                              <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
+                                <div className="flex items-center justify-between gap-3">
+                                  <h3 className="text-sm font-bold text-slate-900">
+                                    Available rooms
+                                  </h3>
+                                  <button
+                                    type="button"
+                                    onClick={() => setRoomPickerOpen(false)}
+                                    className="text-xs font-semibold text-slate-600 hover:text-slate-900"
+                                  >
+                                    Keep current room
+                                  </button>
                                 </div>
-                                {selectedRoomId === room.id && (
-                                  <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700">
-                                    Current room
-                                  </span>
+                                {availableRooms.map((room, index) => (
+                                  <motion.div
+                                    key={room.id}
+                                    initial={reduceMotion ? false : { opacity: 0, y: 8 }}
+                                    animate={{ opacity: 1, y: 0 }}
+                                    transition={
+                                      reduceMotion
+                                        ? { duration: 0 }
+                                        : {
+                                            duration: 0.22,
+                                            delay: Math.min(index, 5) * 0.04,
+                                            ease: 'easeOut',
+                                          }
+                                    }
+                                    className="rounded-xl border border-slate-200 bg-white p-4"
+                                  >
+                                    <div className="flex flex-wrap items-start justify-between gap-2">
+                                      <div>
+                                        <h4 className="font-semibold text-slate-900">{room.name}</h4>
+                                        <p className="text-xs text-slate-500">
+                                          Sleeps up to {Number(room.adults || 1) + Number(room.children || 0)} guests
+                                        </p>
+                                      </div>
+                                      {selectedRoomId === room.id && (
+                                        <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700">
+                                          Current room
+                                        </span>
+                                      )}
+                                    </div>
+                                    <div className="mt-3 space-y-2">
+                                      {room.ratePlans.map((plan) => {
+                                        const active = selectedRoomId === room.id
+                                          && effectivePlanId === (plan.ratePlanId || '')
+                                        return (
+                                          <button
+                                            key={`${room.id}:${plan.ratePlanId || 'default'}`}
+                                            type="button"
+                                            disabled={!plan.available}
+                                            onClick={() => handleSelectRoomPlan(room.id, plan.ratePlanId || '')}
+                                            className={`flex w-full flex-wrap items-center justify-between gap-3 rounded-lg border p-3 text-left transition ${
+                                              active
+                                                ? 'border-emerald-500 bg-emerald-50'
+                                                : 'border-slate-200 hover:border-slate-300'
+                                            } disabled:cursor-not-allowed disabled:opacity-50`}
+                                          >
+                                            <span className="min-w-0">
+                                              <span className="flex items-center gap-2 text-sm font-semibold text-slate-900">
+                                                {active ? <Check size={15} className="text-emerald-600" /> : null}
+                                                {plan.ratePlanName || 'Standard rate'}
+                                              </span>
+                                              <span className="mt-0.5 block text-xs text-slate-600">
+                                                {policyLabel(plan.cancellationPolicy)}
+                                              </span>
+                                              {!plan.available && plan.reason ? (
+                                                <span className="mt-1 block text-xs text-rose-600">{plan.reason}</span>
+                                              ) : null}
+                                            </span>
+                                            <span className="text-right">
+                                              {plan.available ? (
+                                                <>
+                                                  <span className="block text-base font-bold text-slate-900">
+                                                    {formatUsd(plan.amount)}
+                                                  </span>
+                                                  <span className="block text-[11px] text-slate-500">
+                                                    {String(plan.sourceCurrency || '').toUpperCase() === 'USD'
+                                                      ? 'Charged in USD'
+                                                      : `${formatGhs(plan.sourceAmount)} total`}
+                                                  </span>
+                                                </>
+                                              ) : (
+                                                <span className="text-xs font-semibold text-slate-500">Not bookable</span>
+                                              )}
+                                            </span>
+                                          </button>
+                                        )
+                                      })}
+                                    </div>
+                                  </motion.div>
+                                ))}
+                                {availableRooms.length === 0 && (
+                                  <p className="text-sm text-slate-500">
+                                    No rooms are available for these dates.
+                                  </p>
                                 )}
                               </div>
-                              <div className="mt-3 space-y-2">
-                                {room.ratePlans.map((plan) => {
-                                  const active = selectedRoomId === room.id
-                                    && effectivePlanId === (plan.ratePlanId || '')
-                                  return (
-                                    <button
-                                      key={`${room.id}:${plan.ratePlanId || 'default'}`}
-                                      type="button"
-                                      disabled={!plan.available}
-                                      onClick={() => handleSelectRoomPlan(room.id, plan.ratePlanId || '')}
-                                      className={`flex w-full flex-wrap items-center justify-between gap-3 rounded-lg border p-3 text-left transition ${
-                                        active
-                                          ? 'border-emerald-500 bg-emerald-50'
-                                          : 'border-slate-200 hover:border-slate-300'
-                                      } disabled:cursor-not-allowed disabled:opacity-50`}
-                                    >
-                                      <span className="min-w-0">
-                                        <span className="flex items-center gap-2 text-sm font-semibold text-slate-900">
-                                          {active ? <Check size={15} className="text-emerald-600" /> : null}
-                                          {plan.ratePlanName || 'Standard rate'}
-                                        </span>
-                                        <span className="mt-0.5 block text-xs text-slate-600">
-                                          {policyLabel(plan.cancellationPolicy)}
-                                        </span>
-                                        {!plan.available && plan.reason ? (
-                                          <span className="mt-1 block text-xs text-rose-600">{plan.reason}</span>
-                                        ) : null}
-                                      </span>
-                                      <span className="text-right">
-                                        {plan.available ? (
-                                          <>
-                                            <span className="block text-base font-bold text-slate-900">
-                                              {formatUsd(plan.amount)}
-                                            </span>
-                                            <span className="block text-[11px] text-slate-500">
-                                              {String(plan.sourceCurrency || '').toUpperCase() === 'USD'
-                                                ? 'Charged in USD'
-                                                : `${formatGhs(plan.sourceAmount)} total`}
-                                            </span>
-                                          </>
-                                        ) : (
-                                          <span className="text-xs font-semibold text-slate-500">Not bookable</span>
-                                        )}
-                                      </span>
-                                    </button>
-                                  )
-                                })}
-                              </div>
                             </div>
-                          ))}
-                          {availableRooms.length === 0 && (
-                            <p className="text-sm text-slate-500">
-                              No rooms are available for these dates.
-                            </p>
-                          )}
-                        </div>
-                      )}
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
                     </>
                   ) : (
                     <div className="mt-4 rounded-xl bg-amber-50 p-4 text-sm text-amber-900">
@@ -1264,31 +1313,46 @@ export default function StayCheckoutPage() {
                   />
                 </section>
 
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="text-xs text-slate-500">
-                    {loadingQuote ? (
-                      <span className="flex items-center gap-1.5">
-                        <Loader2 size={13} className="animate-spin" /> Calculating total…
-                      </span>
-                    ) : quote ? (
-                      <span>
-                        Total <b className="text-slate-900">{formatUsd(quoteAmount)}</b>
-                        {sourceAmount > 0 && String(quote.sourceCurrency || '').toUpperCase() !== 'USD'
-                          ? ` · ${formatGhs(sourceAmount)} at ${fxRate.toFixed(2)} GHS/USD`
-                          : ''}
-                      </span>
-                    ) : (
-                      <span className="text-rose-600">{quoteError || 'Choose a room to see the total.'}</span>
-                    )}
+                <div className="rounded-2xl border border-emerald-200 bg-emerald-50/50 p-4 sm:border-0 sm:bg-transparent sm:p-0">
+                  <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+                    <div className="min-w-0" aria-live="polite" data-testid="checkout-total">
+                      {loadingQuote ? (
+                        <span className="flex items-center gap-2 text-sm text-slate-600">
+                          <Loader2 size={16} className="animate-spin text-emerald-600" /> Calculating total…
+                        </span>
+                      ) : quote ? (
+                        <>
+                          <span className="block text-[11px] font-bold uppercase tracking-[0.14em] text-emerald-700 sm:hidden">
+                            Total price
+                          </span>
+                          <div className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-1 sm:mt-0 sm:inline">
+                            <span className="hidden text-xs text-slate-500 sm:inline">Total</span>
+                            <b className="text-3xl font-extrabold leading-none tracking-tight text-slate-900 tabular-nums sm:text-sm sm:font-bold sm:leading-normal sm:tracking-normal">
+                              {formatUsd(quoteAmount)}
+                            </b>
+                            {sourceAmount > 0 && String(quote.sourceCurrency || '').toUpperCase() !== 'USD' && (
+                              <span className="block w-full text-xs text-slate-500 sm:inline sm:w-auto">
+                                {formatGhs(sourceAmount)} at {fxRate.toFixed(2)} GHS/USD
+                              </span>
+                            )}
+                          </div>
+                          <span className="mt-1 block text-[11px] text-slate-500 sm:hidden">
+                            Includes taxes and fees
+                          </span>
+                        </>
+                      ) : (
+                        <span className="text-sm text-rose-600">{quoteError || 'Choose a room to see the total.'}</span>
+                      )}
+                    </div>
+                    <button
+                      type="submit"
+                      disabled={!quote || submitting || !selectedRoomId}
+                      className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-emerald-600 px-5 py-3.5 text-base font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto sm:py-3 sm:text-sm"
+                    >
+                      {submitting ? <Loader2 size={16} className="animate-spin" /> : <ChevronRight size={16} />}
+                      Next: Final details
+                    </button>
                   </div>
-                  <button
-                    type="submit"
-                    disabled={!quote || submitting || !selectedRoomId}
-                    className="inline-flex items-center justify-center gap-2 rounded-full bg-emerald-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
-                  >
-                    {submitting ? <Loader2 size={16} className="animate-spin" /> : <ChevronRight size={16} />}
-                    Next: Final details
-                  </button>
                 </div>
               </form>
             ) : (
@@ -1318,7 +1382,7 @@ export default function StayCheckoutPage() {
                     </div>
                     <div>
                       <span className="text-slate-500">Total</span>
-                      <p className="font-semibold text-slate-900">
+                      <p className="text-lg font-bold text-slate-900 tabular-nums">
                         {formatUsd(Number(booking?.amount || quoteAmount || 0))}
                       </p>
                     </div>

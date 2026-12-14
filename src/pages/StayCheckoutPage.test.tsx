@@ -189,11 +189,13 @@ describe('StayCheckoutPage', () => {
     expect(await screen.findByText('Selected room')).toBeInTheDocument()
     expect(screen.getAllByText('Standard Room').length).toBeGreaterThan(0)
     expect(screen.queryByText('Master Private Room')).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Change room or rate' }))
-      .toHaveAttribute('aria-expanded', 'false')
+    const changeButton = screen.getByRole('button', { name: 'Change room or rate' })
+    expect(changeButton).toHaveAttribute('aria-expanded', 'false')
+    expect(changeButton).toHaveAttribute('aria-controls', 'checkout-room-picker')
 
-    fireEvent.click(screen.getByRole('button', { name: 'Change room or rate' }))
+    fireEvent.click(changeButton)
     expect(await screen.findByText('Master Private Room')).toBeInTheDocument()
+    expect(document.getElementById('checkout-room-picker')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /Deluxe rate/ }))
 
     await waitFor(() => {
@@ -203,7 +205,26 @@ describe('StayCheckoutPage', () => {
       }))
     })
     expect(screen.getAllByText('Master Private Room').length).toBeGreaterThan(0)
-    expect(screen.queryByRole('button', { name: /Deluxe rate/ })).not.toBeInTheDocument()
+    await waitFor(() => {
+      expect(screen.queryByRole('button', { name: /Deluxe rate/ })).not.toBeInTheDocument()
+    })
+  })
+
+  it('shows the total prominently beside the next-step action', async () => {
+    render(
+      <MemoryRouter initialEntries={['/stays/test-stay/book?checkIn=2026-12-20&checkOut=2026-12-22&adults=2&children=0&rooms=1']}>
+        <Routes>
+          <Route path="/stays/:slug/book" element={<StayCheckoutPage />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+
+    expect(await screen.findByRole('heading', { name: 'Enter your details' })).toBeInTheDocument()
+    await waitFor(() => {
+      expect(screen.getByTestId('checkout-total')).toHaveTextContent('Total price')
+      expect(screen.getByTestId('checkout-total')).toHaveTextContent('$200.00')
+    })
+    expect(screen.getByRole('button', { name: /Next: Final details/ })).toBeEnabled()
   })
 
   it('lets the guest edit dates and guests and refreshes availability and quote', async () => {
