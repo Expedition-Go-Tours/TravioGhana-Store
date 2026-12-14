@@ -402,9 +402,6 @@ export default function PlaceCard({ place, priority = false, section = 'places',
                 )}
               </div>
             )}
-            {(place.about || signature) && (
-              <p className="place-card__about">{place.about || signature}</p>
-            )}
           </>
         ) : (
           signature && (

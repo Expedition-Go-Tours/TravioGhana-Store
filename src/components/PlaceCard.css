@@ -387,25 +387,6 @@
   line-height: 1.35;
 }
 
-.place-card__about {
-  margin: 8px 0 0;
-  overflow: hidden;
-  color: #50565c;
-  font-family: var(--font-body);
-  font-size: 13px;
-  line-height: 1.45;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-}
-
-@media (max-width: 768px) {
-  .place-card__about {
-    font-size: 12px;
-    line-height: 1.4;
-  }
-}
-
 /* ── Focus ─────────────────────────────────────────────────────────────── */
 
 .place-card__name a:focus-visible {
