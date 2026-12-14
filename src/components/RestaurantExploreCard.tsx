@@ -214,7 +214,8 @@ export default function RestaurantExploreCard({
             </span>
           )}
           <span className="xp-card__cta">
-            View restaurant
+            <span className="restaurant-xp-card__cta-full">View restaurant</span>
+            <span className="restaurant-xp-card__cta-short">View</span>
             <ArrowRight size={13} strokeWidth={2.3} aria-hidden="true" />
           </span>
         </div>

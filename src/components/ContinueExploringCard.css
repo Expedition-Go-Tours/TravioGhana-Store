@@ -253,11 +253,17 @@
   border-color: #e5e7eb;
 }
 
+.restaurant-xp-card__cta-short {
+  display: none;
+}
+
 .xp-card__footer {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 4px 12px;
+  min-width: 0;
   margin-top: auto;
   padding-top: 7px;
 }
@@ -373,8 +379,16 @@
   }
 
   .xp-card__footer {
-    gap: 6px;
+    gap: 4px 6px;
     padding-top: 5px;
+  }
+
+  .restaurant-xp-card__cta-full {
+    display: none;
+  }
+
+  .restaurant-xp-card__cta-short {
+    display: inline;
   }
 
   .xp-card__score,
