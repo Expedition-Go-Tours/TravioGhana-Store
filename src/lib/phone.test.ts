@@ -6,6 +6,7 @@ import {
   normalizePhoneInput,
   splitE164Phone,
   validatePhoneNumber,
+  countryCodeToFlag,
   COUNTRY_CODES,
   DEFAULT_COUNTRY_CODE,
 } from './phone'
@@ -136,6 +137,38 @@ describe('formatPhoneDisplay / splitE164Phone', () => {
       nationalNumber: '2025551234',
     })
     expect(splitE164Phone('')).toBeNull()
+  })
+})
+
+describe('country flags', () => {
+  it('converts ISO alpha-2 codes into flag emojis', () => {
+    expect(countryCodeToFlag('GH')).toBe('🇬🇭')
+    expect(countryCodeToFlag('gb')).toBe('🇬🇧')
+    expect(countryCodeToFlag('US')).toBe('🇺🇸')
+    expect(countryCodeToFlag('')).toBe('🌐')
+    expect(countryCodeToFlag('GHANA')).toBe('🌐')
+  })
+
+  it('attaches a country code and matching flag to every country option', () => {
+    for (const option of COUNTRY_CODES) {
+      expect(option.country).toMatch(/^[A-Z]{2}$/)
+      expect(option.flag).toBe(countryCodeToFlag(option.country))
+    }
+  })
+
+  it('keeps the primary country flag for shared calling codes', () => {
+    expect(COUNTRY_CODES.find((option) => option.value === '+233')).toMatchObject({
+      country: 'GH',
+      flag: '🇬🇭',
+    })
+    expect(COUNTRY_CODES.find((option) => option.value === '+44')).toMatchObject({
+      country: 'GB',
+      flag: '🇬🇧',
+    })
+    expect(COUNTRY_CODES.find((option) => option.value === '+1')).toMatchObject({
+      country: 'US',
+      flag: '🇺🇸',
+    })
   })
 })
 

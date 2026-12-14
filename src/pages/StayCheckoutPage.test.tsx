@@ -321,7 +321,8 @@ describe('StayCheckoutPage', () => {
     fireEvent.change(screen.getByLabelText('First name *'), { target: { value: 'Test' } })
     fireEvent.change(screen.getByLabelText('Last name *'), { target: { value: 'Guest' } })
     fireEvent.change(screen.getByLabelText('Email address *'), { target: { value: 'guest@example.com' } })
-    fireEvent.change(screen.getByLabelText('Country calling code'), { target: { value: '+44' } })
+    fireEvent.click(screen.getByRole('combobox', { name: 'Country calling code' }))
+    fireEvent.click(screen.getByRole('option', { name: 'United Kingdom (+44)' }))
     fireEvent.change(screen.getByLabelText('Telephone (mobile preferred)'), {
       target: { value: '20 7946 0958' },
     })

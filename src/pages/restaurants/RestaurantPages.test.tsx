@@ -692,7 +692,8 @@ describe('RestaurantManagePage', () => {
       <RestaurantManagePage />,
     )
 
-    fireEvent.change(screen.getByLabelText('Country calling code'), { target: { value: '+44' } })
+    fireEvent.click(screen.getByRole('combobox', { name: 'Country calling code' }))
+    fireEvent.click(screen.getByRole('option', { name: 'United Kingdom (+44)' }))
     fireEvent.change(screen.getByLabelText('Phone'), { target: { value: '20 7946 0958' } })
     fireEvent.click(screen.getByRole('button', { name: /Save changes/ }))
 

@@ -1,7 +1,19 @@
 import { useState } from 'react'
-import { describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
 import PhoneNumberField from './PhoneNumberField'
+
+beforeAll(() => {
+  if (!Element.prototype.hasPointerCapture) {
+    Element.prototype.hasPointerCapture = () => false
+  }
+  if (!Element.prototype.releasePointerCapture) {
+    Element.prototype.releasePointerCapture = vi.fn()
+  }
+  if (!Element.prototype.scrollIntoView) {
+    Element.prototype.scrollIntoView = vi.fn()
+  }
+})
 
 function Harness({
   initialCountry = '+233',
@@ -29,34 +41,62 @@ function Harness({
   )
 }
 
+function openCountryPicker() {
+  const trigger = screen.getByRole('combobox', { name: 'Country calling code' })
+  fireEvent.click(trigger)
+  return trigger
+}
+
 describe('PhoneNumberField', () => {
-  it('renders the full country calling code list with Ghana as default', () => {
+  it('renders the full country calling code list with flags in a Radix dropdown', () => {
     render(<Harness />)
-    const select = screen.getByLabelText('Country calling code') as HTMLSelectElement
-    expect(select.value).toBe('+233')
-    expect(select.options.length).toBeGreaterThan(100)
-    expect(Array.from(select.options).some((option) => option.textContent === 'United Kingdom (+44)'))
-      .toBe(true)
+    const trigger = screen.getByRole('combobox', { name: 'Country calling code' })
+    expect(trigger).toHaveTextContent('🇬🇭')
+    expect(trigger).toHaveTextContent('+233')
+    expect(trigger).toHaveAttribute('aria-expanded', 'false')
+
+    openCountryPicker()
+    expect(trigger).toHaveAttribute('aria-expanded', 'true')
+    const options = screen.getAllByRole('option')
+    expect(options.length).toBeGreaterThan(100)
+    const ukOption = screen.getByRole('option', { name: 'United Kingdom (+44)' })
+    expect(ukOption).toBeInTheDocument()
+    const ukFlag = ukOption.querySelector('.phone-number-field__flag')
+    expect(ukFlag).toHaveTextContent('🇬🇧')
+    expect(ukFlag).toHaveAttribute('aria-hidden', 'true')
+  })
+
+  it('keeps the picker and number input in the same inline controls row', () => {
+    render(<Harness />)
+    const trigger = screen.getByRole('combobox', { name: 'Country calling code' })
+    const input = screen.getByLabelText('Phone number')
+    expect(trigger.parentElement).toBe(input.parentElement)
+    expect(trigger.parentElement).toHaveClass('phone-number-field__controls')
   })
 
   it('updates the country code and national number', () => {
     render(<Harness />)
     const input = screen.getByLabelText('Phone number') as HTMLInputElement
-    fireEvent.change(screen.getByLabelText('Country calling code'), { target: { value: '+44' } })
+    openCountryPicker()
+    fireEvent.click(screen.getByRole('option', { name: 'United Kingdom (+44)' }))
     fireEvent.change(input, { target: { value: '20 7946 0958' } })
     expect(input.value).toBe('20 7946 0958')
-    expect((screen.getByLabelText('Country calling code') as HTMLSelectElement).value).toBe('+44')
+    const trigger = screen.getByRole('combobox', { name: 'Country calling code' })
+    expect(trigger).toHaveTextContent('🇬🇧')
+    expect(trigger).toHaveTextContent('+44')
   })
 
   it('normalizes a complete pasted international number with "+" or "00"', () => {
     render(<Harness />)
     const input = screen.getByLabelText('Phone number') as HTMLInputElement
     fireEvent.change(input, { target: { value: '+1 (202) 555-1234' } })
-    expect((screen.getByLabelText('Country calling code') as HTMLSelectElement).value).toBe('+1')
+    expect(screen.getByRole('combobox', { name: 'Country calling code' })).toHaveTextContent('🇺🇸')
+    expect(screen.getByRole('combobox', { name: 'Country calling code' })).toHaveTextContent('+1')
     expect(input.value).toBe('2025551234')
 
     fireEvent.change(input, { target: { value: '0044 20 7946 0958' } })
-    expect((screen.getByLabelText('Country calling code') as HTMLSelectElement).value).toBe('+44')
+    expect(screen.getByRole('combobox', { name: 'Country calling code' })).toHaveTextContent('🇬🇧')
+    expect(screen.getByRole('combobox', { name: 'Country calling code' })).toHaveTextContent('+44')
     expect(input.value).toBe('2079460958')
   })
 

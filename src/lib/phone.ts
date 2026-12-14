@@ -183,6 +183,20 @@ const POPULAR_COUNTRY_CODES = [
 export interface CountryOption {
   label: string
   value: string
+  /** ISO 3166-1 alpha-2 country code (e.g. "GH"). */
+  country: string
+  /** Regional indicator flag emoji for the country. */
+  flag: string
+}
+
+/** Convert an ISO 3166-1 alpha-2 country code into its flag emoji. */
+export function countryCodeToFlag(countryCode: string): string {
+  const code = String(countryCode ?? '').trim().toUpperCase()
+  if (!/^[A-Z]{2}$/.test(code)) return '🌐'
+  return String.fromCodePoint(
+    0x1f1e6 + code.charCodeAt(0) - 65,
+    0x1f1e6 + code.charCodeAt(1) - 65,
+  )
 }
 
 /**
@@ -201,7 +215,12 @@ export const COUNTRY_CODES: CountryOption[] = (() => {
       continue
     }
     const name = COUNTRY_NAMES[code] || code
-    byCode.set(code, { label: `${name} (${callingCode})`, value: callingCode })
+    byCode.set(code, {
+      label: `${name} (${callingCode})`,
+      value: callingCode,
+      country: code,
+      flag: countryCodeToFlag(code),
+    })
   }
 
   const seen = new Set<string>()

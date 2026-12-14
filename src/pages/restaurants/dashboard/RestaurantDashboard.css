@@ -2839,6 +2839,21 @@
   margin-top: 7px;
 }
 
+.rd-field .phone-number-field__country {
+  min-height: 42px;
+  padding: 10px 12px;
+  border-color: var(--bv-border-strong, #d8dce3);
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.rd-field .phone-number-field__country:focus-visible,
+.rd-field .phone-number-field__country[data-state='open'] {
+  border-color: var(--bv-accent, #16a34a);
+  box-shadow: 0 0 0 3px var(--bv-accent-soft, #ecfdf3);
+}
+
 .rd-field .phone-number-field__helper,
 .rd-field .phone-number-field__error {
   margin-top: 4px;
