@@ -19,8 +19,11 @@ const rooms: StayRoom[] = [
     adults: 5,
     children: 0,
     beds: '1 Queen Size Bed',
+    size: 28,
+    bathroom: 'Private',
     priceUsd: 250,
     meal: 'Room only',
+    amenities: ['Air conditioning', 'Flat-screen TV'],
     ratePlans: [{
       id: 'plan-1',
       name: 'Standard rate',
@@ -34,7 +37,11 @@ const rooms: StayRoom[] = [
     adults: 3,
     children: 0,
     beds: '1 King Bed',
+    size: '32',
+    bathroom: 'Shared',
     priceUsd: 450,
+    meal: 'Breakfast included',
+    amenities: ['Balcony'],
     ratePlans: [{
       id: 'plan-2',
       name: 'Standard rate',
@@ -110,12 +117,10 @@ function renderSection(overrides: Partial<Parameters<typeof StayAvailability>[0]
   render(
     <StayAvailability
       rooms={rooms}
+      propertyFeatures={['Free WiFi', 'Pool']}
       availability={state()}
       dateRange={undefined}
-      onDateChange={vi.fn()}
       guestSelection={null}
-      onGuestChange={vi.fn()}
-      minDate={new Date(2026, 11, 1)}
       guestSummary="Select guests"
       selectedRoomId=""
       selectedPlanId=""
@@ -132,11 +137,28 @@ describe('StayAvailability — live Travio properties', () => {
     renderSection()
 
     expect(screen.getByRole('heading', { name: 'Availability' })).toBeInTheDocument()
-    expect(screen.getByText('Select your stay dates')).toBeInTheDocument()
+    expect(screen.getByText('Choose dates and guests in the booking panel')).toBeInTheDocument()
     expect(screen.getByText('Standard Room')).toBeInTheDocument()
     expect(screen.getByText('Master Private Room')).toBeInTheDocument()
     expect(screen.getAllByText('$250').length).toBeGreaterThan(0)
     expect(screen.getByText('1 Queen Size Bed')).toBeInTheDocument()
+    expect(screen.getByText('28 m²')).toBeInTheDocument()
+    expect(screen.getAllByText('Private bathroom').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('Room only').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('Air conditioning').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('Flat-screen TV').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('Free WiFi').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('Pool').length).toBeGreaterThan(0)
+    // Only the booking widget owns the date/guest controls.
+    expect(screen.queryByRole('button', { name: 'Select dates' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Rooms & guests' })).not.toBeInTheDocument()
+  })
+
+  it('sends the guest to the booking panel without rendering another picker', () => {
+    const onOpenBooking = vi.fn()
+    renderSection({ onOpenBooking })
+    fireEvent.click(screen.getByRole('button', { name: 'Go to booking panel' }))
+    expect(onOpenBooking).toHaveBeenCalledTimes(1)
   })
 
   it('lists available rooms and rate plans with stay totals for the selected dates', () => {
@@ -161,6 +183,12 @@ describe('StayAvailability — live Travio properties', () => {
     expect(screen.getByText('$500')).toBeInTheDocument()
     expect(screen.getByText('Unavailable')).toBeInTheDocument()
     expect(screen.getByText(/No rooms are available for 2026-12-20/)).toBeInTheDocument()
+    expect(screen.getByText('Air conditioning')).toBeInTheDocument()
+    expect(screen.getByText('Private bathroom')).toBeInTheDocument()
+    expect(screen.getAllByText('Free WiFi').length).toBeGreaterThan(0)
+    expect(screen.getByText('Balcony')).toBeInTheDocument()
+    expect(screen.getByText('Shared bathroom')).toBeInTheDocument()
+    expect(screen.getByText('Breakfast included')).toBeInTheDocument()
 
     const plan = screen.getByRole('button', { name: /Standard rate/ })
     expect(plan).toHaveAttribute('aria-pressed', 'true')

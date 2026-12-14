@@ -4,42 +4,29 @@ import {
   BedDouble,
   CalendarDays,
   Check,
-  Maximize2,
-  RefreshCw,
   Users,
 } from 'lucide-react'
 import type { DateRange } from 'react-day-picker'
 import FormattedPrice from '../../components/FormattedPrice'
-import StayDateRangePicker from '../../components/StayDateRangePicker'
-import StayGuestPicker, {
-  DEFAULT_GUEST_SELECTION,
-  type GuestSelection,
-} from '../../components/StayGuestPicker'
+import type { GuestSelection } from '../../components/StayGuestPicker'
 import type { StayRoom } from '../../data/stays'
 import type { StayAvailabilityState } from '../../hooks/useStayAvailability'
-import type { ApiCalendarDay } from '../../lib/staysApi'
-import type { CalendarAvailabilityWindow } from '../../lib/stayCalendar'
 import { formatRoomSize } from '../../lib/stayDetail'
 import { policyLabel } from '../../lib/staysFormat'
 import './StayAvailability.css'
 
 interface StayAvailabilityProps {
   rooms?: StayRoom[]
+  propertyFeatures?: string[]
   availability: StayAvailabilityState
   dateRange: DateRange | undefined
-  onDateChange: (range: DateRange | undefined) => void
   guestSelection: GuestSelection | null
-  onGuestChange: (value: GuestSelection) => void
-  minDate: Date
   guestSummary: string
   selectedRoomId: string
   selectedPlanId: string
   onSelectRoom: (roomId: string, planId: string) => void
   checkoutEnabled: boolean
-  calendarAvailability?: Record<string, ApiCalendarDay>
-  calendarAvailabilityLoading?: boolean
-  calendarAvailabilityError?: boolean
-  onCalendarVisibleRangeChange?: (range: CalendarAvailabilityWindow) => void
+  onOpenBooking?: () => void
 }
 
 function RoomMeta({ icon, children }: { icon: ReactNode; children: ReactNode }) {
@@ -57,13 +44,75 @@ function sleepsLabel(room: StayRoom | undefined): string | null {
   return `Sleeps up to ${total} guest${total === 1 ? '' : 's'}`
 }
 
-function RoomDirectory({ rooms }: { rooms: StayRoom[] }) {
+function roomSizeLabel(size: StayRoom['size']): string {
+  const value = String(size ?? '').trim()
+  if (!value) return ''
+  if (/^\d+(?:\.\d+)?$/.test(value)) return `${value} m²`
+  return formatRoomSize(value)
+}
+
+/**
+ * Room features shown inside every room card: explicit room amenities plus
+ * the room facts the builder already publishes, then shared property features.
+ */
+function roomFeatures(room: StayRoom | undefined, propertyFeatures: string[]): string[] {
+  const seen = new Set<string>()
+  const features: string[] = []
+  const add = (value: unknown) => {
+    const text = String(value ?? '').trim()
+    if (!text) return
+    const key = text.toLowerCase()
+    if (seen.has(key)) return
+    seen.add(key)
+    features.push(text)
+  }
+
+  if (room) {
+    for (const amenity of room.amenities || []) add(amenity)
+    if (room.bathroom) add(`${room.bathroom} bathroom`)
+    if (room.beds) add(room.beds)
+    const size = roomSizeLabel(room.size)
+    if (size) add(size)
+    if (room.meal) add(room.meal)
+  }
+  for (const feature of propertyFeatures || []) add(feature)
+
+  return features
+}
+
+function RoomFeatureStrip({
+  room,
+  propertyFeatures,
+}: {
+  room: StayRoom | undefined
+  propertyFeatures: string[]
+}) {
+  const features = roomFeatures(room, propertyFeatures)
+  if (features.length === 0) return null
+  return (
+    <div className="sd-room-features" aria-label="Room features">
+      {features.map((feature) => (
+        <span className="sd-room-feature" key={feature}>
+          <Check size={12} aria-hidden="true" />
+          {feature}
+        </span>
+      ))}
+    </div>
+  )
+}
+
+function RoomDirectory({
+  rooms,
+  propertyFeatures,
+}: {
+  rooms: StayRoom[]
+  propertyFeatures: string[]
+}) {
   if (rooms.length === 0) return null
   return (
     <div className="sd-room-directory">
       {rooms.map((room) => {
         const nightly = Number(room.ratePlans?.[0]?.priceUsd ?? room.priceUsd ?? 0)
-        const size = room.size != null ? formatRoomSize(String(room.size)) : ''
         return (
           <article className="sd-room-directory-card" key={room.id}>
             <div className="sd-room-directory-head">
@@ -79,23 +128,7 @@ function RoomDirectory({ rooms }: { rooms: StayRoom[] }) {
                 </div>
               )}
             </div>
-            <div className="sd-room-meta-row">
-              {room.beds && (
-                <RoomMeta icon={<BedDouble size={15} aria-hidden="true" />}>
-                  {room.beds}
-                </RoomMeta>
-              )}
-              {size && (
-                <RoomMeta icon={<Maximize2 size={15} aria-hidden="true" />}>
-                  {size}
-                </RoomMeta>
-              )}
-              {room.meal && (
-                <RoomMeta icon={<Check size={15} aria-hidden="true" />}>
-                  {room.meal}
-                </RoomMeta>
-              )}
-            </div>
+            <RoomFeatureStrip room={room} propertyFeatures={propertyFeatures} />
           </article>
         )
       })}
@@ -106,49 +139,46 @@ function RoomDirectory({ rooms }: { rooms: StayRoom[] }) {
 /**
  * Live Travio availability section.
  *
- * Rendered for `source === 'live-api'` properties only. Reference/Booking.com
- * stays keep their existing Booking.com rate panel and never use this block.
+ * Rendered for `source === 'live-api'` properties only. Dates and guests are
+ * controlled by the booking widget; this section only displays live rooms and
+ * rate plans for that selection.
  */
 export default function StayAvailability({
   rooms = [],
+  propertyFeatures = [],
   availability,
   dateRange,
-  onDateChange,
   guestSelection,
-  onGuestChange,
-  minDate,
   guestSummary,
   selectedRoomId,
   selectedPlanId,
   onSelectRoom,
   checkoutEnabled,
-  calendarAvailability,
-  calendarAvailabilityLoading,
-  calendarAvailabilityError,
-  onCalendarVisibleRangeChange,
+  onOpenBooking,
 }: StayAvailabilityProps) {
-  const pickerValue = guestSelection ?? DEFAULT_GUEST_SELECTION
   const hasDates = Boolean(dateRange?.from && dateRange?.to)
   const hasSelection = hasDates && guestSelection !== null
   const nights = availability.data?.nights ?? 0
   const roomCount = availability.rooms.length
   const availableCount = availability.availableRooms.length
 
-  let subtitle = 'Choose your dates and guests to see live room availability and prices.'
+  let subtitle = 'Choose your dates and guests in the booking panel to see live room availability and prices.'
   if (rooms.length === 0) {
     subtitle = 'Room types for this property will appear here once they are published.'
   } else if (!checkoutEnabled) {
     subtitle = 'Live room availability and online booking are temporarily unavailable for this property.'
-  } else if (hasSelection) {
-    if (availability.isChecking && !availability.data) {
-      subtitle = 'Checking live availability for your dates…'
-    } else if (availability.isError) {
-      subtitle = 'We could not load live availability. Try again or choose different dates.'
-    } else if (availability.data) {
-      subtitle = availableCount === 0
-        ? `No rooms are available for ${nights} ${nights === 1 ? 'night' : 'nights'} · ${guestSummary}`
-        : `${availableCount} of ${roomCount} room ${roomCount === 1 ? 'type' : 'types'} available for ${nights} ${nights === 1 ? 'night' : 'nights'} · ${guestSummary}`
-    }
+  } else if (!hasSelection) {
+    subtitle = hasDates
+      ? 'Complete your rooms and guests in the booking panel to see live room availability.'
+      : 'Choose your dates and guests in the booking panel to see live room availability and prices.'
+  } else if (availability.isChecking && !availability.data) {
+    subtitle = 'Checking live availability for your dates…'
+  } else if (availability.isError) {
+    subtitle = 'We could not load live availability. Try again or choose different dates in the booking panel.'
+  } else if (availability.data) {
+    subtitle = availableCount === 0
+      ? `No rooms are available for ${nights} ${nights === 1 ? 'night' : 'nights'} · ${guestSummary}`
+      : `${availableCount} of ${roomCount} room ${roomCount === 1 ? 'type' : 'types'} available for ${nights} ${nights === 1 ? 'night' : 'nights'} · ${guestSummary}`
   }
 
   return (
@@ -158,43 +188,15 @@ export default function StayAvailability({
           <h2 id="stay-availability-title">Availability</h2>
           <p className="sd-section-subtitle">{subtitle}</p>
         </div>
-        {hasSelection && checkoutEnabled && (
+        {hasSelection && onOpenBooking && checkoutEnabled && (
           <button
             type="button"
-            className={`sd-availability-refresh${availability.isChecking ? ' is-busy' : ''}`}
-            onClick={availability.refetch}
-            disabled={availability.isChecking}
-            aria-label="Refresh live availability"
+            className="sd-inline-button sd-edit-booking"
+            onClick={onOpenBooking}
           >
-            <RefreshCw size={16} aria-hidden="true" />
-            {availability.isChecking ? 'Checking…' : 'Refresh'}
+            Change in booking panel
           </button>
         )}
-      </div>
-
-      <div className="sd-availability-search">
-        <div className="sd-availability-field">
-          <span className="sd-availability-label">Dates</span>
-          <StayDateRangePicker
-            variant="booking"
-            range={dateRange}
-            onChange={onDateChange}
-            minDate={minDate}
-            availability={calendarAvailability}
-            availabilityLoading={calendarAvailabilityLoading}
-            availabilityError={calendarAvailabilityError}
-            onVisibleRangeChange={onCalendarVisibleRangeChange}
-          />
-        </div>
-        <div className="sd-availability-field">
-          <span className="sd-availability-label">Rooms &amp; guests</span>
-          <StayGuestPicker
-            variant="booking"
-            value={pickerValue}
-            onChange={onGuestChange}
-            summary={guestSummary}
-          />
-        </div>
       </div>
 
       {!hasSelection ? (
@@ -204,18 +206,28 @@ export default function StayAvailability({
               <CalendarDays size={22} />
             </div>
             <div className="sd-room-fallback-copy">
-              <h3>Select your stay dates</h3>
-              <p>
+              <h3>
                 {hasDates
-                  ? 'Add your rooms and guests to see which rooms are available for your stay.'
-                  : 'Choose check-in and check-out dates to see live room availability and prices.'}
+                  ? 'Add rooms and guests in the booking panel'
+                  : 'Choose dates and guests in the booking panel'}
+              </h3>
+              <p>
+                Use the booking panel to select your check-in, check-out and guests.
+                Live room availability updates here automatically.
               </p>
+              {onOpenBooking && (
+                <div className="sd-room-fallback-actions">
+                  <button type="button" className="sd-inline-button" onClick={onOpenBooking}>
+                    Go to booking panel
+                  </button>
+                </div>
+              )}
             </div>
           </div>
-          <RoomDirectory rooms={rooms} />
+          <RoomDirectory rooms={rooms} propertyFeatures={propertyFeatures} />
         </>
       ) : !checkoutEnabled ? (
-        <RoomDirectory rooms={rooms} />
+        <RoomDirectory rooms={rooms} propertyFeatures={propertyFeatures} />
       ) : availability.isChecking && !availability.data ? (
         <div className="sd-room-fallback" role="status">
           <div className="sd-room-fallback-icon" aria-hidden="true">
@@ -233,7 +245,7 @@ export default function StayAvailability({
           </div>
           <div className="sd-room-fallback-copy">
             <h3>Live availability is temporarily unavailable</h3>
-            <p>Try again in a moment or choose different dates.</p>
+            <p>Try again in a moment or choose different dates in the booking panel.</p>
             <div className="sd-room-fallback-actions">
               <button
                 type="button"
@@ -255,7 +267,7 @@ export default function StayAvailability({
               </div>
               <div className="sd-room-fallback-copy">
                 <h3>No rooms available for these dates</h3>
-                <p>Try different dates or adjust your rooms and guests.</p>
+                <p>Try different dates or adjust your rooms and guests in the booking panel.</p>
               </div>
             </div>
           )}
@@ -266,7 +278,6 @@ export default function StayAvailability({
               const availablePlans = room.ratePlans.filter((plan) => plan.available)
               const isAvailable = room.available && availablePlans.length > 0
               const unavailableReason = room.ratePlans.find((plan) => !plan.available && plan.reason)?.reason
-              const size = meta?.size != null ? formatRoomSize(String(meta.size)) : ''
 
               return (
                 <article
@@ -288,25 +299,12 @@ export default function StayAvailability({
                   </div>
 
                   <div className="sd-room-meta-row">
-                    {meta?.beds && (
-                      <RoomMeta icon={<BedDouble size={15} aria-hidden="true" />}>
-                        {meta.beds}
-                      </RoomMeta>
-                    )}
-                    {size && (
-                      <RoomMeta icon={<Maximize2 size={15} aria-hidden="true" />}>
-                        {size}
-                      </RoomMeta>
-                    )}
                     <RoomMeta icon={<Users size={15} aria-hidden="true" />}>
-                      {guestSelection!.rooms} {guestSelection!.rooms === 1 ? 'room' : 'rooms'} requested
+                      {guestSelection?.rooms ?? 1} {(guestSelection?.rooms ?? 1) === 1 ? 'room' : 'rooms'} requested
                     </RoomMeta>
-                    {meta?.meal && (
-                      <RoomMeta icon={<Check size={15} aria-hidden="true" />}>
-                        {meta.meal}
-                      </RoomMeta>
-                    )}
                   </div>
+
+                  <RoomFeatureStrip room={meta} propertyFeatures={propertyFeatures} />
 
                   {isAvailable ? (
                     <div className="sd-room-plans">
@@ -363,10 +361,10 @@ export default function StayAvailability({
             </div>
             <div className="sd-room-fallback-copy">
               <h3>Room details</h3>
-              <p>Select dates and guests to check live availability.</p>
+              <p>Select dates and guests in the booking panel to check live availability.</p>
             </div>
           </div>
-          <RoomDirectory rooms={rooms} />
+          <RoomDirectory rooms={rooms} propertyFeatures={propertyFeatures} />
         </>
       )}
     </section>

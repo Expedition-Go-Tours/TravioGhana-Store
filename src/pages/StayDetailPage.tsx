@@ -41,6 +41,7 @@ import useMediaQuery from '../hooks/useMediaQuery'
 import { addViewedStay } from '../hooks/useViewedStays'
 import { STAY_REVIEWS, stayPriceUsd, type Stay } from '../data/stays'
 import { formatStayDate, todayIsoDate } from '../lib/staysScope'
+import { prefersReducedMotion } from '../lib/perfProfile'
 import type { CalendarAvailabilityWindow } from '../lib/stayCalendar'
 import {
   getStayCategoryScores,
@@ -332,6 +333,7 @@ export default function StayDetailPage() {
   // sticky sidebar. Below 1024px it is relative and overflow-visible.
   const isStickyBookingCard = useMediaQuery('(min-width: 1024px)')
   const titleRowRef = useRef<HTMLDivElement>(null)
+  const bookingCardRef = useRef<HTMLElement>(null)
   const tabPanelRefs = useRef<Record<string, HTMLElement | null>>({
     overview: null,
     'key-info': null,
@@ -772,6 +774,18 @@ export default function StayDetailPage() {
     noAvailabilityKeyRef.current = null
   }
 
+  const handleOpenBooking = () => {
+    const card = bookingCardRef.current
+    if (!card) return
+    card.scrollIntoView?.({
+      behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+      block: 'center',
+    })
+    window.setTimeout(() => {
+      card.querySelector<HTMLButtonElement>('.td-book-picker-trigger')?.focus({ preventScroll: true })
+    }, prefersReducedMotion() ? 0 : 350)
+  }
+
   const jsonLd = [
     {
       '@context': 'https://schema.org',
@@ -884,6 +898,7 @@ export default function StayDetailPage() {
           </div>
 
           <aside
+            ref={bookingCardRef}
             className={`td-book-card td-book-card--${detail.rate.status}`}
             data-lenis-prevent={isStickyBookingCard ? '' : undefined}
           >
@@ -1130,12 +1145,10 @@ export default function StayDetailPage() {
                 {liveApiStay && (
                   <StayAvailability
                     rooms={stay.rooms}
+                    propertyFeatures={stay.features}
                     availability={liveAvailability}
                     dateRange={dateRange}
-                    onDateChange={handleDatesChange}
                     guestSelection={guestSelection}
-                    onGuestChange={handleGuestsChange}
-                    minDate={todayDate}
                     guestSummary={guests}
                     selectedRoomId={selectedLiveRoom?.id || ''}
                     selectedPlanId={selectedLivePlanId}
@@ -1144,18 +1157,7 @@ export default function StayDetailPage() {
                       setSelectedPlanId(planId)
                     }}
                     checkoutEnabled={STAYS_CHECKOUT_ENABLED}
-                    calendarAvailability={
-                      liveInventoryAvailable ? calendarAvailability.daysByDate : undefined
-                    }
-                    calendarAvailabilityLoading={
-                      liveInventoryAvailable ? calendarAvailability.isFetching : false
-                    }
-                    calendarAvailabilityError={
-                      liveInventoryAvailable ? calendarAvailability.isError : false
-                    }
-                    onCalendarVisibleRangeChange={
-                      liveInventoryAvailable ? handleCalendarWindowChange : undefined
-                    }
+                    onOpenBooking={handleOpenBooking}
                   />
                 )}
                 <StayFacilities

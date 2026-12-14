@@ -20,6 +20,7 @@ vi.mock('../hooks/useStays', () => ({
       id: 'live-stay',
       slug: 'live-stay',
       source: 'live-api',
+      features: ['Free WiFi', 'Air conditioning'],
       rooms: [{
         id: 'room-1',
         name: 'Standard Room',
@@ -27,6 +28,10 @@ vi.mock('../hooks/useStays', () => ({
         adults: 2,
         children: 0,
         beds: '1 King Bed',
+        size: 30,
+        bathroom: 'Private',
+        meal: 'Room only',
+        amenities: ['Flat-screen TV'],
         priceUsd: 200,
         ratePlans: [{ id: 'plan-1', name: 'Flexible rate', priceUsd: 200 }],
       }],
@@ -134,6 +139,14 @@ describe('StayDetailPage live checkout CTA', () => {
     expect(await screen.findByText(/1 of 1 room type available for 2 nights/)).toBeInTheDocument()
     expect(screen.getAllByText('Standard Room').length).toBeGreaterThan(0)
     expect(screen.getAllByText('Flexible rate').length).toBeGreaterThan(0)
+    // The booking widget is the single date/guest control surface.
+    expect(screen.getAllByRole('button', { name: 'Select dates' })).toHaveLength(1)
+    expect(screen.getAllByRole('button', { name: 'Rooms & guests' })).toHaveLength(1)
+    // Live room features are shown in the available-room card.
+    expect(screen.getAllByText('Private bathroom').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('Flat-screen TV').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('Free WiFi').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('30 m²').length).toBeGreaterThan(0)
   })
 
   it('fetches live calendar availability when the date picker opens', async () => {
@@ -142,7 +155,7 @@ describe('StayDetailPage live checkout CTA', () => {
     )
 
     await screen.findByRole('button', { name: 'Book Reservation' })
-    fireEvent.click(screen.getAllByRole('button', { name: 'Select dates' })[0])
+    fireEvent.click(screen.getByRole('button', { name: 'Select dates' }))
 
     await waitFor(() => {
       expect(getAvailabilityCalendarMock).toHaveBeenCalledWith(
