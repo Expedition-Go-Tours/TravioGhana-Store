@@ -1030,7 +1030,9 @@ label + .rvo-row {
   box-shadow: 0 0 0 4px rgb(22 163 74 / 8%);
 }
 
-.rvo-search input {
+.rvo-search input,
+.rvo-search input:focus,
+.rvo-search input:focus-visible {
   width: 100%;
   min-width: 0;
   border: 0;
@@ -1040,6 +1042,7 @@ label + .rvo-row {
   font-size: 15px;
   line-height: 1.4;
   outline: none;
+  box-shadow: none;
 }
 
 .rvo-search input::placeholder {
