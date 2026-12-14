@@ -188,10 +188,10 @@ function StayGallery({
 
   return (
     <>
-      {/* Phones use the exact Tour detail gallery: page-per-swipe carousel,
-          pagination dots, floating save/share and the "View all" final page.
-          Only one gallery is mounted at a time so the hidden mobile carousel
-          cannot prefetch images behind the desktop grid. */}
+      {/* Phones use the exact Tour detail gallery: page-per-swipe preview,
+          pagination dots, floating save/share and the compact "View all" pill
+          for the full lightbox. Only one gallery is mounted at a time so the
+          hidden mobile carousel cannot prefetch images behind the desktop grid. */}
       {isMobileGallery && (
         <div className="td-gallery-mobile">
           <TourImageGallery
