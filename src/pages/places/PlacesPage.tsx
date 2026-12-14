@@ -9,6 +9,7 @@ import PlaceRail from '../../components/places/PlaceRail'
 import PlacesNearbyPrompt from '../../components/places/PlacesNearbyPrompt'
 import RegionCard from '../../components/places/RegionCard'
 import Footer from '../../components/Footer'
+import NewsletterSection from '../../components/NewsletterSection'
 import SEO, { SITE_URL, buildBreadcrumbSchema } from '../../components/SEO'
 import {
   usePlacesDirectory,
@@ -493,6 +494,7 @@ export default function PlacesPage() {
             </div>
           )}
         </div>
+        <NewsletterSection />
         <Footer />
       </VerticalPageTransition>
     </>

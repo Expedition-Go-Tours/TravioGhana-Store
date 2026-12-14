@@ -132,7 +132,9 @@ describe('PlacesPage', () => {
   it('renders the 21 sections in the prototype order', () => {
     renderPage()
 
-    const headings = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)
+    const headings = Array.from(document.querySelectorAll('.places-page__inner h2')).map(
+      (h) => h.textContent,
+    )
     // Region tiles lead, then the 20 discovery rails, exactly as ordered.
     // Without a position the Nearby slot is the location prompt, which keeps
     // the same heading and therefore the same order.
