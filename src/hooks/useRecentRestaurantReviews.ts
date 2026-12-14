@@ -33,7 +33,44 @@ export interface RecentRestaurantReviewsPage {
   }
 }
 
-const PAGE_SIZE = 6
+const PAGE_SIZE = 24
+
+/**
+ * Interleave recent reviews so the homepage rail never stacks one restaurant:
+ * take at most two reviews per venue, then deal them round-robin across venues.
+ * Returns up to `limit` cards.
+ */
+export function mixRecentReviews<T extends { venueId: string }>(reviews: T[], limit = 6): T[] {
+  const groups = new Map<string, T[]>()
+  for (const review of reviews) {
+    const list = groups.get(review.venueId) ?? []
+    if (list.length < 2) list.push(review)
+    groups.set(review.venueId, list)
+  }
+  const lists = [...groups.values()]
+  const out: T[] = []
+  let round = 0
+  while (out.length < limit) {
+    let added = false
+    for (const list of lists) {
+      if (out.length >= limit) break
+      const item = list[round]
+      if (!item) continue
+      if (
+        out.length >= 2 &&
+        out[out.length - 1].venueId === item.venueId &&
+        out[out.length - 2].venueId === item.venueId
+      ) {
+        continue
+      }
+      out.push(item)
+      added = true
+    }
+    if (!added) break
+    round += 1
+  }
+  return out
+}
 
 /** Exported for tests and for any server renderer that needs the same URL. */
 export function buildRecentRestaurantReviewsPath(cursor?: string | null): string {

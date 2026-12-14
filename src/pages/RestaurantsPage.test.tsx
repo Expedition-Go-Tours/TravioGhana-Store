@@ -63,6 +63,7 @@ vi.mock('../hooks/useRecentRestaurantReviews', () => {
   })
 
   return {
+    mixRecentReviews: (rows: unknown[]) => rows,
     useRecentRestaurantReviews: () => ({
       data: {
         pages: [

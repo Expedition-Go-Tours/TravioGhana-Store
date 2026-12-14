@@ -59,6 +59,7 @@ import {
 } from '../lib/restaurantScope'
 import {
   useRecentRestaurantReviews,
+  mixRecentReviews,
   type RecentRestaurantReview,
 } from '../hooks/useRecentRestaurantReviews'
 import useMediaQuery from '../hooks/useMediaQuery'
@@ -385,10 +386,11 @@ function DinerReviewsRail() {
   const autoScrollTimer = useRef<ReturnType<typeof setInterval> | null>(null)
 
   const query = useRecentRestaurantReviews()
-  const reviews = useMemo(
+  const allReviews = useMemo(
     () => query.data?.pages.flatMap((page) => page.reviews) ?? [],
     [query.data],
   )
+  const reviews = useMemo(() => mixRecentReviews(allReviews, 6), [allReviews])
   const stats = query.data?.pages[0]?.stats ?? null
   const looping = reviews.length > 1
 

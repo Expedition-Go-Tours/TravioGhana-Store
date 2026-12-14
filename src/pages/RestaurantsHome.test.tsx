@@ -132,6 +132,7 @@ vi.mock('../hooks/useNearbyPlace', async (importOriginal) => ({
 }))
 
 vi.mock('../hooks/useRecentRestaurantReviews', () => ({
+  mixRecentReviews: (rows: unknown[]) => rows,
   useRecentRestaurantReviews: () => ({
     data: {
       pages: [
