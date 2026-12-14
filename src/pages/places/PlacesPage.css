@@ -15,7 +15,7 @@
 /* The results view has no hero, so its content must clear the fixed navbar
    (and the staging preview banner, when present). */
 .places-page__inner--results {
-  padding-top: calc(64px + var(--preview-banner-height, 0px) + 24px);
+  padding-top: calc(64px + var(--preview-banner-height, 0px) + 8px);
 }
 
 /* The shared mood rail carries its own 32px container padding (the tours page
