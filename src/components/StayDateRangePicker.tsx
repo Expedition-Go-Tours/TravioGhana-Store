@@ -294,6 +294,7 @@ export default function StayDateRangePicker({
         >
           <Calendar
             mode="range"
+            resetOnSelect
             selected={range}
             onSelect={handleSelect}
             onDayMouseEnter={handleDayMouseEnter}

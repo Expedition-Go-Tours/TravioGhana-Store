@@ -10,8 +10,14 @@ import {
   Sparkles,
   Users,
 } from 'lucide-react'
+import type { DateRange } from 'react-day-picker'
 import { toast } from 'sonner'
 import SEO from '../components/SEO'
+import StayDateRangePicker from '../components/StayDateRangePicker'
+import StayGuestPicker, {
+  guestSummaryLabel,
+  type GuestSelection,
+} from '../components/StayGuestPicker'
 import StayPaymentPanel from '../components/stays/StayPaymentPanel'
 import type {
   ApiAvailability,
@@ -31,6 +37,7 @@ import {
 import { ApiError } from '../lib/api'
 import { useAuthContext } from '../context/AuthContext'
 import { useAuthUser } from '../hooks/useAuthUser'
+import useDebouncedValue from '../hooks/useDebouncedValue'
 import { useStaysVersion } from '../hooks/useStays'
 import {
   canPayLater,
@@ -45,6 +52,15 @@ import {
 import './StayCheckoutPage.css'
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+interface StaySelection {
+  checkIn: string
+  checkOut: string
+  adults: number
+  children: number
+  childAges: number[]
+  rooms: number
+}
 
 function parseAges(raw: string | null): number[] {
   return String(raw || '')
@@ -64,6 +80,50 @@ function daysAfterIso(iso: string, days: number): string {
   const date = new Date(`${iso}T00:00:00`)
   date.setDate(date.getDate() + days)
   return date.toISOString().slice(0, 10)
+}
+
+function selectionFromSearchParams(params: URLSearchParams): StaySelection {
+  const checkIn = params.get('checkIn') || tomorrowIso()
+  const adults = Math.max(1, Number(params.get('adults') || 2) || 2)
+  const rooms = Math.max(1, Math.min(Number(params.get('rooms') || 1) || 1, adults))
+  const children = Math.max(0, Number(params.get('children') || 0) || 0)
+  return {
+    checkIn,
+    checkOut: params.get('checkOut') || daysAfterIso(checkIn, 3),
+    adults,
+    children,
+    childAges: parseAges(params.get('childAges')),
+    rooms,
+  }
+}
+
+function selectionKey(selection: StaySelection): string {
+  return [
+    selection.checkIn,
+    selection.checkOut,
+    selection.adults,
+    selection.children,
+    selection.childAges.join(','),
+    selection.rooms,
+  ].join('|')
+}
+
+function dateFromIso(iso: string): Date {
+  return new Date(`${iso}T00:00:00`)
+}
+
+function dateRangeFromSelection(selection: StaySelection): DateRange | undefined {
+  const from = dateFromIso(selection.checkIn)
+  const to = dateFromIso(selection.checkOut)
+  if (Number.isNaN(from.getTime()) || Number.isNaN(to.getTime())) return undefined
+  return { from, to }
+}
+
+function nightsBetweenIso(checkIn: string, checkOut: string): number {
+  const from = dateFromIso(checkIn).getTime()
+  const to = dateFromIso(checkOut).getTime()
+  if (!Number.isFinite(from) || !Number.isFinite(to) || to <= from) return 0
+  return Math.round((to - from) / 86_400_000)
 }
 
 function splitName(name: string | undefined): { first: string; last: string } {
@@ -135,6 +195,8 @@ function CheckoutSummary({
   children,
   rooms,
   policy,
+  editable = false,
+  onEditStay,
 }: {
   stay: ApiStay
   room: ApiAvailabilityRoom | null
@@ -149,6 +211,8 @@ function CheckoutSummary({
   children: number
   rooms: number
   policy: Record<string, unknown> | null
+  editable?: boolean
+  onEditStay?: () => void
 }) {
   const image = stay.coverPhoto || stay.photos?.[0] || ''
   const address = stay.address || [stay.area, stay.city].filter(Boolean).join(', ')
@@ -193,7 +257,18 @@ function CheckoutSummary({
       </section>
 
       <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-        <h3 className="text-sm font-bold text-slate-900">Your booking details</h3>
+        <div className="flex items-start justify-between gap-2">
+          <h3 className="text-sm font-bold text-slate-900">Your booking details</h3>
+          {editable && onEditStay && (
+            <button
+              type="button"
+              onClick={onEditStay}
+              className="text-xs font-semibold text-emerald-700 hover:underline"
+            >
+              Edit dates &amp; guests
+            </button>
+          )}
+        </div>
         <dl className="mt-3 space-y-2.5 text-xs">
           <div>
             <dt className="text-slate-500">Check-in</dt>
@@ -280,32 +355,40 @@ function CheckoutSummary({
 
 export default function StayCheckoutPage() {
   const { slug } = useParams<{ slug: string }>()
-  const [searchParams] = useSearchParams()
+  const [searchParams, setSearchParams] = useSearchParams()
   const navigate = useNavigate()
   const { promptSignIn } = useAuthContext()
   const user = useAuthUser()
   const liveVersion = useStaysVersion()
 
-  const checkIn = searchParams.get('checkIn') || tomorrowIso()
-  const checkOut = searchParams.get('checkOut') || daysAfterIso(checkIn, 3)
-  const adults = Math.max(1, Number(searchParams.get('adults') || 2) || 2)
-  const children = Math.max(0, Number(searchParams.get('children') || 0) || 0)
-  const childAgesKey = searchParams.get('childAges') || ''
-  const rooms = Math.max(1, Number(searchParams.get('rooms') || 1) || 1)
-  const preferredRoom = searchParams.get('room') || ''
-  const preferredRoomId = searchParams.get('roomId') || ''
-  const preferredPlanId = searchParams.get('ratePlanId') || ''
   const bookingIdParam = searchParams.get('bookingId') || ''
   const stepParam = searchParams.get('step') || ''
-  const childAges = useMemo(() => parseAges(childAgesKey), [childAgesKey])
+  const preferredRoomRef = useRef({
+    id: searchParams.get('roomId') || '',
+    name: searchParams.get('room') || '',
+  })
 
   const [step, setStep] = useState<'details' | 'payment'>(
     bookingIdParam || stepParam === 'payment' ? 'payment' : 'details',
   )
+  const [selection, setSelection] = useState<StaySelection>(() => selectionFromSearchParams(searchParams))
+  const [dateRange, setDateRange] = useState<DateRange | undefined>(() => dateRangeFromSelection(selection))
+  const { checkIn, checkOut, adults, children, childAges, rooms } = selection
+  const debouncedSelection = useDebouncedValue(selection, 300)
+  const selectionPending = selectionKey(selection) !== selectionKey(debouncedSelection)
+  const queryKey = `${slug || ''}|${selectionKey(debouncedSelection)}`
+  const todayDate = useMemo(() => {
+    const date = new Date()
+    date.setHours(0, 0, 0, 0)
+    return date
+  }, [])
+
   const [stay, setStay] = useState<ApiStay | null>(null)
   const [availability, setAvailability] = useState<ApiAvailability | null>(null)
-  const [selectedRoomId, setSelectedRoomId] = useState(preferredRoomId)
-  const [selectedPlanId, setSelectedPlanId] = useState(preferredPlanId)
+  const [availableForKey, setAvailableForKey] = useState<string | null>(null)
+  const [selectedRoomId, setSelectedRoomId] = useState(() => searchParams.get('roomId') || '')
+  const [selectedPlanId, setSelectedPlanId] = useState(() => searchParams.get('ratePlanId') || '')
+  const [roomPickerOpen, setRoomPickerOpen] = useState(false)
   const [quote, setQuote] = useState<ApiQuote | null>(null)
   const [quoteError, setQuoteError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
@@ -334,21 +417,23 @@ export default function StayCheckoutPage() {
   useEffect(() => {
     if (!slug) return
     let active = true
+    const requestKey = `${slug}|${selectionKey(debouncedSelection)}`
     Promise.all([
       getStay(slug),
       getAvailability(slug, {
-        checkIn,
-        checkOut,
-        adults,
-        children,
-        childAges,
-        rooms,
+        checkIn: debouncedSelection.checkIn,
+        checkOut: debouncedSelection.checkOut,
+        adults: debouncedSelection.adults,
+        children: debouncedSelection.children,
+        childAges: debouncedSelection.childAges,
+        rooms: debouncedSelection.rooms,
       }),
     ])
       .then(([stayData, availabilityData]) => {
         if (!active) return
         setStay(stayData)
         setAvailability(availabilityData)
+        setAvailableForKey(requestKey)
         setError(null)
         setQuote(null)
         setQuoteError(null)
@@ -356,15 +441,16 @@ export default function StayCheckoutPage() {
           const currentRoom = availabilityData.rooms.find(
             (room) => room.id === current && room.available,
           )
-          const byId = preferredRoomId
+          const preferred = preferredRoomRef.current
+          const byId = preferred.id
             ? availabilityData.rooms.find(
-              (room) => room.id === preferredRoomId && room.available,
+              (room) => room.id === preferred.id && room.available,
             )
             : null
-          const byName = preferredRoom
+          const byName = preferred.name
             ? availabilityData.rooms.find(
               (room) => room.available
-                && room.name.toLowerCase() === preferredRoom.toLowerCase(),
+                && room.name.toLowerCase() === preferred.name.toLowerCase(),
             )
             : null
           return (
@@ -377,24 +463,18 @@ export default function StayCheckoutPage() {
       })
       .catch((err) => {
         if (!active) return
+        setAvailableForKey(null)
         setError(err instanceof Error ? err.message : 'Could not load live availability.')
       })
       .finally(() => {
         if (active) setLoading(false)
       })
     return () => { active = false }
-  }, [
-    slug,
-    checkIn,
-    checkOut,
-    adults,
-    children,
-    childAges,
-    rooms,
-    preferredRoom,
-    preferredRoomId,
-    liveVersion,
-  ])
+  }, [slug, debouncedSelection, liveVersion])
+
+  const availabilityLoading = !loading && !error && (
+    selectionPending || availableForKey !== queryKey
+  )
 
   const selectedRoom = useMemo(
     () => availability?.rooms.find((room) => room.id === selectedRoomId) || null,
@@ -410,19 +490,21 @@ export default function StayCheckoutPage() {
     )?.ratePlanId || ''
     : ''
 
+  const availabilityReady = availableForKey === queryKey && !selectionPending
+
   useEffect(() => {
-    if (!stay?.id || !selectedRoomId) return
+    if (!stay?.id || !selectedRoomId || !availabilityReady) return
     let active = true
     quoteStay({
       propertyId: stay.id,
       roomId: selectedRoomId,
       ratePlanId: effectivePlanId || undefined,
-      checkIn,
-      checkOut,
-      adults,
-      children,
-      childAges,
-      rooms,
+      checkIn: debouncedSelection.checkIn,
+      checkOut: debouncedSelection.checkOut,
+      adults: debouncedSelection.adults,
+      children: debouncedSelection.children,
+      childAges: debouncedSelection.childAges,
+      rooms: debouncedSelection.rooms,
       valueAddIds: [],
     })
       .then((next) => {
@@ -440,12 +522,8 @@ export default function StayCheckoutPage() {
     stay?.id,
     selectedRoomId,
     effectivePlanId,
-    checkIn,
-    checkOut,
-    adults,
-    children,
-    childAges,
-    rooms,
+    availabilityReady,
+    debouncedSelection,
     liveVersion,
   ])
 
@@ -505,6 +583,108 @@ export default function StayCheckoutPage() {
       })
   }
 
+  const guestSelectionValue: GuestSelection = useMemo(
+    () => ({ adults, children, childAges, rooms }),
+    [adults, children, childAges, rooms],
+  )
+
+  const handleDateRangeChange = (range: DateRange | undefined) => {
+    setDateRange(range)
+    if (!range?.from || !range?.to) return
+    if (range.to.getTime() <= range.from.getTime()) return
+    const nextCheckIn = localIsoDate(range.from)
+    const nextCheckOut = localIsoDate(range.to)
+    if (nextCheckIn === selection.checkIn && nextCheckOut === selection.checkOut) return
+    setQuote(null)
+    setQuoteError(null)
+    setRoomPickerOpen(false)
+    if (paymentTiming === 'later' && !canPayLater(nextCheckIn)) {
+      setPaymentTiming('now')
+    }
+    setSelection((current) => ({
+      ...current,
+      checkIn: nextCheckIn,
+      checkOut: nextCheckOut,
+    }))
+  }
+
+  const handleGuestsChange = (value: GuestSelection) => {
+    const nextAdults = Math.max(1, value.adults)
+    const nextChildren = Math.max(0, value.children)
+    const nextRooms = Math.max(1, Math.min(value.rooms, nextAdults))
+    const nextChildAges = value.childAges.slice(0, nextChildren)
+    if (
+      nextAdults === selection.adults
+      && nextChildren === selection.children
+      && nextRooms === selection.rooms
+      && nextChildAges.join(',') === selection.childAges.join(',')
+    ) {
+      return
+    }
+    setQuote(null)
+    setQuoteError(null)
+    setRoomPickerOpen(false)
+    setSelection((current) => ({
+      ...current,
+      adults: nextAdults,
+      children: nextChildren,
+      childAges: nextChildAges,
+      rooms: nextRooms,
+    }))
+  }
+
+  const handleSelectRoomPlan = (roomId: string, planId: string) => {
+    setQuote(null)
+    setQuoteError(null)
+    setSelectedRoomId(roomId)
+    setSelectedPlanId(planId)
+    setRoomPickerOpen(false)
+  }
+
+  const handleEditStay = () => {
+    const section = document.getElementById('checkout-stay-details')
+    section?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })
+    window.setTimeout(() => {
+      section?.querySelector<HTMLButtonElement>('.td-book-picker-trigger')?.focus({
+        preventScroll: true,
+      })
+    }, 300)
+  }
+
+  useEffect(() => {
+    if (!slug || bookingIdParam || step !== 'details') return
+    const next = new URLSearchParams(searchParams)
+    next.set('checkIn', selection.checkIn)
+    next.set('checkOut', selection.checkOut)
+    next.set('adults', String(selection.adults))
+    next.set('children', String(selection.children))
+    next.set('rooms', String(selection.rooms))
+    if (selection.childAges.length) next.set('childAges', selection.childAges.join(','))
+    else next.delete('childAges')
+    if (selectedRoomId) {
+      next.set('roomId', selectedRoomId)
+      if (selectedRoom?.name) next.set('room', selectedRoom.name)
+    } else {
+      next.delete('roomId')
+      next.delete('room')
+    }
+    if (effectivePlanId) next.set('ratePlanId', effectivePlanId)
+    else next.delete('ratePlanId')
+    if (next.toString() !== searchParams.toString()) {
+      setSearchParams(next, { replace: true })
+    }
+  }, [
+    slug,
+    bookingIdParam,
+    step,
+    selection,
+    selectedRoomId,
+    selectedRoom?.name,
+    effectivePlanId,
+    searchParams,
+    setSearchParams,
+  ])
+
   const handleDetailsNext = async (event: FormEvent) => {
     event.preventDefault()
     if (!stay || !selectedRoomId || !quote) {
@@ -551,10 +731,18 @@ export default function StayCheckoutPage() {
       setBooking(result.booking)
       setPaymentLink(result.paymentLink || null)
       setStep('payment')
-      const next = new URLSearchParams(window.location.search)
-      next.set('step', 'payment')
-      next.set('bookingId', result.booking.id)
+      const next = new URLSearchParams({
+        checkIn,
+        checkOut,
+        adults: String(adults),
+        children: String(children),
+        rooms: String(rooms),
+        step: 'payment',
+        bookingId: result.booking.id,
+      })
+      if (childAges.length) next.set('childAges', childAges.join(','))
       if (selectedRoomId) next.set('roomId', selectedRoomId)
+      if (selectedRoom?.name) next.set('room', selectedRoom.name)
       if (effectivePlanId) next.set('ratePlanId', effectivePlanId)
       navigate(`/stays/${slug}/book?${next.toString()}`, { replace: true })
     } catch (err) {
@@ -634,6 +822,12 @@ export default function StayCheckoutPage() {
     )
   }
 
+  const availableRooms = availability.rooms.filter(
+    (room) => room.available && room.ratePlans.some((plan) => plan.available),
+  )
+  const selectedPlanAmount = quote ? quoteAmount : Number(selectedPlan?.amount || 0)
+  const stayNights = Number(quote?.nights || nightsBetweenIso(checkIn, checkOut))
+
   return (
     <>
       <SEO
@@ -677,6 +871,8 @@ export default function StayCheckoutPage() {
               children={summaryChildren}
               rooms={rooms}
               policy={policy}
+              editable={step === 'details' && !bookingIdParam}
+              onEditStay={handleEditStay}
             />
           </aside>
 
@@ -765,12 +961,15 @@ export default function StayCheckoutPage() {
                   </div>
                 </section>
 
-                <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-                  <div className="flex items-start justify-between gap-3">
+                <section
+                  id="checkout-stay-details"
+                  className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
-                      <h2 className="text-lg font-bold text-slate-900">Your room</h2>
+                      <h2 className="text-lg font-bold text-slate-900">Your stay</h2>
                       <p className="mt-1 text-sm text-slate-600">
-                        Live supplier inventory. Prices are shown in USD.
+                        Change dates, guests, room or rate before you continue.
                       </p>
                     </div>
                     {selectedRoom && (
@@ -780,84 +979,185 @@ export default function StayCheckoutPage() {
                     )}
                   </div>
 
-                  <div className="mt-4 space-y-4">
-                    {availability.rooms.map((room) => (
-                      <div key={room.id} className="rounded-xl border border-slate-200 p-4">
-                        <div className="flex flex-wrap items-start justify-between gap-2">
-                          <div>
-                            <h3 className="font-semibold text-slate-900">{room.name}</h3>
-                            <p className="text-xs text-slate-500">
-                              Sleeps up to {Number(room.adults || 1) + Number(room.children || 0)} guests
-                            </p>
-                          </div>
-                          {!room.available && (
-                            <span className="rounded-full bg-rose-50 px-3 py-1 text-xs font-semibold text-rose-700">
-                              Unavailable
-                            </span>
-                          )}
-                        </div>
-
-                        <div className="mt-3 space-y-2">
-                          {room.ratePlans.map((plan) => {
-                            const active = selectedRoomId === room.id && effectivePlanId === (plan.ratePlanId || '')
-                            return (
-                              <button
-                                key={`${room.id}:${plan.ratePlanId || 'default'}`}
-                                type="button"
-                                disabled={!plan.available}
-                                onClick={() => {
-                                  setQuote(null)
-                                  setQuoteError(null)
-                                  setSelectedRoomId(room.id)
-                                  setSelectedPlanId(plan.ratePlanId || '')
-                                }}
-                                className={`flex w-full flex-wrap items-center justify-between gap-3 rounded-lg border p-3 text-left transition ${
-                                  active
-                                    ? 'border-emerald-500 bg-emerald-50'
-                                    : 'border-slate-200 hover:border-slate-300'
-                                } disabled:cursor-not-allowed disabled:opacity-50`}
-                              >
-                                <span className="min-w-0">
-                                  <span className="flex items-center gap-2 text-sm font-semibold text-slate-900">
-                                    {active ? <Check size={15} className="text-emerald-600" /> : null}
-                                    {plan.ratePlanName || 'Standard rate'}
-                                  </span>
-                                  <span className="mt-0.5 block text-xs text-slate-600">
-                                    {policyLabel(plan.cancellationPolicy)}
-                                  </span>
-                                  {!plan.available && plan.reason ? (
-                                    <span className="mt-1 block text-xs text-rose-600">{plan.reason}</span>
-                                  ) : null}
-                                </span>
-                                <span className="text-right">
-                                  {plan.available ? (
-                                    <>
-                                      <span className="block text-base font-bold text-slate-900">
-                                        {formatUsd(plan.amount)}
-                                      </span>
-                                      <span className="block text-[11px] text-slate-500">
-                                        {String(plan.sourceCurrency || '').toUpperCase() === 'USD'
-                                          ? 'Charged in USD'
-                                          : `${formatGhs(plan.sourceAmount)} total`}
-                                      </span>
-                                    </>
-                                  ) : (
-                                    <span className="text-xs font-semibold text-slate-500">Not bookable</span>
-                                  )}
-                                </span>
-                              </button>
-                            )
-                          })}
-                        </div>
+                  <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                    <div className="min-w-0">
+                      <span className="text-sm font-semibold text-slate-800">
+                        Check-in and check-out
+                      </span>
+                      <div className="mt-2">
+                        <StayDateRangePicker
+                          variant="booking"
+                          range={dateRange}
+                          onChange={handleDateRangeChange}
+                          minDate={todayDate}
+                        />
                       </div>
-                    ))}
+                    </div>
+                    <div className="min-w-0">
+                      <span className="text-sm font-semibold text-slate-800">
+                        Rooms &amp; guests
+                      </span>
+                      <div className="mt-2">
+                        <StayGuestPicker
+                          variant="booking"
+                          value={guestSelectionValue}
+                          onChange={handleGuestsChange}
+                          summary={guestSummaryLabel(guestSelectionValue)}
+                        />
+                      </div>
+                    </div>
                   </div>
 
-                  {availability.rooms.every((room) => !room.available) ? (
-                    <div className="mt-5 rounded-xl bg-amber-50 p-4 text-sm text-amber-900">
+                  {availabilityLoading ? (
+                    <div
+                      className="mt-4 flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600"
+                      role="status"
+                    >
+                      <Loader2 size={16} className="animate-spin text-emerald-600" />
+                      Checking live availability for your new dates…
+                    </div>
+                  ) : selectedRoom ? (
+                    <>
+                      <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50/50 p-4">
+                        <div className="flex flex-wrap items-start justify-between gap-3">
+                          <div>
+                            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-emerald-700">
+                              Selected room
+                            </p>
+                            <h3 className="mt-1 text-base font-bold text-slate-900">
+                              {selectedRoom.name}
+                            </h3>
+                            <p className="mt-1 text-xs text-slate-600">
+                              Sleeps up to {Number(selectedRoom.adults || 1) + Number(selectedRoom.children || 0)} guests
+                              {selectedRoom.kind ? ` · ${selectedRoom.kind}` : ''}
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            aria-expanded={roomPickerOpen}
+                            onClick={() => setRoomPickerOpen((open) => !open)}
+                            className="rounded-full border border-emerald-300 bg-white px-4 py-2 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-50"
+                          >
+                            {roomPickerOpen ? 'Close room list' : 'Change room or rate'}
+                          </button>
+                        </div>
+
+                        {selectedPlan && (
+                          <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-emerald-100 bg-white px-3 py-3">
+                            <div className="min-w-0">
+                              <p className="text-sm font-semibold text-slate-900">
+                                {selectedPlan.ratePlanName || 'Standard rate'}
+                              </p>
+                              <p className="mt-0.5 text-xs text-slate-600">
+                                {policyLabel(selectedPlan.cancellationPolicy)}
+                              </p>
+                            </div>
+                            <p className="text-right">
+                              <span className="block text-lg font-bold text-slate-900">
+                                {selectedPlanAmount > 0 ? formatUsd(selectedPlanAmount) : '—'}
+                              </span>
+                              <span className="block text-[11px] text-slate-500">
+                                {stayNights > 0
+                                  ? `${stayNights} ${stayNights === 1 ? 'night' : 'nights'} total`
+                                  : 'total'}
+                              </span>
+                            </p>
+                          </div>
+                        )}
+                      </div>
+
+                      {roomPickerOpen && (
+                        <div className="mt-4 space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
+                          <div className="flex items-center justify-between gap-3">
+                            <h3 className="text-sm font-bold text-slate-900">
+                              Available rooms
+                            </h3>
+                            <button
+                              type="button"
+                              onClick={() => setRoomPickerOpen(false)}
+                              className="text-xs font-semibold text-slate-600 hover:text-slate-900"
+                            >
+                              Keep current room
+                            </button>
+                          </div>
+                          {availableRooms.map((room) => (
+                            <div key={room.id} className="rounded-xl border border-slate-200 bg-white p-4">
+                              <div className="flex flex-wrap items-start justify-between gap-2">
+                                <div>
+                                  <h4 className="font-semibold text-slate-900">{room.name}</h4>
+                                  <p className="text-xs text-slate-500">
+                                    Sleeps up to {Number(room.adults || 1) + Number(room.children || 0)} guests
+                                  </p>
+                                </div>
+                                {selectedRoomId === room.id && (
+                                  <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700">
+                                    Current room
+                                  </span>
+                                )}
+                              </div>
+                              <div className="mt-3 space-y-2">
+                                {room.ratePlans.map((plan) => {
+                                  const active = selectedRoomId === room.id
+                                    && effectivePlanId === (plan.ratePlanId || '')
+                                  return (
+                                    <button
+                                      key={`${room.id}:${plan.ratePlanId || 'default'}`}
+                                      type="button"
+                                      disabled={!plan.available}
+                                      onClick={() => handleSelectRoomPlan(room.id, plan.ratePlanId || '')}
+                                      className={`flex w-full flex-wrap items-center justify-between gap-3 rounded-lg border p-3 text-left transition ${
+                                        active
+                                          ? 'border-emerald-500 bg-emerald-50'
+                                          : 'border-slate-200 hover:border-slate-300'
+                                      } disabled:cursor-not-allowed disabled:opacity-50`}
+                                    >
+                                      <span className="min-w-0">
+                                        <span className="flex items-center gap-2 text-sm font-semibold text-slate-900">
+                                          {active ? <Check size={15} className="text-emerald-600" /> : null}
+                                          {plan.ratePlanName || 'Standard rate'}
+                                        </span>
+                                        <span className="mt-0.5 block text-xs text-slate-600">
+                                          {policyLabel(plan.cancellationPolicy)}
+                                        </span>
+                                        {!plan.available && plan.reason ? (
+                                          <span className="mt-1 block text-xs text-rose-600">{plan.reason}</span>
+                                        ) : null}
+                                      </span>
+                                      <span className="text-right">
+                                        {plan.available ? (
+                                          <>
+                                            <span className="block text-base font-bold text-slate-900">
+                                              {formatUsd(plan.amount)}
+                                            </span>
+                                            <span className="block text-[11px] text-slate-500">
+                                              {String(plan.sourceCurrency || '').toUpperCase() === 'USD'
+                                                ? 'Charged in USD'
+                                                : `${formatGhs(plan.sourceAmount)} total`}
+                                            </span>
+                                          </>
+                                        ) : (
+                                          <span className="text-xs font-semibold text-slate-500">Not bookable</span>
+                                        )}
+                                      </span>
+                                    </button>
+                                  )
+                                })}
+                              </div>
+                            </div>
+                          ))}
+                          {availableRooms.length === 0 && (
+                            <p className="text-sm text-slate-500">
+                              No rooms are available for these dates.
+                            </p>
+                          )}
+                        </div>
+                      )}
+                    </>
+                  ) : (
+                    <div className="mt-4 rounded-xl bg-amber-50 p-4 text-sm text-amber-900">
                       No rooms are available for these dates. Try different dates or another stay.
                     </div>
-                  ) : null}
+                  )}
                 </section>
 
                 <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">

@@ -146,6 +146,125 @@ describe('StayCheckoutPage', () => {
     expect(screen.getAllByText('Payment').length).toBeGreaterThan(0)
   })
 
+  it('shows the selected room first and reveals other rooms only when changing', async () => {
+    api.getAvailability.mockResolvedValue({
+      ...availability,
+      rooms: [
+        availability.rooms[0],
+        {
+          id: 'room-2',
+          name: 'Master Private Room',
+          kind: 'Private Room',
+          adults: 3,
+          children: 0,
+          available: true,
+          ratePlans: [{
+            ratePlanId: 'plan-2',
+            ratePlanName: 'Deluxe rate',
+            available: true,
+            amount: 300,
+          }],
+        },
+      ],
+    })
+
+    render(
+      <MemoryRouter initialEntries={['/stays/test-stay/book?checkIn=2026-12-20&checkOut=2026-12-22&adults=2&children=0&rooms=1']}>
+        <Routes>
+          <Route path="/stays/:slug/book" element={<StayCheckoutPage />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+
+    expect(await screen.findByText('Selected room')).toBeInTheDocument()
+    expect(screen.getAllByText('Standard Room').length).toBeGreaterThan(0)
+    expect(screen.queryByText('Master Private Room')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Change room or rate' }))
+      .toHaveAttribute('aria-expanded', 'false')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Change room or rate' }))
+    expect(await screen.findByText('Master Private Room')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /Deluxe rate/ }))
+
+    await waitFor(() => {
+      expect(api.quoteStay).toHaveBeenLastCalledWith(expect.objectContaining({
+        roomId: 'room-2',
+        ratePlanId: 'plan-2',
+      }))
+    })
+    expect(screen.getAllByText('Master Private Room').length).toBeGreaterThan(0)
+    expect(screen.queryByRole('button', { name: /Deluxe rate/ })).not.toBeInTheDocument()
+  })
+
+  it('lets the guest edit dates and guests and refreshes availability and quote', async () => {
+    render(
+      <MemoryRouter initialEntries={['/stays/test-stay/book?checkIn=2026-12-20&checkOut=2026-12-22&adults=2&children=0&rooms=1']}>
+        <Routes>
+          <Route path="/stays/:slug/book" element={<StayCheckoutPage />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+
+    expect(await screen.findByRole('heading', { name: 'Enter your details' })).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByRole('button', { name: /Next: Final details/ })).toBeEnabled())
+    expect(screen.getByRole('button', { name: 'Edit dates & guests' })).toBeInTheDocument()
+
+    api.getAvailability.mockClear()
+    api.quoteStay.mockClear()
+
+    // Edit dates through the calendar.
+    fireEvent.click(screen.getByRole('button', { name: 'Select dates' }))
+    fireEvent.click(document.querySelector<HTMLButtonElement>('[data-day="2026-12-23"] button')!)
+    fireEvent.click(document.querySelector<HTMLButtonElement>('[data-day="2026-12-25"] button')!)
+
+    await waitFor(() => {
+      expect(api.getAvailability).toHaveBeenLastCalledWith(
+        'test-stay',
+        expect.objectContaining({ checkIn: '2026-12-23', checkOut: '2026-12-25' }),
+      )
+    }, { timeout: 2000 })
+    await waitFor(() => {
+      expect(api.quoteStay).toHaveBeenLastCalledWith(expect.objectContaining({
+        checkIn: '2026-12-23',
+        checkOut: '2026-12-25',
+      }))
+    }, { timeout: 2000 })
+    expect(screen.getByText('Wed, 23 Dec 2026')).toBeInTheDocument()
+    expect(screen.getByText('Fri, 25 Dec 2026')).toBeInTheDocument()
+
+    // Edit guests through the guest picker.
+    fireEvent.click(screen.getByRole('button', { name: 'Rooms & guests' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Increase Adults' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }))
+
+    await waitFor(() => {
+      expect(api.getAvailability).toHaveBeenLastCalledWith(
+        'test-stay',
+        expect.objectContaining({ adults: 3, rooms: 1 }),
+      )
+    }, { timeout: 2000 })
+    await waitFor(() => {
+      expect(api.quoteStay).toHaveBeenLastCalledWith(expect.objectContaining({ adults: 3 }))
+    }, { timeout: 2000 })
+    expect(screen.getAllByText(/3 guests/).length).toBeGreaterThan(0)
+
+    fireEvent.change(screen.getByLabelText('First name *'), { target: { value: 'Test' } })
+    fireEvent.change(screen.getByLabelText('Last name *'), { target: { value: 'Guest' } })
+    fireEvent.change(screen.getByLabelText('Email address *'), { target: { value: 'guest@example.com' } })
+    const next = screen.getByRole('button', { name: /Next: Final details/ })
+    await waitFor(() => expect(next).toBeEnabled(), { timeout: 2000 })
+    fireEvent.click(next)
+
+    await waitFor(() => expect(api.createStayBooking).toHaveBeenCalledWith(expect.objectContaining({
+      checkIn: '2026-12-23',
+      checkOut: '2026-12-25',
+      adults: 3,
+      rooms: 1,
+      roomId: 'room-1',
+      ratePlanId: 'plan-1',
+    })))
+  })
+
   it('moves from guest details to the payment step and creates the hold', async () => {
     render(
       <MemoryRouter initialEntries={['/stays/test-stay/book?checkIn=2026-12-20&checkOut=2026-12-22&adults=2&children=0&rooms=1']}>
@@ -191,6 +310,8 @@ describe('StayCheckoutPage', () => {
     expect(api.getStayBooking).toHaveBeenCalledWith('booking-1')
     expect(screen.getByText('Sun, 20 Dec 2026')).toBeInTheDocument()
     expect(screen.getByText('Tue, 22 Dec 2026')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Change room or rate' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Edit dates & guests' })).not.toBeInTheDocument()
     expect(await screen.findByText('PAYMENT PANEL')).toBeInTheDocument()
   })
 })
