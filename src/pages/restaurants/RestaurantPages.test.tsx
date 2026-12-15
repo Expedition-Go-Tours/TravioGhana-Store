@@ -45,6 +45,10 @@ vi.mock('react-router-dom', async (importOriginal) => {
 vi.mock('../../components/SEO', () => ({
   default: () => null,
   SITE_URL: 'https://www.travioghana.com',
+  buildItemListSchema: () => ({}),
+}))
+vi.mock('../../components/TourCard', () => ({
+  default: ({ title }: { title: string }) => <div data-testid="tour-card">{title}</div>,
 }))
 vi.mock('../../components/Footer', () => ({ default: () => <footer /> }))
 vi.mock('../../components/shared/OptimizedImage', () => ({
@@ -52,6 +56,18 @@ vi.mock('../../components/shared/OptimizedImage', () => ({
 }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 
+let mockExplorePlaces: unknown[] = []
+let mockExploreTours: unknown[] = []
+vi.mock('../../hooks/usePlaces', () => ({
+  usePlacesDirectory: () => ({
+    data: { rows: mockExplorePlaces },
+    isPending: false,
+    isLoading: false,
+  }),
+}))
+vi.mock('../../hooks/useExpeditionTours', () => ({
+  useNearbyTours: () => ({ data: mockExploreTours, isLoading: false }),
+}))
 vi.mock('../../hooks/useRestaurantVenues', () => ({
   useRestaurantVenue: () => mocks.useRestaurantVenue(),
   useRestaurantVenueReviews: () => mocks.useRestaurantVenueReviews(),
@@ -265,6 +281,55 @@ describe('RestaurantDetailPage', () => {
       'aria-label',
       '5 out of 5 stars',
     )
+  })
+
+  it('connects the other verticals with the explore modules', () => {
+    mockExploreTours = [
+      {
+        id: 't1',
+        title: 'Osu Food Walk',
+        category: 'Food',
+        duration: '3 hours',
+        features: '',
+        price: '$40',
+        rating: '4.8',
+        reviews: 12,
+        location: 'Accra, Ghana',
+        image: '',
+        source: 'expedition-go',
+        slug: 'osu-food-walk',
+        durationMinutes: 180,
+        priceValue: 40,
+        ratingValue: 4.8,
+      },
+    ]
+    mockExplorePlaces = [
+      {
+        name: 'Osu Castle',
+        type: 'Heritage',
+        city: 'Accra',
+        region: 'Greater Accra',
+        lat: null,
+        lng: null,
+        slug: 'osu-castle',
+        image: null,
+        about: null,
+        category: 'Heritage',
+        tourCount: 5,
+        avgRating: 4.4,
+        startingPrice: 50,
+      },
+    ]
+    renderAt('/restaurants/the-place', '/restaurants/:slug', <RestaurantDetailPage />)
+
+    expect(screen.getByRole('heading', { name: 'Things to do near The Place' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Places near The Place' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'See all things to do in Accra' })).toHaveAttribute(
+      'href',
+      '/tours?place=Accra',
+    )
+    mockExploreTours = []
+    mockExplorePlaces = []
   })
 
   it('keeps one share and one write-review action on the page', () => {

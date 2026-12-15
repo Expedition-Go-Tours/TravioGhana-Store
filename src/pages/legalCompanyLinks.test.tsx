@@ -20,6 +20,7 @@ vi.mock('../components/Footer', () => ({ default: () => <div>FOOTER</div> }))
 vi.mock('../components/SEO', () => ({
   default: () => null,
   buildBreadcrumbSchema: () => ({}),
+  buildItemListSchema: () => ({}),
   SITE_URL: 'https://www.travioghana.com',
 }))
 vi.mock('../context/CookieConsentContext', () => ({

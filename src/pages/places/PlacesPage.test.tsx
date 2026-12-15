@@ -66,6 +66,7 @@ vi.mock('../../components/SEO', () => ({
   default: () => null,
   SITE_URL: 'https://www.travioghana.com',
   buildBreadcrumbSchema: () => ({}),
+  buildItemListSchema: () => ({}),
 }))
 vi.mock('../../components/FormattedPrice', () => ({
   default: ({ usdPrice }: { usdPrice: number }) => <span>${Math.round(usdPrice)}</span>,

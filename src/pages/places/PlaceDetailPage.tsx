@@ -13,9 +13,11 @@ import {
   ShieldCheck,
   Star,
 } from 'lucide-react'
-import SEO, { SITE_URL, buildBreadcrumbSchema } from '../../components/SEO'
+import SEO, { SITE_URL, buildBreadcrumbSchema, buildItemListSchema } from '../../components/SEO'
 import Footer from '../../components/Footer'
-import { PlaceTagChips } from '../../components/PlaceCard'
+import PlaceCard, { PlaceTagChips } from '../../components/PlaceCard'
+import RestaurantCard from '../../components/RestaurantCard'
+import NearbyExploreRail from '../../components/NearbyExploreRail'
 import GalleryDialog from '../tour-detail/GalleryDialog'
 import PlaceDetailSkeleton from '../../components/places/PlaceDetailSkeleton'
 import TourCard from '../../components/TourCard'
@@ -23,6 +25,7 @@ import OptimizedImage from '../../components/shared/OptimizedImage'
 import NotFoundPage from '../NotFoundPage'
 import { usePlaceDetail, type PlaceDetail, type PlaceSummary } from '../../hooks/usePlaces'
 import { useAttractionTours, mapToTourCard } from '../../hooks/useHomepageSections'
+import { useRestaurantVenues } from '../../hooks/useRestaurantVenues'
 import { useAllExpeditionTours } from '../../hooks/useExpeditionTours'
 import type { TourCardData } from '../../hooks/useExpeditionTours'
 import { recordRecentPlace } from '../../lib/placeHistory'
@@ -403,6 +406,39 @@ export default function PlaceDetailPage() {
   const { data, isLoading, isError } = usePlaceDetail(slug)
   const place = data?.place ?? null
 
+  // ── Cross-vertical "explore" modules ──────────────────────────────────
+  // "Places near {name}" (the detail payload's nearby list) and "Restaurants
+  // near {name}" (geo from the place's own coordinates). Mirrors the
+  // prerenderer's blocks in prerenderController.
+  const nearbyPlaces: PlaceSummary[] = useMemo(
+    () =>
+      (data?.nearby ?? [])
+        .filter((item) => item.slug)
+        .map((item) => ({
+          name: item.name,
+          type: item.placeType || 'place',
+          city: item.town,
+          region: item.region,
+          lat: null,
+          lng: null,
+          slug: item.slug,
+          image: item.heroImage,
+          about: null,
+          category: item.category,
+          tourCount: item.tourCount,
+          avgRating: item.avgRating,
+          startingPrice: item.startingPrice,
+        })),
+    [data?.nearby],
+  )
+  const placeRestaurantsQuery = useRestaurantVenues(
+    place && place.latitude != null && place.longitude != null
+      ? { lat: place.latitude, lng: place.longitude, radiusKm: 10, limit: 6 }
+      : { city: place?.town || undefined, limit: 6 },
+    { enabled: Boolean(place) },
+  )
+  const placeRestaurants = placeRestaurantsQuery.data?.pages?.[0]?.venues ?? []
+
   const cityPlace = place ? isCityPlace(place) : false
 
   // Sticky anchor-nav tabs. Only the sections that render are listed, so the
@@ -582,7 +618,24 @@ export default function PlaceDetailPage() {
         }
         image={place.heroImage || undefined}
         url={canonical}
-        jsonLd={[entityLd, buildBreadcrumbSchema(breadcrumb)]}
+        jsonLd={[
+          entityLd,
+          buildBreadcrumbSchema(breadcrumb),
+          // Structured data for the cross-vertical modules: the same items
+          // the visitor can click, mirrored as ItemLists (SEO.tsx contract).
+          ...(nearbyPlaces.length
+            ? [buildItemListSchema(nearbyPlaces.map((item) => ({
+                name: item.name,
+                url: `${SITE_URL}/places/${item.slug}`,
+              })))]
+            : []),
+          ...(placeRestaurants.length
+            ? [buildItemListSchema(placeRestaurants.map((venue) => ({
+                name: venue.name,
+                url: `${SITE_URL}/restaurants/${venue.slug}`,
+              })))]
+            : []),
+        ]}
       />
       <main className="place-detail">
         <div className="place-detail__inner">
@@ -767,6 +820,43 @@ export default function PlaceDetailPage() {
                 </div>
                 <TourGrid tours={includingTours} />
               </section>
+
+              <NearbyExploreRail
+                title={`Places near ${place.name}`}
+                seeAll={{
+                  label: place.region ? `See all places in ${place.region}` : 'See all places in Ghana',
+                  to: place.region ? `/places?region=${encodeURIComponent(place.region)}` : '/places?view=all',
+                }}
+                loading={isLoading}
+                empty={nearbyPlaces.length === 0}
+              >
+                {nearbyPlaces.map((nearbyPlace, index) => (
+                  <PlaceCard
+                    key={nearbyPlace.slug || nearbyPlace.name}
+                    place={nearbyPlace}
+                    section="place-nearby"
+                    position={index}
+                  />
+                ))}
+              </NearbyExploreRail>
+              <NearbyExploreRail
+                title={`Restaurants near ${place.name}`}
+                seeAll={{
+                  label: place.town ? `See all restaurants in ${place.town}` : 'See all restaurants in Ghana',
+                  to: place.town ? `/restaurants?city=${encodeURIComponent(place.town)}` : '/restaurants?view=all',
+                }}
+                loading={placeRestaurantsQuery.isPending}
+                empty={placeRestaurants.length === 0}
+              >
+                {placeRestaurants.map((venue, index) => (
+                  <RestaurantCard
+                    key={venue.id}
+                    venue={venue}
+                    section="place-restaurants"
+                    position={index}
+                  />
+                ))}
+              </NearbyExploreRail>
 
               {(mapHref || visit?.address) && (
                 <section className="place-detail__section place-detail__location" id="place-location" aria-labelledby="place-location-title">

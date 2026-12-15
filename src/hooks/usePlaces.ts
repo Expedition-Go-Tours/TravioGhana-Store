@@ -33,6 +33,12 @@ export interface PlaceSummary {
   tripadvisorReviewCount?: number | null
   startingPrice: number | null
   tags?: PlaceTag[]
+  /**
+   * Distance (km) from the position the search was resolved against, when the
+   * catalogue is queried with lat/lng. The cross-vertical "near" modules sort
+   * on it.
+   */
+  distanceKm?: number | null
 }
 
 export interface PlaceVisitInfo {

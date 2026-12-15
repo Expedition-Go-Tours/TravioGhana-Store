@@ -48,6 +48,7 @@ vi.mock('../../components/SEO', () => ({
   default: () => null,
   SITE_URL: 'https://www.travioghana.com',
   buildBreadcrumbSchema: () => ({}),
+  buildItemListSchema: () => ({}),
 }))
 vi.mock('../../components/Footer', () => ({ default: () => <footer /> }))
 vi.mock('../../components/place-reviews/PlaceReviewsSection', () => ({
@@ -58,9 +59,26 @@ vi.mock('../tour-detail/GalleryDialog', () => ({
     open ? <div data-testid="gallery-dialog">photo {initialIndex}</div> : null,
 }))
 vi.mock('../../components/TourCard', () => ({ default: ({ title }: { title: string }) => <div data-testid="tour-card">{title}</div> }))
+vi.mock('../../components/RestaurantCard', () => ({
+  default: ({ venue }: { venue: { name: string } }) => <div data-testid="restaurant-card">{venue.name}</div>,
+}))
 
+let mockNearbyPlaces: unknown[] = []
+let mockNearbyRestaurants: unknown[] = []
 vi.mock('../../hooks/usePlaces', () => ({
   usePlaceDetail: () => ({ data: mockDetail, isLoading: false, isError: false }),
+  usePlacesDirectory: () => ({
+    data: { rows: mockNearbyPlaces },
+    isPending: false,
+    isLoading: false,
+  }),
+}))
+vi.mock('../../hooks/useRestaurantVenues', () => ({
+  useRestaurantVenues: () => ({
+    data: { pages: [{ venues: mockNearbyRestaurants }] },
+    isPending: false,
+    isLoading: false,
+  }),
 }))
 
 
@@ -267,5 +285,61 @@ describe('PlaceDetailPage', () => {
     expect(screen.queryByText('A traveller favourite, according to Tripadvisor')).toBeNull()
     // The merged review rail is the single traveller-voice section now.
     expect(screen.getByTestId('place-reviews')).toBeInTheDocument()
+  })
+
+  it('connects the other verticals with the explore modules', () => {
+    mockNearbyPlaces = [
+      {
+        name: 'Elmina Castle',
+        type: 'Heritage',
+        city: 'Elmina',
+        region: 'Central',
+        lat: null,
+        lng: null,
+        slug: 'elmina-castle',
+        image: null,
+        about: null,
+        category: 'Heritage',
+        tourCount: 4,
+        avgRating: 4.6,
+        startingPrice: 60,
+      },
+    ]
+    mockNearbyRestaurants = [
+      {
+        id: 'r1',
+        slug: 'bush-lounge',
+        name: 'Bush Lounge',
+        city: 'Cape Coast',
+        region: 'Central',
+        neighbourhood: null,
+        addressLine: null,
+        cuisines: ['Grill'],
+        dietary: [],
+        priceBand: 2,
+        amenities: [],
+        coverPhoto: null,
+        photos: [],
+        rating: 4.5,
+        reviewCount: 12,
+        recentRating: null,
+        recentReviewCount: 0,
+        external: null,
+        verifiedReviewCount: 12,
+        rank: null,
+        featured: false,
+        displayOrder: 0,
+        highDemand: false,
+        offers: [],
+      },
+    ]
+    renderPage()
+
+    expect(screen.getByRole('heading', { name: 'Places near Kakum National Park' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Restaurants near Kakum National Park' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'See all restaurants in Cape Coast' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Cape Coast Castle/ })).toBeInTheDocument()
+    mockNearbyPlaces = []
+    mockNearbyRestaurants = []
   })
 })
