@@ -14,6 +14,11 @@ import { useWishlist } from '../../context/WishlistContext'
 import { toast } from 'sonner'
 import { useTranslation } from 'react-i18next'
 import { useExpeditionTour, useSimilarTours } from '../../hooks/useExpeditionTours'
+import { usePlacesDirectory, type PlaceSummary } from '../../hooks/usePlaces'
+import { useRestaurantVenues, type RestaurantVenue } from '../../hooks/useRestaurantVenues'
+import NearbyExploreRail from '../../components/NearbyExploreRail'
+import PlaceCard from '../../components/PlaceCard'
+import RestaurantCard from '../../components/RestaurantCard'
 import { useSupplierTourCount } from '../../hooks/useSupplierTourCount'
 import { useSupplierTours } from '../../hooks/useSupplierTours'
 import { useExpeditionTourReviews, useCreateReview } from '../../hooks/useExpeditionReviews'
@@ -36,7 +41,7 @@ import { mapSupplierProfile } from '../../lib/supplierProfile'
 import type { Tour } from '../../components/data'
 import type { DayAvailability, DayAvailabilityInfo } from '../../lib/tourAvailability'
 
-import SEO, { buildProductSchema, buildBreadcrumbSchema } from '../../components/SEO'
+import SEO, { buildProductSchema, buildBreadcrumbSchema, buildItemListSchema, SITE_URL } from '../../components/SEO'
 import { GHANA_TOUR_SEO } from './tourSeo'
 import Breadcrumb from './Breadcrumb'
 import TourImageGallery from './TourImageGallery'
@@ -207,6 +212,50 @@ export default function TourDetailPage() {
 
   const reviews = useMemo(() => reviewsData?.reviews || [], [reviewsData])
   const relatedTours = useMemo(() => similarTours || [], [similarTours])
+
+  // ── Cross-vertical "explore" modules ──────────────────────────────────
+  // "Places visited on this tour" (semantic first: the itinerary's stops
+  // matched to our places, proximity as the fill) and "Restaurants near
+  // {city}". Mirrors the prerenderer's blocks in prerenderController so
+  // crawlers and visitors receive the same internal links.
+  const tourCity = tour?.city || tour?.location?.split(',')[0]?.trim() || ''
+  const tourRegion = tour?.location?.split(',')[1]?.trim() || ''
+  const tourCoords =
+    tour?.meetingPointLat != null && tour?.meetingPointLng != null
+      ? { lat: tour.meetingPointLat, lng: tour.meetingPointLng }
+      : null
+  const tourPlacesQuery = usePlacesDirectory({
+    limit: 100,
+    position: tourCoords,
+    enabled: Boolean(tour),
+  })
+  const tourRestaurantsQuery = useRestaurantVenues(
+    tourCoords
+      ? { lat: tourCoords.lat, lng: tourCoords.lng, radiusKm: 10, limit: 6 }
+      : { city: tourCity || undefined, limit: 6 },
+    { enabled: Boolean(tour) },
+  )
+  const tourExplorePlaces = useMemo(() => {
+    const rows: PlaceSummary[] = (tourPlacesQuery.data?.rows ?? []).filter((row) => row.slug)
+    const norm = (value: string) => value.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
+    const stops = (tour?.itinerary ?? [])
+      .map((stop) => stop.locationName || stop.title || '')
+      .map(norm)
+      .filter(Boolean)
+    const matched: PlaceSummary[] = []
+    for (const stop of stops) {
+      const hit = rows.find((row) => {
+        const name = norm(row.name)
+        return name === stop || (stop.length > 3 && (name.includes(stop) || stop.includes(name)))
+      })
+      if (hit && !matched.some((m) => m.slug === hit.slug)) matched.push(hit)
+    }
+    const fill = rows
+      .filter((row) => !matched.some((m) => m.slug === row.slug))
+      .sort((a, b) => (a.distanceKm ?? Infinity) - (b.distanceKm ?? Infinity))
+    return { items: [...matched, ...fill].slice(0, 6), matchedCount: matched.length }
+  }, [tourPlacesQuery.data, tour])
+  const tourExploreRestaurants: RestaurantVenue[] = tourRestaurantsQuery.data?.pages?.[0]?.venues ?? []
 
   const mergedImages = useMemo(() => {
     const seen = new Set<string>()
@@ -1159,6 +1208,20 @@ export default function TourDetailPage() {
             { name: tour.location?.split(',')[0] || 'Tours', url: `https://www.travioghana.com/tours?place=${encodeURIComponent(tour.location?.split(',')[0] || '')}` },
             { name: tour.title, url: `https://www.travioghana.com${tourPath}` },
           ]),
+          // Structured data for the cross-vertical modules: the same items
+          // the visitor can click, mirrored as ItemLists (SEO.tsx contract).
+          ...(tourExplorePlaces.items.length
+            ? [buildItemListSchema(tourExplorePlaces.items.map((place) => ({
+                name: place.name,
+                url: `${SITE_URL}/places/${place.slug}`,
+              })))]
+            : []),
+          ...(tourExploreRestaurants.length
+            ? [buildItemListSchema(tourExploreRestaurants.map((venue) => ({
+                name: venue.name,
+                url: `${SITE_URL}/restaurants/${venue.slug}`,
+              })))]
+            : []),
         ]}
       />
       <StickyNavHeader show={showStickyTitle} title={selectedTourTitle} onBack={handleBack} onWriteReview={handleWriteReview} />
@@ -1385,6 +1448,47 @@ export default function TourDetailPage() {
               </div>
             </div>
           </div>
+
+          <NearbyExploreRail
+            title={
+              tourExplorePlaces.matchedCount > 0
+                ? 'Places visited on this tour'
+                : `Places near ${tourCity || 'this tour'}`
+            }
+            seeAll={{
+              label: tourRegion ? `See all places in ${tourRegion}` : 'See all places in Ghana',
+              to: tourRegion ? `/places?region=${encodeURIComponent(tourRegion)}` : '/places?view=all',
+            }}
+            loading={tourPlacesQuery.isPending}
+            empty={tourExplorePlaces.items.length === 0}
+          >
+            {tourExplorePlaces.items.map((place, index) => (
+              <PlaceCard
+                key={place.slug || place.name}
+                place={place}
+                section="tour-places"
+                position={index}
+              />
+            ))}
+          </NearbyExploreRail>
+          <NearbyExploreRail
+            title={`Restaurants near ${tourCity || 'this tour'}`}
+            seeAll={{
+              label: tourCity ? `See all restaurants in ${tourCity}` : 'See all restaurants in Ghana',
+              to: tourCity ? `/restaurants?city=${encodeURIComponent(tourCity)}` : '/restaurants?view=all',
+            }}
+            loading={tourRestaurantsQuery.isPending}
+            empty={tourExploreRestaurants.length === 0}
+          >
+            {tourExploreRestaurants.map((venue, index) => (
+              <RestaurantCard
+                key={venue.id}
+                venue={venue}
+                section="tour-restaurants"
+                position={index}
+              />
+            ))}
+          </NearbyExploreRail>
 
           <RelatedTours tours={relatedTours} />
         </div>
