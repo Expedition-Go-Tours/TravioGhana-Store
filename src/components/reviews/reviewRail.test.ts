@@ -22,7 +22,7 @@ describe('toRailReview', () => {
     )
 
     expect(review.initial).toBe('AM')
-    expect(review.dateLabel).toBe('Jul 2025')
+    expect(review.dateLabel).toBe('July 12, 2025')
     expect(review.sourceLabel).toBe('Tripadvisor')
     expect(review.rating).toBe(5)
   })

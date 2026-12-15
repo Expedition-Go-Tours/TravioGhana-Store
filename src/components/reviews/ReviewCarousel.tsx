@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from 'react'
 import { useReducedMotion } from 'framer-motion'
+import { X } from 'lucide-react'
 import SectionHeading from '../SectionHeading'
 import StarRating from '../StarRating'
 import ReviewRailCard from './ReviewRailCard'
@@ -45,6 +46,7 @@ export default function ReviewCarousel({
   const [canScrollLeft, setCanScrollLeft] = useState(false)
   const [canScrollRight, setCanScrollRight] = useState(false)
   const [visible, setVisible] = useState(false)
+  const [showAll, setShowAll] = useState(false)
   const isMobile = useMediaQuery('(max-width: 1023px)')
   const reduceMotion = useReducedMotion()
   const isHovering = useRef(false)
@@ -186,12 +188,24 @@ export default function ReviewCarousel({
     return () => stopAutoScroll()
   }, [isMobile, reduceMotion, visible, looping, startAutoScroll, stopAutoScroll])
 
+  // The "See all reviews" list closes on Escape like every other dialog.
+  useEffect(() => {
+    if (!showAll) return
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setShowAll(false)
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [showAll])
+
   if (reviews.length === 0) return null
 
   return (
     <section className="review-rail" aria-label={title}>
       <SectionHeading
         title={title}
+        onViewAllClick={() => setShowAll(true)}
+        viewAllLabel="See all reviews →"
         onScrollLeft={() => scroll('left')}
         onScrollRight={() => scroll('right')}
         disableLeft={!canScrollLeft}
@@ -242,6 +256,33 @@ export default function ReviewCarousel({
           ))}
         </div>
       </div>
+
+      {showAll && (
+        <div className="review-rail__all-overlay" onClick={() => setShowAll(false)}>
+          <div
+            className="review-rail__all-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-label="All reviews"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <button
+              type="button"
+              className="review-rail__all-close"
+              onClick={() => setShowAll(false)}
+              aria-label="Close reviews"
+            >
+              <X size={18} aria-hidden="true" />
+            </button>
+            <h3 className="review-rail__all-title">All reviews</h3>
+            <div className="review-rail__all-list">
+              {reviews.map((review) => (
+                <ReviewRailCard key={review.id} review={review} full />
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   )
 }

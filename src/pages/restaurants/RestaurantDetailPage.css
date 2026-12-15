@@ -151,13 +151,13 @@ a.rvd-meta-item:hover {
 }
 
 .rvd-button--primary {
-  background: var(--bv-forest, #065f46);
+  background: #166534;
   box-shadow: 0 8px 20px -10px rgb(6 95 70 / 55%);
   color: #fff;
 }
 
 .rvd-button--primary:hover {
-  background: var(--bv-forest-ink, #0b2e22);
+  background: #14532d;
 }
 
 .rvd-button--quiet {
@@ -169,7 +169,7 @@ a.rvd-meta-item:hover {
 .rvd-button--small {
   min-height: 38px;
   padding: 8px 14px;
-  background: var(--bv-forest, #065f46);
+  background: #166534;
   color: #fff;
   font-size: 12.5px;
 }
@@ -400,123 +400,169 @@ a.rvd-meta-item:hover {
   color: var(--bv-forest, #065f46);
 }
 
-.rvd-love__rail {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+/* Imported saved guest excerpts — a separate block so outside scores never
+   read as Travio's own reviews. */
+.rvd-external {
+  margin-bottom: 18px;
+  padding: 18px;
+  border: 1px solid var(--bv-border, #eceef2);
+  border-radius: 16px;
+  background: #fbfcfd;
 }
 
-.rvd-love__card {
+.rvd-external__head {
   display: flex;
-  min-width: 0;
-  flex-direction: column;
-  gap: 8px;
-  padding: 15px;
-  border-radius: 14px;
-  background: #fff;
-  box-shadow: 0 10px 24px -22px rgb(16 24 40 / 40%), inset 0 0 0 1px #f0f3f1;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 14px;
 }
 
-.rvd-love__card h3 {
+.rvd-external__head h3 {
   margin: 0;
   color: var(--bv-ink, #101828);
   font-family: var(--font-heading, 'Manrope', sans-serif);
-  font-size: 14.5px;
+  font-size: 16px;
   font-weight: 800;
-  line-height: 1.25;
+  line-height: 1.3;
 }
 
-.rvd-love__card p {
-  display: -webkit-box;
-  overflow: hidden;
-  margin: 0;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-  color: var(--bv-text, #344054);
-  font-size: 12.5px;
-  line-height: 1.55;
-}
-
-.rvd-love__card > span {
-  margin-top: auto;
+.rvd-external__score {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
   color: var(--bv-muted, #667085);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
 }
 
-.rvd-love__external {
-  display: grid;
-  grid-template-columns: 220px minmax(0, 1fr);
-  align-items: center;
-  gap: 24px;
-  padding: 10px 4px 2px;
-}
-
-.rvd-love__score {
-  display: grid;
-  justify-items: start;
-  gap: 5px;
-  padding: 20px;
-  border-radius: 16px;
-  background: var(--bv-forest, #065f46);
-  color: #fff;
-}
-
-.rvd-love__score strong {
-  font-family: var(--font-heading, 'Manrope', sans-serif);
-  font-size: 46px;
+.rvd-external__score strong {
+  color: var(--bv-ink, #101828);
+  font-size: 20px;
   font-weight: 800;
   line-height: 1;
-  letter-spacing: -0.05em;
 }
 
-.rvd-love__score span {
-  color: rgb(255 255 255 / 76%);
+.rvd-external__list {
+  display: grid;
+  gap: 10px;
+}
+
+.rvd-external__card {
+  padding: 14px 16px;
+  border: 1px solid var(--bv-border, #eceef2);
+  border-radius: 14px;
+  background: #fff;
+}
+
+.rvd-external__card--highlight {
+  border-color: #b8dfc7;
+  background: #f7fdf9;
+}
+
+.rvd-external__card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.rvd-external__card-head > div {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.rvd-external__card-head strong {
+  color: var(--bv-ink, #101828);
+  font-size: 13.5px;
+}
+
+.rvd-external__card-head span {
+  color: var(--bv-muted, #667085);
   font-size: 11.5px;
 }
 
-.rvd-love__external h3,
-.rvd-love__empty h3 {
-  margin: 0 0 6px;
-  color: var(--bv-ink, #101828);
-  font-family: var(--font-heading, 'Manrope', sans-serif);
-  font-size: 18px;
+.rvd-external__badge {
+  flex: none;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #f2f4f7;
+  color: #475467 !important;
+  font-size: 11px !important;
   font-weight: 800;
-  line-height: 1.2;
+  white-space: nowrap;
 }
 
-.rvd-love__external p,
-.rvd-love__empty p {
-  margin: 0 0 10px;
+.rvd-external__card--highlight .rvd-external__badge {
+  background: #e7f6ec;
+  color: var(--bv-forest, #065f46) !important;
+}
+
+.rvd-external__card h4 {
+  margin: 8px 0 4px;
+  color: var(--bv-ink, #101828);
+  font-size: 14.5px;
+  font-weight: 800;
+  line-height: 1.3;
+}
+
+.rvd-external__card p {
+  margin: 0;
+  color: var(--bv-text, #344054);
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+
+.rvd-external__unrated {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #f2f4f7;
+  color: #667085;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.rvd-external__note {
+  margin: 12px 0 0;
   color: var(--bv-muted, #667085);
-  font-size: 13px;
-  line-height: 1.6;
+  font-size: 12px;
+  line-height: 1.55;
 }
 
-.rvd-love__external a,
-.rvd-love__empty a {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  color: var(--bv-forest, #065f46);
-  font-size: 12.5px;
-  font-weight: 900;
+.rvd-review__stars--unrated {
+  color: var(--bv-muted, #667085);
+  font-size: 12px;
+  font-weight: 700;
 }
 
-.rvd-love__empty {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 14px 4px 2px;
-}
-
-.rvd-love__empty > svg {
-  flex: 0 0 auto;
-  color: var(--bv-accent, #16a34a);
-}
-
-.rvd-love__empty a {
-  margin-left: auto;
+@media (max-width: 640px) {
+  .rvd-external__head {
+    flex-direction: column;
+  }
 }
 
 /* Traveler photos strip above the review list (Tripadvisor parity). */
@@ -902,7 +948,7 @@ a.rvd-meta-item:hover {
   padding: 7px 12px;
   border: 0;
   border-radius: 999px;
-  background: var(--bv-forest, #065f46);
+  background: #166534;
   color: #fff;
   cursor: pointer;
   font: inherit;
@@ -959,7 +1005,7 @@ a.rvd-meta-item:hover {
   flex: 0 0 auto;
   padding: 9px 15px;
   border-radius: 999px;
-  background: var(--bv-forest, #065f46);
+  background: #166534;
   color: #fff;
   font-size: 12.5px;
   font-weight: 800;
@@ -1102,12 +1148,12 @@ a.rvd-meta-item:hover {
 
 .rvd-owner-band .rvd-button {
   flex: 0 0 auto;
-  background: var(--bv-forest, #065f46);
+  background: #166534;
   color: #fff;
 }
 
 .rvd-owner-band .rvd-button:hover {
-  background: var(--bv-forest-ink, #0b2e22);
+  background: #14532d;
 }
 
 .rvd-nearby__rail {
@@ -1397,18 +1443,35 @@ a.rvd-meta-item:hover {
     grid-column: 1 / -1;
   }
 
-  .rvd-love__rail {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 
-  .rvd-love__card:last-child {
-    display: none;
-  }
 }
 
 @media (max-width: 680px) {
   .rvd-page {
     padding-bottom: 72px;
+  }
+
+  /* Phones: one full restaurant card plus a peek of the next, matching the
+     traveller-sentiment rail instead of squeezing a 3-column grid. */
+  .rvd-nearby__rail {
+    display: flex;
+    gap: 12px;
+    overflow-x: auto;
+    margin-right: -16px;
+    padding-right: 16px;
+    padding-bottom: 12px;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+
+  .rvd-nearby__rail::-webkit-scrollbar {
+    display: none;
+  }
+
+  .rvd-nearby__rail > * {
+    flex: 0 0 min(78vw, 280px);
+    width: min(78vw, 280px);
+    scroll-snap-align: start;
   }
 
   .rvd-header h1 {
@@ -1447,48 +1510,13 @@ a.rvd-meta-item:hover {
     grid-template-columns: 1fr;
   }
 
-  .rvd-love {
-    padding: 18px;
-  }
 
-  .rvd-love__rail {
-    display: flex;
-    overflow-x: auto;
-    margin-right: -10px;
-    padding-right: 10px;
-    scroll-snap-type: x mandatory;
-    scrollbar-width: none;
-  }
 
-  .rvd-love__rail::-webkit-scrollbar {
-    display: none;
-  }
 
-  .rvd-love__card,
-  .rvd-love__card:last-child {
-    display: flex;
-    min-width: 78vw;
-    scroll-snap-align: start;
-  }
 
-  .rvd-love__external {
-    grid-template-columns: 1fr;
-    gap: 14px;
-  }
 
-  .rvd-love__score {
-    justify-items: center;
-    text-align: center;
-  }
 
-  .rvd-love__empty {
-    align-items: flex-start;
-    flex-wrap: wrap;
-  }
 
-  .rvd-love__empty a {
-    margin-left: 0;
-  }
 
   .rvd-review-summary {
     grid-template-columns: 1fr;
@@ -1690,28 +1718,9 @@ a.rvd-meta-item:hover {
   border-left: 1px solid var(--bv-border-strong, #d8dce3);
 }
 
-.rvd-love {
-  padding: 0;
-  background: none;
-  box-shadow: none;
-}
 
-.rvd-love .rvd-section__heading {
-  padding-bottom: 13px;
-  border-bottom: 1px solid var(--bv-border, #eceef2);
-}
 
-.rvd-love__card {
-  border: 1px solid var(--bv-border, #eceef2);
-  box-shadow: none;
-}
 
-.rvd-love__external {
-  padding: 18px;
-  border: 1px solid var(--bv-border, #eceef2);
-  border-radius: 12px;
-  background: #fff;
-}
 
 .rvd-side-card--cta h2 {
   margin-bottom: 6px;
@@ -1745,13 +1754,13 @@ a.rvd-meta-item:hover {
 }
 
 .rvd-side-button--primary {
-  background: var(--bv-forest, #065f46);
+  background: #166534;
   border-color: var(--bv-forest, #065f46);
   color: #fff;
 }
 
 .rvd-side-button--primary:hover {
-  background: var(--bv-forest-ink, #0b2e22);
+  background: #14532d;
   border-color: var(--bv-forest-ink, #0b2e22);
   color: #fff;
 }
@@ -1895,7 +1904,7 @@ a.rvd-meta-item:hover {
   gap: 6px;
   padding: 9px 17px;
   border-radius: 999px;
-  background: var(--bv-forest, #065f46);
+  background: #166534;
   color: #fff;
   font-size: 12.5px;
   font-weight: 900;

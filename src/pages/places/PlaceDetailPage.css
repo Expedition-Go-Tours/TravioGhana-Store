@@ -174,13 +174,13 @@
 }
 
 .place-detail__action--primary {
-  background: var(--bv-forest, #065f46);
+  background: #166534;
   box-shadow: none;
   color: #fff;
 }
 
 .place-detail__action--primary:hover {
-  background: var(--bv-forest-ink, #0b2e22);
+  background: #14532d;
   box-shadow: none;
   color: #fff;
 }
@@ -673,7 +673,7 @@
   margin-left: auto;
   padding: 9px 15px;
   border-radius: 999px;
-  background: var(--bv-forest, #065f46);
+  background: #166534;
   color: #fff;
   font-family: 'DM Sans', sans-serif;
   font-size: 12.5px;
@@ -682,7 +682,7 @@
 }
 
 .place-detail__empty-tours a:hover {
-  background: var(--bv-forest-ink, #0b2e22);
+  background: #14532d;
 }
 
 /* ── Inline text button (e.g. "See all hours") ────────────────────────── */
@@ -824,13 +824,13 @@
 }
 
 .place-detail__side-button--primary {
-  background: var(--bv-forest, #065f46);
+  background: #166534;
   box-shadow: none;
   color: #fff;
 }
 
 .place-detail__side-button--primary:hover {
-  background: var(--bv-forest-ink, #0b2e22);
+  background: #14532d;
   box-shadow: none;
   color: #fff;
 }
@@ -839,14 +839,14 @@
   width: auto;
   min-height: 38px;
   padding: 8px 14px;
-  background: var(--bv-forest, #065f46);
+  background: #166534;
   box-shadow: none;
   color: #fff;
   font-size: 12.5px;
 }
 
 .place-detail__side-button--small:hover {
-  background: var(--bv-forest-ink, #0b2e22);
+  background: #14532d;
   box-shadow: none;
   color: #fff;
 }
@@ -854,17 +854,24 @@
 .place-detail__side-card--trust {
   display: flex;
   align-items: flex-start;
-  gap: 9px;
-  background: var(--bv-accent-soft, #ecfdf3);
-  color: var(--bv-forest, #065f46);
+  gap: 10px;
+  padding: 14px 15px;
+  border-color: #dcebe2;
+  background: #f7fbf8;
 }
 
 .place-detail__side-card--trust svg {
   flex: 0 0 auto;
+  width: 17px;
+  height: 17px;
+  margin-top: 1px;
+  color: var(--bv-forest, #065f46);
 }
 
 .place-detail__side-card--trust p {
-  color: #166534;
+  color: #667085;
+  font-size: 11.5px;
+  line-height: 1.55;
 }
 
 .place-detail__fact-note {
@@ -1032,14 +1039,73 @@
 
 .place-detail__skeleton--title {
   width: min(620px, 80%);
-  height: 46px;
+  height: 42px;
   margin-top: 18px;
 }
 
-.place-detail__skeleton--gallery {
-  height: clamp(280px, 40vw, 430px);
+/* The gallery mosaic, in the loaded gallery's own split (68/32) and box
+   (2.2:1 on a wide screen), so the page does not jump when the photos land. */
+.place-detail__skeleton-gallery {
+  display: grid;
+  grid-template-columns: minmax(0, 68fr) minmax(0, 32fr);
+  gap: 4px;
   margin-top: 20px;
-  border-radius: 16px;
+  overflow: hidden;
+  border-radius: 12px;
+}
+
+.place-detail__skeleton-gallery__tiles {
+  display: grid;
+  min-width: 0;
+  min-height: 0;
+  grid-auto-rows: minmax(0, 1fr);
+  gap: 4px;
+}
+
+.place-detail__skeleton--gallery-main,
+.place-detail__skeleton--gallery-tile {
+  min-height: 0;
+  margin: 0;
+  border-radius: 0;
+}
+
+@media (min-width: 901px) {
+  .place-detail__skeleton-gallery {
+    aspect-ratio: 2.2 / 1;
+  }
+}
+
+@media (max-width: 900px) {
+  .place-detail__skeleton-gallery {
+    grid-template-columns: 1fr;
+  }
+
+  .place-detail__skeleton--gallery-main {
+    aspect-ratio: 16 / 9;
+  }
+
+  .place-detail__skeleton-gallery__tiles {
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-rows: auto;
+  }
+
+  .place-detail__skeleton--gallery-tile {
+    aspect-ratio: 4 / 3;
+  }
+}
+
+@media (max-width: 640px) {
+  .place-detail__skeleton-gallery__tiles {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .place-detail__skeleton {
+    animation: none;
+  }
 }
 
 @keyframes place-detail-shimmer {
@@ -1161,8 +1227,16 @@
     order: 11;
   }
 
+  /* "Why travellers love this" and reviews are direct children of
+     `.place-detail__main`, which is `display: contents` here. Without their own
+     order they defaulted to 0 and jumped to the top of the page; they now sit
+
+  #place-reviews {
+    order: 13;
+  }
+
   .place-detail__aside > * {
-    order: 12;
+    order: 14;
   }
 
   /* Room for the sticky bottom CTA bar */
@@ -1219,7 +1293,7 @@
     min-height: 42px;
     padding: 10px 20px;
     border-radius: 12px;
-    background: var(--bv-forest, #065f46);
+    background: #166534;
     color: #fff;
     font-family: 'DM Sans', sans-serif;
     font-size: 13px;
@@ -1228,13 +1302,51 @@
   }
 
   .place-detail__mobile-cta__button:hover {
-    background: var(--bv-forest-ink, #0b2e22);
+    background: #14532d;
   }
 }
 
 @media (max-width: 600px) {
   .place-detail {
     padding-top: 76px;
+  }
+
+  .place-detail__side-card {
+    padding: 16px;
+    border-color: #e2ebe5;
+    border-radius: 14px;
+  }
+
+  .place-detail__side-card h2 {
+    margin-bottom: 9px;
+    font-size: 14px;
+  }
+
+  .place-detail__side-rows {
+    gap: 0;
+  }
+
+  .place-detail__side-rows > div {
+    grid-template-columns: 96px minmax(0, 1fr);
+    gap: 8px;
+    padding: 10px 0;
+    border-top: 1px solid #edf2ee;
+    font-size: 11px;
+  }
+
+  .place-detail__side-rows > div:first-child {
+    padding-top: 2px;
+    border-top: 0;
+  }
+
+  .place-detail__side-rows dd {
+    font-size: 13px;
+    text-align: left;
+    line-height: 1.45;
+  }
+
+  .place-detail__side-card--trust {
+    padding: 13px 14px;
   }
 
   .place-detail__crumbs {
@@ -1278,101 +1390,32 @@
 }
 
 /* ── Why travellers love this ─────────────────────────────────────────
-   The attributed Tripadvisor snapshot, rendered until Travio has reviews
-   of its own. Outside scores are never blended into the Travio mean. */
+   Mirrors the restaurant detail block: recent Travio reviews when they
+   exist, the attributed Tripadvisor snapshot until they do, and a CTA
+   when neither. Outside scores are never blended into the Travio mean. */
 
-.place-love__external {
-  display: grid;
-  grid-template-columns: 220px minmax(0, 1fr);
-  align-items: center;
-  gap: 24px;
-  padding: 10px 4px 2px;
-}
 
-.place-love__score {
-  display: grid;
-  justify-items: start;
-  gap: 5px;
-  padding: 20px;
-  border-radius: 16px;
-  background: #15803d;
-  color: #fff;
-}
 
-.place-love__score strong {
-  font-family: 'DM Sans', sans-serif;
-  font-size: 46px;
-  font-weight: 800;
-  line-height: 1;
-  letter-spacing: -0.05em;
-}
 
-.place-love__score span {
-  color: rgb(255 255 255 / 76%);
-  font-size: 11.5px;
-}
 
-.place-love__external h3,
-.place-love__empty h3 {
-  margin: 0 0 6px;
-  color: #101828;
-  font-family: 'DM Sans', sans-serif;
-  font-size: 18px;
-  font-weight: 800;
-  line-height: 1.2;
-}
 
-.place-love__external p,
-.place-love__empty p {
-  margin: 0 0 10px;
-  color: #667085;
-  font-size: 13px;
-  line-height: 1.6;
-}
 
-.place-love__external a,
-.place-love__empty a {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  color: #15803d;
-  font-size: 12.5px;
-  font-weight: 900;
-}
 
-.place-love__empty {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 14px 4px 2px;
-}
 
-.place-love__empty > svg {
-  flex: 0 0 auto;
-  color: #16a34a;
-}
 
-.place-love__empty a {
-  margin-left: auto;
-}
+
+
+
+
+
+
+
+
 
 @media (max-width: 860px) {
-  .place-love__external {
-    grid-template-columns: 1fr;
-    gap: 14px;
-  }
 
-  .place-love__score {
-    justify-items: center;
-    text-align: center;
-  }
 
-  .place-love__empty {
-    align-items: flex-start;
-    flex-wrap: wrap;
-  }
 
-  .place-love__empty a {
-    margin-left: 0;
-  }
+
+
 }

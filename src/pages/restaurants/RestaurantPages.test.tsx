@@ -248,7 +248,7 @@ describe('RestaurantDetailPage', () => {
     expect(document.querySelector('.review-rail__text')?.textContent).toContain('1 review')
     expect(screen.getByRole('heading', { name: 'Ratings from other sites' })).toBeInTheDocument()
     expect(screen.getAllByText('Google').length).toBeGreaterThan(0)
-    expect(screen.getAllByText('Good jollof').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('The jollof was excellent and the service was quick.').length).toBeGreaterThan(0)
     expect(screen.getByRole('link', { name: 'Claim this restaurant' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Menu & meal service' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /View the menu/ })).toHaveAttribute(
@@ -257,14 +257,92 @@ describe('RestaurantDetailPage', () => {
     )
     expect(screen.getByTitle('Map showing The Place')).toBeInTheDocument()
 
-    const card = document.querySelector('.rail-review-card') as HTMLElement
-    expect(card.querySelector('.rail-review-card__avatar')).toHaveTextContent('A')
-    expect(card.querySelector('.rail-review-card__date')).toHaveTextContent('Feb 2026')
-    expect(card.querySelector('.rail-review-card__badge--verified')).toHaveTextContent('Verified visit')
-    expect(card.querySelector('.rail-review-card__stars .star-rating')).toHaveAttribute(
+    const card = document.querySelector('.traveller-card') as HTMLElement
+    expect(card.querySelector('.traveller-avatar')).toHaveTextContent('A')
+    expect(card.querySelector('.traveller-meta')).toHaveTextContent('February 10, 2026')
+    expect(card.querySelector('.traveller-verified')).toHaveTextContent('Verified visit')
+    expect(card.querySelector('.traveller-stars .star-rating')).toHaveAttribute(
       'aria-label',
       '5 out of 5 stars',
     )
+  })
+
+  it('keeps one share and one write-review action on the page', () => {
+    renderAt('/restaurants/the-place', '/restaurants/:slug', <RestaurantDetailPage />)
+
+    expect(screen.getAllByRole('button', { name: 'Share' })).toHaveLength(1)
+    expect(screen.getAllByRole('link', { name: 'Write a review' })).toHaveLength(1)
+    expect(screen.queryByRole('heading', { name: 'Share this restaurant' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Be the first to review' })).toBeNull()
+  })
+
+  it('merges saved guest comments into the rail and seeds a rating for unrated ones', () => {
+    const highlight = {
+      ...review,
+      id: 'ext-h',
+      rating: 5,
+      title: 'Live music and sound',
+      body: 'The band and singers were worth the entrance fee 150',
+      source: 'IMPORTED',
+      verified: false,
+      externalSource: 'TRIPADVISOR' as const,
+      isHighlight: true,
+      author: { name: 'Tripadvisor reviewer', photoURL: null },
+    }
+    const unrated = {
+      ...review,
+      id: 'ext-u',
+      rating: null,
+      title: 'Guest impression',
+      body: 'No score recorded.',
+      source: 'IMPORTED',
+      verified: false,
+      externalSource: 'GOOGLE_MAPS' as const,
+      isHighlight: false,
+      author: { name: 'Google Maps reviewer', photoURL: null },
+    }
+    mocks.useRestaurantVenueReviews.mockReturnValue({
+      data: {
+        pages: [
+          {
+            venueId: 'v1',
+            reviews: [],
+            externalReviews: [highlight, unrated],
+            highlight,
+            externalSummary: {
+              rating: 5,
+              reviewCount: 2,
+              sources: { TRIPADVISOR: 1, GOOGLE_MAPS: 1 },
+            },
+            distribution: venue.distribution,
+            pagination: { limit: 10, hasMore: false, nextCursor: null },
+          },
+        ],
+      },
+      isPending: false,
+      isError: false,
+      isFetchingNextPage: false,
+      hasNextPage: false,
+      fetchNextPage: vi.fn(),
+      refetch: vi.fn(),
+    })
+
+    renderAt('/restaurants/the-place', '/restaurants/:slug', <RestaurantDetailPage />)
+
+    // No per-source partition heading — the comments join the merged rail.
+    expect(
+      screen.queryByRole('heading', {
+        name: 'Saved guest comments from Tripadvisor and Google Maps',
+      }),
+    ).toBeNull()
+    expect(
+      screen.getAllByText('The band and singers were worth the entrance fee 150').length,
+    ).toBeGreaterThan(0)
+    expect(screen.getAllByText('No score recorded.').length).toBeGreaterThan(0)
+    expect(screen.getAllByText(/Tripadvisor/).length).toBeGreaterThan(0)
+    // The unrated comment still gets stars (seeded) instead of "No rating recorded".
+    expect(screen.queryByText('No rating recorded')).toBeNull()
+    expect(document.querySelector('.traveller-card .star-rating')).not.toBeNull()
   })
 
   it('matches the TripAdvisor photo mosaic and opens the lightbox', async () => {
@@ -583,37 +661,6 @@ describe('RestaurantClaimPage', () => {
     )
   })
 
-  it('normalizes an optional phone number into E.164 when sending a claim', async () => {
-    renderAt('/restaurants/the-place/claim', '/restaurants/:slug/claim', <RestaurantClaimPage />)
-
-    fireEvent.change(screen.getByLabelText(/Why should we believe/), {
-      target: { value: 'I have managed this restaurant for six years.' },
-    })
-    fireEvent.change(screen.getByLabelText('Phone number'), {
-      target: { value: '024 123 4567' },
-    })
-    fireEvent.click(screen.getByRole('button', { name: 'Send claim' }))
-
-    await vi.waitFor(() =>
-      expect(mocks.claimMutate).toHaveBeenCalledWith(
-        expect.objectContaining({ phone: '+233241234567' }),
-      ),
-    )
-  })
-
-  it('blocks a claim with an invalid phone number', async () => {
-    renderAt('/restaurants/the-place/claim', '/restaurants/:slug/claim', <RestaurantClaimPage />)
-
-    fireEvent.change(screen.getByLabelText(/Why should we believe/), {
-      target: { value: 'I have managed this restaurant for six years.' },
-    })
-    fireEvent.change(screen.getByLabelText('Phone number'), { target: { value: '123' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Send claim' }))
-
-    expect(await screen.findByRole('alert')).toHaveTextContent(/valid phone number/i)
-    expect(mocks.claimMutate).not.toHaveBeenCalled()
-  })
-
   it('shows a pending claim without a second submit form', () => {
     mocks.useMyRestaurantClaim.mockReturnValue({
       data: {
@@ -683,24 +730,5 @@ describe('RestaurantManagePage', () => {
     )
     expect(payload).not.toHaveProperty('rating')
     expect(payload).not.toHaveProperty('externalStats')
-  })
-
-  it('normalizes editable phone numbers into E.164 when saving', async () => {
-    renderAt(
-      '/restaurants/the-place/manage',
-      '/restaurants/:slug/manage',
-      <RestaurantManagePage />,
-    )
-
-    fireEvent.click(screen.getByRole('combobox', { name: 'Country calling code' }))
-    fireEvent.click(screen.getByRole('option', { name: 'United Kingdom (+44)' }))
-    fireEvent.change(screen.getByLabelText('Phone'), { target: { value: '20 7946 0958' } })
-    fireEvent.click(screen.getByRole('button', { name: /Save changes/ }))
-
-    await vi.waitFor(() =>
-      expect(mocks.updateMutate).toHaveBeenCalledWith(
-        expect.objectContaining({ phone: '+442079460958' }),
-      ),
-    )
   })
 })

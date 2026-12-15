@@ -42,6 +42,7 @@ const defaultAttractionTours: unknown[] = [
   },
 ]
 let mockAttractionTours: unknown[] = defaultAttractionTours
+let mockPlaceScopedTours: unknown[] = []
 
 vi.mock('../../components/SEO', () => ({
   default: () => null,
@@ -49,6 +50,9 @@ vi.mock('../../components/SEO', () => ({
   buildBreadcrumbSchema: () => ({}),
 }))
 vi.mock('../../components/Footer', () => ({ default: () => <footer /> }))
+vi.mock('../../components/place-reviews/PlaceReviewsSection', () => ({
+  default: () => <div data-testid="place-reviews" />,
+}))
 vi.mock('../tour-detail/GalleryDialog', () => ({
   default: ({ open, initialIndex }: { open: boolean; initialIndex: number }) =>
     open ? <div data-testid="gallery-dialog">photo {initialIndex}</div> : null,
@@ -58,6 +62,7 @@ vi.mock('../../components/TourCard', () => ({ default: ({ title }: { title: stri
 vi.mock('../../hooks/usePlaces', () => ({
   usePlaceDetail: () => ({ data: mockDetail, isLoading: false, isError: false }),
 }))
+
 
 vi.mock('../../hooks/useHomepageSections', () => ({
   useAttractionTours: () => ({ data: mockAttractionTours }),
@@ -92,7 +97,7 @@ vi.mock('../../lib/placeHistory', () => ({
 }))
 
 vi.mock('../../hooks/useExpeditionTours', () => ({
-  useAllExpeditionTours: () => ({ data: { tours: [], placeScope: null } }),
+  useAllExpeditionTours: () => ({ data: { tours: mockPlaceScopedTours, placeScope: null } }),
 }))
 
 function renderPage() {
@@ -200,6 +205,51 @@ describe('PlaceDetailPage', () => {
     expect(screen.getByText('Book ahead in December.')).toBeInTheDocument()
   })
 
+  it('credits the hero photo, which the gallery list does not carry', () => {
+    // Most heroes are CC BY / CC BY-SA. The hero is excluded from the gallery
+    // query, so its attribution has to come from heroCredit/heroLicense —
+    // otherwise the place page publishes it uncredited.
+    mockDetail = {
+      ...detail,
+      place: {
+        ...detail.place,
+        heroImage: 'https://res.cloudinary.com/demo/places/ghana/kakum/01.jpg',
+        heroCredit: 'Boadu Emma / Wikimedia Commons',
+        heroLicense: 'CC BY-SA 4.0',
+        gallery: [],
+      },
+    }
+    renderPage()
+
+    expect(
+      screen.getByText(/Photos: Boadu Emma \/ Wikimedia Commons — CC BY-SA 4\.0/),
+    ).toBeInTheDocument()
+
+    mockDetail = detail
+  })
+
+  it('falls back to experiences near the place when no tour names it', () => {
+    // After the catalogue rebuild most places have no tour whose itinerary
+    // names them. The rail then uses the place-scoped listing (name/tags →
+    // radius → region) and must NOT keep claiming "Tours that include X".
+    mockAttractionTours = []
+    mockPlaceScopedTours = [{
+      id: 't9', title: 'Cape Coast & Kakum Day Trip', slug: 'cape-coast-kakum',
+      category: 'Nature & Wildlife', duration: '7 hours', features: '',
+      price: '$110', priceValue: 110, rating: '4.9', ratingValue: 4.9,
+      reviews: 88, location: 'Cape Coast, Ghana', image: '', photos: [],
+      source: 'expedition-go',
+    }]
+    mockDetail = detail
+    renderPage()
+
+    expect(screen.getByRole('heading', { name: 'Experiences near Kakum National Park' })).toBeInTheDocument()
+    expect(screen.getAllByTestId('tour-card').length).toBeGreaterThan(0)
+
+    mockAttractionTours = defaultAttractionTours
+    mockPlaceScopedTours = []
+  })
+
   it('hides visit blocks for a place the directory has no data for', () => {
     mockDetail = detail
     renderPage()
@@ -209,64 +259,13 @@ describe('PlaceDetailPage', () => {
     expect(screen.queryByText('Website')).toBeNull()
   })
 
-  it('shows the attributed Tripadvisor score with its listing link', () => {
-    mockDetail = {
-      ...detail,
-      place: {
-        ...detail.place,
-        visit: {
-          phone: null, email: null, website: null, address: null, postalCode: null,
-          hours: null, alternativeHours: null, hoursAdvisory: null, hoursStatus: null,
-          background: null, visitorNotes: null, accessNote: null, bookingNotes: null,
-          mapsUrl: null, social: null,
-          tripadvisor: {
-            rating: 4.4,
-            reviews: 447,
-            url: 'https://www.tripadvisor.com/Attraction_Review-g293797-d123-Reviews-Kakum.html',
-          },
-        },
-      },
-    }
+  it('keeps one reviews section and drops the look-alike love section', () => {
     renderPage()
 
-    expect(screen.getByRole('heading', { name: 'Why travellers love this' })).toBeInTheDocument()
-    expect(screen.getByText('4.4')).toBeInTheDocument()
-    expect(screen.getByText('447 reviews on Tripadvisor')).toBeInTheDocument()
-    expect(screen.getByText('A traveller favourite, according to Tripadvisor')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /Read on Tripadvisor/ })).toHaveAttribute(
-      'href',
-      'https://www.tripadvisor.com/Attraction_Review-g293797-d123-Reviews-Kakum.html',
-    )
-  })
-
-  it('does not link out when the directory has no Tripadvisor URL', () => {
-    mockDetail = {
-      ...detail,
-      place: {
-        ...detail.place,
-        visit: {
-          phone: null, email: null, website: null, address: null, postalCode: null,
-          hours: null, alternativeHours: null, hoursAdvisory: null, hoursStatus: null,
-          background: null, visitorNotes: null, accessNote: null, bookingNotes: null,
-          mapsUrl: null, social: null,
-          tripadvisor: { rating: 4.4, reviews: 447, url: null },
-        },
-      },
-    }
-    renderPage()
-
-    expect(screen.getByText('447 reviews on Tripadvisor')).toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: /Read on Tripadvisor/ })).toBeNull()
-  })
-
-  it('invites the first review when there is no Tripadvisor snapshot', () => {
-    mockDetail = detail
-    renderPage()
-
-    expect(screen.getByText('Be the first to put this place on the map')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Write a review' })).toHaveAttribute(
-      'href',
-      '/places/kakum-national-park/review',
-    )
+    expect(screen.queryByRole('heading', { name: 'Why travellers love this' })).toBeNull()
+    expect(screen.queryByText('Be the first to put this place on the map')).toBeNull()
+    expect(screen.queryByText('A traveller favourite, according to Tripadvisor')).toBeNull()
+    // The merged review rail is the single traveller-voice section now.
+    expect(screen.getByTestId('place-reviews')).toBeInTheDocument()
   })
 })

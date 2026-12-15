@@ -9,6 +9,8 @@ interface SectionHeadingProps {
   /** Render a trailing chevron next to "View all" (review rail design). */
   viewAllChevron?: boolean
   onViewAllClick?: () => void
+  /** Override the "View all" label (e.g. the review rail's "See all reviews →"). */
+  viewAllLabel?: string
   onScrollLeft?: () => void
   onScrollRight?: () => void
   disableLeft?: boolean
@@ -26,6 +28,7 @@ export default function SectionHeading({
   viewAllLink,
   viewAllChevron,
   onViewAllClick,
+  viewAllLabel,
   onScrollLeft,
   onScrollRight,
   disableLeft,
@@ -44,7 +47,7 @@ export default function SectionHeading({
         <div className="section-heading-actions">
           {viewAllLink && (
             <Link to={viewAllLink} className="section-view-all">
-              {t('sections.viewAll')}
+              {viewAllLabel ?? t('sections.viewAll')}
               {viewAllChevron && (
                 <svg
                   className="section-view-all__chevron"
@@ -64,7 +67,14 @@ export default function SectionHeading({
             </Link>
           )}
           {onViewAllClick && (
-            <button className="section-view-all" onClick={onViewAllClick}>{t('sections.viewAll')}</button>
+            <button
+              type="button"
+              className="section-view-all"
+              onClick={onViewAllClick}
+              aria-haspopup="dialog"
+            >
+              {viewAllLabel ?? t('sections.viewAll')}
+            </button>
           )}
           {(onScrollLeft || onScrollRight) && (
             <div className="section-arrows">

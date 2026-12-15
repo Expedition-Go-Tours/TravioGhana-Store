@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useState } from 'react'
+import { Fragment, useEffect, useMemo, useState, type MouseEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import {
   ArrowLeft,
@@ -11,13 +11,13 @@ import {
   Navigation,
   Share2,
   ShieldCheck,
-  Sparkles,
   Star,
 } from 'lucide-react'
 import SEO, { SITE_URL, buildBreadcrumbSchema } from '../../components/SEO'
 import Footer from '../../components/Footer'
 import { PlaceTagChips } from '../../components/PlaceCard'
 import GalleryDialog from '../tour-detail/GalleryDialog'
+import PlaceDetailSkeleton from '../../components/places/PlaceDetailSkeleton'
 import TourCard from '../../components/TourCard'
 import OptimizedImage from '../../components/shared/OptimizedImage'
 import NotFoundPage from '../NotFoundPage'
@@ -26,9 +26,11 @@ import { useAttractionTours, mapToTourCard } from '../../hooks/useHomepageSectio
 import { useAllExpeditionTours } from '../../hooks/useExpeditionTours'
 import type { TourCardData } from '../../hooks/useExpeditionTours'
 import { recordRecentPlace } from '../../lib/placeHistory'
+import PlaceReviewsSection from '../../components/place-reviews/PlaceReviewsSection'
+import { scrollToSection } from '../../lib/scrollToTop'
+import { prefetchLightboxImages } from '../../lib/prefetchImages'
 import { addressLines, parsePlaceHours, placeOpenStatus, usefulNotes } from '../../lib/placeVisitInfo'
 import { toPlaceWishlistItem, useOptionalWishlist } from '../../context/WishlistContext'
-import StarRating from '../../components/StarRating'
 import './PlaceDetailPage.css'
 
 const FALLBACK_IMAGE =
@@ -54,6 +56,7 @@ function websiteLabel(url: string) {
     return url
   }
 }
+
 
 /** Hours sharing a published source are shown plainly; the rest get a caveat. */
 function hoursCaveat(status: string | null) {
@@ -155,12 +158,32 @@ function SaveButton({ place }: { place: PlaceDetail['place'] }) {
   )
 }
 
+/** Route in-page links through the Lenis-aware scroller (native hash jumps
+ * are re-applied over by Lenis, so "#section" links appear to do nothing). */
+function handleInPageLink(event: MouseEvent<HTMLAnchorElement>, id: string) {
+  if (
+    event.defaultPrevented ||
+    event.button !== 0 ||
+    event.metaKey ||
+    event.ctrlKey ||
+    event.shiftKey ||
+    event.altKey
+  ) {
+    return
+  }
+  event.preventDefault()
+  scrollToSection(id)
+  window.history.replaceState(null, '', `#${id}`)
+}
+
 function PlaceGallery({
   place,
   gallery = [],
 }: {
   place: PlaceDetail['place']
   gallery?: { url: string; credit: string | null; license: string | null }[]
+  heroCredit?: string | null
+  heroLicense?: string | null
 }) {
   const images = useMemo(() => {
     // Only the place's own photos: the hero plus its attached gallery media.
@@ -173,9 +196,24 @@ function PlaceGallery({
     return [...new Set(all)]
   }, [gallery, place.heroImage])
 
+  // Warm the viewer's full-size photos while idle: the first "next" click then
+  // paints from cache instead of starting a fresh CDN request.
+  useEffect(() => prefetchLightboxImages(images), [images])
+
   const credits = useMemo(() => {
     const seen = new Set<string>()
     const lines: string[] = []
+    // The hero is not part of `gallery`, so its credit is added first. Every
+    // CC BY / CC BY-SA hero needs this line; without it the photo is unattributed.
+    const heroLabel = place.heroCredit
+      ? place.heroLicense
+        ? `${place.heroCredit} — ${place.heroLicense}`
+        : place.heroCredit
+      : null
+    if (heroLabel) {
+      seen.add(heroLabel)
+      lines.push(heroLabel)
+    }
     for (const item of gallery) {
       const credit = item.credit?.trim()
       const license = item.license?.trim()
@@ -186,7 +224,7 @@ function PlaceGallery({
       }
     }
     return lines
-  }, [gallery])
+  }, [gallery, place.heroCredit, place.heroLicense])
 
   const [galleryOpen, setGalleryOpen] = useState(false)
   const [galleryIndex, setGalleryIndex] = useState(0)
@@ -364,6 +402,7 @@ export default function PlaceDetailPage() {
   const { slug } = useParams<{ slug: string }>()
   const { data, isLoading, isError } = usePlaceDetail(slug)
   const place = data?.place ?? null
+
   const cityPlace = place ? isCityPlace(place) : false
 
   // Sticky anchor-nav tabs. Only the sections that render are listed, so the
@@ -417,37 +456,43 @@ export default function PlaceDetailPage() {
       category: place.category,
       placeType: place.placeType,
       avgRating: place.avgRating,
+      reviewAvgRating: place.reviewAvgRating ?? null,
+      reviewCount: place.reviewCount ?? 0,
+      tripadvisorRating: place.visit?.tripadvisor?.rating ?? null,
+      tripadvisorReviewCount: place.visit?.tripadvisor?.reviews ?? null,
+      startingPrice: place.startingPrice ?? null,
+      tourCount: place.tourCount ?? 0,
+      about: place.about ?? null,
+      tags: place.tags ?? [],
     })
   }, [place])
 
   // Attractions use the direct "tours that include this place" association.
   const { data: attractionTours } = useAttractionTours(!cityPlace && place ? place.name : null, 12)
-  // Cities use the server's place scope for their tours section.
+  // Memoised so the rail below does not rebuild on every render while the
+  // request is still in flight (`?? []` would hand out a fresh array each time).
+  const directTours = useMemo(() => attractionTours ?? [], [attractionTours])
+
+  // A place with no tour that names it falls back to the same place-scoped
+  // listing the city pages use: /expedition/tours?place=<name> resolves the
+  // place, matches name/tags/itinerary, then widens to a radius band and the
+  // region (placeListing.js). That is the "tours near the place, or tours that
+  // fit its theme" rail — and it is why the heading changes: the section must
+  // not claim a visit that no itinerary makes.
+  const usingNearbyFallback = !cityPlace && !!place && directTours.length === 0
   const { data: placeScoped } = useAllExpeditionTours({
     q: place?.name ?? '',
-    enabled: !!place && cityPlace,
+    enabled: !!place && (cityPlace || usingNearbyFallback),
   })
 
   const includingTours = useMemo<TourCardData[]>(() => {
     if (!place) return []
     if (cityPlace) return (placeScoped?.tours ?? []).slice(0, 9)
-    return (attractionTours ?? []).map(mapToTourCard).slice(0, 9)
-  }, [attractionTours, cityPlace, place, placeScoped])
+    if (directTours.length) return directTours.map(mapToTourCard).slice(0, 9)
+    return (placeScoped?.tours ?? []).slice(0, 9)
+  }, [cityPlace, directTours, place, placeScoped])
 
-  if (isLoading) {
-    return (
-      <>
-        <div className="place-detail place-detail--loading" aria-busy="true">
-          <div className="place-detail__inner">
-            <div className="place-detail__skeleton place-detail__skeleton--crumb" />
-            <div className="place-detail__skeleton place-detail__skeleton--title" />
-            <div className="place-detail__skeleton place-detail__skeleton--gallery" />
-          </div>
-        </div>
-        <Footer />
-      </>
-    )
-  }
+  if (isLoading) return <PlaceDetailSkeleton />
 
   if (isError || !place) return <NotFoundPage />
 
@@ -523,6 +568,9 @@ export default function PlaceDetailPage() {
       : {}),
   }
 
+  // Review mean once reviews exist; tour-derived rating until then.
+  const displayRating = place.reviewCount && place.reviewAvgRating != null ? place.reviewAvgRating : place.avgRating
+
   return (
     <>
       <SEO
@@ -563,14 +611,20 @@ export default function PlaceDetailPage() {
                 {place.category && <span className="place-detail__badge">{place.category}</span>}
               </div>
               <div className="place-detail__meta">
-                {place.avgRating != null && place.avgRating > 0 && (
+                {displayRating != null && displayRating > 0 && (
                   <span className="place-detail__rating">
                     <Star size={15} aria-hidden="true" />
-                    <strong>{place.avgRating.toFixed(1)}</strong>
-                    {place.visit?.tripadvisor?.reviews != null && (
+                    <strong>{displayRating.toFixed(1)}</strong>
+                    {place.reviewCount ? (
                       <span className="place-detail__rating-count">
-                        ({place.visit.tripadvisor.reviews.toLocaleString()})
+                        ({place.reviewCount.toLocaleString()} Travio {place.reviewCount === 1 ? 'review' : 'reviews'})
                       </span>
+                    ) : (
+                      place.visit?.tripadvisor?.reviews != null && (
+                        <span className="place-detail__rating-count">
+                          ({place.visit.tripadvisor.reviews.toLocaleString()})
+                        </span>
+                      )
                     )}
                   </span>
                 )}
@@ -606,6 +660,7 @@ export default function PlaceDetailPage() {
               <a
                 key={id}
                 href={`#${id}`}
+                onClick={(event) => handleInPageLink(event, id)}
                 className={activeSection === id ? 'is-active' : undefined}
                 aria-current={activeSection === id ? 'location' : undefined}
               >
@@ -702,7 +757,11 @@ export default function PlaceDetailPage() {
                 <div className="place-detail__section-head">
                   <div>
                     <h2 id="place-tours-title">
-                      {cityPlace ? 'Nearby tours' : `Tours that include ${place.name}`}
+                      {cityPlace
+                        ? 'Nearby tours'
+                        : usingNearbyFallback && includingTours.length > 0
+                          ? `Experiences near ${place.name}`
+                          : `Tours that include ${place.name}`}
                     </h2>
                   </div>
                 </div>
@@ -764,51 +823,7 @@ export default function PlaceDetailPage() {
                 </section>
               )}
 
-              <section className="place-detail__section place-love" aria-labelledby="why-love">
-                <div className="place-detail__section-head">
-                  <div>
-                    <span className="place-detail__eyebrow">Traveller sentiment</span>
-                    <h2 id="why-love">Why travellers love this</h2>
-                  </div>
-                </div>
-
-                {visit?.tripadvisor ? (
-                  // Outside scores stay outside: the star, the count and the
-                  // link are Tripadvisor's, never blended into Travio's mean.
-                  <div className="place-love__external">
-                    <div className="place-love__score">
-                      <strong>{visit.tripadvisor.rating.toFixed(1)}</strong>
-                      <StarRating value={visit.tripadvisor.rating} size={18} />
-                      <span>
-                        {visit.tripadvisor.reviews != null
-                          ? `${visit.tripadvisor.reviews.toLocaleString()} reviews on Tripadvisor`
-                          : 'Rated on Tripadvisor'}
-                      </span>
-                    </div>
-                    <div>
-                      <h3>A traveller favourite, according to Tripadvisor</h3>
-                      <p>
-                        We keep outside scores separate from Travio ratings. Read the full review
-                        history on Tripadvisor while our own traveller reviews build.
-                      </p>
-                      {visit.tripadvisor.url && (
-                        <a href={visit.tripadvisor.url} target="_blank" rel="noreferrer">
-                          Read on Tripadvisor <ExternalLink size={13} aria-hidden="true" />
-                        </a>
-                      )}
-                    </div>
-                  </div>
-                ) : (
-                  <div className="place-love__empty">
-                    <Sparkles size={20} aria-hidden="true" />
-                    <div>
-                      <h3>Be the first to put this place on the map</h3>
-                      <p>Share a visit and help the next traveller choose well.</p>
-                    </div>
-                    <Link to={`/places/${place.slug}/review`}>Write a review</Link>
-                  </div>
-                )}
-              </section>
+              <PlaceReviewsSection slug={place.slug} />
 
             </div>
             <aside className="place-detail__aside" aria-label="Plan your visit">
@@ -821,6 +836,11 @@ export default function PlaceDetailPage() {
                 </p>
                 <a
                   href={includingTours.length > 0 ? '#place-tours' : '/tours'}
+                  onClick={
+                    includingTours.length > 0
+                      ? (event) => handleInPageLink(event, 'place-tours')
+                      : undefined
+                  }
                   className="place-detail__side-button place-detail__side-button--primary"
                 >
                   {includingTours.length > 0 ? 'See options' : 'See all tours'}
@@ -970,6 +990,11 @@ export default function PlaceDetailPage() {
           </div>
           <a
             href={includingTours.length > 0 ? '#place-tours' : '/tours'}
+            onClick={
+              includingTours.length > 0
+                ? (event) => handleInPageLink(event, 'place-tours')
+                : undefined
+            }
             className="place-detail__mobile-cta__button"
           >
             {includingTours.length > 0 ? 'View tours' : 'Browse all tours'}

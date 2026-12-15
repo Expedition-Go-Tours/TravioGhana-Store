@@ -25,7 +25,6 @@ import {
   Phone,
   Share2,
   ShieldCheck,
-  Sparkles,
   Sun,
   Users,
   UtensilsCrossed,
@@ -209,6 +208,7 @@ function formatHours(hours: Record<string, unknown> | null): { day: string; valu
     .filter((row) => row.value)
 }
 
+
 export default function RestaurantDetailPage() {
   const { slug = '' } = useParams<{ slug: string }>()
   const [searchParams, setSearchParams] = useSearchParams()
@@ -332,20 +332,25 @@ export default function RestaurantDetailPage() {
   // Warm the photo viewer while idle so "next" in full screen paints from
   // cache, matching the tours gallery.
   useEffect(() => prefetchLightboxImages(images), [images])
+  const firstReviewsPage = reviewsQuery.data?.pages?.[0] ?? null
+  const externalReviews = firstReviewsPage?.externalReviews ?? []
   const reviews = useMemo(
-    () => reviewsQuery.data?.pages.flatMap((page) => page.reviews) ?? [],
+    () => [
+      ...(reviewsQuery.data?.pages.flatMap((page) => page.reviews) ?? []),
+      ...(reviewsQuery.data?.pages?.[0]?.sampleReviews ?? []),
+    ],
     [reviewsQuery.data],
   )
-  const railReviews = useMemo(() => reviews.map(toRailReview), [reviews])
+  // One flat list — external paraphrases + Travio reviews + samples.
+  const railReviews = useMemo(
+    () => [...externalReviews, ...reviews].map(toRailReview),
+    [externalReviews, reviews],
+  )
   const hours = formatHours(venue?.hours ?? null)
   const todayLabel = new Date().toLocaleDateString('en-GB', { weekday: 'long' })
   const todayHours = hours.find((row) => row.day === todayLabel) ?? null
   const isManager = Boolean(claimQuery.data?.membership)
 
-  const recentLoved = useMemo(
-    () => reviews.filter((review) => review.rating != null && review.rating >= 4).slice(0, 3),
-    [reviews],
-  )
 
   const reviewPhotos = useMemo(() => {
     const seen = new Set<string>()
@@ -366,7 +371,6 @@ export default function RestaurantDetailPage() {
     return rows.filter((row) => row.id !== venue?.id).slice(0, 4)
   }, [nearbyQuery.data, venue?.id])
 
-  const external = venue?.externalStats[0] ?? null
   if (venueQuery.isPending) {
     return <RestaurantDetailSkeleton />
   }
@@ -407,7 +411,6 @@ export default function RestaurantDetailPage() {
     setSearchParams(next, { replace: true })
   }
 
-  const externalLabel = external ? sourceLabel(external.source) : ''
   return (
     <div className="restaurants-page">
       <SEO
@@ -810,53 +813,6 @@ export default function RestaurantDetailPage() {
               </section>
             )}
 
-            <section className="rvd-section rvd-love" aria-labelledby="why-love">
-              <div className="rvd-section__heading">
-                <h2 id="why-love">Why diners love this</h2>
-              </div>
-
-              {recentLoved.length > 0 ? (
-                <div className="rvd-love__rail">
-                  {recentLoved.map((review) => (
-                    <article key={review.id} className="rvd-love__card">
-                      <StarRating value={review.rating ?? 0} size={14} />
-                      <h3>{review.title || 'A recent visit'}</h3>
-                      <p>{review.body}</p>
-                      <span>{review.author.name ?? 'Travio diner'}</span>
-                    </article>
-                  ))}
-                </div>
-              ) : external ? (
-                <div className="rvd-love__external">
-                  <div className="rvd-love__score">
-                    <strong>{external.rating?.toFixed(1) ?? '—'}</strong>
-                    <StarRating value={external.rating ?? 0} size={18} />
-                    <span>{external.reviewCount.toLocaleString()} reviews on {externalLabel}</span>
-                  </div>
-                  <div>
-                    <h3>A local favourite, according to {externalLabel}</h3>
-                    <p>
-                      We keep outside scores separate from Travio ratings. Read the full review history on{' '}
-                      {externalLabel} while our own diner reviews build.
-                    </p>
-                    {external.productUrl && (
-                      <a href={external.productUrl} target="_blank" rel="noreferrer">
-                        Read on {externalLabel} <ExternalLink size={13} aria-hidden="true" />
-                      </a>
-                    )}
-                  </div>
-                </div>
-              ) : (
-                <div className="rvd-love__empty">
-                  <Sparkles size={20} aria-hidden="true" />
-                  <div>
-                    <h3>Be the first to put this place on the map</h3>
-                    <p>Share a visit and help the next diner choose well.</p>
-                  </div>
-                  <Link to={`/restaurants/${venue.slug}/review`}>Write a review</Link>
-                </div>
-              )}
-            </section>
 
             <section className="rvd-section" id="location">
               <div className="rvd-section__heading">
@@ -929,21 +885,12 @@ export default function RestaurantDetailPage() {
                     <h3>No Travio reviews yet</h3>
                     <p>This table is waiting for its first diner story.</p>
                   </div>
-                  <Link to={`/restaurants/${venue.slug}/review`}>Be the first to review</Link>
                 </div>
               ) : (
                 <ReviewCarousel
                   reviews={railReviews}
                   rating={venue.rating ?? null}
                   reviewCount={venue.reviewCount ?? railReviews.length}
-                  action={
-                    <Link
-                      className="rvd-button rvd-button--small"
-                      to={`/restaurants/${venue.slug}/review`}
-                    >
-                      <PenLine size={15} aria-hidden="true" /> Write a review
-                    </Link>
-                  }
                 />
               )}
             </section>
@@ -983,20 +930,6 @@ export default function RestaurantDetailPage() {
           </div>
 
           <aside className="rvd-sidebar">
-            <section className="rvd-side-card rvd-side-card--cta">
-              <h2>Share this restaurant</h2>
-              <p>Been here? Your visit helps the next diner choose well.</p>
-              <button className="rvd-side-button" type="button" onClick={() => void share()}>
-                <Share2 size={15} aria-hidden="true" /> Share
-              </button>
-              <Link
-                className="rvd-side-button rvd-side-button--primary"
-                to={`/restaurants/${venue.slug}/review`}
-              >
-                <PenLine size={15} aria-hidden="true" /> Write a review
-              </Link>
-            </section>
-
             <section className="rvd-side-card" id="hours">
               <div className="rvd-side-card__head">
                 <h2>Hours</h2>
