@@ -11,7 +11,7 @@ const CARD_WIDTH = 295
 const GAP = 16
 
 /**
- * "Tours Near You" — the tours counterpart of "Places Nearby" and
+ * "Experiences Near You" — the tours counterpart of "Places Nearby" and
  * "Restaurants Near You". The row measures from the traveller's shared
  * coordinates when there are one, otherwise the city their network address
  * points at. No location picker and no permission prompt.
@@ -64,7 +64,7 @@ export default function ToursNearYouSection() {
       <div className="toursnear-container">
         <div className="toursnear-viewport">
           <SectionHeading
-            title={t('sections.toursNearYou', { defaultValue: 'Tours Near You' })}
+            title={t('sections.toursNearYou', { defaultValue: 'Experiences Near You' })}
             viewAllLink={`/tours?near=${encodeURIComponent(near.city)}`}
             onScrollLeft={() => scroll('left')}
             onScrollRight={() => scroll('right')}
