@@ -66,7 +66,7 @@ export default function HomePage() {
   return (
     <SellOutProvider tours={homepage?.sellOut ?? []}>
       <SEO
-        description="Discover the best tours, activities and things to do in Ghana. Compare and book unforgettable experiences from trusted local providers on Travio Ghana."
+        description="Discover the best things to do in Ghana. Compare and book unforgettable experiences, explore top attractions and find restaurants near you."
         keywords="Ghana tours, things to do in Ghana, Ghana experiences, Accra tours, Cape Coast tours, Ghana safari, Ghana food tour, Ghana cultural tour, West Africa tours, African vacation, Ghana travel"
         jsonLd={[
           buildWebSiteSchema(),
