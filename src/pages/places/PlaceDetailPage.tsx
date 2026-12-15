@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useState, type MouseEvent } from 'react'
+import { useEffect, useMemo, useState, type MouseEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import {
   ArrowLeft,
@@ -32,7 +32,7 @@ import { recordRecentPlace } from '../../lib/placeHistory'
 import PlaceReviewsSection from '../../components/place-reviews/PlaceReviewsSection'
 import { scrollToSection } from '../../lib/scrollToTop'
 import { prefetchLightboxImages } from '../../lib/prefetchImages'
-import { addressLines, parsePlaceHours, placeOpenStatus, usefulNotes } from '../../lib/placeVisitInfo'
+import { parsePlaceHours, placeOpenStatus, usefulNotes } from '../../lib/placeVisitInfo'
 import { toPlaceWishlistItem, useOptionalWishlist } from '../../context/WishlistContext'
 import './PlaceDetailPage.css'
 
@@ -566,7 +566,6 @@ export default function PlaceDetailPage() {
       text,
     }))
   })()
-  const address = addressLines(visit?.address)
   const canonical = `${SITE_URL}/places/${place.slug}`
   const breadcrumb = [
     { name: 'Home', url: `${SITE_URL}/` },
@@ -822,60 +821,6 @@ export default function PlaceDetailPage() {
               </section>
 
 
-              {(mapHref || visit?.address) && (
-                <section className="place-detail__section place-detail__location" id="place-location" aria-labelledby="place-location-title">
-                  <div className="place-detail__section-head">
-                    <div>
-                      <span className="place-detail__eyebrow">Getting there</span>
-                      <h2 id="place-location-title">Location</h2>
-                    </div>
-                  </div>
-                  <div className="place-detail__location-grid">
-                    <div className="place-detail__map">
-                      {place.latitude != null && place.longitude != null ? (
-                        <iframe
-                          title={`Map showing ${place.name}`}
-                          src={mapPreviewUrl(place.latitude, place.longitude)}
-                          loading="lazy"
-                          referrerPolicy="no-referrer-when-downgrade"
-                        />
-                      ) : (
-                        <div className="place-detail__map-empty">
-                          <MapPin size={24} aria-hidden="true" />
-                          <strong>Map pin coming soon</strong>
-                          <span>{address[0] || location}</span>
-                        </div>
-                      )}
-                    </div>
-                    <div className="place-detail__location-copy">
-                      <span className="place-detail__eyebrow">Find your way</span>
-                      <strong>
-                        {address.length > 0
-                          ? address.map((line, index) => (
-                              <Fragment key={line}>
-                                {index > 0 && <br />}
-                                {line}
-                              </Fragment>
-                            ))
-                          : place.name}
-                      </strong>
-                      <p>{location}</p>
-                      {mapHref && (
-                        <div className="place-detail__location-actions">
-                          <a
-                            className="place-detail__side-button place-detail__side-button--small"
-                            href={mapHref}
-                            target="_blank"
-                            rel="noreferrer"
-                          >
-                            <Navigation size={14} aria-hidden="true" /> Open in Google Maps
-                          </a>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                </section>
-              )}
 
               <PlaceReviewsSection slug={place.slug} />
 
@@ -1044,6 +989,42 @@ export default function PlaceDetailPage() {
                       </a>
                     ))}
                   </div>
+                )}
+              </section>
+
+
+              <section
+                className="place-detail__side-card place-detail__side-card--location"
+                id="place-location"
+                aria-labelledby="place-location-card-title"
+              >
+                <h2 id="place-location-card-title">Location</h2>
+                <div className="place-detail__map-square">
+                  {place.latitude != null && place.longitude != null ? (
+                    <iframe
+                      title={`Map showing ${place.name}`}
+                      src={mapPreviewUrl(place.latitude, place.longitude)}
+                      loading="lazy"
+                      referrerPolicy="no-referrer-when-downgrade"
+                    />
+                  ) : (
+                    <div className="place-detail__map-empty">
+                      <MapPin size={22} aria-hidden="true" />
+                      <strong>Map pin coming soon</strong>
+                    </div>
+                  )}
+                </div>
+                <strong className="place-detail__location-name">{place.name}</strong>
+                {location && <p className="place-detail__location-sub">{location}</p>}
+                {mapHref && (
+                  <a
+                    className="place-detail__side-button place-detail__side-button--small place-detail__location-link"
+                    href={mapHref}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    <Navigation size={14} aria-hidden="true" /> Open in Google Maps
+                  </a>
                 )}
               </section>
 
