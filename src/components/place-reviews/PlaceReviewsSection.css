@@ -21,12 +21,12 @@
 }
 
 .prv-button--primary {
-  background: var(--bv-forest, #065f46);
+  background: #166534;
   color: #fff;
 }
 
 .prv-button--primary:hover {
-  background: var(--bv-forest-ink, #0b2e22);
+  background: #14532d;
 }
 
 .prv-button--secondary {

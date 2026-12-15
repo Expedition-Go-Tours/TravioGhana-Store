@@ -151,13 +151,13 @@ a.rvd-meta-item:hover {
 }
 
 .rvd-button--primary {
-  background: var(--bv-forest, #065f46);
+  background: #166534;
   box-shadow: 0 8px 20px -10px rgb(6 95 70 / 55%);
   color: #fff;
 }
 
 .rvd-button--primary:hover {
-  background: var(--bv-forest-ink, #0b2e22);
+  background: #14532d;
 }
 
 .rvd-button--quiet {
@@ -169,7 +169,7 @@ a.rvd-meta-item:hover {
 .rvd-button--small {
   min-height: 38px;
   padding: 8px 14px;
-  background: var(--bv-forest, #065f46);
+  background: #166534;
   color: #fff;
   font-size: 12.5px;
 }
@@ -1071,7 +1071,7 @@ a.rvd-meta-item:hover {
   padding: 7px 12px;
   border: 0;
   border-radius: 999px;
-  background: var(--bv-forest, #065f46);
+  background: #166534;
   color: #fff;
   cursor: pointer;
   font: inherit;
@@ -1128,7 +1128,7 @@ a.rvd-meta-item:hover {
   flex: 0 0 auto;
   padding: 9px 15px;
   border-radius: 999px;
-  background: var(--bv-forest, #065f46);
+  background: #166534;
   color: #fff;
   font-size: 12.5px;
   font-weight: 800;
@@ -1271,12 +1271,12 @@ a.rvd-meta-item:hover {
 
 .rvd-owner-band .rvd-button {
   flex: 0 0 auto;
-  background: var(--bv-forest, #065f46);
+  background: #166534;
   color: #fff;
 }
 
 .rvd-owner-band .rvd-button:hover {
-  background: var(--bv-forest-ink, #0b2e22);
+  background: #14532d;
 }
 
 .rvd-nearby__rail {
@@ -1937,13 +1937,13 @@ a.rvd-meta-item:hover {
 }
 
 .rvd-side-button--primary {
-  background: var(--bv-forest, #065f46);
+  background: #166534;
   border-color: var(--bv-forest, #065f46);
   color: #fff;
 }
 
 .rvd-side-button--primary:hover {
-  background: var(--bv-forest-ink, #0b2e22);
+  background: #14532d;
   border-color: var(--bv-forest-ink, #0b2e22);
   color: #fff;
 }
@@ -2087,7 +2087,7 @@ a.rvd-meta-item:hover {
   gap: 6px;
   padding: 9px 17px;
   border-radius: 999px;
-  background: var(--bv-forest, #065f46);
+  background: #166534;
   color: #fff;
   font-size: 12.5px;
   font-weight: 900;

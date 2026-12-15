@@ -224,7 +224,7 @@
   flex: 0 0 auto;
   place-items: center;
   border-radius: 50%;
-  background: var(--bv-forest, #065f46);
+  background: #166534;
   color: #fff;
   font-family: var(--font-heading, 'Manrope', sans-serif);
   font-size: 12px;
@@ -372,7 +372,7 @@ label + .rvo-row {
   padding: 12px 28px;
   border: 0;
   border-radius: 999px;
-  background: var(--bv-forest, #065f46);
+  background: #166534;
   color: #fff;
   cursor: pointer;
   font: inherit;
@@ -383,7 +383,7 @@ label + .rvo-row {
 }
 
 .rvo-submit button:hover {
-  background: var(--bv-forest-ink, #0b2e22);
+  background: #14532d;
   transform: translateY(-1px);
 }
 
@@ -600,7 +600,7 @@ label + .rvo-row {
   padding: 9px 18px;
   border: 0;
   border-radius: 999px;
-  background: var(--bv-forest, #065f46);
+  background: #166534;
   color: #fff;
   cursor: pointer;
   font: inherit;
@@ -681,7 +681,7 @@ label + .rvo-row {
   padding: 10px 24px;
   border: 0;
   border-radius: 999px;
-  background: var(--bv-forest, #065f46);
+  background: #166534;
   color: #fff;
   cursor: pointer;
   font: inherit;

@@ -329,7 +329,7 @@
   padding: 9px 18px;
   border: 0;
   border-radius: 999px;
-  background: var(--bv-forest, #065f46);
+  background: #166534;
   color: #fff;
   cursor: pointer;
   font-family: var(--font-body, 'DM Sans', sans-serif);
@@ -339,7 +339,7 @@
 }
 
 .places-results__search-submit:hover {
-  background: var(--bv-forest-ink, #0b2e22);
+  background: #14532d;
 }
 
 .places-results__layout {
@@ -453,7 +453,7 @@
 
 .places-filter-pill.active {
   border-color: #065f46;
-  background: #065f46;
+  background: #166534;
   color: #fff;
 }
 
@@ -527,7 +527,7 @@
 
 .places-collection-chip.active {
   border-color: #15803d;
-  background: #15803d;
+  background: #166534;
   color: #fff;
 }
 
@@ -568,7 +568,7 @@
   height: 19px;
   padding: 0 5px;
   border-radius: 999px;
-  background: #065f46;
+  background: #166534;
   color: #fff;
   font-size: 10.5px;
   font-weight: 800;
@@ -687,7 +687,7 @@
 
 .places-pagination__page.active {
   border-color: #065f46;
-  background: #065f46;
+  background: #166534;
   color: #fff;
 }
 
@@ -746,7 +746,7 @@
   padding: 9px 16px;
   border: 0;
   border-radius: 999px;
-  background: #15803d;
+  background: #166534;
   color: #fff;
   cursor: pointer;
   font-family: inherit;
@@ -851,7 +851,7 @@
   padding: 10px 16px;
   border: 0;
   border-radius: 999px;
-  background: #065f46;
+  background: #166534;
   color: #fff;
   cursor: pointer;
   font-family: var(--font-body, 'DM Sans', sans-serif);
@@ -860,7 +860,7 @@
 }
 
 .places-filter-drawer__apply:hover {
-  background: #0b2e22;
+  background: #14532d;
 }
 
 /* ── Skeletons ───────────────────────────────────────────────────────────
@@ -1041,7 +1041,7 @@
   padding: 9px 16px;
   border: 0;
   border-radius: 999px;
-  background: var(--bv-forest, #065f46);
+  background: #166534;
   color: #fff;
   cursor: pointer;
   font-size: 13px;
@@ -1049,7 +1049,7 @@
 }
 
 .places-error button:hover {
-  background: var(--bv-forest-ink, #0b2e22);
+  background: #14532d;
 }
 
 @keyframes places-shimmer {

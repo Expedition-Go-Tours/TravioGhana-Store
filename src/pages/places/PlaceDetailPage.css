@@ -174,13 +174,13 @@
 }
 
 .place-detail__action--primary {
-  background: var(--bv-forest, #065f46);
+  background: #166534;
   box-shadow: none;
   color: #fff;
 }
 
 .place-detail__action--primary:hover {
-  background: var(--bv-forest-ink, #0b2e22);
+  background: #14532d;
   box-shadow: none;
   color: #fff;
 }
@@ -673,7 +673,7 @@
   margin-left: auto;
   padding: 9px 15px;
   border-radius: 999px;
-  background: var(--bv-forest, #065f46);
+  background: #166534;
   color: #fff;
   font-family: 'DM Sans', sans-serif;
   font-size: 12.5px;
@@ -682,7 +682,7 @@
 }
 
 .place-detail__empty-tours a:hover {
-  background: var(--bv-forest-ink, #0b2e22);
+  background: #14532d;
 }
 
 /* ── Inline text button (e.g. "See all hours") ────────────────────────── */
@@ -824,13 +824,13 @@
 }
 
 .place-detail__side-button--primary {
-  background: var(--bv-forest, #065f46);
+  background: #166534;
   box-shadow: none;
   color: #fff;
 }
 
 .place-detail__side-button--primary:hover {
-  background: var(--bv-forest-ink, #0b2e22);
+  background: #14532d;
   box-shadow: none;
   color: #fff;
 }
@@ -839,14 +839,14 @@
   width: auto;
   min-height: 38px;
   padding: 8px 14px;
-  background: var(--bv-forest, #065f46);
+  background: #166534;
   box-shadow: none;
   color: #fff;
   font-size: 12.5px;
 }
 
 .place-detail__side-button--small:hover {
-  background: var(--bv-forest-ink, #0b2e22);
+  background: #14532d;
   box-shadow: none;
   color: #fff;
 }
@@ -1297,7 +1297,7 @@
     min-height: 42px;
     padding: 10px 20px;
     border-radius: 12px;
-    background: var(--bv-forest, #065f46);
+    background: #166534;
     color: #fff;
     font-family: 'DM Sans', sans-serif;
     font-size: 13px;
@@ -1306,7 +1306,7 @@
   }
 
   .place-detail__mobile-cta__button:hover {
-    background: var(--bv-forest-ink, #0b2e22);
+    background: #14532d;
   }
 }
 
