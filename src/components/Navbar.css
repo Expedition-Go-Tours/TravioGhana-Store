@@ -401,13 +401,11 @@ body:has(.story-detail) .navbar-compact-search {
   color: #179237;
   text-decoration: none;
   cursor: pointer;
-  box-shadow: 0 1px 3px rgba(23, 146, 55, 0.14);
-  transition: background 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease;
+  transition: background 0.2s ease, transform 0.15s ease;
 }
 
 .nav-list-experience:hover {
   background: rgba(23, 146, 55, 0.14);
-  box-shadow: 0 4px 10px rgba(23, 146, 55, 0.2);
 }
 
 .nav-list-experience:active {

@@ -36,7 +36,6 @@
 .vertical-switch__option--active,
 .vertical-switch__option--active:hover {
   background: var(--bv-accent);
-  box-shadow: 0 2px 8px rgba(22, 163, 74, 0.28);
   color: #fff;
 }
 

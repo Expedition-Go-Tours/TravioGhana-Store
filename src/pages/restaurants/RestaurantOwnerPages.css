@@ -378,7 +378,6 @@ label + .rvo-row {
   font: inherit;
   font-size: 13.5px;
   font-weight: 900;
-  box-shadow: 0 16px 30px -22px rgb(6 95 70 / 75%);
   transition: transform 140ms ease, background 140ms ease;
 }
 
