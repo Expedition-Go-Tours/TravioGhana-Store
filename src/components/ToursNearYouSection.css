@@ -1,0 +1,76 @@
+.toursnear-section {
+  padding: 45px 0;
+  background: #fff;
+}
+
+.toursnear-container {
+  max-width: 100%;
+  margin: 0 auto;
+  padding: 0 32px;
+  position: relative;
+}
+
+.toursnear-viewport {
+  max-width: calc(295px * 5 + 16px * 4);
+  margin: 0 auto;
+}
+
+.toursnear-clip {
+  overflow: hidden;
+}
+
+.toursnear-carousel {
+  display: flex;
+  gap: 16px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+  align-items: stretch;
+  padding: 4px 0 8px;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.toursnear-carousel::-webkit-scrollbar {
+  display: none;
+}
+
+.toursnear-card-wrap {
+  width: 295px;
+  min-width: 295px;
+  flex-shrink: 0;
+  display: flex;
+  align-self: stretch;
+  scroll-snap-align: start;
+}
+
+.toursnear-card-wrap > * {
+  width: 100%;
+}
+
+@media (max-width: 768px) {
+  .toursnear-section {
+    padding: 30px 0;
+  }
+
+  .toursnear-container {
+    padding: 0 16px;
+  }
+
+  .toursnear-viewport {
+    max-width: 100%;
+  }
+
+  .toursnear-clip {
+    max-width: 100%;
+  }
+
+  .toursnear-carousel {
+    gap: 12px;
+  }
+
+  .toursnear-card-wrap {
+    width: 280px;
+    min-width: 280px;
+  }
+}

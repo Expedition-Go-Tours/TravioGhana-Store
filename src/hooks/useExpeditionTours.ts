@@ -1403,6 +1403,65 @@ export function useAllExpeditionTours(opts?: { mood?: string; near?: string; pla
   })
 }
 
+/**
+ * "Tours Near You" — the same prompt-free nearby logic as the Places and
+ * Restaurants rails. The traveller's shared coordinates win when they exist;
+ * otherwise the city their network address points at is used as a centroid.
+ *
+ * The public /tours endpoint already supports both shapes (`lat/lng/radius`
+ * and `near=<city>`), so this is a thin query over the real geo listing and
+ * not a client-side approximation.
+ */
+export interface NearbyToursOptions {
+  /** Exact shared position. Preferred whenever both fields are present. */
+  lat?: number | null
+  lng?: number | null
+  /** Fallback city centroid when there is no shared position. */
+  city?: string | null
+  radiusKm?: number
+  limit?: number
+  enabled?: boolean
+}
+
+export function useNearbyTours({
+  lat,
+  lng,
+  city,
+  radiusKm = 50,
+  limit = 12,
+  enabled = true,
+}: NearbyToursOptions = {}) {
+  const hasExactPosition = lat != null && lng != null
+  const cityKey = city ?? ''
+  return useQuery({
+    queryKey: ['expedition', 'tours', 'nearby', hasExactPosition ? `${lat},${lng}` : `city:${cityKey}`, radiusKm, limit],
+    staleTime: 5 * 60_000,
+    enabled: enabled && (hasExactPosition || Boolean(city)),
+    queryFn: async (): Promise<TourCardData[]> => {
+      const params = new URLSearchParams({
+        limit: String(limit),
+        sortBy: 'nearest',
+        sortOrder: 'asc',
+      })
+      if (hasExactPosition) {
+        // Exact device position: filter to a real radius and order by true
+        // distance. This is the accuracy-critical path — never silently widen
+        // to a city when the traveller shared their location.
+        params.set('lat', String(lat))
+        params.set('lng', String(lng))
+        params.set('radius', String(radiusKm))
+      } else {
+        // City fallback: the backend resolves the city centroid and reports
+        // distanceKm for every row. `near` scopes the result set to that place.
+        params.set('near', String(city))
+      }
+      const payload = await expeditionFetchRaw(`/tours?${params.toString()}`)
+      const rows: any[] = payload.data?.tours ?? payload.tours ?? []
+      return rows.map(mapRawTourToListing)
+    },
+  })
+}
+
 export interface TourFilterOptions {
   categories: string[]
   destinations: string[]
@@ -2083,6 +2142,9 @@ export function mapRawTourToListing(t: any): TourCardData {
     pickupIncluded,
     meetingMode: extractMeetingInfo(t).meetingMode,
     accommodationIncluded: extractAccommodationIncluded(t),
+    latitude: t.latitude ?? null,
+    longitude: t.longitude ?? null,
+    distanceKm: t.distanceKm ?? null,
     placeMatch: t.placeMatch === true,
     placeRank: t.placeRank ?? null,
   }
