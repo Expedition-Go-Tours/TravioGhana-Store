@@ -34,13 +34,16 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { toast } from 'sonner'
-import SEO, { SITE_URL } from '../../components/SEO'
+import SEO, { SITE_URL, buildItemListSchema } from '../../components/SEO'
 import Footer from '../../components/Footer'
 import { prefetchLightboxImages } from '../../lib/prefetchImages'
 import RestaurantDetailSkeleton from './RestaurantDetailSkeleton'
 import GalleryDialog from '../tour-detail/GalleryDialog'
 import OptimizedImage from '../../components/shared/OptimizedImage'
 import RestaurantCard from '../../components/RestaurantCard'
+import PlaceCard from '../../components/PlaceCard'
+import TourCard from '../../components/TourCard'
+import NearbyExploreRail from '../../components/NearbyExploreRail'
 import StarRating from '../../components/StarRating'
 import ReviewCarousel from '../../components/reviews/ReviewCarousel'
 import { toRailReview } from '../../components/reviews/reviewRail'
@@ -53,6 +56,8 @@ import {
   type RestaurantVenueDetail,
 } from '../../hooks/useRestaurantVenues'
 import { useMyRestaurantClaim } from '../../hooks/useRestaurantActions'
+import { usePlacesDirectory, type PlaceSummary } from '../../hooks/usePlaces'
+import { useNearbyTours } from '../../hooks/useExpeditionTours'
 import {
   displayLabel,
   formatHourValue,
@@ -327,6 +332,36 @@ export default function RestaurantDetailPage() {
   // the backend deploy catches up rather than rendering undefined.
   const mealTypes = venue?.mealTypes ?? []
   const nearbyQuery = useRestaurantVenues({ city: venue?.city ?? undefined, sort: 'rating' })
+
+  // ── Cross-vertical "explore" modules ──────────────────────────────────
+  // "Things to do near {name}" and "Places near {name}" — the reverse links
+  // of the tour/place modules, so all three verticals connect both ways.
+  // Mirrors the prerenderer's blocks in prerenderController.
+  const exploreCoords =
+    venue && venue.latitude != null && venue.longitude != null
+      ? { lat: venue.latitude, lng: venue.longitude }
+      : null
+  const nearbyToursQuery = useNearbyTours({
+    lat: exploreCoords ? exploreCoords.lat : null,
+    lng: exploreCoords ? exploreCoords.lng : null,
+    city: venue?.city || undefined,
+    radiusKm: 25,
+    limit: 6,
+    enabled: Boolean(venue),
+  })
+  const nearbyPlacesQuery = usePlacesDirectory({
+    limit: 100,
+    position: exploreCoords,
+    enabled: Boolean(venue),
+  })
+  const explorePlaces: PlaceSummary[] = useMemo(() => {
+    const rows = (nearbyPlacesQuery.data?.rows ?? []).filter((row) => row.slug)
+    return rows
+      .slice()
+      .sort((a, b) => (a.distanceKm ?? Infinity) - (b.distanceKm ?? Infinity))
+      .slice(0, 6)
+  }, [nearbyPlacesQuery.data])
+  const exploreTours = nearbyToursQuery.data ?? []
   const images = useMemo(() => (venue ? galleryImages(venue) : []), [venue])
 
   // Warm the photo viewer while idle so "next" in full screen paints from
@@ -422,7 +457,8 @@ export default function RestaurantDetailPage() {
         }
         canonical={`${SITE_URL}/restaurants/${venue.slug}`}
         image={images[0]}
-        jsonLd={{
+        jsonLd={[
+          {
           '@context': 'https://schema.org',
           '@type': 'Restaurant',
           name: venue.name,
@@ -445,7 +481,22 @@ export default function RestaurantDetailPage() {
                   bestRating: 5,
                 }
               : undefined,
-        }}
+          },
+          // Structured data for the cross-vertical modules: the same items
+          // the visitor can click, mirrored as ItemLists (SEO.tsx contract).
+          ...(exploreTours.length
+            ? [buildItemListSchema(exploreTours.map((tour) => ({
+                name: tour.title,
+                url: `${SITE_URL}/tour/${tour.id}/${tour.slug}`,
+              })))]
+            : []),
+          ...(explorePlaces.length
+            ? [buildItemListSchema(explorePlaces.map((place) => ({
+                name: place.name,
+                url: `${SITE_URL}/places/${place.slug}`,
+              })))]
+            : []),
+        ]}
       />
 
       <main className="restaurants-page__main rvd-page">
@@ -909,6 +960,38 @@ export default function RestaurantDetailPage() {
                 {isManager ? 'Open owner tools' : 'Claim this restaurant'}
               </Link>
             </section>
+
+            <NearbyExploreRail
+                title={`Things to do near ${venue.name}`}
+                seeAll={{
+                  label: venue.city ? `See all things to do in ${venue.city}` : 'See all things to do in Ghana',
+                  to: venue.city ? `/tours?place=${encodeURIComponent(venue.city)}` : '/tours',
+                }}
+                loading={nearbyToursQuery.isLoading}
+                empty={exploreTours.length === 0}
+              >
+                {exploreTours.map((tour) => (
+                  <TourCard key={tour.id} {...tour} imageClean hideFeatures />
+                ))}
+              </NearbyExploreRail>
+              <NearbyExploreRail
+                title={`Places near ${venue.name}`}
+                seeAll={{
+                  label: venue.region ? `See all places in ${venue.region}` : 'See all places in Ghana',
+                  to: venue.region ? `/places?region=${encodeURIComponent(venue.region)}` : '/places?view=all',
+                }}
+                loading={nearbyPlacesQuery.isPending}
+                empty={explorePlaces.length === 0}
+              >
+                {explorePlaces.map((place, index) => (
+                  <PlaceCard
+                    key={place.slug || place.name}
+                    place={place}
+                    section="restaurant-places"
+                    position={index}
+                  />
+                ))}
+            </NearbyExploreRail>
 
             {nearby.length > 0 && (
               <section className="rvd-nearby" aria-labelledby="nearby-title">

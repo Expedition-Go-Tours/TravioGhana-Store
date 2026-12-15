@@ -919,7 +919,13 @@ export default async function middleware(request: Request) {
     // The real app, rendered at build time. Served only to bots; humans keep
     // the SPA shell. Path shape mirrors what the prerenderer writes
     // (dist/__seo/<route>/index.html, and dist/__seo/index.html for /).
-    if (PRERENDER_ROUTES.has(pathname)) {
+    //
+    // The query-variant hubs (/places?region=…) are real, self-canonical
+    // pages rendered live by the backend prerenderer. The static file must
+    // not swallow them: its canonical is the bare path and it knows nothing
+    // about the region, which is what used to collapse every region hub.
+    const isIndexableHub = pathname === '/places' && Boolean(url.searchParams.get('region'))
+    if (PRERENDER_ROUTES.has(pathname) && !isIndexableHub) {
       const dir = pathname === '/' ? '/__seo' : `/__seo${pathname}`
       return new Response(null, {
         status: 200,

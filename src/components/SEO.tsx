@@ -116,14 +116,29 @@ export default function SEO({
   const fullTitle = isDefaultHomepage
     ? HOMEPAGE_TITLE
     : title ? (appendSiteName ? `${title} | ${SITE_NAME}` : title) : `${SITE_NAME} | ${DEFAULT_TITLE}`
-  // `place` is the only query parameter that names a real page: /tours?place=Accra
-  // is its own destination and its own sitemap entry, and the prerendered copy
-  // self-canonicalises to it. Every other parameter (filters, sort, tracking) is
-  // a view of the same list and collapses to the bare path. Dropping `place` here
-  // meant the hydrated head and the served HTML disagreed about the canonical of
-  // every destination URL — the same URL claiming two different owners.
-  const place = new URLSearchParams(location.search).get('place')
-  const indexableSearch = place ? `?place=${encodeURIComponent(place)}` : ''
+  // Only these query parameters name real, self-canonical pages — one per
+  // vertical, mirroring the hubs the backend prerenderer renders for crawlers
+  // (handleListingsPage, handlePlacesListingPage, handleRestaurantsListingPage):
+  //   /tours?place=Accra, /places?region=Ashanti, /restaurants?city=Accra.
+  // These are the "See all …" targets of the cross-vertical modules, so they
+  // must keep their query in the canonical or the links point at views that
+  // claim to be the bare listing. Every other parameter (filters, sort,
+  // tracking) is a view of the same list and collapses to the bare path.
+  // Dropping an indexable parameter here means the hydrated head and the
+  // served HTML disagree about the canonical of that URL — the same URL
+  // claiming two different owners.
+  const INDEXABLE_QUERY_PARAMS: Record<string, string[]> = {
+    '/tours': ['place'],
+    '/places': ['region'],
+    '/restaurants': ['city'],
+  }
+  const searchParamsAll = new URLSearchParams(location.search)
+  const indexablePairs = (INDEXABLE_QUERY_PARAMS[location.pathname] ?? [])
+    .map((key) => [key, searchParamsAll.get(key)] as const)
+    .filter(([, value]) => Boolean(value))
+  const indexableSearch = indexablePairs.length
+    ? `?${indexablePairs.map(([key, value]) => `${key}=${encodeURIComponent(value as string)}`).join('&')}`
+    : ''
   const currentUrl = url || `${SITE_URL}${location.pathname}${indexableSearch}`
   const canonicalUrl = canonical || `${SITE_URL}${location.pathname}${indexableSearch}`
   const selectedImage = location.pathname === '/' ? `${SITE_URL}/search-logo.png` : image

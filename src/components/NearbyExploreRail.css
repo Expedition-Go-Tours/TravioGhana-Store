@@ -1,0 +1,85 @@
+/* Cross-vertical "explore" module on the detail pages — the TripAdvisor
+   "Best nearby" pattern: keyword heading, See-all link, horizontal card row. */
+
+.nearby-rail {
+  margin: 28px 0 8px;
+}
+
+.nearby-rail__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.nearby-rail__title {
+  margin: 0;
+  color: #0f172a;
+  font-family: var(--font-heading, 'Manrope', sans-serif);
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+@media (min-width: 1024px) {
+  .nearby-rail__title {
+    font-size: 20px;
+  }
+}
+
+.nearby-rail__see-all {
+  flex-shrink: 0;
+  font-family: var(--font-body, 'DM Sans', sans-serif);
+  font-size: 14px;
+  font-weight: 700;
+  color: #166534;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.nearby-rail__see-all:hover {
+  text-decoration: underline;
+}
+
+.nearby-rail__row {
+  display: flex;
+  gap: 16px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  padding-bottom: 6px;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.nearby-rail__row::-webkit-scrollbar {
+  display: none;
+}
+
+.nearby-rail__row > * {
+  flex: 0 0 260px;
+  min-width: 0;
+  scroll-snap-align: start;
+}
+
+@media (min-width: 1024px) {
+  .nearby-rail__row > * {
+    flex-basis: calc((100% - 3 * 16px) / 4);
+  }
+}
+
+.nearby-rail__skeleton {
+  height: 220px;
+  border: 1px solid #e7ece9;
+  border-radius: 14px;
+  background: linear-gradient(90deg, #eef2ef 25%, #e2e8e4 37%, #eef2ef 63%);
+  background-size: 400% 100%;
+  animation: cat-shimmer 1.4s ease infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nearby-rail__skeleton {
+    animation: none;
+  }
+}
