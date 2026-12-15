@@ -1220,16 +1220,20 @@
     order: 11;
   }
 
-  /* Reviews are a direct child of `.place-detail__main`, which is
-     `display: contents` here. With no order of its own it defaulted to 0 and
-     jumped above the title; it now sits where the restaurant page puts its
-     reviews: after the main content, before the trailing info cards. */
-  #place-reviews {
+  /* "Why travellers love this" and reviews are direct children of
+     `.place-detail__main`, which is `display: contents` here. Without their own
+     order they defaulted to 0 and jumped to the top of the page; they now sit
+     together after the main content, in the same order as desktop. */
+  .place-love {
     order: 12;
   }
 
-  .place-detail__aside > * {
+  #place-reviews {
     order: 13;
+  }
+
+  .place-detail__aside > * {
+    order: 14;
   }
 
   /* Room for the sticky bottom CTA bar */
