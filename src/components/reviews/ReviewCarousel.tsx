@@ -34,6 +34,7 @@ export default function ReviewCarousel({
   reviewCount = 0,
   title = 'What Travellers are Saying',
   action,
+  showSeeAll = true,
 }: {
   reviews: RailReview[]
   rating?: number | null
@@ -41,6 +42,8 @@ export default function ReviewCarousel({
   title?: string
   /** Extra control beside the stats (e.g. "Write a review"). */
   action?: ReactNode
+  /** Show the heading's "See all reviews" dialog trigger. */
+  showSeeAll?: boolean
 }) {
   const scrollRef = useRef<HTMLDivElement>(null)
   const [canScrollLeft, setCanScrollLeft] = useState(false)
@@ -190,13 +193,13 @@ export default function ReviewCarousel({
 
   // The "See all reviews" list closes on Escape like every other dialog.
   useEffect(() => {
-    if (!showAll) return
+    if (!showSeeAll || !showAll) return
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') setShowAll(false)
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
-  }, [showAll])
+  }, [showAll, showSeeAll])
 
   // Lock background scroll while the reviews sheet is open.
   useEffect(() => {
@@ -214,8 +217,8 @@ export default function ReviewCarousel({
     <section className="review-rail" aria-label={title}>
       <SectionHeading
         title={title}
-        onViewAllClick={() => setShowAll(true)}
-        viewAllLabel="See all reviews →"
+        onViewAllClick={showSeeAll ? () => setShowAll(true) : undefined}
+        viewAllLabel={showSeeAll ? 'See all reviews →' : undefined}
         onScrollLeft={() => scroll('left')}
         onScrollRight={() => scroll('right')}
         disableLeft={!canScrollLeft}
@@ -267,7 +270,7 @@ export default function ReviewCarousel({
         </div>
       </div>
 
-      {showAll && (
+      {showSeeAll && showAll && (
         <div className="review-rail__all-overlay" onClick={() => setShowAll(false)}>
           <div
             className="review-rail__all-modal"
