@@ -161,7 +161,7 @@ export default function StayBookingPage() {
         booking={booking}
         onRefresh={() => { setLoading(true); setRefreshKey((value) => value + 1) }}
         banner={confirming ? (
-          <div className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+          <div className="mt-4 flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
             <Loader2 size={17} className="mt-0.5 shrink-0 animate-spin" />
             <div>
               <p className="font-semibold">Confirming your payment</p>
@@ -169,12 +169,12 @@ export default function StayBookingPage() {
             </div>
           </div>
         ) : redirectFailed ? (
-          <div className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-900">
+          <div className="mt-4 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-900">
             <p className="font-semibold">Payment was not completed</p>
             <p className="mt-0.5 text-rose-800">No charge was confirmed. You can try the payment again below.</p>
           </div>
         ) : confirmationDelayed ? (
-          <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+          <div className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
             <p className="font-semibold">We haven&apos;t received confirmation yet</p>
             <p className="mt-0.5 text-amber-800">
               The provider may still be processing this payment. Refresh in a moment before trying again.
@@ -188,7 +188,7 @@ export default function StayBookingPage() {
             </button>
           </div>
         ) : paymentParam === 'start' ? (
-          <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">
+          <div className="mt-4 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">
             <p className="font-semibold">Your room is held</p>
             <p className="mt-0.5 text-emerald-800">Complete payment below to confirm the reservation.</p>
           </div>
