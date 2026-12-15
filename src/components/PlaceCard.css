@@ -337,12 +337,11 @@
   width: 13px;
   height: 13px;
   flex: none;
-  color: #f0a500;
+  color: var(--primary);
 }
 
-/* The score's star is green when the number is Tripadvisor's, gold when it is
-   the Travio review mean — the two sources are never blended, so the icon
-   colour says which one the traveller is reading. */
+/* Both score sources use the same green storefront star; the source is named
+   in the score's label rather than encoded in the icon colour. */
 .place-card__star--tripadvisor {
   color: var(--primary);
 }
