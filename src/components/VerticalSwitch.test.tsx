@@ -17,11 +17,12 @@ describe('VerticalSwitch', () => {
     document.body.classList.remove('vertical-switching')
   })
 
-  it('links to the three storefront verticals and marks Tours active on the homepage', () => {
+  it('links to the four storefront verticals and marks Tours active on the homepage', () => {
     renderSwitch('/')
     const tours = screen.getByRole('link', { name: 'Tours & Activities' })
     const places = screen.getByRole('link', { name: 'Places' })
     const restaurants = screen.getByRole('link', { name: 'Restaurants' })
+    const stays = screen.getByRole('link', { name: 'Hotels & Stays' })
 
     expect(tours).toHaveAttribute('href', '/')
     expect(tours).toHaveAttribute('aria-current', 'page')
@@ -29,8 +30,8 @@ describe('VerticalSwitch', () => {
     expect(places).not.toHaveAttribute('aria-current')
     expect(restaurants).toHaveAttribute('href', '/restaurants')
     expect(restaurants).not.toHaveAttribute('aria-current')
-    // Stays is hidden from the tab bar while the vertical is parked.
-    expect(screen.queryByRole('link', { name: 'Hotels & Stays' })).toBeNull()
+    expect(stays).toHaveAttribute('href', '/stays')
+    expect(stays).not.toHaveAttribute('aria-current')
   })
 
   it('marks Places active on its index route', () => {
@@ -55,17 +56,17 @@ describe('VerticalSwitch', () => {
     expect(screen.getByRole('link', { name: 'Restaurants' })).toHaveAttribute('aria-current', 'page')
   })
 
-  it('renders the three verticals with no active tab on the parked stays route', () => {
+  it('marks Stays active on the Stays homepage', () => {
     renderSwitch('/stays')
-    expect(screen.queryByRole('link', { name: 'Hotels & Stays' })).toBeNull()
+    expect(screen.getByRole('link', { name: 'Hotels & Stays' })).toHaveAttribute('aria-current', 'page')
     for (const name of ['Tours & Activities', 'Places', 'Restaurants']) {
       expect(screen.getByRole('link', { name })).not.toHaveAttribute('aria-current')
     }
   })
 
-  it('keeps the stays tab hidden on a stay detail URL', () => {
+  it('keeps Stays active on a stay detail URL', () => {
     renderSwitch('/stays/kempinski-hotel-gold-coast-city')
-    expect(screen.queryByRole('link', { name: 'Hotels & Stays' })).toBeNull()
+    expect(screen.getByRole('link', { name: 'Hotels & Stays' })).toHaveAttribute('aria-current', 'page')
     expect(screen.getByRole('link', { name: 'Tours & Activities' })).toHaveAttribute('href', '/')
   })
 
@@ -75,10 +76,12 @@ describe('VerticalSwitch', () => {
     const tours = screen.getByRole('link', { name: 'Tours & Activities' })
     const places = screen.getByRole('link', { name: 'Places' })
     const restaurants = screen.getByRole('link', { name: 'Restaurants' })
+    const stays = screen.getByRole('link', { name: 'Hotels & Stays' })
 
     expect(tours).toHaveAttribute('href', '/tours')
     expect(places).toHaveAttribute('href', '/places?view=all')
     expect(restaurants).toHaveAttribute('href', '/restaurants?view=all')
+    expect(stays).toHaveAttribute('href', '/stays?sort=recommended')
     expect(restaurants).toHaveAttribute('aria-current', 'page')
   })
 
@@ -107,6 +110,21 @@ describe('VerticalSwitch', () => {
     expect(document.body.classList.contains('vertical-switch-enter')).toBe(true)
 
     await waitFor(() => expect(document.body.classList.contains('vertical-switching')).toBe(false))
+  })
+
+  it('navigates from the Tours home to the Stays home', async () => {
+    const router = createMemoryRouter(
+      [
+        { path: '/', element: <VerticalSwitch /> },
+        { path: '/stays', element: <div>Stays home</div> },
+      ],
+      { initialEntries: ['/'] },
+    )
+    render(<RouterProvider router={router} />)
+
+    fireEvent.click(screen.getByRole('link', { name: 'Hotels & Stays' }))
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/stays'))
   })
 
   it('replaces the history entry so tabs do not stack and Back stays useful', async () => {

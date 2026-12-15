@@ -63,7 +63,7 @@
 
 .vertical-switch--hero {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   align-items: stretch;
   gap: 0;
   width: 100%;
@@ -174,16 +174,16 @@
     display: inline;
   }
 
-  /* Equal thirds: "Restaurants" is the widest short label and still fits
-     comfortably, so no weighting is needed with three tabs. */
+  /* Equal quarters: the four short labels (Tours, Places, Restaurants, Stays)
+     each get the same width and still fit on narrow phones. */
   .vertical-switch--hero {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
   .vertical-switch--hero .vertical-switch__option {
-    gap: 4px;
+    gap: 3px;
     min-height: 40px;
-    padding: 8px 2px;
+    padding: 8px 1px;
     font-size: 11px;
     white-space: nowrap;
   }
@@ -292,8 +292,8 @@
 }
 
 /* Phones: the pill switch uses the same compact labels as the hero tabs and
-   splits into three equal columns, so all three verticals fit on one row
-   without the "Tours & Activities" label stretching the strip. */
+   splits into equal columns, so all verticals fit on one row without the
+   "Tours & Activities" label stretching the strip. */
 @media (max-width: 640px) {
   .vertical-switch:not(.vertical-switch--hero) {
     display: grid;
@@ -301,6 +301,10 @@
     width: 100%;
     max-width: 100%;
     overflow: visible;
+  }
+
+  .vertical-switch--four:not(.vertical-switch--hero) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
   .vertical-switch:not(.vertical-switch--hero) .vertical-switch__label-long {
@@ -316,5 +320,11 @@
     padding: 6px 8px;
     gap: 5px;
     font-size: 11.5px;
+  }
+
+  .vertical-switch--four:not(.vertical-switch--hero) .vertical-switch__option {
+    padding: 6px 3px;
+    gap: 3px;
+    font-size: 10.5px;
   }
 }

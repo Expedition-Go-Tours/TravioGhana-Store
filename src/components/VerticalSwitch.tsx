@@ -1,13 +1,13 @@
 import { Link, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { Landmark, Map, UtensilsCrossed, type LucideIcon } from 'lucide-react'
+import { BedDouble, Landmark, Map, UtensilsCrossed, type LucideIcon } from 'lucide-react'
 import { heroVariantFromPath } from '../lib/heroVertical'
 import { prepareVerticalSwitch } from '../lib/useVerticalScrollReset'
-import { prefetchPlacesHome, prefetchRestaurantHome, prefetchToursBrowse } from '../lib/prefetchVertical'
+import { prefetchPlacesHome, prefetchRestaurantHome, prefetchStaysHome, prefetchToursBrowse } from '../lib/prefetchVertical'
 import './VerticalSwitch.css'
 
 interface VerticalOption {
-  id: 'tours' | 'places' | 'restaurants'
+  id: 'tours' | 'places' | 'restaurants' | 'stays'
   homeTo: string
   browseTo: string
   labelKey: string
@@ -25,6 +25,7 @@ const OPTIONS: VerticalOption[] = [
   { id: 'tours', homeTo: '/', browseTo: '/tours', labelKey: 'hero.verticalTours', label: 'Tours & Activities', shortLabel: 'Tours', icon: Map },
   { id: 'places', homeTo: '/places', browseTo: '/places?view=all', labelKey: 'hero.verticalPlaces', label: 'Places', shortLabel: 'Places', icon: Landmark },
   { id: 'restaurants', homeTo: '/restaurants', browseTo: '/restaurants?view=all', labelKey: 'hero.verticalRestaurants', label: 'Restaurants', shortLabel: 'Restaurants', icon: UtensilsCrossed },
+  { id: 'stays', homeTo: '/stays', browseTo: '/stays?sort=recommended', labelKey: 'hero.verticalHotels', label: 'Hotels & Stays', shortLabel: 'Stays', icon: BedDouble },
 ]
 
 interface VerticalSwitchProps {
@@ -41,9 +42,9 @@ interface VerticalSwitchProps {
  * Route-driven choice between the storefront verticals. Links, rather than
  * local state, keep each vertical's URL shareable and let the catalogue's
  * filters and SEO work from a real address. Switching replaces the history
- * entry (tabs do not stack). The three verticals are code-split, so hovering
- * or focusing a tab warms its chunk + data (and App warms all three on idle),
- * which keeps the first switch free of a Suspense fallback.
+ * entry (tabs do not stack). Every vertical is code-split, so hovering
+ * or focusing a tab warms its chunk + data (and App warms the home chunks on
+ * idle), which keeps the first switch free of a Suspense fallback.
  */
 export default function VerticalSwitch({ variant = 'pill', mode = 'home' }: VerticalSwitchProps) {
   const { t } = useTranslation()
@@ -53,7 +54,7 @@ export default function VerticalSwitch({ variant = 'pill', mode = 'home' }: Vert
 
   return (
     <div
-      className={`vertical-switch${isHero ? ' vertical-switch--hero' : ''}`}
+      className={`vertical-switch vertical-switch--four${isHero ? ' vertical-switch--hero' : ''}`}
       role="group"
       aria-label={t('hero.verticalSwitchLabel', { defaultValue: 'Browse by category' })}
     >
@@ -61,13 +62,15 @@ export default function VerticalSwitch({ variant = 'pill', mode = 'home' }: Vert
         const Icon = option.icon
         const isActive = active === option.id
         const prefetch =
-          option.id === 'restaurants'
-            ? prefetchRestaurantHome
-            : option.id === 'places'
-              ? prefetchPlacesHome
-              : mode === 'browse'
-                ? prefetchToursBrowse
-                : undefined
+          option.id === 'stays'
+            ? prefetchStaysHome
+            : option.id === 'restaurants'
+              ? prefetchRestaurantHome
+              : option.id === 'places'
+                ? prefetchPlacesHome
+                : mode === 'browse'
+                  ? prefetchToursBrowse
+                  : undefined
         const to = mode === 'browse' ? option.browseTo : option.homeTo
 
         return (

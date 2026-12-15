@@ -112,6 +112,7 @@ describe('shared Hero', () => {
     expect(screen.getByPlaceholderText('Search cities, towns, attractions or regions')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Search' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Tours & Activities' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByRole('link', { name: 'Hotels & Stays' })).toHaveAttribute('href', '/stays')
   })
 
   it('keeps one headline and changes the search text and active switch for restaurants', () => {
@@ -237,9 +238,8 @@ describe('shared Hero', () => {
     expect(screen.getByRole('button', { name: 'Select dates' })).toBeInTheDocument()
     expect(screen.getByLabelText('Rooms & guests')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Search stays' })).toBeInTheDocument()
-    // The stays tab is parked while the vertical is hidden from the switch.
-    expect(screen.queryByRole('link', { name: 'Hotels & Stays' })).toBeNull()
-    expect(screen.getByRole('link', { name: 'Tours & Activities' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Hotels & Stays' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByRole('link', { name: 'Tours & Activities' })).toHaveAttribute('href', '/')
   })
 
   it('submits the stays search to the stays results URL', () => {
