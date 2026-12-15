@@ -58,6 +58,16 @@
   scroll-snap-stop: always;
 }
 
+/* One-page galleries have no next page to peek: fill the full frame. */
+.tour-gallery-mobile--single .tour-gallery-mobile-scroller {
+  padding-inline: 0;
+  scroll-padding-inline: 0;
+}
+
+.tour-gallery-mobile--single .tour-gallery-page {
+  flex-basis: 100%;
+}
+
 /* Page compositions. Every gap is 8px and every tile is 12px-rounded, so the
    page reads as one object rather than a set of separate photos. */
 
@@ -276,7 +286,10 @@
    with. */
 @media (min-width: 1024px) {
   .tour-gallery-mosaic {
-    height: var(--tour-hero-height, 400px);
+    /* The tour detail page supplies its measured booking-card height; the
+       other detail verticals use the same desktop height (498px) as the tour
+       gallery instead of the old shorter fallback. */
+    height: var(--tour-hero-height, 498px);
     min-height: 0;
     max-height: none;
   }

@@ -147,6 +147,31 @@ describe('TourImageGallery — desktop mosaic', () => {
     const columns = Array.from(container.querySelectorAll<HTMLElement>('.tour-gallery-mosaic-column'))
     expect(columns).toHaveLength(1)
     expect(columns[0].style.flexBasis).toBe('100%')
+    // One photo has nothing more to show, so the desktop "View all" pill is gone.
+    expect(container.querySelector('.tour-gallery-show-all')).toBeNull()
+    // The phone frame has no neighbour to peek at; its single page fills it.
+    expect(screen.getByTestId('tour-gallery-mobile').className).toContain(
+      'tour-gallery-mobile--single',
+    )
+    expect(screen.getByTestId('tour-gallery-page-0').getAttribute('data-page')).toBe('single')
+  })
+
+  it('splits a two-photo gallery into equal halves without overflowing the gap', async () => {
+    const { container } = render(<TourImageGallery images={IMAGES.slice(0, 2)} title="Duo" />)
+
+    await waitFor(() => expect(tileCount()).toBe(2))
+
+    const columns = Array.from(container.querySelectorAll<HTMLElement>('.tour-gallery-mosaic-column'))
+    expect(columns).toHaveLength(2)
+    for (const column of columns) {
+      // Shared free space means the 4px gap is absorbed inside the gallery.
+      expect(column.style.flexGrow).toBe('1')
+      expect(column.style.flexBasis).toBe('0%')
+    }
+    expect(screen.getByTestId('tour-gallery-page-0').getAttribute('data-page')).toBe('twoUp')
+    expect(screen.getByTestId('tour-gallery-mobile').className).toContain(
+      'tour-gallery-mobile--single',
+    )
   })
 
   it('renders one pagination bullet per mobile page, not per photo', () => {

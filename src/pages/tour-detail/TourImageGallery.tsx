@@ -79,8 +79,10 @@ function buildColumns(count: number): Column[] {
   if (count === 1) return [{ key: 'single', grow: 1, shrink: 1, basis: '100%', indexes: [0] }]
   if (count === 2) {
     return [
-      { key: 'half-0', grow: 0, shrink: 0, basis: '50%', indexes: [0] },
-      { key: 'half-1', grow: 0, shrink: 0, basis: '50%', indexes: [1] },
+      // Both halves share the row's free space so the 4px gap sits inside the
+      // gallery width instead of overflowing and clipping the second tile.
+      { key: 'half-0', grow: 1, shrink: 1, basis: '0%', indexes: [0] },
+      { key: 'half-1', grow: 1, shrink: 1, basis: '0%', indexes: [1] },
     ]
   }
   if (count === 3) {
@@ -429,8 +431,13 @@ export default function TourImageGallery({
           </div>
         )}
 
-        {/* Mobile (<768px) — a page-per-swipe strip with a peeking neighbour */}
-        <div className="tour-gallery-mobile" data-testid="tour-gallery-mobile">
+        {/* Mobile (<768px) — a page-per-swipe strip with a peeking neighbour.
+            A single-page gallery has no neighbour to peek, so it fills the
+            frame instead of leaving a blank gutter on the right. */}
+        <div
+          className={`tour-gallery-mobile${pages.length <= 1 ? ' tour-gallery-mobile--single' : ''}`}
+          data-testid="tour-gallery-mobile"
+        >
           <div
             ref={scrollerRef}
             className="tour-gallery-mobile-scroller"
@@ -514,8 +521,9 @@ export default function TourImageGallery({
           </button>
         )}
 
-        {/* "View all photos" — desktop only. On phones the last page owns it. */}
-        {images.length > 0 && (
+        {/* "View all photos" — desktop only. On phones the last page owns it.
+            A single photo has nothing more to reveal, so the pill is omitted. */}
+        {images.length > 1 && (
           <button
             type="button"
             className="tour-gallery-show-all"

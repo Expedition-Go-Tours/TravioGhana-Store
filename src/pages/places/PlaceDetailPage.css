@@ -5,8 +5,23 @@
 
 .place-detail__inner {
   width: 100%;
+  max-width: 1520px;
   margin: 0 auto;
-  padding: 0 max(32px, calc((100% - (295px * 5 + 16px * 4)) / 2)) 16px;
+  padding: 0 16px 16px;
+}
+
+@media (min-width: 640px) {
+  .place-detail__inner {
+    padding-right: 24px;
+    padding-left: 24px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .place-detail__inner {
+    padding-right: 32px;
+    padding-left: 32px;
+  }
 }
 
 /* ── Breadcrumb / back link ───────────────────────────────────────────── */
@@ -484,9 +499,17 @@
 
 .place-detail__body {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 370px;
-  gap: 34px;
+  /* Match the tour-detail gallery column: 380px sidebar below 1400px,
+     400px above, with the same 32px column gap. */
+  grid-template-columns: minmax(0, 1fr) 380px;
+  gap: 34px 32px;
   margin-top: 34px;
+}
+
+@media (min-width: 1400px) {
+  .place-detail__body {
+    grid-template-columns: minmax(0, 1fr) 400px;
+  }
 }
 
 .place-detail__main {
@@ -1182,12 +1205,13 @@
 
 /* ── Responsive ───────────────────────────────────────────────────────── */
 
-@media (max-width: 1024px) {
+@media (max-width: 1023px) {
   .place-detail__body {
-    grid-template-columns: minmax(0, 1fr) 320px;
-    gap: 24px;
+    grid-template-columns: minmax(0, 1fr);
   }
+}
 
+@media (max-width: 1024px) {
   .place-detail__location-grid {
     grid-template-columns: minmax(0, 1fr);
   }

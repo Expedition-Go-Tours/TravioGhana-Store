@@ -1,10 +1,26 @@
 /* Restaurant detail — editorial, photo-led layout. */
 
-/* No width override: the restaurants shell's bounds (the same centered column
-   as the navbar, five 295px cards + gutters) already line the page up with the
-   logo at every desktop width. */
+/* Match the tour-detail container bounds so the gallery column lines up
+   exactly with the tour detail gallery at every breakpoint. */
 .restaurants-page__main.rvd-page {
+  max-width: 1520px;
+  padding-right: 16px;
   padding-bottom: 96px;
+  padding-left: 16px;
+}
+
+@media (min-width: 640px) {
+  .restaurants-page__main.rvd-page {
+    padding-right: 24px;
+    padding-left: 24px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .restaurants-page__main.rvd-page {
+    padding-right: 32px;
+    padding-left: 32px;
+  }
 }
 
 .rvd-notice {
@@ -226,9 +242,17 @@ a.rvd-meta-item:hover {
 
 .rvd-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 360px;
+  /* Match the tour-detail gallery column: 380px sidebar below 1400px,
+     400px above, with the same 32px column gap. */
+  grid-template-columns: minmax(0, 1fr) 380px;
   align-items: start;
-  gap: 34px;
+  gap: 34px 32px;
+}
+
+@media (min-width: 1400px) {
+  .rvd-layout {
+    grid-template-columns: minmax(0, 1fr) 400px;
+  }
 }
 
 .rvd-main-column {
@@ -1418,10 +1442,6 @@ a.rvd-meta-item:hover {
     justify-content: flex-start;
   }
 
-  .rvd-layout {
-    grid-template-columns: minmax(0, 1fr) 290px;
-  }
-
   .rvd-nearby__rail {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
@@ -1436,11 +1456,13 @@ a.rvd-meta-item:hover {
   }
 }
 
-@media (max-width: 900px) {
+@media (max-width: 1023px) {
   .rvd-layout {
     grid-template-columns: 1fr;
   }
+}
 
+@media (max-width: 900px) {
   .rvd-sidebar {
     position: static;
     display: grid;
