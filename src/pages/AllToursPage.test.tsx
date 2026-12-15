@@ -90,7 +90,14 @@ function renderPage(initialEntry: string) {
   )
 }
 
+class ResizeObserverStub {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+}
+
 beforeEach(() => {
+  vi.stubGlobal('ResizeObserver', ResizeObserverStub)
   mockAllTours.mockReset()
   mockSectionIds.mockReset()
 
@@ -174,7 +181,9 @@ describe('AllToursPage — sidebar filters', () => {
     expect(within(filters).getByRole('group', { name: 'Price' })).toBeInTheDocument()
     expect(container.querySelector('.cat-chips')).toBeNull()
 
-    fireEvent.change(within(filters).getByRole('slider', { name: 'Maximum price' }), {
+    expect(within(filters).getByRole('slider', { name: 'Minimum price' })).toBeInTheDocument()
+    expect(within(filters).getByRole('slider', { name: 'Maximum price' })).toBeInTheDocument()
+    fireEvent.change(within(filters).getByRole('spinbutton', { name: 'Maximum price amount' }), {
       target: { value: '50' },
     })
 
