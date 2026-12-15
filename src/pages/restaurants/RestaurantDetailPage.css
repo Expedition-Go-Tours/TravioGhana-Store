@@ -1462,7 +1462,8 @@ a.rvd-meta-item:hover {
   }
 
   /* Flatten the detail layout so mobile reads in a deliberate order:
-     header → photos/content → practical sidebar cards → owner CTA → nearby. */
+     title/meta → section tabs → gallery → action buttons → content →
+     practical sidebar cards → owner CTA → nearby. */
   .rvd-layout,
   .rvd-main-column,
   .rvd-sidebar {
@@ -1470,31 +1471,54 @@ a.rvd-meta-item:hover {
   }
 
   .rvd-header {
+    display: contents;
+  }
+
+  .rvd-header__main {
     order: 1;
+    padding: 10px 0 14px;
   }
 
   .rvd-anchor-nav {
     order: 2;
   }
 
+  /* The layout wrappers dissolve on phones, so the desktop grid/flex gaps
+     disappear with them. Restore a clear vertical rhythm directly on the
+     flattened blocks: gallery → actions → sections → practical cards →
+     owner CTA → explore rails → more restaurants. */
   .rvd-gallery {
     order: 3;
+    margin-bottom: 20px;
+  }
+
+  .rvd-header__actions {
+    order: 4;
+    margin-bottom: 20px;
   }
 
   .rvd-section {
-    order: 4;
+    order: 5;
+    margin-bottom: 28px;
   }
 
   .rvd-sidebar > * {
-    order: 5;
+    order: 6;
+    margin-bottom: 16px;
   }
 
   .rvd-owner-band {
-    order: 6;
+    order: 7;
+    margin-top: 8px;
+  }
+
+  .rvd-page .nearby-rail {
+    order: 8;
   }
 
   .rvd-nearby {
-    order: 7;
+    order: 9;
+    margin-top: 20px;
   }
 
   /* Phones: one full restaurant card plus a peek of the next, matching the
@@ -1520,14 +1544,6 @@ a.rvd-meta-item:hover {
     scroll-snap-align: start;
   }
 
-  /* The cross-vertical explore rails join the "More restaurants nearby"
-     group at the end of the mobile order (same order keeps their DOM
-     sequence: things to do → places → more restaurants). Without an order
-     they default to 0 and jump ahead of the whole page. */
-  .rvd-page .nearby-rail {
-    order: 7;
-  }
-
   .rvd-header h1 {
     /* Same ramp as the tour detail title on phones. */
     font-size: clamp(22px, 1.4vw + 16px, 36px);
@@ -1542,10 +1558,15 @@ a.rvd-meta-item:hover {
     display: flex;
     flex-wrap: wrap;
     width: 100%;
+    gap: 8px;
   }
 
   .rvd-header__actions .rvd-button {
     flex: 1 1 calc(50% - 4px);
+    min-height: 40px;
+    padding: 8px 12px;
+    font-size: 12.5px;
+    gap: 6px;
   }
 
   .rvd-header__actions .rvd-button--primary {
@@ -1558,6 +1579,52 @@ a.rvd-meta-item:hover {
     margin-left: -16px;
     padding-right: 16px;
     padding-left: 16px;
+  }
+
+  .rvd-anchor-nav a {
+    padding: 12px;
+    font-size: 13px;
+  }
+
+  /* Mobile type scale: the desktop section headings (25px) are too large
+     once the page is a single phone column. */
+  .rvd-page .rvd-section h2,
+  .rvd-page .rvd-owner-band h2 {
+    font-size: 20px;
+    line-height: 1.15;
+    letter-spacing: -0.025em;
+  }
+
+  .rvd-section__heading {
+    margin-bottom: 12px;
+  }
+
+  .rvd-section__heading p {
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  .rvd-about p {
+    font-size: 14.5px;
+    line-height: 1.65;
+  }
+
+  .rvd-gallery .rd-gallery__empty {
+    min-height: 168px;
+    padding: 16px;
+    border-radius: 12px;
+    font-size: 13px;
+  }
+
+  .rvd-side-card {
+    padding: 16px;
+    border-radius: 14px;
+  }
+
+  .rvd-page .rvd-button {
+    min-height: 40px;
+    padding: 8px 14px;
+    font-size: 12.5px;
   }
 
   .rvd-feature-grid {
@@ -1645,7 +1712,8 @@ a.rvd-meta-item:hover {
   .rvd-owner-band {
     align-items: flex-start;
     flex-direction: column;
-    padding: 22px;
+    padding: 18px;
+    border-radius: 18px;
   }
 
   .rvd-nearby__rail {
@@ -1978,11 +2046,26 @@ a.rvd-meta-item:hover {
 @media (max-width: 760px) {
   .rvd-menu__card {
     grid-template-columns: 1fr;
+    border-radius: 18px;
   }
 
   .rvd-menu__service,
   .rvd-menu__action {
-    padding: 22px;
+    padding: 18px;
+  }
+
+  .rvd-menu__action strong {
+    font-size: 17px;
+  }
+
+  .rvd-menu__service li {
+    padding: 11px 0;
+    font-size: 13px;
+  }
+
+  .rvd-menu__icon {
+    width: 28px;
+    height: 28px;
   }
 }
 
