@@ -1556,6 +1556,8 @@ export interface TourDetailData extends Omit<TourDetail, 'guide' | 'contact' | '
   category: string
   city: string | null
   country: string | null
+  /** Supplier-selected destination region, e.g. "Greater Accra Region". */
+  region?: string | null
   difficulty?: string
   tags: string[]
   whatToBring: string[]
@@ -1698,6 +1700,7 @@ function buildTourDetailFromRawTour(rawTour: any): TourDetailData {
   const resolvedPrice = extractStartingPriceFromRaw(rawTour?.schedulesAndPricing) ?? 0
   const city = rawTour?.city || extractCityFromTour(rawTour)
   const country = rawTour?.country || extractCountryFromTour(rawTour)
+  const region = typeof rawTour?.region === 'string' ? rawTour.region.trim() || null : null
   const location = [city, country].filter(Boolean).join(', ')
   const travelerPricing = extractTravelerPricing(rawTour)
   const skipTheLine = extractSkipTheLine(rawTour)
@@ -1725,6 +1728,7 @@ function buildTourDetailFromRawTour(rawTour: any): TourDetailData {
     location,
     city: city || null,
     country: country || null,
+    region,
     difficulty: extractDifficultyFromTour(rawTour) || undefined,
     tags: Array.isArray(rawTour?.tags) ? rawTour.tags : [],
     highlights: Array.isArray(pc?.highlights) ? pc.highlights : [],
@@ -1871,6 +1875,7 @@ export function useExpeditionTour(slug: string | undefined) {
       let rawMeetingInfo: ReturnType<typeof extractMeetingInfo> | null = null
       let rawSchedule: AvailabilityScheduleInfo | null = null
       let rawSpecialOffers: SpecialOfferData[] | undefined
+      let rawRegion: string | null = null
 
       // Enrich from raw tour data to get excluded and other missing fields.
       // Reuse the raw record fetched in parallel when it matches this tour;
@@ -1889,6 +1894,9 @@ export function useExpeditionTour(slug: string | undefined) {
             }
           }
           if (rawTour) {
+            if (typeof rawTour.region === 'string' && rawTour.region.trim()) {
+              rawRegion = rawTour.region.trim()
+            }
             rawMeetingInfo = extractMeetingInfo(rawTour)
             rawSchedule = extractAvailabilitySchedule(rawTour)
             rawSpecialOffers = mapSpecialOffers(rawTour)
@@ -2039,6 +2047,7 @@ export function useExpeditionTour(slug: string | undefined) {
         location: loc,
         city: tour.city || null,
         country: tour.country || null,
+        region: rawRegion,
         difficulty: extractDifficultyFromTour(tour) || undefined,
         tags: [],
         highlights: Array.isArray(tour.highlights) ? tour.highlights : [],
