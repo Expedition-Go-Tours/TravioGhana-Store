@@ -346,7 +346,7 @@ export default function AllToursPage() {
   const priceFloor = 0
   const priceCeiling = Math.max(
     100,
-    Math.ceil(Math.max(200, ...(priceValues.length ? priceValues : [200])) / 50) * 50,
+    Math.ceil(Math.max(200, ...(priceValues.length ? priceValues : [200])) / 100) * 100,
   )
   const priceRange: PriceRangeValue = {
     min: Math.min(priceMinParam ?? priceFloor, priceCeiling),
@@ -472,6 +472,9 @@ export default function AllToursPage() {
     }
   }, [filterOptionData, locationParam])
 
+  // The vertical's name, shared with the tablist (hero.verticalTours renders
+  // through its defaultValue in every locale).
+  const toursTitle = t('hero.verticalTours', { defaultValue: 'Tours & Activities' })
   const baseTitle = attractionParam
     ? hasZeroAttractionTours
       ? t('sections.toursIn', { location: placeValue || placeParam || attractionParam })
@@ -488,7 +491,7 @@ export default function AllToursPage() {
 
   // When arriving "near {city}", surface it in the heading.
   const pageTitle = nearParam
-    ? t('allTours.nearLocation', { title: baseTitle, location: nearParam, defaultValue: '{{title}} near {{location}}' })
+    ? t('allTours.nearLocation', { title: toursTitle, location: nearParam, defaultValue: '{{title}} near {{location}}' })
     : baseTitle
 
   // Active filter chips in the shared vocabulary. Scope chips (section, mood,
@@ -567,10 +570,16 @@ export default function AllToursPage() {
   }, [navigate])
 
   const seoTitle = fallbackRegion
-    ? `Tours in ${fallbackRegion}`
+    ? `Tours & Activities in ${fallbackRegion}`
+    : nearParam
+    ? `Tours & Activities near ${nearParam}`
     : placeParam
-    ? `Tours in ${placeParam} | Ghana Tours & Experiences`
-    : 'The BEST Ghana Tours and Things to Do in 2026'
+    ? `Tours & Activities in ${placeValue || placeParam}`
+    : moodParam
+    ? `${moodParam} Tours in Ghana`
+    : sectionParam && SECTION_TITLES[sectionParam]
+    ? `${SECTION_TITLES[sectionParam]} in Ghana`
+    : 'Tours & Activities in Ghana'
 
   const seoDescription = placeParam
     ? `Discover ${totalCount || 'the best'} tours and experiences in ${placeParam}, Ghana. Book cultural tours, food tours, wildlife safaris, and adventure activities. Free cancellation, best prices guaranteed.`
@@ -668,6 +677,7 @@ export default function AllToursPage() {
           value={priceRange}
           onChange={updatePriceRange}
           label={t('allTours.filterPrice')}
+          count={filteredTours.length}
         />
       </FilterGroup>
 
@@ -704,7 +714,7 @@ export default function AllToursPage() {
     <div className="all-tours-page">
       <SEO
         title={seoTitle}
-        appendSiteName={Boolean(fallbackRegion || placeParam)}
+        appendSiteName
         description={seoDescription}
         keywords={seoKeywords}
         // Mirrors the prerendered copy: ?place= is self-canonical (SEO.tsx

@@ -5,6 +5,7 @@ import {
   type FormEvent,
   type ReactNode,
 } from 'react'
+import * as Slider from '@radix-ui/react-slider'
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { ChevronLeft, ChevronRight, Search, SlidersHorizontal, X } from 'lucide-react'
@@ -197,17 +198,19 @@ export interface PriceRangeValue {
 }
 
 /**
- * Dual-handle price slider. Both thumbs live on one track and are clamped so
- * the minimum can never cross the maximum — the range reads as one decision
- * rather than two unrelated numbers.
+ * Dual-handle price slider, built on Radix Slider so keyboard stepping,
+ * focus order and thumb ARIA are handled properly. The number fields sit
+ * beside it because a slider is for coarse exploration; exact prices need
+ * an input (the same pattern Shopify and Airbnb use for price filters).
  */
 export function PriceRangeSlider({
   min,
   max,
   value,
   onChange,
-  format = (amount: number) => `$${amount}`,
+  format = (amount: number) => `$${amount.toLocaleString()}`,
   label = 'Price range',
+  count,
 }: {
   min: number
   max: number
@@ -215,45 +218,65 @@ export function PriceRangeSlider({
   onChange: (next: PriceRangeValue) => void
   format?: (amount: number) => string
   label?: string
+  /** Live result count for the current range. */
+  count?: number
 }) {
-  const span = Math.max(1, max - min)
-  const minPct = ((value.min - min) / span) * 100
-  const maxPct = ((value.max - min) / span) * 100
+  const step = Math.max(1, Math.round((max - min) / 50))
+  const clamp = (amount: number) => Math.min(max, Math.max(min, amount))
+  const setMin = (amount: number) =>
+    onChange({ min: Math.min(clamp(amount), value.max), max: value.max })
+  const setMax = (amount: number) =>
+    onChange({ min: value.min, max: Math.max(clamp(amount), value.min) })
 
   return (
     <div className="cat-range" aria-label={label}>
       <div className="cat-range__values">
         <span>{format(value.min)}</span>
+        {count != null && <span className="cat-range__count">{count} tours</span>}
         <span>{format(value.max)}</span>
       </div>
-      <div className="cat-range__slider">
-        <div className="cat-range__track" />
-        <div
-          className="cat-range__fill"
-          style={{ left: `${minPct}%`, width: `${Math.max(0, maxPct - minPct)}%` }}
-        />
-        <input
-          className="cat-range__input cat-range__input--min"
-          type="range"
-          min={min}
-          max={max}
-          value={value.min}
-          aria-label="Minimum price"
-          onChange={(event) =>
-            onChange({ min: Math.min(Number(event.target.value), value.max), max: value.max })
-          }
-        />
-        <input
-          className="cat-range__input cat-range__input--max"
-          type="range"
-          min={min}
-          max={max}
-          value={value.max}
-          aria-label="Maximum price"
-          onChange={(event) =>
-            onChange({ min: value.min, max: Math.max(Number(event.target.value), value.min) })
-          }
-        />
+
+      <Slider.Root
+        className="cat-range__slider"
+        min={min}
+        max={max}
+        step={step}
+        value={[value.min, value.max]}
+        minStepsBetweenThumbs={1}
+        onValueChange={([nextMin, nextMax]) => onChange({ min: nextMin, max: nextMax })}
+      >
+        <Slider.Track className="cat-range__track">
+          <Slider.Range className="cat-range__fill" />
+        </Slider.Track>
+        <Slider.Thumb className="cat-range__thumb" aria-label="Minimum price" />
+        <Slider.Thumb className="cat-range__thumb" aria-label="Maximum price" />
+      </Slider.Root>
+
+      <div className="cat-range__fields">
+        <label className="cat-range__field">
+          <span>From</span>
+          <input
+            type="number"
+            min={min}
+            max={value.max}
+            step={step}
+            value={value.min}
+            aria-label="Minimum price amount"
+            onChange={(event) => setMin(Number(event.target.value))}
+          />
+        </label>
+        <label className="cat-range__field">
+          <span>To</span>
+          <input
+            type="number"
+            min={value.min}
+            max={max}
+            step={step}
+            value={value.max}
+            aria-label="Maximum price amount"
+            onChange={(event) => setMax(Number(event.target.value))}
+          />
+        </label>
       </div>
     </div>
   )
