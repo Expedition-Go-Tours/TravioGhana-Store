@@ -220,7 +220,8 @@ export default function TourDetailPage() {
   // visitors receive the same internal links.
   const tourCity = tour?.city || tour?.location?.split(',')[0]?.trim() || ''
   const tourRegionRaw = tour?.region?.trim() || tour?.location?.split(',')[1]?.trim() || ''
-  const tourRegion = /^(ghana|gh)$/i.test(tourRegionRaw) ? '' : tourRegionRaw
+  const tourRegionClean = tourRegionRaw.replace(/\s+Region$/i, '').trim()
+  const tourRegion = /^(ghana|gh)$/i.test(tourRegionClean) ? '' : tourRegionClean
   const tourCoords =
     tour?.meetingPointLat != null && tour?.meetingPointLng != null
       ? { lat: tour.meetingPointLat, lng: tour.meetingPointLng }

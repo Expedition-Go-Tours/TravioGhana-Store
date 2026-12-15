@@ -223,7 +223,9 @@ async function fetchDirectory(
   ): Promise<PlacesDirectoryPage> => {
     const params = new URLSearchParams({ limit: String(pageLimit), page: String(targetPage) })
     if (q) params.set('q', q)
-    if (region) params.set('region', region)
+    // Tours expose regions as "Central Region"/"Greater Accra Region", while
+    // the places catalogue stores them without the "Region" suffix.
+    if (region) params.set('region', region.replace(/\s+Region$/i, '').trim())
     if (category) params.set('category', category)
     if (querySort) params.set('sort', querySort)
     if (lat != null && lng != null) {
