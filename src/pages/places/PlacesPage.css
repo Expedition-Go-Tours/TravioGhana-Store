@@ -398,9 +398,8 @@
     height: 170px;
   }
 
-  /* View-all results: one column of horizontal cards (image left, content
-     right) — the same layout style as the tours view-all page on mobile.
-     Scoped to the catalogue grid so home rails keep their vertical cards. */
+  /* View-all results: match the tours view-all mobile card exactly
+     (horizontal, white surface, same border/radius/shadow/padding). */
   .places-page .cat-grid {
     grid-template-columns: minmax(0, 1fr);
     gap: 12px;
@@ -409,6 +408,11 @@
   .places-page .cat-grid .place-card {
     flex-direction: row;
     align-items: stretch;
+    background: #fff;
+    border: 1px solid rgba(0, 0, 0, 0.125);
+    border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+    overflow: hidden;
   }
 
   .places-page .cat-grid .place-card__shot {
@@ -417,41 +421,85 @@
     aspect-ratio: auto;
     align-self: stretch;
     min-height: 148px;
-    border-radius: 14px;
+    border-radius: 0;
   }
 
   .places-page .cat-grid .place-card__body {
     flex: 1;
     min-width: 0;
-    padding: 6px 2px 6px 12px;
+    padding: 10px 12px;
     justify-content: center;
+    gap: 6px;
   }
 
   .places-page .cat-grid .place-card__name {
-    font-size: 15px;
-    line-height: 1.3;
+    font-size: 13px;
+    line-height: 1.35;
   }
 
   .places-page .cat-grid .place-card__place {
+    margin-top: 0;
     font-size: 12px;
   }
 
   .places-page .cat-grid .place-card__signature {
     font-size: 12px;
-    margin-top: 6px;
+    margin-top: 0;
   }
 
   .places-page .cat-grid .place-card__signature svg {
-    width: 18px;
-    height: 18px;
+    width: 16px;
+    height: 16px;
   }
 
-  .places-page .cat-grid .place-card__footer {
-    margin-top: 8px;
-    padding-top: 8px;
+  .places-page .cat-grid .place-card__facts {
+    margin-top: 0;
+    gap: 4px 6px;
   }
 
-  .places-page .cat-grid .place-card__meta {
-    margin-top: 6px;
+  .places-page .cat-grid .place-card__category {
+    font-size: 10px;
+    padding: 3px 6px;
+  }
+
+  .places-page .cat-grid .place-card__tour-count {
+    font-size: 11px;
+  }
+
+  .places-page .cat-grid .place-card__score {
+    font-size: 12px;
+  }
+
+  .places-page .cat-grid .place-card__score-count {
+    font-size: 11px;
+  }
+
+  /* Skeleton matches the horizontal card. */
+  .places-page .cat-grid .places-skeleton-card {
+    flex-direction: row;
+    align-items: stretch;
+    background: #fff;
+    border: 1px solid rgba(0, 0, 0, 0.125);
+    border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+    overflow: hidden;
+    min-height: 148px;
+  }
+
+  .places-page .cat-grid .places-skeleton-card__media {
+    width: 35%;
+    flex: 0 0 35%;
+    aspect-ratio: auto;
+    align-self: stretch;
+    min-height: 148px;
+    border-radius: 0;
+  }
+
+  .places-page .cat-grid .places-skeleton-card__body {
+    flex: 1;
+    min-width: 0;
+    padding: 10px 12px;
+    min-height: 0;
+    justify-content: center;
   }
 }
