@@ -86,6 +86,9 @@ export default function StayHeader({
             ) : (
               <span className="tour-header-info-value">New</span>
             )}
+            {displayRating.count > 0 && (
+              <span className="stay-header-rating-source">{displayRating.source}</span>
+            )}
           </div>
 
           <div className="tour-header-info-item">

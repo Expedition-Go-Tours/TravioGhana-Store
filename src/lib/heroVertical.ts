@@ -12,6 +12,28 @@ export function heroVariantFromPath(pathname: string): HeroVariant {
   return 'tours'
 }
 
+/**
+ * The home of the vertical a path belongs to — the storefront's logo target.
+ *
+ * A traveller on a restaurant detail page is browsing the restaurants tab, so
+ * the logo takes them back to that tab's home, not to the tours homepage. The
+ * destinations are the ones VerticalSwitch declares for each tab. Everything
+ * that is not a vertical (dashboard, blog, legal, the global search page) falls
+ * back to `/`, which is also the Tours & Activities home.
+ */
+export function verticalHomeForPath(pathname: string): string {
+  switch (heroVariantFromPath(pathname)) {
+    case 'places':
+      return '/places'
+    case 'restaurants':
+      return '/restaurants'
+    case 'stays':
+      return '/stays'
+    default:
+      return '/'
+  }
+}
+
 /** True for a storefront vertical root or any page inside one. */
 export function isVerticalPath(pathname: string): boolean {
   return pathname === '/' || heroVariantFromPath(pathname) !== 'tours'
@@ -53,7 +75,8 @@ export function heroVisibleForRoute(pathname: string, search: string): boolean {
       Boolean(params.get('region')) ||
       Boolean(params.get('category')) ||
       Boolean(params.get('section')) ||
-      Number(params.get('minRating') ?? '0') > 0
+      Number(params.get('minRating') ?? '0') > 0 ||
+      params.get('view') === 'all'
     return !hasFilter
   }
   if (variant === 'restaurants') {

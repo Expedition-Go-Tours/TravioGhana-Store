@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, lazy, Suspense } from "react";
+import { useState, useEffect, useRef, Suspense } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -22,15 +22,17 @@ import logoSrc from "../../assets/TravioGhana_Logo.svg";
 import "../../components/booking/bookingTheme.css";
 import "./DashboardLayout.css";
 
-// Dashboard sub-pages are code-split so visiting one tab (e.g. Wishlist) only
-// downloads that page's chunk instead of every dashboard page up front.
-const SettingsPage = lazy(() => import("./AccountSettingsPage"));
-const BookingHistory = lazy(() => import("../BookingHistory"));
-const Wishlist = lazy(() => import("../Wishlist"));
-const ReviewsPage = lazy(() => import("./ReviewsPage"));
-const NotificationsPage = lazy(() => import("./NotificationsPage"));
-const ChatPage = lazy(() => import("./ChatPage"));
-const BookingModifyPage = lazy(() => import("../BookingModifyPage"));
+// Dashboard sub-pages are preloadable lazy chunks shared with the navbar
+// warmup, so a prefetched Wishlist opens without a Suspense fallback.
+import {
+  BookingHistoryPage,
+  BookingModifyPage,
+  ChatPage,
+  NotificationsPage,
+  ReviewsPage,
+  SettingsPage,
+  WishlistPage,
+} from "../../lib/dashboardSubpages";
 
 // Shared leading tabs (identical on desktop and mobile)
 type DashTab = {
@@ -65,8 +67,8 @@ const allNavItems: DashTab[] = [
 
 const ROUTES = [
   { path: "/dashboard/settings", title: "Account Settings", Page: SettingsPage },
-  { path: "/dashboard/bookings", title: "Booking History", Page: BookingHistory },
-  { path: "/dashboard/wishlist", title: "My Wishlist", Page: Wishlist },
+  { path: "/dashboard/bookings", title: "Booking History", Page: BookingHistoryPage },
+  { path: "/dashboard/wishlist", title: "My Wishlist", Page: WishlistPage },
   { path: "/dashboard/reviews", title: "My Reviews", Page: ReviewsPage },
   { path: "/dashboard/notifications", title: "Updates", Page: NotificationsPage },
   { path: "/dashboard/chat", title: "Chat", Page: ChatPage },

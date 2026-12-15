@@ -81,6 +81,7 @@ const ROUTES = [
   '/contact-us',
   '/payments-and-security',
   '/places',
+  '/restaurants/own',
   '/transport',
   '/content-creators',
   '/hotels',

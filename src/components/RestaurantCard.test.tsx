@@ -97,9 +97,14 @@ describe('RestaurantCard', () => {
       '/restaurants/the-place',
     )
     expect(container.querySelector('.rv-card__meta')?.textContent).toBe('Accra · Ghanaian')
+    // The score sits on the name's row, at the far right; the card carries no
+    // "View restaurant" line any more.
+    expect(container.querySelector('.rv-card__row > .rv-card__rate')).not.toBeNull()
+    // Mirrors the places card: the attributed external score wins, with its
+    // review total shown inline beside the rating.
     expect(container.querySelector('.rv-card__rate')?.textContent).toContain('4.4')
     expect(container.querySelector('.rv-card__rate')?.textContent).toContain('(80)')
-    expect(container.querySelector('.rv-card__more')?.textContent).toContain('View restaurant')
+    expect(container.querySelector('.rv-card__more')).toBeNull()
   })
 
   it('caps the photo dots at five and slides the window with the active image', () => {
@@ -127,7 +132,7 @@ describe('RestaurantCard', () => {
     const badge = screen.getByText('Special Offer')
     expect(badge).toBeTruthy()
     expect(badge).toHaveAttribute('title', '20% off lunch')
-    expect(screen.queryByText('Likely to book out')).toBeNull()
+    expect(screen.queryByText('Most visited')).toBeNull()
   })
 
   it('shows the demand badge with an honest explanation when there is no offer', () => {
@@ -137,11 +142,11 @@ describe('RestaurantCard', () => {
       </MemoryRouter>,
     )
 
-    const badge = screen.getByText('Likely to book out')
+    const badge = screen.getByText('Most visited')
     expect(badge).toBeTruthy()
     expect(badge).toHaveAttribute(
       'title',
-      'Based on recent Travio diner interest, not live table availability.',
+      'Based on recent diner interest on TravioGhana.',
     )
   })
 

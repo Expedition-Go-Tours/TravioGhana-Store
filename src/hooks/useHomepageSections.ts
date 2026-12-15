@@ -13,12 +13,6 @@ import { fetchWithAuth } from '../lib/api'
 import { getStoredLocation } from '../lib/analytics'
 import { enrichTourBadgeFields } from './useExpeditionTours'
 import type { TourBadgeFields, TourCardData } from './useExpeditionTours'
-import { applyOffersById, mergeOffersIntoTours } from './tourOffers'
-
-// Re-exported so every existing caller keeps importing the live-offer merge
-// from this module; the implementation lives in its own module so the tour
-// card rails can use it without depending on the homepage hooks.
-export { mergeOffersIntoTours }
 
 // â”€â”€â”€ Types â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
@@ -152,36 +146,38 @@ export interface HomepageData {
  * Returns pre-computed data from Redis (0 DB queries) when available.
  * Pass `enabled: false` to skip the request.
  */
+export async function fetchHomepageData(): Promise<HomepageData> {
+  const data = await fetchHomepageSection<HomepageData>('')
+
+  // The homepage endpoints don't project specialOffers on the tour slices
+  // (only the dedicated /offers list carries them). Merge the offers in by
+  // tour id so a tour with a live offer renders its "Special Offer" badge
+  // on every card it appears on.
+  const byId = new Map<string, SpecialOfferData[]>()
+  for (const offerTour of data.offers ?? []) {
+    if (offerTour.specialOffers?.length) byId.set(offerTour.id, offerTour.specialOffers)
+  }
+
+  return {
+    ...data,
+    recommended: applyOffersById(await enrichTourBadgeFields(data.recommended), byId),
+    topRated: applyOffersById(await enrichTourBadgeFields(data.topRated), byId),
+    sellOut: applyOffersById(await enrichTourBadgeFields(data.sellOut), byId),
+    trending: applyOffersById(await enrichTourBadgeFields(data.trending), byId),
+    new: applyOffersById(await enrichTourBadgeFields(newRowsOf(data)), byId),
+    offers: await enrichTourBadgeFields(data.offers),
+    recommendedBackfill: await enrichBackfill(data.recommendedBackfill, byId),
+    topRatedBackfill: await enrichBackfill(data.topRatedBackfill, byId),
+    sellOutBackfill: await enrichBackfill(data.sellOutBackfill, byId),
+    newExperiencesBackfill: await enrichBackfill(data.newExperiencesBackfill, byId),
+    trendingBackfill: await enrichBackfill(data.trendingBackfill, byId),
+  }
+}
+
 export function useHomepage({ enabled = true } = {}) {
   return useQuery({
     queryKey: ['homepage', 'all'],
-    queryFn: async () => {
-      const data = await fetchHomepageSection<HomepageData>('')
-
-      // The homepage endpoints don't project specialOffers on the tour slices
-      // (only the dedicated /offers list carries them). Merge the offers in by
-      // tour id so a tour with a live offer renders its "Special Offer" badge
-      // on every card it appears on.
-      const byId = new Map<string, SpecialOfferData[]>()
-      for (const offerTour of data.offers ?? []) {
-        if (offerTour.specialOffers?.length) byId.set(offerTour.id, offerTour.specialOffers)
-      }
-
-      return {
-        ...data,
-        recommended: applyOffersById(await enrichTourBadgeFields(data.recommended), byId),
-        topRated: applyOffersById(await enrichTourBadgeFields(data.topRated), byId),
-        sellOut: applyOffersById(await enrichTourBadgeFields(data.sellOut), byId),
-        trending: applyOffersById(await enrichTourBadgeFields(data.trending), byId),
-        new: applyOffersById(await enrichTourBadgeFields(newRowsOf(data)), byId),
-        offers: await enrichTourBadgeFields(data.offers),
-        recommendedBackfill: await enrichBackfill(data.recommendedBackfill, byId),
-        topRatedBackfill: await enrichBackfill(data.topRatedBackfill, byId),
-        sellOutBackfill: await enrichBackfill(data.sellOutBackfill, byId),
-        newExperiencesBackfill: await enrichBackfill(data.newExperiencesBackfill, byId),
-        trendingBackfill: await enrichBackfill(data.trendingBackfill, byId),
-      }
-    },
+    queryFn: fetchHomepageData,
     staleTime: 5 * 60 * 1000,
     enabled,
   })
@@ -209,6 +205,48 @@ async function fetchHomepageSection<T>(path: string): Promise<T> {
 }
 
 // â”€â”€â”€ Offer merge â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+
+/**
+ * The homepage endpoints don't project specialOffers on the tour slices (only
+ * the dedicated /homepage/offers list carries them). These helpers fetch that
+ * list once and merge each tour's specialOffers back onto the cards by id, so
+ * a tour with a live offer shows its "Special Offer" badge in every section
+ * it appears in. The promise is cached per page load so the per-section
+ * fallback hooks share a single offers request.
+ */
+
+let offersByIdPromise: Promise<Map<string, SpecialOfferData[]>> | null = null
+
+function getOffersByIdMap(): Promise<Map<string, SpecialOfferData[]>> {
+  if (!offersByIdPromise) {
+    offersByIdPromise = (async () => {
+      try {
+        const data = await fetchHomepageSection<{ tours: HomepageOfferTour[] }>('/offers?limit=100')
+        const map = new Map<string, SpecialOfferData[]>()
+        for (const t of data.tours ?? []) {
+          if (t.specialOffers?.length) map.set(t.id, t.specialOffers)
+        }
+        return map
+      } catch {
+        return new Map()
+      }
+    })()
+  }
+  return offersByIdPromise
+}
+
+export function applyOffersById<T extends { id: string }>(tours: T[], byId: Map<string, SpecialOfferData[]>): T[] {
+  if (!tours || tours.length === 0 || byId.size === 0) return tours
+  return tours.map((t) => {
+    const offers = byId.get(t.id)
+    return offers ? { ...t, specialOffers: offers } : t
+  })
+}
+
+/** Merge the cached /homepage/offers list onto a tour array by id. */
+export async function mergeOffersIntoTours<T extends { id: string }>(tours: T[]): Promise<T[]> {
+  return applyOffersById(tours, await getOffersByIdMap())
+}
 
 /**
  * Raw listing rows in, card-ready rows out: badge fields first, live offers

@@ -1,5 +1,5 @@
 import type { StayFacilityGroup } from '../../lib/stayDetail'
-import FacilityIcon from '../../components/FacilityIcon'
+import StayIcon from './StayIcon'
 import './StayFacilitiesSection.css'
 
 export default function StayFacilitiesSection({
@@ -29,24 +29,22 @@ export default function StayFacilitiesSection({
 
       <div className="sd-facilities-grid">
         {groups.map((group) => (
-          <section className="sd-facility-group" key={group.id}>
+          <div className="sd-facility-group" key={group.id}>
             <h3>
               <span className="sd-facility-group-icon" aria-hidden="true">
-                <FacilityIcon label={group.title} size={18} />
+                <StayIcon icon={group.icon} size={17} />
               </span>
               {group.title}
             </h3>
             <ul>
               {group.items.map((item) => (
                 <li key={item}>
-                  <span className="sd-facility-item-icon" aria-hidden="true">
-                    <FacilityIcon label={item} size={16} />
-                  </span>
-                  <span className="sd-facility-label">{item}</span>
+                  <span className="sd-facility-check" aria-hidden="true">✓</span>
+                  {item}
                 </li>
               ))}
             </ul>
-          </section>
+          </div>
         ))}
       </div>
     </section>

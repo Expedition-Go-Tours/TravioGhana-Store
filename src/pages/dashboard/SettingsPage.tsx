@@ -5,12 +5,9 @@ import { getStoredAuthUser } from "@/lib/auth";
 import { useAuthUser } from "@/hooks/useAuthUser";
 import { useMyExpeditionBookings } from "../../hooks/useExpeditionBookings";
 import { useWishlist } from "../../context/WishlistContext";
-import { useSavedStays } from "../../hooks/useSavedStays";
 import { useMyReviews } from "../../hooks/useExpeditionReviews";
 import { Input } from "@/components/ui/input";
-import PhoneNumberField from "@/components/PhoneNumberField";
 import { useComingSoon } from "@/hooks/useComingSoon";
-import { DEFAULT_COUNTRY_CODE, splitE164Phone } from "@/lib/phone";
 import userFallback from "@/assets/icons/User Circle.png";
 
 export default function SettingsPage() {
@@ -20,20 +17,14 @@ export default function SettingsPage() {
   const stored = getStoredAuthUser();
   const { data: bookings = [] } = useMyExpeditionBookings(1, undefined, 100);
   const { wishlist } = useWishlist();
-  const { items: savedStayItems } = useSavedStays();
   const { data: reviews = [] } = useMyReviews();
 
   const upcomingCount = bookings.filter((b) => ["PENDING", "CONFIRMED"].includes(b.status)).length;
-  const storedPhone = (stored as { phone?: string | null } | null)?.phone || "";
-  const splitStoredPhone = splitE164Phone(storedPhone);
 
-  const [phoneCountryCode, setPhoneCountryCode] = useState(
-    splitStoredPhone?.countryCode || DEFAULT_COUNTRY_CODE,
-  );
   const [form, setForm] = useState({
     username: stored?.name || "",
     email: stored?.email || "",
-    phone: splitStoredPhone ? splitStoredPhone.nationalNumber : storedPhone,
+    phone: "",
     about: "",
     showContact: false,
     homeAirport: "",
@@ -81,8 +72,8 @@ export default function SettingsPage() {
             className="bg-white/15 hover:bg-white/25 backdrop-blur-sm rounded-xl p-3.5 sm:p-4 text-left transition-colors cursor-pointer"
           >
             <Heart size={20} className="text-white/80 mb-2" />
-            <p className="text-[22px] sm:text-[26px] font-bold font-heading leading-none">{wishlist.length + savedStayItems.length}</p>
-            <p className="text-[12px] sm:text-[13px] text-white/70 mt-1">Saved items</p>
+            <p className="text-[22px] sm:text-[26px] font-bold font-heading leading-none">{wishlist.length}</p>
+            <p className="text-[12px] sm:text-[13px] text-white/70 mt-1">Wishlist items</p>
           </button>
           <button
             onClick={() => navigate("/dashboard/reviews")}
@@ -156,21 +147,14 @@ export default function SettingsPage() {
               />
             </div>
             <div className="flex flex-col gap-1.5">
-              <label
-                htmlFor="settings-phone"
-                className="text-[13px] font-semibold text-[var(--bv-text)]"
-              >
-                Phone Number
-              </label>
-              <PhoneNumberField
-                id="settings-phone"
-                countryCode={phoneCountryCode}
-                nationalNumber={form.phone}
-                onCountryCodeChange={setPhoneCountryCode}
-                onNationalNumberChange={(value) =>
-                  setForm((prev) => ({ ...prev, phone: value }))
-                }
-                allowEmpty
+              <label className="text-[13px] font-semibold text-[var(--bv-text)]">Phone Number</label>
+              <Input
+                name="phone"
+                type="tel"
+                value={form.phone}
+                onChange={handleChange}
+                placeholder="Phone number"
+                className="rounded-xl border-[var(--bv-border-strong)] focus:border-[var(--bv-accent)] focus:ring-[var(--bv-accent)]/15 h-11"
               />
             </div>
             <div className="flex flex-col gap-1.5 md:col-span-2 lg:col-span-1">

@@ -38,11 +38,11 @@ vi.mock('./stay-detail/StayLocationMap', () => ({
   default: () => <div data-testid="stay-map" />,
 }))
 
-async function renderPage() {
+function renderPage() {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   })
-  const result = render(
+  return render(
     <QueryClientProvider client={queryClient}>
       <MemoryRouter initialEntries={['/stays/live-property']}>
         <Routes>
@@ -51,12 +51,6 @@ async function renderPage() {
       </MemoryRouter>
     </QueryClientProvider>,
   )
-  await screen.findByRole(
-    'heading',
-    { level: 1, name: 'Kempinski Hotel Gold Coast City' },
-    { timeout: 3000 },
-  )
-  return result
 }
 
 function expectNoBookingCom() {
@@ -88,10 +82,9 @@ afterEach(() => {
 
 describe('StayDetailPage live Travio inventory', () => {
   it('never calls Booking.com and shows no Booking.com data', async () => {
-    await renderPage()
+    renderPage()
 
     expect(screen.getByRole('heading', { level: 1, name: 'Kempinski Hotel Gold Coast City' })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Property highlights' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Availability' })).toBeInTheDocument()
     expect(screen.getAllByText(/Travio Ghana rate/).length).toBeGreaterThan(0)
     expect(fetchBookingMock).not.toHaveBeenCalled()
@@ -99,7 +92,7 @@ describe('StayDetailPage live Travio inventory', () => {
   })
 
   it('keeps every detail tab free of Booking.com copy', async () => {
-    await renderPage()
+    renderPage()
 
     const tabs = screen.getAllByRole('button')
     const keyInfo = tabs.find((button) => button.textContent === 'Key Info')

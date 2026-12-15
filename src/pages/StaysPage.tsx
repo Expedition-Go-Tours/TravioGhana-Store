@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { MapPin } from 'lucide-react'
 import SEO from '../components/SEO'
@@ -13,13 +13,25 @@ import {
   STAY_CATEGORIES,
   STAY_REVIEWS,
   type Stay,
+  type StayCategoryId,
 } from '../data/stays'
 import { useStays } from '../hooks/useStays'
-import { buildStaySearchHref, hasStaySearchParams, newestStaysFirst } from '../lib/staysScope'
-import { bookingThumbnailForStay } from '../lib/stayBookingMatch'
-import StayResults from './stays/StayResults'
+import {
+  STAY_AMENITY_FILTERS,
+  STAY_PRICE_BANDS,
+  STAY_SORTS,
+  type StayFilters,
+  type StaySort,
+  buildStaySearchHref,
+  formatStayDate,
+  hasStaySearchParams,
+  newestStaysFirst,
+  parseStayFilters,
+} from '../lib/staysScope'
+import { scrollToPosition } from '../lib/scrollToTop'
 import './StaysPage.css'
 
+const EMPTY_FILTERS: StayFilters = {}
 const MAX_RAIL_ITEMS = 12
 
 function rotate<T>(items: T[], by: number): T[] {
@@ -192,7 +204,7 @@ function StayReviewsRail() {
               {'★'.repeat(review.rating)}
             </p>
             <div className="stay-review-card__reviewer">
-              <img src={stay.coverPhoto ?? bookingThumbnailForStay(stay) ?? stay.photos[0]} alt="" loading="lazy" decoding="async" />
+              <img src={stay.coverPhoto ?? stay.photos[0]} alt="" loading="lazy" decoding="async" />
               <div>
                 <b>{review.author}</b>
                 <span>{review.date}</span>
@@ -212,7 +224,7 @@ function StayReviewsRail() {
 }
 
 function StayHome() {
-  const allStays = useStays({})
+  const allStays = useStays(EMPTY_FILTERS)
   const recommended = allStays.slice(0, MAX_RAIL_ITEMS)
   const popular = rotate(allStays, 2).slice(0, MAX_RAIL_ITEMS)
   const topRated = [...allStays].sort((a, b) => b.rating - a.rating).slice(0, MAX_RAIL_ITEMS)
@@ -273,6 +285,249 @@ function StayHome() {
         </main>
         <Footer />
       </VerticalPageTransition>
+    </div>
+  )
+}
+
+function FilterChip({
+  active,
+  children,
+  onClick,
+}: {
+  active?: boolean
+  children: ReactNode
+  onClick: () => void
+}) {
+  return (
+    <button
+      type="button"
+      className={`stays-filter-chip${active ? ' is-active' : ''}`}
+      aria-pressed={active}
+      onClick={onClick}
+    >
+      {children}
+    </button>
+  )
+}
+
+function CriteriaChip({ children, onRemove }: { children: ReactNode; onRemove?: () => void }) {
+  return (
+    <span className="stays-criteria-chip">
+      {children}
+      {onRemove && (
+        <button type="button" onClick={onRemove} aria-label="Remove filter">
+          ×
+        </button>
+      )}
+    </span>
+  )
+}
+
+function StayResults() {
+  const [params, setParams] = useSearchParams()
+  const filters = useMemo(() => parseStayFilters(params), [params])
+  const stays = useStays(filters)
+  const place = params.get('place')?.trim() || ''
+  const q = params.get('q')?.trim() || ''
+  const checkIn = params.get('checkIn') || ''
+  const checkOut = params.get('checkOut') || ''
+  const guests = params.get('guests') || ''
+  const sort = filters.sort ?? 'recommended'
+  const activeAmenities = filters.amenities ?? []
+
+  // Entering results from a home rail should start at the top; changing a
+  // filter inside the results keeps the traveller where they were.
+  useEffect(() => {
+    scrollToPosition(0)
+  }, [])
+
+  const update = (patch: Record<string, string | null>) => {
+    const next = new URLSearchParams(params)
+    for (const [key, value] of Object.entries(patch)) {
+      if (value) next.set(key, value)
+      else next.delete(key)
+    }
+    setParams(next, { replace: true })
+  }
+
+  const clearAll = () => {
+    setParams(new URLSearchParams(), { replace: true })
+    scrollToPosition(0)
+  }
+
+  const toggleCategory = (category: StayCategoryId) => {
+    update({ category: filters.category === category ? null : category })
+  }
+
+  const toggleAmenity = (amenity: string) => {
+    const next = activeAmenities.includes(amenity)
+      ? activeAmenities.filter((item) => item !== amenity)
+      : [...activeAmenities, amenity]
+    update({ amenity: next.length ? next.join(',') : null })
+  }
+
+  const heading = place
+    ? `Stays in ${place}`
+    : q
+      ? `Stays matching “${q}”`
+      : 'Stays in Ghana'
+  const dateLabel =
+    checkIn || checkOut
+      ? [formatStayDate(checkIn), formatStayDate(checkOut)].filter(Boolean).join(' – ')
+      : ''
+
+  return (
+    <div className="stays-page stays-page--results">
+      <SEO
+        title={`${heading} | Travio Ghana Stays`}
+        description={`Compare stays in ${place || 'Ghana'} and find the right hotel, apartment or resort for your trip.`}
+        canonical="https://www.travioghana.com/stays"
+      />
+      <main className="stays-results">
+        <div className="stays-results__shell">
+          <Link className="stays-results__back" to="/stays">
+            ← Stays home
+          </Link>
+
+          <header className="stays-results__header">
+            <div>
+              <p className="stays-results__kicker">Hotels &amp; Stays</p>
+              <h1>{heading}</h1>
+              <p className="stays-results__subtitle">
+                {stays.length} {stays.length === 1 ? 'stay' : 'stays'} available
+                {place ? ` · ${place}` : ''}
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <Link className="stays-results__clear" to="/stays/bookings">
+                My stay bookings
+              </Link>
+              <button className="stays-results__clear" type="button" onClick={clearAll}>
+                Clear all filters
+              </button>
+            </div>
+          </header>
+
+          {(place || q || dateLabel || guests || filters.category || filters.priceBand || filters.minRating) && (
+            <div className="stays-criteria-row">
+              {q && <CriteriaChip onRemove={() => update({ q: null })}>Search: {q}</CriteriaChip>}
+              {place && (
+                <CriteriaChip onRemove={() => update({ place: null })}>
+                  <MapPin size={13} aria-hidden="true" /> {place}
+                </CriteriaChip>
+              )}
+              {dateLabel && (
+                <CriteriaChip
+                  onRemove={() => update({ checkIn: null, checkOut: null })}
+                >
+                  {dateLabel}
+                </CriteriaChip>
+              )}
+              {guests && (
+                <CriteriaChip onRemove={() => update({ guests: null })}>{guests}</CriteriaChip>
+              )}
+              {filters.category && (
+                <CriteriaChip onRemove={() => update({ category: null })}>
+                  {STAY_CATEGORIES.find((category) => category.id === filters.category)?.label}
+                </CriteriaChip>
+              )}
+              {filters.priceBand && (
+                <CriteriaChip onRemove={() => update({ price: null })}>
+                  {STAY_PRICE_BANDS.find((band) => band.value === filters.priceBand)?.label}
+                </CriteriaChip>
+              )}
+              {activeAmenities.map((amenity) => (
+                <CriteriaChip key={amenity} onRemove={() => toggleAmenity(amenity)}>
+                  {amenity}
+                </CriteriaChip>
+              ))}
+            </div>
+          )}
+
+          <div className="stays-filters">
+            <div className="stays-filters__group">
+              <span className="stays-filters__label">Property type</span>
+              <FilterChip active={!filters.category} onClick={() => update({ category: null })}>
+                All
+              </FilterChip>
+              {STAY_CATEGORIES.map((category) => (
+                <FilterChip
+                  key={category.id}
+                  active={filters.category === category.id}
+                  onClick={() => toggleCategory(category.id)}
+                >
+                  {category.label}
+                </FilterChip>
+              ))}
+            </div>
+
+            <div className="stays-filters__group">
+              <span className="stays-filters__label">Amenities</span>
+              {STAY_AMENITY_FILTERS.slice(0, 6).map((amenity) => (
+                <FilterChip
+                  key={amenity}
+                  active={activeAmenities.includes(amenity)}
+                  onClick={() => toggleAmenity(amenity)}
+                >
+                  {amenity}
+                </FilterChip>
+              ))}
+            </div>
+
+            <div className="stays-filters__group">
+              <span className="stays-filters__label">Price</span>
+              {STAY_PRICE_BANDS.map((band) => (
+                <FilterChip
+                  key={band.value}
+                  active={filters.priceBand === band.value}
+                  onClick={() =>
+                    update({ price: filters.priceBand === band.value ? null : band.value })
+                  }
+                >
+                  {band.label}
+                </FilterChip>
+              ))}
+            </div>
+
+            <div className="stays-filters__sort">
+              <label htmlFor="stays-sort">Sort by</label>
+              <select
+                id="stays-sort"
+                value={sort}
+                onChange={(event) => update({ sort: event.target.value as StaySort })}
+              >
+                {STAY_SORTS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <p className="stays-results__inventory">
+            <b>Prototype inventory:</b> property names and Ghana locations are real. Photos, prices,
+            ratings and availability are sample data until live partner feeds are connected.
+          </p>
+
+          {stays.length > 0 ? (
+            <div className="stays-grid">
+              {stays.map((stay) => (
+                <StayCard key={stay.id} stay={stay} />
+              ))}
+            </div>
+          ) : (
+            <div className="stays-results__empty">
+              <h2>No stays match these filters</h2>
+              <p>Try a different destination or remove a filter to see more of the catalogue.</p>
+              <button type="button" onClick={clearAll}>
+                Clear all filters
+              </button>
+            </div>
+          )}
+        </div>
+      </main>
+      <Footer />
     </div>
   )
 }

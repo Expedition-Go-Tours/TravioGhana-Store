@@ -60,10 +60,12 @@
   }
 }
 
-/* Phone: one card plus a sliver of the next, so the row reads as scrollable. */
+/* Phone: a narrower card than the page column — around 242px of a 375px
+   screen — with a clear peek of the next one, so the row reads as scrollable
+   without any single card eating the width of the display. */
 @container (max-width: 530px) {
   .place-rail__track {
-    --n: 1.13;
+    --n: 1.4;
     --gap: 12px;
   }
 }

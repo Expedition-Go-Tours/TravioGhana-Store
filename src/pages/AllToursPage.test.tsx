@@ -9,6 +9,7 @@ import { useSectionTourIds } from '../hooks/useHomepageSections'
 vi.mock('framer-motion', () => ({
   motion: { div: ({ children }: { children?: ReactNode }) => <div>{children}</div> },
   AnimatePresence: ({ children }: { children?: ReactNode }) => <>{children}</>,
+  useReducedMotion: () => false,
 }))
 
 vi.mock('../components/TourCard', () => ({
@@ -106,6 +107,18 @@ beforeEach(() => {
     (section) =>
       ({ data: section ? ['t1'] : undefined }) as unknown as ReturnType<typeof useSectionTourIds>,
   )
+})
+
+describe('AllToursPage — browse header', () => {
+  it('renders the breadcrumb and browse-mode vertical tabs', () => {
+    renderPage('/tours')
+
+    expect(screen.getByRole('navigation', { name: 'Breadcrumb' })).toHaveTextContent('Home/Tours & Activities')
+    expect(screen.getByRole('link', { name: 'Tours & Activities' })).toHaveAttribute('href', '/tours')
+    expect(screen.getByRole('link', { name: 'Tours & Activities' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByRole('link', { name: 'Places' })).toHaveAttribute('href', '/places?view=all')
+    expect(screen.getByRole('link', { name: 'Restaurants' })).toHaveAttribute('href', '/restaurants?view=all')
+  })
 })
 
 describe('AllToursPage — Top Recommendations section', () => {

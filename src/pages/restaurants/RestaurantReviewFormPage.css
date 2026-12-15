@@ -133,6 +133,18 @@
   white-space: nowrap;
 }
 
+/* Compact sub-ratings already print their name in the row, so the fieldset's
+   legend is for screen readers only (the star row must not gain a bold title
+   mid-column). */
+.rvf-detail-rating .star-input legend {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
 .rvf-stars .star-input__row {
   gap: 5px;
 }
@@ -217,7 +229,7 @@
 
 .rvf-pills label.is-selected {
   border-color: var(--bv-forest, #065f46);
-  background: var(--bv-forest, #065f46);
+  background: #166534;
   color: #fff;
 }
 
@@ -444,7 +456,7 @@
   min-height: 52px;
   border: 0;
   border-radius: 999px;
-  background: var(--bv-forest, #065f46);
+  background: #166534;
   color: #fff;
   cursor: pointer;
   font: inherit;
@@ -518,7 +530,7 @@
   padding: 8px 15px;
   border: 0;
   border-radius: 999px;
-  background: var(--bv-forest, #065f46);
+  background: #166534;
   color: #fff;
   cursor: pointer;
   font: inherit;

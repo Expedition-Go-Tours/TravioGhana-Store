@@ -399,8 +399,7 @@ export async function signInWithGoogle(options: { remember?: boolean } = {}): Pr
   if (isBackend) {
     await new Promise((r) => setTimeout(r, 600))
     const origin = window.location.origin
-    const brand = import.meta.env.VITE_GOOGLE_BRAND || 'ghana'
-    window.location.href = `${API_BASE}/auth/google?state=${encodeURIComponent(origin)}&brand=${encodeURIComponent(brand)}`
+    window.location.href = `${API_BASE}/auth/google?state=${encodeURIComponent(origin)}`
     return { redirected: true }
   }
 

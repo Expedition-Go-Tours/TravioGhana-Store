@@ -40,13 +40,13 @@ import listingTours from '../data/reviewListingTours.json'
  *  - `tripadvisor-34552807` "Ghanaian Cultural Art Tour and Scented Candle
  *    Making Experience" — could be the heritage tour or the Sankofa gallery
  *    tour, and the data cannot say which.
- *  - `getyourguide-...-t1243777` "Kotoka Domestic Airport Transfer with Mini
- *    Accra City Tour" — an airport transfer with a city tour, which matches
- *    neither the airport lounge listing nor any single tour.
+ *  - `tripadvisor-34552807` "Ghanaian Cultural Art Tour and Scented Candle
+ *    Making Experience" — could be the heritage tour or the Sankofa gallery
+ *    tour, and the data cannot say which.
  *
- * Both carry null official totals and zero review rows, so leaving them
- * undeclared costs no social proof today: their own platform wording matches no
- * tour of ours exactly, and that is now the only way a listing is claimed.
+ * `getyourguide-...-t1243777` "Kotoka Domestic Airport Transfer with Mini
+ * Accra City Tour" now carries official totals, so it is declared to the
+ * airport pickup/dropoff tour rather than left to drift.
  */
 const DECLARED_TOURS = listingTours as Record<string, string>
 

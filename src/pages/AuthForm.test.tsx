@@ -17,7 +17,6 @@ vi.mock('../lib/auth', () => ({
   signInWithEmail: vi.fn(),
   registerWithEmail: vi.fn(),
   signInWithGoogleOneTap: vi.fn(),
-  signInWithGoogle: vi.fn(() => Promise.resolve({ redirected: true })),
   googleOneTapSupported: vi.fn(() => true),
   getGoogleClientId: vi.fn(() => 'test-client-id'),
   clearAuthReturnTo: vi.fn(),

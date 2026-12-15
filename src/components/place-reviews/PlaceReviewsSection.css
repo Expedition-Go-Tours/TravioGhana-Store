@@ -1,0 +1,90 @@
+/* Place detail reviews — the section shell only. The review cards and the
+   horizontal swipe rail live in the shared components/reviews styles. */
+
+.prv {
+  padding-bottom: 28px;
+  border-bottom: 1px solid var(--bv-border, #eceef2);
+  margin-bottom: 28px;
+}
+
+.prv-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  padding: 10px 18px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 800;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.prv-button--primary {
+  background: #166534;
+  color: #fff;
+}
+
+.prv-button--primary:hover {
+  background: #14532d;
+}
+
+.prv-button--secondary {
+  background: #fff;
+  color: var(--bv-forest, #065f46);
+  box-shadow: inset 0 0 0 1px var(--bv-border-strong, #d8dce3);
+}
+
+.prv-button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.prv-muted {
+  color: #667085;
+  font-size: 13px;
+}
+
+.prv-inline {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid #f1d5d5;
+  border-radius: 12px;
+  background: #fff8f8;
+  color: #7a2a2a;
+  font-size: 13px;
+}
+
+.prv-inline button {
+  border: 0;
+  background: transparent;
+  color: var(--bv-forest, #065f46);
+  cursor: pointer;
+  font: inherit;
+  font-weight: 800;
+  text-decoration: underline;
+}
+
+.prv-empty {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  gap: 8px;
+  padding: 26px 16px;
+  border: 1px dashed var(--bv-border-strong, #d8dce3);
+  border-radius: 16px;
+  text-align: center;
+}
+
+.prv-empty strong {
+  color: var(--bv-ink, #101828);
+  font-size: 15px;
+}
+
+.prv-empty p {
+  margin: 0;
+  color: #667085;
+  font-size: 13px;
+}

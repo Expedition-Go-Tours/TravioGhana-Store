@@ -13,11 +13,11 @@
 }
 
 .sd-house-rules-heading p {
-  max-width: 720px;
-  margin: 7px 0 18px;
+  max-width: 680px;
+  margin: 5px 0 16px;
   color: #6b7280;
-  font-size: 14px;
-  line-height: 1.6;
+  font-size: 13px;
+  line-height: 1.55;
 }
 
 .sd-house-rules-card {
@@ -29,10 +29,10 @@
 
 .sd-house-rule {
   display: grid;
-  grid-template-columns: minmax(190px, 0.9fr) minmax(0, 2fr);
-  gap: 24px;
+  grid-template-columns: minmax(180px, 0.9fr) minmax(0, 2fr);
+  gap: 22px;
   border-top: 1px solid #eef1f3;
-  padding: 18px 20px;
+  padding: 15px 18px;
 }
 
 .sd-house-rule:first-child {
@@ -42,9 +42,9 @@
 .sd-house-rule-label {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
+  gap: 9px;
   color: #172033;
-  font-size: 15px;
+  font-size: 13px;
   font-weight: 800;
   line-height: 1.45;
 }
@@ -53,9 +53,9 @@
   display: grid;
   place-items: center;
   flex: none;
-  width: 32px;
-  height: 32px;
-  border-radius: 9px;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
   background: #f3f7f4;
   color: #129f45;
 }
@@ -63,115 +63,67 @@
 .sd-house-rule-value p {
   margin: 0;
   color: #4f5b6b;
-  font-size: 15px;
-  line-height: 1.6;
+  font-size: 13px;
+  line-height: 1.55;
 }
 
 .sd-house-rule-value span {
   display: block;
-  margin-top: 4px;
+  margin-top: 3px;
   color: #8a93a0;
-  font-size: 13px;
-  line-height: 1.5;
-}
-
-@media (min-width: 768px) {
-  .sd-house-rules-heading p {
-    font-size: 15px;
-  }
-
-  .sd-house-rule-label {
-    font-size: 16px;
-  }
-
-  .sd-house-rule-value p {
-    font-size: 16px;
-  }
-
-  .sd-house-rule-value span {
-    font-size: 14px;
-  }
+  font-size: 11.5px;
+  line-height: 1.45;
 }
 
 .sd-fine-print {
-  overflow: hidden;
   margin-top: 14px;
   border: 1px solid #e3e8ec;
-  border-radius: 13px;
+  border-radius: 12px;
   background: #fbfcfb;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
-.sd-fine-print.is-open {
-  border-color: #cfe6d8;
-  box-shadow: 0 4px 14px rgba(18, 159, 69, 0.08);
-}
-
-.sd-fine-print-summary {
+.sd-fine-print summary {
   display: flex;
   align-items: center;
   gap: 8px;
-  width: 100%;
-  border: 0;
-  background: transparent;
-  padding: 15px 17px;
+  padding: 13px 15px;
   color: #172033;
-  font-family: inherit;
-  font-size: 15px;
+  font-size: 13px;
   font-weight: 800;
-  line-height: 1.4;
-  text-align: left;
+  list-style: none;
   cursor: pointer;
-  transition: background 0.18s ease;
 }
 
-.sd-fine-print-summary:hover {
-  background: #f5faf7;
+.sd-fine-print summary::-webkit-details-marker {
+  display: none;
 }
 
-.sd-fine-print-summary:focus-visible {
-  outline: 2px solid rgba(18, 159, 69, 0.45);
-  outline-offset: -2px;
-}
-
-.sd-fine-print-summary svg:first-child {
-  flex: none;
+.sd-fine-print summary svg:first-child {
   color: #129f45;
 }
 
 .sd-fine-print-chevron {
-  display: inline-flex;
-  flex: none;
   margin-left: auto;
   color: #8a93a0;
+  transition: transform 0.18s ease;
 }
 
-.sd-fine-print-anim {
-  overflow: hidden;
+.sd-fine-print[open] .sd-fine-print-chevron {
+  transform: rotate(180deg);
 }
 
 .sd-fine-print-body {
   display: grid;
-  gap: 12px;
+  gap: 9px;
   border-top: 1px solid #eef1f3;
-  padding: 16px 17px 18px;
+  padding: 13px 15px 16px;
 }
 
 .sd-fine-print-body p {
   margin: 0;
   color: #697586;
-  font-size: 14px;
-  line-height: 1.65;
-}
-
-@media (min-width: 768px) {
-  .sd-fine-print-summary {
-    font-size: 16px;
-  }
-
-  .sd-fine-print-body p {
-    font-size: 15px;
-  }
+  font-size: 12px;
+  line-height: 1.6;
 }
 
 @media (max-width: 700px) {
@@ -181,7 +133,7 @@
 
   .sd-house-rule {
     grid-template-columns: 1fr;
-    gap: 6px;
-    padding: 16px;
+    gap: 5px;
+    padding: 13px 14px;
   }
 }

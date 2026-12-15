@@ -45,6 +45,7 @@ export interface RestaurantVenue {
   id: string
   slug: string
   name: string
+  status?: 'DRAFT' | 'ACTIVE' | 'PAUSED' | 'CLOSED'
   city: string | null
   region: string | null
   country: string | null
@@ -98,7 +99,7 @@ export interface RestaurantVenuePage {
 
 export interface RestaurantVenueReview {
   id: string
-  rating: number
+  rating: number | null
   foodRating: number | null
   serviceRating: number | null
   atmosphereRating: number | null
@@ -110,14 +111,33 @@ export interface RestaurantVenueReview {
   visitedAt: string | null
   source: string
   verified: boolean
+  /** Set on imported saved guest excerpts: the external site they came from. */
+  externalSource?: 'TRIPADVISOR' | 'GOOGLE_MAPS' | null
+  /** The one selected entry featured for this restaurant. */
+  isHighlight?: boolean
+  /** True for AI-written fictional samples (illustrative only, never rated). */
+  isSample?: boolean
   helpfulCount: number
   author: { name: string | null; photoURL: string | null }
   createdAt: string
 }
 
+export interface RestaurantVenueExternalReviewSummary {
+  rating: number | null
+  reviewCount: number
+  sources: { TRIPADVISOR: number; GOOGLE_MAPS: number }
+}
+
 export interface RestaurantVenueReviewsPage {
   venueId: string
   reviews: RestaurantVenueReview[]
+  /** Published saved guest excerpts, highlight first. Never includes samples. */
+  externalReviews?: RestaurantVenueReview[]
+  /** Fictional sample entries, labelled and excluded from every rating. */
+  sampleReviews?: RestaurantVenueReview[]
+  /** The selected highlight for this restaurant (published or sample). */
+  highlight?: RestaurantVenueReview | null
+  externalSummary?: RestaurantVenueExternalReviewSummary
   distribution: RestaurantDistribution
   pagination: {
     limit: number
@@ -214,7 +234,10 @@ export function buildRestaurantVenueReviewsPath(
   return `/v1/restaurant-venues/${encodeURIComponent(slugOrId)}/reviews?${params.toString()}`
 }
 
-export function useRestaurantVenues(filters: RestaurantVenueFilters) {
+export function useRestaurantVenues(
+  filters: RestaurantVenueFilters,
+  options?: { enabled?: boolean },
+) {
   return useInfiniteQuery<
     RestaurantVenuePage,
     Error,
@@ -229,6 +252,7 @@ export function useRestaurantVenues(filters: RestaurantVenueFilters) {
     getNextPageParam: (lastPage) =>
       lastPage.pagination.hasMore ? lastPage.pagination.nextCursor ?? undefined : undefined,
     staleTime: 60_000,
+    enabled: options?.enabled ?? true,
   })
 }
 
@@ -241,12 +265,16 @@ export function useRestaurantVenues(filters: RestaurantVenueFilters) {
  * rendered "Showing 12 places" and hid the pager — the visitor could never
  * reach the other 500-odd venues.
  */
-export function useRestaurantVenuePage(filters: RestaurantVenueFilters) {
+export function useRestaurantVenuePage(
+  filters: RestaurantVenueFilters,
+  options?: { enabled?: boolean },
+) {
   const page = filters.page ?? 1
   return useQuery<RestaurantVenuePage, Error>({
     queryKey: ['restaurant-venues-page', { ...filters, page }],
     queryFn: () => apiFetch<RestaurantVenuePage>(buildRestaurantVenuePath({ ...filters, page })),
     staleTime: 60_000,
+    enabled: options?.enabled ?? true,
   })
 }
 

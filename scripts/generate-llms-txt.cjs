@@ -78,6 +78,7 @@ const PAGE_LINKS = [
 
   // Supplier and legal pages: real, but not part of a traveller's decision.
   { path: '/transport-providers', section: 'optional', label: 'Transport provider programme', note: 'For drivers and transfer companies who want to supply trips.' },
+  { path: '/restaurants/own', section: 'optional', label: 'List your restaurant', note: 'For restaurant owners: claim an existing listing or submit a new one for review.' },
   { path: '/supplier-terms', section: 'optional', label: 'Supplier terms', note: 'Terms for suppliers listing on the platform.' },
   { path: '/refund-policy', section: 'optional', label: 'Refund policy', note: 'Refund and cancellation rules by tour.' },
   { path: '/privacy-policy', section: 'optional', label: 'Privacy policy', note: 'How personal data is collected and used.' },

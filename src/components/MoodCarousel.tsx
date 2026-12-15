@@ -95,6 +95,7 @@ export default function MoodCarousel({
   countLabel,
   fallbackImage,
   onSelect,
+  onViewAllClick,
   embedded = false,
 }: {
   title: string
@@ -103,6 +104,8 @@ export default function MoodCarousel({
   countLabel: (count: number, item: MoodCarouselItem) => string
   fallbackImage: (label: string) => string
   onSelect: (item: MoodCarouselItem, index: number) => void
+  /** Optional header action that opens the complete facet sidebar. */
+  onViewAllClick?: () => void
   /** Inside an existing page column: drop the outer gutters and centred cap. */
   embedded?: boolean
 }) {
@@ -151,27 +154,39 @@ export default function MoodCarousel({
         <div className="mood-viewport">
           <div className="mood-header">
             <h2 className="mood-title">{title}</h2>
-            <div className="mood-arrows">
-              <button
-                className={`mood-arrow${!canScrollLeft ? ' muted' : ''}`}
-                onClick={() => scroll('left')}
-                aria-label={t('common.scrollLeft')}
-                disabled={!canScrollLeft}
-              >
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <polyline points="15 18 9 12 15 6" />
-                </svg>
-              </button>
-              <button
-                className={`mood-arrow${!canScrollRight ? ' muted' : ''}`}
-                onClick={() => scroll('right')}
-                aria-label={t('common.scrollRight')}
-                disabled={!canScrollRight}
-              >
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <polyline points="9 18 15 12 9 6" />
-                </svg>
-              </button>
+            <div className="mood-actions">
+              {onViewAllClick && items && items.length > 0 && (
+                <button
+                  type="button"
+                  className="mood-view-all"
+                  onClick={onViewAllClick}
+                  aria-haspopup="dialog"
+                >
+                  {t('sections.viewAll')}
+                </button>
+              )}
+              <div className="mood-arrows">
+                <button
+                  className={`mood-arrow${!canScrollLeft ? ' muted' : ''}`}
+                  onClick={() => scroll('left')}
+                  aria-label={t('common.scrollLeft')}
+                  disabled={!canScrollLeft}
+                >
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <polyline points="15 18 9 12 15 6" />
+                  </svg>
+                </button>
+                <button
+                  className={`mood-arrow${!canScrollRight ? ' muted' : ''}`}
+                  onClick={() => scroll('right')}
+                  aria-label={t('common.scrollRight')}
+                  disabled={!canScrollRight}
+                >
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <polyline points="9 18 15 12 9 6" />
+                  </svg>
+                </button>
+              </div>
             </div>
           </div>
 

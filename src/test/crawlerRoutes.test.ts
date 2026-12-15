@@ -84,7 +84,8 @@ describe('crawler route lists agree', () => {
 
   it('uses bare paths, so the middleware lookup and the output path agree', () => {
     for (const route of prerenderRoutes) {
-      expect(route, 'routes must start with /').toMatch(/^\/[a-z-]*$/)
+      expect(route, 'routes must start with /').toMatch(/^\/[a-z-/]*$/)
+      expect(route, 'routes must not contain //').not.toMatch(/\/\//)
       // `/` is the homepage and is the one route that legitimately ends in a
       // slash; every other route must be bare or the output path shifts.
       if (route !== '/') {

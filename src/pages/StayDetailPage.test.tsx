@@ -7,22 +7,10 @@ import StayDetailPage from './StayDetailPage'
 import type { BookingProperty } from '../lib/serpApiBooking'
 
 const fetchBookingMock = vi.hoisted(() => vi.fn())
-const fetchBookingGalleryMock = vi.hoisted(() => vi.fn())
-const fetchGoogleReviewsMock = vi.hoisted(() => vi.fn())
-const lookupStayGalleryMock = vi.hoisted(() => vi.fn())
 
 vi.mock('../lib/serpApiBooking', () => ({
   fetchBookingProperty: fetchBookingMock,
   clearSerpApiBookingCache: vi.fn(),
-}))
-vi.mock('../lib/bookingGallery', () => ({
-  fetchBookingGallery: fetchBookingGalleryMock,
-}))
-vi.mock('../lib/googleReviews', () => ({
-  fetchGoogleReviews: fetchGoogleReviewsMock,
-}))
-vi.mock('../lib/stayGallery', () => ({
-  lookupStayGallery: lookupStayGalleryMock,
 }))
 vi.mock('../components/SEO', () => ({
   default: () => null,
@@ -93,11 +81,11 @@ const liveProperty: BookingProperty = {
 const DEFAULT_PATH =
   '/stays/kempinski-hotel-gold-coast-city?checkIn=2026-12-08&checkOut=2026-12-11&guests=1%20room%20%C2%B7%202%20guests'
 
-async function renderPage(path = DEFAULT_PATH) {
+function renderPage(path = DEFAULT_PATH) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   })
-  const result = render(
+  return render(
     <QueryClientProvider client={queryClient}>
       <MemoryRouter initialEntries={[path]}>
         <Routes>
@@ -106,23 +94,11 @@ async function renderPage(path = DEFAULT_PATH) {
       </MemoryRouter>
     </QueryClientProvider>,
   )
-  await screen.findByRole(
-    'heading',
-    { level: 1, name: 'Kempinski Hotel Gold Coast City' },
-    { timeout: 3000 },
-  )
-  return result
 }
 
 beforeEach(() => {
   fetchBookingMock.mockReset()
   fetchBookingMock.mockResolvedValue({ status: 'ok', property: liveProperty })
-  fetchBookingGalleryMock.mockReset()
-  fetchBookingGalleryMock.mockResolvedValue({ status: 'unavailable', data: null })
-  fetchGoogleReviewsMock.mockReset()
-  fetchGoogleReviewsMock.mockResolvedValue({ status: 'unavailable', data: null })
-  lookupStayGalleryMock.mockReset()
-  lookupStayGalleryMock.mockReturnValue(null)
   vi.mocked(toast.error).mockClear()
   vi.mocked(toast.success).mockClear()
   Object.defineProperty(window, 'matchMedia', {
@@ -147,70 +123,32 @@ afterEach(() => {
 
 describe('StayDetailPage', () => {
   it('renders the Booking.com-style sections and live rate state', async () => {
-    await renderPage()
+    renderPage()
 
     expect(screen.getByRole('heading', { level: 1, name: 'Kempinski Hotel Gold Coast City' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Property highlights' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'About this property' })).toBeInTheDocument()
-    // Live Travio availability is the only availability section; Booking.com
-    // reference stays keep their existing layout.
-    expect(screen.queryByRole('heading', { name: 'Availability' })).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Availability' })).toBeInTheDocument()
     expect(await screen.findByText('Live Booking.com rate', {}, { timeout: 3000 })).toBeInTheDocument()
     expect((await screen.findAllByText('Deluxe Room')).length).toBeGreaterThan(0)
     expect(screen.getAllByText('Breakfast included').length).toBeGreaterThan(0)
     expect(screen.getByText('FOOTER')).toBeInTheDocument()
   })
 
-  it('renders the Booking.com gallery and caps the desktop tiles at five', async () => {
-    const images = Array.from(
-      { length: 7 },
-      (_, index) => `https://cf.bstatic.com/xdata/images/hotel/max1024x768/${index + 1}.jpg?k=photo-${index + 1}`,
-    )
-    fetchBookingGalleryMock.mockResolvedValue({
-      status: 'ok',
-      data: {
-        propertyName: 'Kempinski Hotel Gold Coast City',
-        images,
-        thumbnail: images[0],
-      },
-    })
-
-    await renderPage()
-
-    expect(await screen.findByText('View all 7 photos')).toBeInTheDocument()
-    expect(document.querySelectorAll('.td-gallery figure')).toHaveLength(5)
-    expect(screen.getByText('Photos from Booking.com')).toBeInTheDocument()
-    expect(document.querySelector('.td-gallery figure img')?.getAttribute('alt')).toBe(
-      'Kempinski Hotel Gold Coast City photo 1',
-    )
-  })
-
-  it('renders a single precomputed Booking image without a view-all button', async () => {
-    lookupStayGalleryMock.mockReturnValue({
-      propertyName: 'Kempinski Hotel Gold Coast City',
-      images: ['https://cf.bstatic.com/xdata/images/hotel/max1024x768/683730121.jpg?k=solo'],
-    })
-
-    await renderPage()
-
-    expect(document.querySelector('.td-gallery--single')).not.toBeNull()
-    expect(document.querySelectorAll('.td-gallery figure')).toHaveLength(1)
-    expect(screen.queryByText(/View all .* photos/)).not.toBeInTheDocument()
-  })
-
   it('shows an indicative fallback when live Booking.com data is unavailable', async () => {
     fetchBookingMock.mockResolvedValue({ status: 'unavailable', property: null })
-    await renderPage()
+    renderPage()
 
     expect((await screen.findAllByText('Indicative rate', {}, { timeout: 3000 })).length).toBeGreaterThan(0)
     expect(screen.getByText(/Live Booking.com rates are unavailable/)).toBeInTheDocument()
   })
 
-  it('starts with empty dates and guests and no availability warning', async () => {
-    await renderPage('/stays/kempinski-hotel-gold-coast-city')
+  it('starts with empty dates and guests and no availability warning', () => {
+    renderPage('/stays/kempinski-hotel-gold-coast-city')
 
     expect(screen.getAllByText('Select dates').length).toBeGreaterThan(0)
-    expect(screen.getAllByText('Rooms & guests').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('Select guests').length).toBeGreaterThan(0)
+    expect(screen.getByText('Select your stay dates')).toBeInTheDocument()
     expect(
       screen.queryByText(/No availability|No rooms are available|temporarily unavailable/i),
     ).not.toBeInTheDocument()
@@ -219,7 +157,7 @@ describe('StayDetailPage', () => {
   })
 
   it('keeps the request-ready state for a reference-catalogue card', async () => {
-    await renderPage()
+    renderPage()
 
     const request = await screen.findByRole('button', { name: 'Request this stay' })
     const status = screen.getByText(/Stay request ready/).closest('[role="status"]')
@@ -229,7 +167,7 @@ describe('StayDetailPage', () => {
   })
 
   it('removes the booking-card manage and Booking.com links but keeps the source link', async () => {
-    await renderPage()
+    renderPage()
 
     const card = document.querySelector('.td-book-card')
     expect(card).not.toBeNull()
@@ -259,10 +197,11 @@ describe('StayDetailPage', () => {
         soldOut: true,
       },
     })
-    await renderPage()
+    renderPage()
 
     expect(await screen.findByText('No Booking.com rate for these dates', {}, { timeout: 3000 }))
       .toBeInTheDocument()
+    expect(screen.getByText('No availability on Booking.com for these dates')).toBeInTheDocument()
     await waitFor(() => {
       expect(toast.error).toHaveBeenCalledWith(
         expect.stringContaining('No rooms are available for Tue, 8 Dec – Fri, 11 Dec'),
@@ -271,7 +210,7 @@ describe('StayDetailPage', () => {
   })
 
   it('renders the Key Info, Reviews and Supplier tabs', async () => {
-    await renderPage()
+    renderPage()
 
     const tabs = screen.getAllByRole('button')
     const keyInfo = tabs.find((button) => button.textContent === 'Key Info')

@@ -1,11 +1,14 @@
-import { useEffect, useLayoutEffect, lazy, Suspense } from 'react'
+import { useEffect, useLayoutEffect, lazy, Suspense, type ReactNode } from 'react'
 import { BrowserRouter, Routes, Route, Navigate, useNavigate, useLocation, useParams } from 'react-router-dom'
-import { MotionConfig } from 'framer-motion'
+import { MotionConfig, motion, useReducedMotion } from 'framer-motion'
 import { Toaster } from 'sonner'
 import Navbar from './components/Navbar'
 import PreviewBanner from './components/PreviewBanner'
 import RouteErrorBoundary from './components/RouteErrorBoundary'
 import RouteFallbackSkeleton from './components/RouteFallbackSkeleton'
+import TourDetailSkeleton from './components/tour-detail/TourDetailSkeleton'
+import PlaceDetailSkeleton from './components/places/PlaceDetailSkeleton'
+import StayDetailSkeleton from './components/StayDetailSkeleton'
 import RestaurantDetailSkeleton from './pages/restaurants/RestaurantDetailSkeleton'
 import VerticalShell from './components/VerticalShell'
 import SupportPageSkeleton from './components/support/SupportPageSkeleton'
@@ -25,7 +28,18 @@ import { AuthModalProvider, useAuthModal } from './context/AuthModalContext'
 import { startSessionWatchdog, stopSessionWatchdog } from './auth/sessionManager'
 import { trackPageView } from './lib/analytics'
 import { trackGaPageView } from './lib/googleAnalytics'
-import { prefetchPlacesHome, prefetchRestaurantHome, prefetchStaysHome } from './lib/prefetchVertical'
+import { prefetchPlacesHome, prefetchRestaurantHome, prefetchStaysHome, prefetchToursBrowse, prefetchToursHome } from './lib/prefetchVertical'
+import {
+  AllToursPage,
+  DashboardApp,
+  PlaceDetailPage,
+  PlacesPage,
+  RestaurantDetailPage,
+  RestaurantsPage,
+  StayDetailPage,
+  StaysPage,
+  TourDetailPage,
+} from './lib/storefrontPages'
 import { shouldIdlePrefetch } from './lib/perfProfile'
 import LenisProvider from './lib/LenisProvider'
 import { useScrollRestoration } from './lib/useScrollRestoration'
@@ -36,13 +50,10 @@ import { resolveStoryRedirect } from './lib/storyRedirects'
 
 // Route-level code splitting
 const AuthForm = lazy(() => import('./pages/AuthForm'))
-const DashboardApp = lazy(() => import('./pages/dashboard/DashboardApp'))
-const TourDetailPage = lazy(() => import('./pages/tour-detail/TourDetailPage'))
-const AllToursPage = lazy(() => import('./pages/AllToursPage'))
-const RestaurantDetailPage = lazy(() => import('./pages/restaurants/RestaurantDetailPage'))
 const RestaurantReviewFormPage = lazy(() => import('./pages/restaurants/RestaurantReviewFormPage'))
 const RestaurantClaimPage = lazy(() => import('./pages/restaurants/RestaurantClaimPage'))
 const RestaurantManagePage = lazy(() => import('./pages/restaurants/RestaurantManagePage'))
+const RestaurantOwnersPage = lazy(() => import('./pages/restaurants/RestaurantOwnersPage'))
 const RestaurantDashboardPage = lazy(() => import('./pages/restaurants/dashboard/RestaurantDashboardPage'))
 const DashboardOverviewPage = lazy(() => import('./pages/restaurants/dashboard/DashboardOverview'))
 const DashboardReviewsPage = lazy(() => import('./pages/restaurants/dashboard/DashboardReviews'))
@@ -55,17 +66,13 @@ const DashboardInsightsPage = lazy(() => import('./pages/restaurants/dashboard/D
 const DashboardActivityPage = lazy(() => import('./pages/restaurants/dashboard/DashboardActivity'))
 const DashboardSettingsPage = lazy(() => import('./pages/restaurants/dashboard/DashboardSettings'))
 const RestaurantInvitePage = lazy(() => import('./pages/restaurants/dashboard/RestaurantInvitePage'))
-const StaysPage = lazy(() => import('./pages/StaysPage'))
-const StayDetailPage = lazy(() => import('./pages/StayDetailPage'))
 const StayCheckoutPage = lazy(() => import('./pages/StayCheckoutPage'))
 const StayBookingsPage = lazy(() => import('./pages/StayBookingsPage'))
 const StayBookingPage = lazy(() => import('./pages/StayBookingPage'))
 const StayPaymentLinkPage = lazy(() => import('./pages/StayPaymentLinkPage'))
 const StayPaypalReturnPage = lazy(() => import('./pages/StayPaypalReturnPage'))
 const SearchResultsPage = lazy(() => import('./pages/SearchResultsPage'))
-const PlacesPage = lazy(() => import('./pages/places/PlacesPage'))
-const PlaceDetailPage = lazy(() => import('./pages/places/PlaceDetailPage'))
-const RestaurantsPage = lazy(() => import('./pages/RestaurantsPage'))
+const PlaceReviewFormPage = lazy(() => import('./pages/places/PlaceReviewFormPage'))
 const SharedWishlistPage = lazy(() => import('./pages/SharedWishlistPage'))
 const AllReviewsPage = lazy(() => import('./pages/AllReviewsPage'))
 const ReviewExperiencePage = lazy(() => import('./pages/ReviewExperiencePage'))
@@ -81,6 +88,20 @@ const PaypalReturnPage = lazy(() => import('./pages/PaypalReturnPage'))
 const BookingModifyPaypalReturn = lazy(() => import('./pages/BookingModifyPaypalReturn'))
 const CancellationChoicePage = lazy(() => import('./pages/CancellationChoicePage'))
 const BookingPickupPage = lazy(() => import('./pages/BookingPickupPage'))
+
+/** Soft Framer Motion entrance for detail pages (skeleton included). */
+function RouteEnter({ children }: { children: ReactNode }) {
+  const reduceMotion = useReducedMotion()
+  return (
+    <motion.div
+      initial={reduceMotion ? false : { opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+    >
+      {children}
+    </motion.div>
+  )
+}
 
 /** /stories/<slug> → the real guide that replaced the old placeholder story. */
 function StoryRedirect() {
@@ -150,15 +171,6 @@ function routeShellKey(pathname: string): string {
 function AuthCallbackRoute() {
   const navigate = useNavigate()
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search)
-    const error = params.get('error')
-    if (error) {
-      // Google/backend refused the sign-in. Return to the form with the
-      // provider's actual message instead of stranding the visitor on the
-      // spinner route.
-      navigate(`/login?error=${encodeURIComponent(error)}`, { replace: true })
-      return
-    }
     const hasToken = /[?&](accessToken|refreshToken)=/.test(window.location.search)
       || window.location.hash.includes('sso=')
     if (hasToken) return
@@ -195,6 +207,8 @@ function AppContent() {
   useEffect(() => {
     if (!shouldIdlePrefetch()) return
     const warm = () => {
+      prefetchToursHome()
+      prefetchToursBrowse()
       prefetchPlacesHome()
       prefetchRestaurantHome()
       prefetchStaysHome()
@@ -236,6 +250,17 @@ function AppContent() {
     openAuth({ mode })
   }
   const location = useLocation()
+
+  // A traveller who lands on a detail page (from a shared link, a new tab or
+  // a hard refresh) should still get an instant return to that vertical's
+  // home: warm the same lazy page + home queries that the idle pass uses.
+  useEffect(() => {
+    const path = location.pathname
+    if (path.startsWith('/places/')) prefetchPlacesHome()
+    else if (path.startsWith('/restaurants/')) prefetchRestaurantHome()
+    else if (path.startsWith('/stays/')) prefetchStaysHome()
+    else if (path.startsWith('/tour/')) prefetchToursHome()
+  }, [location.pathname])
 
   // Back/Forward returns the reader to the offset they left; a forward
   // navigation still lands at the top. The hook also owns the manual
@@ -287,9 +312,6 @@ function AppContent() {
     ]
     const match = classMap.find(([prefix]) => path.startsWith(prefix))
     const classes = (match?.[1] ?? '').split(' ').filter(Boolean)
-    // The checkout shell needs the navbar gutters before its lazy chunk
-    // resolves; `:has()` alone would shift the fixed navbar after mount.
-    if (/^\/stays\/[^/]+\/book\/?$/.test(path)) classes.push('page-stay-checkout')
 
     document.body.className = document.body.className
       .replace(/page-\S+/g, '')
@@ -342,21 +364,38 @@ function AppContent() {
         <Routes>
           <Route path="/dashboard/*" element={<DashboardApp />} />
           <Route path="/tour/:tourId" element={
-            <TourDetailPage />
+            <RouteEnter>
+              <Suspense fallback={<TourDetailSkeleton />}>
+                <TourDetailPage />
+              </Suspense>
+            </RouteEnter>
           } />
           {/* Canonical tour form: /tour/{id}/{slug}. The id is the identity (so a
               title change can never break an existing link) and the slug is
               decorative/readable. The single-segment route above stays for the
               links already out in the wild. */}
           <Route path="/tour/:tourId/:tourSlug" element={
-            <TourDetailPage />
+            <RouteEnter>
+              <Suspense fallback={<TourDetailSkeleton />}>
+                <TourDetailPage />
+              </Suspense>
+            </RouteEnter>
           } />
           <Route path="/tours" element={
             <AllToursPage />
           } />
-          <Route path="/places/:slug" element={<PlaceDetailPage />} />
+          <Route path="/places/:slug" element={
+            <RouteEnter>
+              <Suspense fallback={<PlaceDetailSkeleton />}>
+                <PlaceDetailPage />
+              </Suspense>
+            </RouteEnter>
+          } />
+          <Route path="/places/:slug/review" element={<PlaceReviewFormPage />} />
+          <Route path="/places/:slug/reviews/:reviewId/edit" element={<PlaceReviewFormPage />} />
           <Route path="/restaurants/manage/invite" element={<RestaurantInvitePage />} />
           <Route path="/restaurants/manage" element={<RestaurantManagePage />} />
+          <Route path="/restaurants/own" element={<RestaurantOwnersPage />} />
           <Route path="/restaurants/:slug/review" element={<RestaurantReviewFormPage />} />
           <Route
             path="/restaurants/:slug/reviews/:reviewId/edit"
@@ -378,9 +417,11 @@ function AppContent() {
           <Route
             path="/restaurants/:slug"
             element={
-              <Suspense fallback={<RestaurantDetailSkeleton />}>
-                <RestaurantDetailPage />
-              </Suspense>
+              <RouteEnter>
+                <Suspense fallback={<RestaurantDetailSkeleton />}>
+                  <RestaurantDetailPage />
+                </Suspense>
+              </RouteEnter>
             }
           />
           <Route path="/stays/bookings" element={<StayBookingsPage />} />
@@ -389,7 +430,13 @@ function AppContent() {
           <Route path="/stays/payment/paypal/return" element={<StayPaypalReturnPage />} />
           <Route path="/stays/payment/:token" element={<StayPaymentLinkPage />} />
           <Route path="/stays/:slug/book" element={<StayCheckoutPage />} />
-          <Route path="/stays/:slug" element={<StayDetailPage />} />
+          <Route path="/stays/:slug" element={
+            <RouteEnter>
+              <Suspense fallback={<StayDetailSkeleton />}>
+                <StayDetailPage />
+              </Suspense>
+            </RouteEnter>
+          } />
           {/* The old dedicated view-all page: the top recommendations are now
               a section filter on All Tours, so deep links forward there. */}
           <Route

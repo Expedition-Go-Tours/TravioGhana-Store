@@ -13,6 +13,8 @@ interface PlaceRailProps {
   title: string
   subtitle?: string
   viewAllLink?: string
+  /** Header action that opens a full sidebar instead of navigating to a link. */
+  onViewAllClick?: () => void
   /** Extra class on the section, for one-off rails. */
   className?: string
   children: ReactNode
@@ -20,14 +22,14 @@ interface PlaceRailProps {
 
 /**
  * The places rail: a container-width-driven row of cards (five across on a
- * wide screen, down to a 1.13-card peek on a phone) with a single heading row
+ * wide screen, down to a 1.4-card peek on a phone) with a single heading row
  * of title, "View all" and the two arrows.
  *
  * Unlike `CardRail` this does not pin a card width — the column count is a
  * container query, so the same rail reads correctly inside the places column,
  * a narrower panel, or full bleed. Tour and restaurant rails keep `CardRail`.
  */
-export default function PlaceRail({ title, subtitle, viewAllLink, className, children }: PlaceRailProps) {
+export default function PlaceRail({ title, subtitle, viewAllLink, onViewAllClick, className, children }: PlaceRailProps) {
   const trackRef = useRef<HTMLDivElement>(null)
   const [canScrollLeft, setCanScrollLeft] = useState(false)
   const [canScrollRight, setCanScrollRight] = useState(false)
@@ -88,6 +90,7 @@ export default function PlaceRail({ title, subtitle, viewAllLink, className, chi
         title={title}
         subtitle={subtitle}
         viewAllLink={viewAllLink}
+        onViewAllClick={onViewAllClick}
         variant="places"
         onScrollLeft={() => scroll('left')}
         onScrollRight={() => scroll('right')}

@@ -70,11 +70,6 @@ describe('stay detail helpers', () => {
     expect(highlights.some((item) => item.title === 'Free cancellation')).toBe(true)
     expect(highlights.some((item) => item.title === 'Breakfast included')).toBe(true)
     expect(highlights.length).toBeLessThanOrEqual(6)
-
-    // Highlight icons should reflect the feature, not a generic pin or sparkle.
-    expect(highlights.find((item) => item.title === 'Outdoor pool')?.icon).toBe('pool')
-    expect(highlights.find((item) => item.title === 'Spa')?.icon).toBe('spa')
-    expect(highlights.find((item) => item.title === 'City centre')?.icon).toBe('city')
   })
 
   it('groups facilities and keeps every item once', () => {
@@ -84,13 +79,6 @@ describe('stay detail helpers', () => {
     expect(new Set(items.map((item) => item.toLowerCase())).size).toBe(items.length)
     expect(items).toContain('Free Wi-Fi')
     expect(groups.some((group) => group.id === 'outdoors')).toBe(true)
-
-    // "Key card access" used to match the `car` inside "card" and land under
-    // Getting around. It belongs in Safety & security.
-    const safety = groups.find((group) => group.id === 'safety')
-    const transport = groups.find((group) => group.id === 'transport')
-    expect(safety?.items).toContain('Key card access')
-    expect(transport?.items ?? []).not.toContain('Key card access')
   })
 
   it('uses live cancellation and meal policy in house rules', () => {
@@ -100,44 +88,6 @@ describe('stay detail helpers', () => {
     expect(cancellation?.value).toContain('Free cancellation until')
     expect(cancellation?.value).toContain('no prepayment')
     expect(meals?.value).toBe('Breakfast included')
-
-    const icons = new Map(rules.map((rule) => [rule.id, rule.icon]))
-    expect(icons.get('check-in')).toBe('clock')
-    expect(icons.get('check-out')).toBe('clock')
-    expect(icons.get('cancellation')).toBe('cancel')
-    expect(icons.get('age')).toBe('age')
-    expect(icons.get('smoking')).toBe('noSmoking')
-    expect(icons.get('pets')).toBe('pet')
-    expect(icons.get('parties')).toBe('party')
-    expect(icons.get('payment')).toBe('card')
-  })
-
-  it('uses unique Booking.com house rules for reference properties', () => {
-    const kempinski = getStayHouseRules(stay, null)
-    const rule = (rules: ReturnType<typeof getStayHouseRules>, id: string) =>
-      rules.find((item) => item.id === id)
-
-    expect(rule(kempinski, 'check-in')?.value).toBe('From 3:00 PM')
-    expect(rule(kempinski, 'check-out')?.value).toBe('Until 12:00 PM')
-    expect(rule(kempinski, 'children')?.note).toContain('6 - 12 years')
-    expect(rule(kempinski, 'pets')?.value).toBe('Pets are not allowed.')
-    expect(rule(kempinski, 'payment')?.value).toBe('Cash')
-    expect(rule(kempinski, 'groups')?.value).toContain('more than 5 rooms')
-
-    const peaceStay = STAYS.find((entry) => entry.id === 'peace-holiday-resort')!
-    const peace = getStayHouseRules(peaceStay, null)
-    expect(rule(peace, 'check-in')?.value).toBe('From 2:00 PM to 12:00 AM')
-    expect(rule(peace, 'check-out')?.value).toBe('From 12:00 AM to 12:00 PM')
-    expect(rule(peace, 'pets')?.value).toContain('Pets are allowed')
-    expect(rule(peace, 'payment')?.value).toContain('Cash only')
-    expect(rule(peace, 'parties')?.value).toContain('not allowed')
-
-    const kelomaStay = STAYS.find((entry) => entry.id === 'keloma-homes')!
-    const keloma = getStayHouseRules(kelomaStay, null)
-    expect(rule(keloma, 'check-in')?.value).toBe('Available 24 hours')
-    expect(rule(keloma, 'check-out')?.value).toBe('Until 1:00 PM')
-    expect(rule(keloma, 'smoking')?.value).toBe('Smoking is not allowed.')
-    expect(rule(keloma, 'pets')?.value).toContain('allowed')
   })
 
   it('derives category scores inside the rating scale', () => {

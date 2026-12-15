@@ -1,7 +1,7 @@
 .tour-detail-tabs {
   position: -webkit-sticky;
   position: sticky;
-  top: var(--navbar-offset, 64px);
+  top: calc(var(--navbar-offset, 64px) + var(--preview-banner-height, 0px));
   z-index: 20;
   /* Full-bleed bar: spans exactly the viewport regardless of how wide the
      parent grid track is, so the bar can never widen the page (negative
@@ -25,15 +25,12 @@
     margin-right: 0;
   }
 
-  /* Keep the tab row optically centred: take the back button out of flow and
-     pin it to the bar's own left edge instead of letting it push the tabs
-     across. (`position: sticky` above already makes the bar a containing
+  /* Left-aligned tab row: the back button rides in the flex row before the
+     tabs, so the group starts at the content edge instead of centring the
+     bar. (`position: sticky` above already makes the bar a containing
      block.) */
   .tour-detail-tabs-back {
-    position: absolute;
-    left: 0;
-    top: 50%;
-    transform: translateY(-50%);
+    margin-right: 8px;
   }
 }
 
@@ -44,7 +41,7 @@
 .tour-detail-tabs-inner {
   display: flex;
   gap: 8px;
-  justify-content: center;
+  justify-content: flex-start;
   padding: 0 16px;
 }
 
@@ -52,6 +49,15 @@
   .tour-detail-tabs-inner {
     gap: 20px;
     padding: 0 24px;
+  }
+}
+
+/* Desktop: line the tab row up with the photo gallery's left edge instead of
+   insetting it by the bar's own padding. */
+@media (min-width: 1024px) {
+  .tour-detail-tabs-inner {
+    padding-left: 0;
+    padding-right: 0;
   }
 }
 

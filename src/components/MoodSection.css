@@ -13,10 +13,13 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 16px;
   margin-bottom: 20px;
 }
 
 .mood-title {
+  flex: 1;
+  min-width: 0;
   font-family: 'Manrope', sans-serif;
   font-weight: 800;
   /* Same scale as .section-title in SectionHeading.css, so the mood heading and
@@ -27,6 +30,34 @@
   line-height: 1.15;
   letter-spacing: -0.02em;
   text-wrap: balance;
+}
+
+.mood-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.mood-view-all {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--primary, #179237);
+  cursor: pointer;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  transition: opacity 0.2s;
+}
+
+.mood-view-all:hover {
+  opacity: 0.8;
 }
 
 .mood-arrows {
@@ -304,6 +335,10 @@
     display: none;
   }
 
+  .mood-view-all {
+    font-size: 13px;
+  }
+
   /* The keyword tag duplicates the bottom .mood-card-title and collides with
      the tour-count pill on narrow cards — drop it on mobile. */
   .mood-tag {
@@ -358,5 +393,12 @@
   .mood-section--embedded .mood-card-wrap {
     width: 260px;
     min-width: 260px;
+  }
+}
+
+@media (max-width: 530px) {
+  .mood-section--embedded .mood-card-wrap {
+    width: min(242px, calc(100vw - 88px));
+    min-width: min(242px, calc(100vw - 88px));
   }
 }

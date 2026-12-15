@@ -1,44 +1,26 @@
 import { useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { BedDouble, MapPin, Search } from 'lucide-react'
+import { MapPin, Search } from 'lucide-react'
 import type { DateRange } from 'react-day-picker'
-import { toast } from 'sonner'
-import { searchStayPlaces, searchStaySuggestions, type Stay } from '../data/stays'
+import { searchStayPlaces } from '../data/stays'
 import { useSearchAutocomplete } from '../hooks/useSearchAutocomplete'
-import { useStays } from '../hooks/useStays'
 import {
+  addDaysIso,
   buildStaySearchHref,
   todayIsoDate,
 } from '../lib/staysScope'
-import {
-  buildStayDetailHref,
-  parseStayGuestSummary,
-} from '../lib/staySearchContext'
 import StayDateRangePicker from './StayDateRangePicker'
-import StayGuestPicker, {
-  DEFAULT_GUEST_SELECTION,
-  guestSummaryLabel,
-  type GuestSelection,
-} from './StayGuestPicker'
+import StayGuestPicker, { guestSummaryLabel, type GuestSelection } from './StayGuestPicker'
 import './StaysSearchBar.css'
 
 interface DestinationSuggestion {
   id: string
   name: string
   subtitle: string
-  kind: 'city' | 'area' | 'region' | 'place' | 'stay'
-  stay?: Stay
+  kind: 'city' | 'area' | 'region' | 'place'
 }
 
-interface StaysSearchBarProps {
-  initialDestination?: string
-  initialCheckIn?: string
-  initialCheckOut?: string
-  initialGuests?: string
-}
-
-function dateFromIso(value: string | undefined): Date | undefined {
-  if (!value) return undefined
+function dateFromIso(value: string): Date | undefined {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value)
   if (!match) return undefined
   const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]))
@@ -57,39 +39,29 @@ function isoFromDate(date: Date): string {
  * suggestions use the same smart place/region autocomplete as Tours &
  * Activities, merged with the stays catalogue's own cities and areas.
  */
-export default function StaysSearchBar({
-  initialDestination,
-  initialCheckIn,
-  initialCheckOut,
-  initialGuests,
-}: StaysSearchBarProps = {}) {
+export default function StaysSearchBar() {
   const navigate = useNavigate()
   const today = todayIsoDate()
-  const [destination, setDestination] = useState(initialDestination || '')
-  const [dateRange, setDateRange] = useState<DateRange | undefined>(() => {
-    const initialFrom = dateFromIso(initialCheckIn)
-    const initialTo = dateFromIso(initialCheckOut)
-    return initialFrom && initialTo ? { from: initialFrom, to: initialTo } : undefined
+  const [destination, setDestination] = useState('Accra')
+  const [dateRange, setDateRange] = useState<DateRange | undefined>(() => ({
+    from: dateFromIso(addDaysIso(today, 1)),
+    to: dateFromIso(addDaysIso(today, 4)),
+  }))
+  const [guestSelection, setGuestSelection] = useState<GuestSelection>({
+    adults: 2,
+    children: 0,
+    childAges: [],
+    rooms: 1,
   })
-  const [guestSelection, setGuestSelection] = useState<GuestSelection | null>(() => (
-    initialGuests ? parseStayGuestSummary(initialGuests) : null
-  ))
   const [open, setOpen] = useState(false)
   const [highlighted, setHighlighted] = useState(-1)
   const inputRef = useRef<HTMLInputElement>(null)
-  const allStays = useStays({})
 
   const { suggestions: apiSuggestions, isSearching: isDestinationSearching } =
     useSearchAutocomplete(destination, { enabled: open && destination.trim().length >= 2 })
 
-  const guests = guestSelection ? guestSummaryLabel(guestSelection) : 'Select guests'
-  const todayDate = dateFromIso(today) ?? new Date()
-  const checkIn = dateRange?.from ? isoFromDate(dateRange.from) : ''
-  const checkOut = dateRange?.to ? isoFromDate(dateRange.to) : ''
-  const searchReady = Boolean(checkIn && checkOut && checkOut > checkIn && guestSelection)
-
   const suggestions = useMemo<DestinationSuggestion[]>(() => {
-    const local = searchStayPlaces(destination, 5).map((place) => ({
+    const local = searchStayPlaces(destination, 6).map((place) => ({
       id: `local-${place.kind}-${place.name}`,
       name: place.name,
       subtitle: place.subtitle,
@@ -103,63 +75,40 @@ export default function StaysSearchBar({
         subtitle: place.subtitle,
         kind: place.kind as 'place' | 'region',
       }))
-    const stays = searchStaySuggestions(destination, allStays, 4).map((stay) => ({
-      id: `stay-${stay.id}`,
-      name: stay.name,
-      subtitle: [stay.area, stay.city].filter(Boolean).join(', ') || 'Travio stay',
-      kind: 'stay' as const,
-      stay,
-    }))
 
     const seen = new Set<string>()
-    return [...stays, ...remote, ...local]
+    return [...remote, ...local]
       .filter((place) => {
-        const key = `${place.kind}:${place.name.trim().toLowerCase()}`
+        const key = place.name.trim().toLowerCase()
         if (seen.has(key)) return false
         seen.add(key)
         return true
       })
       .slice(0, 8)
-  }, [allStays, apiSuggestions, destination])
+  }, [apiSuggestions, destination])
 
   function choosePlace(place: DestinationSuggestion) {
-    if (place.kind === 'stay' && place.stay) {
-      if (!searchReady) {
-        setDestination(place.name)
-        setOpen(false)
-        setHighlighted(-1)
-        inputRef.current?.blur()
-        return
-      }
-      const url = buildStayDetailHref(place.stay.slug, { checkIn, checkOut, guests })
-      window.open(url, '_blank', 'noopener')
-      setOpen(false)
-      setHighlighted(-1)
-      inputRef.current?.blur()
-      return
-    }
     setDestination(place.name)
     setOpen(false)
     setHighlighted(-1)
     inputRef.current?.blur()
   }
 
+  const guests = guestSummaryLabel(guestSelection)
+  const todayDate = dateFromIso(today) ?? new Date()
+  const checkIn = dateRange?.from ? isoFromDate(dateRange.from) : ''
+  const checkOut = dateRange?.to ? isoFromDate(dateRange.to) : ''
+
   function submit() {
-    if (!searchReady) {
-      const missing: string[] = []
-      if (!checkIn || !checkOut || checkOut <= checkIn) missing.push('check-in and check-out dates')
-      if (!guestSelection) missing.push('rooms & guests')
-      toast.error(`Select ${missing.join(' and ')} to search stays.`)
-      return
-    }
-    const place = destination.trim()
-    const selectedGuests = guestSelection ? guestSummaryLabel(guestSelection) : ''
+    const place = destination.trim() || 'Accra'
+    const safeCheckIn = checkIn || addDaysIso(today, 1)
+    const safeCheckOut = checkOut > safeCheckIn ? checkOut : addDaysIso(safeCheckIn, 3)
     navigate(
       buildStaySearchHref({
-        place: place || undefined,
-        checkIn: checkIn || undefined,
-        checkOut: checkOut && checkOut > checkIn ? checkOut : undefined,
-        guests: selectedGuests || undefined,
+        place,
+        checkIn: safeCheckIn,
+        checkOut: safeCheckOut,
+        guests,
       }),
     )
   }
@@ -206,33 +155,35 @@ export default function StaysSearchBar({
       >
         <div className={`stays-search__field stays-search__field--primary${open ? ' is-open' : ''}`}>
           <MapPin size={20} strokeWidth={1.9} className="stays-search__icon" aria-hidden="true" />
-          <label className="stays-search__label" htmlFor="stays-destination">
-            Destination
-          </label>
-          <input
-            ref={inputRef}
-            id="stays-destination"
-            className="stays-search__input"
-            type="text"
-            value={destination}
-            placeholder="Where do you want to stay?"
-            autoComplete="off"
-            role="combobox"
-            aria-expanded={open}
-            aria-controls="stays-destination-list"
-            aria-autocomplete="list"
-            aria-busy={isDestinationSearching}
-            onChange={(event) => {
-              setDestination(event.target.value)
-              setOpen(true)
-              setHighlighted(-1)
-            }}
-            onFocus={() => setOpen(true)}
-            onBlur={() => {
-              window.setTimeout(() => setOpen(false), 120)
-            }}
-            onKeyDown={handleKeyDown}
-          />
+          <div className="stays-search__copy">
+            <label className="stays-search__label" htmlFor="stays-destination">
+              Destination
+            </label>
+            <input
+              ref={inputRef}
+              id="stays-destination"
+              className="stays-search__input"
+              type="text"
+              value={destination}
+              placeholder="Where do you want to stay?"
+              autoComplete="off"
+              role="combobox"
+              aria-expanded={open}
+              aria-controls="stays-destination-list"
+              aria-autocomplete="list"
+              aria-busy={isDestinationSearching}
+              onChange={(event) => {
+                setDestination(event.target.value)
+                setOpen(true)
+                setHighlighted(-1)
+              }}
+              onFocus={() => setOpen(true)}
+              onBlur={() => {
+                window.setTimeout(() => setOpen(false), 120)
+              }}
+              onKeyDown={handleKeyDown}
+            />
+          </div>
 
           {open && (suggestions.length > 0 || isDestinationSearching || destination.trim().length >= 2) && (
             <ul className="stays-search__suggestions" id="stays-destination-list" role="listbox">
@@ -249,24 +200,14 @@ export default function StaysSearchBar({
                     }}
                   >
                     <span className="stays-search__suggestion-icon">
-                      {place.kind === 'stay'
-                        ? <BedDouble size={16} strokeWidth={1.9} aria-hidden="true" />
-                        : <MapPin size={16} strokeWidth={1.9} aria-hidden="true" />}
+                      <MapPin size={16} strokeWidth={1.9} aria-hidden="true" />
                     </span>
                     <span className="stays-search__suggestion-copy">
                       <b>{place.name}</b>
                       <small>{place.subtitle}</small>
                     </span>
                     <span className="stays-search__suggestion-kind">
-                      {place.kind === 'stay'
-                        ? 'Stay'
-                        : place.kind === 'region'
-                          ? 'Region'
-                          : place.kind === 'area'
-                            ? 'Area'
-                            : place.kind === 'city'
-                              ? 'City'
-                              : 'Place'}
+                      {place.kind === 'region' ? 'Region' : place.kind === 'area' ? 'Area' : place.kind === 'city' ? 'City' : 'Place'}
                     </span>
                   </button>
                 </li>
@@ -279,7 +220,7 @@ export default function StaysSearchBar({
               )}
               {!isDestinationSearching && suggestions.length === 0 && destination.trim().length >= 2 && (
                 <li className="stays-search__suggestion-message">
-                  No matching destination or stay found. Press Search to look for it on Booking.com.
+                  No matching destination found. Try another city or region.
                 </li>
               )}
             </ul>
@@ -293,17 +234,12 @@ export default function StaysSearchBar({
         />
 
         <StayGuestPicker
-          value={guestSelection ?? DEFAULT_GUEST_SELECTION}
+          value={guestSelection}
           onChange={setGuestSelection}
           summary={guests}
         />
 
-        <button
-          className="stays-search__submit"
-          type="submit"
-          aria-disabled={!searchReady}
-          title={!searchReady ? 'Select dates and rooms & guests to search stays.' : undefined}
-        >
+        <button className="stays-search__submit" type="submit">
           <Search size={17} strokeWidth={2.4} aria-hidden="true" />
           Search stays
         </button>

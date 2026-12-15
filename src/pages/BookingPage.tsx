@@ -3,8 +3,14 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { motion, AnimatePresence, useAnimate } from 'framer-motion'
 import { toast } from 'sonner'
-import { Check, ArrowLeft, MapPin, Info, X, Phone, ShieldCheck, Clock, Globe, Loader2, Car, ExternalLink, Layers } from 'lucide-react'
+import { Check, ArrowLeft, MapPin, Info, X, Phone, ShieldCheck, Clock, Globe, Loader2, Car, ExternalLink, Layers, CreditCard } from 'lucide-react'
 import logoSrc from '../assets/TravioGhana_Logo.svg'
+import paypalMark from '../assets/icons/paypal2.svg'
+import paypalWordmark from '../assets/payments/paypal-wordmark.svg'
+import visaLogo from '../assets/payments/visa-mark.svg'
+import mastercardLogo from '../assets/payments/mastercard-mark.svg'
+import amexLogo from '../assets/payments/amex-mark.svg'
+import discoverLogo from '../assets/payments/discover-mark.svg'
 import SEO from '../components/SEO'
 import Footer from '../components/Footer'
 import StepBadge from '../components/booking/StepBadge'
@@ -13,7 +19,6 @@ import BookingTourCard from '../components/booking/BookingTourCard'
 import ChangeBookingModal from '../components/booking/ChangeBookingModal'
 import ExpiredHoldModal from '../components/booking/ExpiredHoldModal'
 import CardField from '../components/booking/CardField'
-import PaymentMethodPicker from '../components/booking/PaymentMethodPicker'
 import SavedCardPicker, { NEW_CARD } from '../components/booking/SavedCardPicker'
 import { getPaymentMethods } from '../features/account/api'
 import OptionSelector from '../components/booking/OptionSelector'
@@ -1274,11 +1279,83 @@ function PaymentDetailsStep({
             {timing === 'now' && (
               <div>
                 <p className="mb-3 text-base font-bold tracking-tight text-slate-900">Choose payment method</p>
-                <PaymentMethodPicker
-                  value={method}
-                  onChange={(next) => onChange('paymentMethod', next)}
-                  paypalAvailable={paypalAvailable}
-                />
+                <div className="space-y-2">
+                <label className={`flex cursor-pointer items-center gap-2.5 rounded-xl border p-3.5 transition-all sm:gap-3 sm:p-4 ${
+                  method === 'card'
+                    ? 'border-emerald-300 bg-emerald-50/30 shadow-sm'
+                    : 'border-slate-200/60 bg-white hover:border-slate-300'
+                }`}>
+                  <div className={`grid size-6 shrink-0 place-items-center rounded-full border-2 transition ${
+                    method === 'card' ? 'border-emerald-500' : 'border-slate-300'
+                  }`}>
+                    {method === 'card' && (
+                      <motion.div
+                        initial={{ scale: 0 }}
+                        animate={{ scale: 1 }}
+                        className="size-3 rounded-full bg-emerald-500"
+                      />
+                    )}
+                  </div>
+                  <CreditCard
+                    className={`size-7 shrink-0 ${method === 'card' ? 'text-slate-700' : 'text-slate-400'}`}
+                    strokeWidth={1.75}
+                  />
+                  <div className="min-w-0 flex-1">
+                    {/* Unselected options are muted, so a row only reads as
+                        "active" when it actually is. */}
+                    <span className={`text-base font-semibold ${method === 'card' ? 'text-slate-900' : 'text-slate-500'}`}>Credit or Debit Card</span>
+                    <p className="text-[13px] leading-snug text-slate-400">Powered by Stripe</p>
+                  </div>
+                  <span className="ml-2 hidden shrink-0 items-center gap-1 xl:flex">
+                    <img src={visaLogo} alt="Visa" className="h-[12px] w-auto" />
+                    <img src={mastercardLogo} alt="Mastercard" className="h-[12px] w-auto" />
+                    <img src={amexLogo} alt="American Express" className="h-[12px] w-auto" />
+                    <img src={discoverLogo} alt="Discover" className="h-[12px] w-auto" />
+                  </span>
+                  <input
+                    type="radio"
+                    name="paymentMethod"
+                    className="sr-only"
+                    checked={method === 'card'}
+                    onChange={() => onChange('paymentMethod', 'card')}
+                  />
+                </label>
+
+                  {paypalAvailable && (
+                <label className={`flex cursor-pointer items-center gap-2.5 rounded-xl border p-3.5 transition-all sm:gap-3 sm:p-4 ${
+                  method === 'paypal'
+                    ? 'border-emerald-300 bg-emerald-50/30 shadow-sm'
+                    : 'border-slate-200/60 bg-white hover:border-slate-300'
+                }`}>
+                  <div className={`grid size-6 shrink-0 place-items-center rounded-full border-2 transition ${
+                    method === 'paypal' ? 'border-emerald-500' : 'border-slate-300'
+                  }`}>
+                    {method === 'paypal' && (
+                      <motion.div
+                        initial={{ scale: 0 }}
+                        animate={{ scale: 1 }}
+                        className="size-3 rounded-full bg-emerald-500"
+                      />
+                    )}
+                  </div>
+                  <img src={paypalMark} alt="" aria-hidden="true" className="size-9 shrink-0" />
+                  <div className="min-w-0 flex-1">
+                    <span className={`text-base font-semibold ${method === 'paypal' ? 'text-slate-900' : 'text-slate-500'}`}>PayPal</span>
+                    <p className="text-[13px] leading-snug text-slate-400">Pay securely with your PayPal account</p>
+                  </div>
+                  <img src={paypalWordmark} alt="PayPal" className="hidden h-6 w-auto shrink-0 sm:block" />
+                  <input
+                    type="radio"
+                    name="paymentMethod"
+                    className="sr-only"
+                    checked={method === 'paypal'}
+                    // Method only: choosing PayPal must not deselect "Pay now",
+                    // because PayPal *is* the pay-now option.
+                    onChange={() => onChange('paymentMethod', 'paypal')}
+                  />
+                </label>
+                  )}
+                </div>
               </div>
             )}
 

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { act, render, screen, fireEvent, cleanup, waitFor } from '@testing-library/react'
-import { MemoryRouter, createMemoryRouter, RouterProvider } from 'react-router-dom'
+import { render, screen, fireEvent, cleanup, waitFor } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
 
 /**
  * The navbar's supplier CTA changes meaning with approval status: it opens the
@@ -22,7 +22,6 @@ const state = vi.hoisted(() => ({
   restaurantPlaces: [] as Array<Record<string, unknown>>,
   tourWishlistCount: 0,
   restaurantWishlistCount: 0,
-  savedStayCount: 0,
   navigate: vi.fn(),
 }))
 
@@ -84,15 +83,6 @@ vi.mock('../context/WishlistContext', () => ({
     wishlistCount: state.tourWishlistCount + state.restaurantWishlistCount,
     tourWishlistCount: state.tourWishlistCount,
     restaurantWishlistCount: state.restaurantWishlistCount,
-  }),
-}))
-
-vi.mock('../hooks/useSavedStays', () => ({
-  useSavedStays: () => ({
-    saved: Array.from({ length: state.savedStayCount }, (_, index) => `stay-${index}`),
-    items: [],
-    isSaved: () => false,
-    toggle: () => false,
   }),
 }))
 
@@ -327,173 +317,6 @@ describe('Navbar route classes', () => {
   })
 })
 
-describe('Navbar sticky search by vertical', () => {
-  const originalMatchMedia = Object.getOwnPropertyDescriptor(window, 'matchMedia')
-  const originalScrollY = Object.getOwnPropertyDescriptor(window, 'scrollY')
-  let heroSearch: HTMLDivElement
-
-  function mockMatchMedia(mobile: boolean) {
-    Object.defineProperty(window, 'matchMedia', {
-      configurable: true,
-      writable: true,
-      value: vi.fn().mockImplementation((query: string) => ({
-        matches: mobile && /max-width:\s*1024px/.test(query),
-        media: query,
-        onchange: null,
-        addListener: vi.fn(),
-        removeListener: vi.fn(),
-        addEventListener: vi.fn(),
-        removeEventListener: vi.fn(),
-        dispatchEvent: vi.fn(),
-      })),
-    })
-  }
-
-  function setScrollY(value: number) {
-    Object.defineProperty(window, 'scrollY', { configurable: true, writable: true, value })
-  }
-
-  function scrollPastSearch() {
-    setScrollY(240)
-    window.dispatchEvent(new Event('scroll'))
-  }
-
-  beforeEach(() => {
-    state.approved = false
-    state.navigate.mockClear()
-    window.localStorage.clear()
-    cleanup()
-    document.body.classList.remove('hero--search-sticky')
-    setScrollY(0)
-
-    heroSearch = document.createElement('div')
-    heroSearch.id = 'hero-search-bar'
-    heroSearch.getBoundingClientRect = () => ({
-      top: -20,
-      bottom: 52,
-      height: 72,
-      width: 300,
-      left: 0,
-      right: 300,
-      x: 0,
-      y: -20,
-      toJSON: () => ({}),
-    })
-    document.body.appendChild(heroSearch)
-  })
-
-  afterEach(() => {
-    cleanup()
-    heroSearch.remove()
-    document.body.classList.remove('hero--search-sticky')
-    if (originalMatchMedia) {
-      Object.defineProperty(window, 'matchMedia', originalMatchMedia)
-    } else {
-      Reflect.deleteProperty(window, 'matchMedia')
-    }
-    if (originalScrollY) {
-      Object.defineProperty(window, 'scrollY', originalScrollY)
-    } else {
-      setScrollY(0)
-    }
-  })
-
-  it('does not stick the search bar in the navbar on mobile Stays pages', () => {
-    mockMatchMedia(true)
-    renderNavbarAt('/stays')
-
-    scrollPastSearch()
-
-    expect(document.body).not.toHaveClass('hero--search-sticky')
-  })
-
-  it('still sticks the search bar on the mobile Tours homepage', () => {
-    mockMatchMedia(true)
-    renderNavbarAt('/')
-
-    scrollPastSearch()
-
-    expect(document.body).toHaveClass('hero--search-sticky')
-  })
-
-  it('keeps the existing desktop Stays sticky search behavior', () => {
-    mockMatchMedia(false)
-    renderNavbarAt('/stays')
-
-    scrollPastSearch()
-
-    expect(document.body).toHaveClass('hero--search-sticky')
-  })
-
-  it('drops the hero tint once a mobile Stays homepage is scrolled', async () => {
-    mockMatchMedia(true)
-    const container = renderNavbarAt('/stays')
-    const navbar = container.querySelector('.navbar')
-
-    expect(navbar).toHaveClass('navbar--over-hero')
-    scrollPastSearch()
-
-    await waitFor(() => expect(navbar).not.toHaveClass('navbar--over-hero'))
-  })
-
-  it('clears a sticky Tours search when navigating to Stays on mobile', async () => {
-    mockMatchMedia(true)
-    const router = createMemoryRouter(
-      [{ path: '*', element: <Navbar onOpenAuth={() => {}} /> }],
-      { initialEntries: ['/'] },
-    )
-    render(<RouterProvider router={router} />)
-
-    scrollPastSearch()
-    await waitFor(() => expect(document.body).toHaveClass('hero--search-sticky'))
-
-    await act(async () => {
-      await router.navigate('/stays')
-    })
-
-    await waitFor(() => expect(document.body).not.toHaveClass('hero--search-sticky'))
-  })
-})
-
-describe('Navbar logo destination', () => {
-  beforeEach(() => {
-    state.approved = false
-    state.navigate.mockClear()
-    window.localStorage.clear()
-    cleanup()
-  })
-
-  const logoLink = (container: HTMLElement) =>
-    container.querySelector('.nav-logo a') as HTMLAnchorElement
-
-  it('points the logo at the Stays home from the Stays home page', () => {
-    const container = renderNavbarAt('/stays')
-    const link = logoLink(container)
-
-    expect(link).toHaveAttribute('href', '/stays')
-    fireEvent.click(link)
-    expect(state.navigate).toHaveBeenCalledWith('/stays')
-  })
-
-  it('points the logo at the Stays home from a Stays property page', () => {
-    const container = renderNavbarAt('/stays/the-excellent-suite-apartment')
-    const link = logoLink(container)
-
-    expect(link).toHaveAttribute('href', '/stays')
-    fireEvent.click(link)
-    expect(state.navigate).toHaveBeenCalledWith('/stays')
-  })
-
-  it('still points the logo at the Tours home outside Stays', () => {
-    const container = renderNavbarAt('/')
-    const link = logoLink(container)
-
-    expect(link).toHaveAttribute('href', '/')
-    fireEvent.click(link)
-    expect(state.navigate).toHaveBeenCalledWith('/')
-  })
-})
-
 /**
  * The wishlist entry point is contextual to the storefront: on tours pages it
  * counts (and opens) saved tours, on restaurant pages saved restaurants. The
@@ -504,7 +327,6 @@ describe('Navbar wishlist entry', () => {
     state.approved = false
     state.tourWishlistCount = 3
     state.restaurantWishlistCount = 7
-    state.savedStayCount = 0
     state.navigate.mockClear()
     window.localStorage.clear()
     cleanup()
@@ -529,34 +351,6 @@ describe('Navbar wishlist entry', () => {
     expect(link.querySelector('.nav-icon-badge')?.textContent).toBe('7')
     fireEvent.click(link)
     expect(state.navigate).toHaveBeenCalledWith('/dashboard/wishlist?tab=restaurants')
-  })
-
-  it('shows saved stays and opens the stays tab from stay pages', () => {
-    state.savedStayCount = 2
-    const container = renderNavbarAt('/stays')
-    const link = wishlistLink(container)
-
-    expect(link.querySelector('.nav-icon-badge')?.textContent).toBe('2')
-    fireEvent.click(link)
-    expect(state.navigate).toHaveBeenCalledWith('/dashboard/wishlist?tab=stays')
-  })
-
-  it('keeps the stay date and guest context when searching from the navbar', () => {
-    state.navigate.mockClear()
-    const container = renderNavbarAt('/stays')
-    const input = screen.getByPlaceholderText('Search stays, cities or regions')
-
-    fireEvent.change(input, { target: { value: 'Kumasi' } })
-    fireEvent.submit(input.closest('form') as HTMLFormElement)
-
-    expect(state.navigate).toHaveBeenCalledTimes(1)
-    const url = new URL(state.navigate.mock.calls[0][0] as string, 'https://www.travioghana.com')
-    expect(url.pathname).toBe('/stays')
-    expect(url.searchParams.get('place')).toBe('Kumasi')
-    expect(url.searchParams.get('checkIn')).toBeTruthy()
-    expect(url.searchParams.get('checkOut')).toBeTruthy()
-    expect(url.searchParams.get('guests')).toBe('1 room · 2 guests')
-    expect(container.querySelector('.navbar')).not.toBeNull()
   })
 
   it('hides the badge when the contextual half is empty', () => {
@@ -695,5 +489,70 @@ describe('Navbar restaurant search', () => {
     fireEvent.mouseDown(row!)
 
     expect(state.setLocation).toHaveBeenCalledWith('Kumasi')
+  })
+})
+
+/**
+ * The logo is the home button of the vertical being browsed: a restaurant
+ * detail page returns to the restaurants tab, a place page to the places tab.
+ * Only tours' home is `/`, because that is where its tab points.
+ */
+describe('Navbar logo home', () => {
+  // jsdom has no scroll position; spy so the "already home" case can assert the
+  // top-of-page jump without the virtual console shouting about it.
+  let scrollTo: ReturnType<typeof vi.spyOn>
+
+  beforeEach(() => {
+    state.navigate.mockClear()
+    scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+    cleanup()
+  })
+
+  afterEach(() => {
+    scrollTo.mockRestore()
+  })
+
+  const cases: Array<[string, string]> = [
+    ['/restaurants/buka-grill', '/restaurants'],
+    ['/restaurants/buka-grill/review', '/restaurants'],
+    ['/places/kakum-national-park', '/places'],
+    ['/places/kakum-national-park/reviews/9/edit', '/places'],
+    ['/stays/some-lodge', '/stays'],
+    ['/stays/some-lodge/book', '/stays'],
+    ['/tour/42', '/'],
+    ['/tour/42/kakum-canopy-walk', '/'],
+    ['/tours', '/'],
+    ['/dashboard/bookings', '/'],
+    ['/blog', '/'],
+  ]
+
+  const logoOf = (container: HTMLElement) =>
+    container.querySelector('.nav-logo a') as HTMLAnchorElement
+
+  it.each(cases)('takes %s home to %s', (path, home) => {
+    const container = renderNavbarAt(path)
+    const logo = logoOf(container)
+
+    // The href is the real destination, so new-tab and modified clicks work.
+    expect(logo).toHaveAttribute('href', home)
+    fireEvent.click(logo)
+    expect(state.navigate).toHaveBeenCalledWith(home, { viewTransition: true })
+  })
+
+  it('leaves modified clicks to the browser', () => {
+    const container = renderNavbarAt('/places/kakum-national-park')
+    const logo = logoOf(container)
+
+    fireEvent.click(logo, { ctrlKey: true })
+    expect(state.navigate).not.toHaveBeenCalled()
+  })
+
+  it('rises to the top instead of re-navigating when the tab home is already the page', () => {
+    const container = renderNavbarAt('/places')
+    const logo = logoOf(container)
+
+    fireEvent.click(logo)
+    expect(state.navigate).not.toHaveBeenCalled()
+    expect(scrollTo).toHaveBeenCalledWith(0, 0)
   })
 })

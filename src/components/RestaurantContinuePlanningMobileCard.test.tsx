@@ -100,10 +100,10 @@ describe('RestaurantContinuePlanningMobileCard', () => {
   it('falls back to the high-demand tag with its existing tooltip', () => {
     renderCard({ offers: [], highDemand: true })
 
-    const tag = screen.getByText('Likely to book out')
+    const tag = screen.getByText('Most visited')
     expect(tag).toHaveAttribute(
       'title',
-      'Based on recent Travio diner interest, not live table availability.',
+      'Based on recent diner interest on TravioGhana.',
     )
     expect(screen.queryByText('Special Offer')).not.toBeInTheDocument()
   })

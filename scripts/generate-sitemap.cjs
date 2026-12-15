@@ -260,6 +260,7 @@ function marketingLastmod(route, sources, catalogueDate) {
 const STATIC_PAGES = [
   { path: '/tours', priority: 0.9, changefreq: 'daily' },
   { path: '/places', priority: 0.9, changefreq: 'weekly' },
+  { path: '/restaurants/own', priority: 0.6, changefreq: 'monthly' },
   { path: '/about-us', priority: 0.6, changefreq: 'monthly' },
   { path: '/blog', priority: 0.6, changefreq: 'weekly' },
   { path: '/reviews', priority: 0.6, changefreq: 'weekly' },

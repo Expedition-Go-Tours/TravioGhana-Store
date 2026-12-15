@@ -1,14 +1,8 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Car, ExternalLink, MapPin, Navigation, Plane, Star } from 'lucide-react'
 import type { StayNearby } from '../../lib/stayDetail'
 import type { StayDetailView } from '../../lib/stayDetailView'
-import { googleMapsUrlForStay, useStayMapPlace } from './useStayMapPlace'
+import StayLocationMap from './StayLocationMap'
 import './StayLocation.css'
-
-// MapLibre and the shared map utilities are a large chunk. Load them only when
-// the location section approaches the viewport so the property page can render
-// without waiting on the map bundle.
-const StayLocationMap = lazy(() => import('./StayLocationMap'))
 
 export default function StayLocation({
   view,
@@ -19,54 +13,12 @@ export default function StayLocation({
 }) {
   const location = view.location
   const hasCoordinates = location.lat !== null && location.lng !== null
-  const sectionRef = useRef<HTMLElement>(null)
-  const [mapActive, setMapActive] = useState(
-    () => typeof IntersectionObserver === 'undefined',
-  )
-
-  useEffect(() => {
-    if (mapActive) return
-    const element = sectionRef.current
-    if (!element) return
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          observer.disconnect()
-          setMapActive(true)
-        }
-      },
-      { rootMargin: '400px' },
-    )
-    observer.observe(element)
-    return () => observer.disconnect()
-  }, [mapActive])
-
-  const { query: mapQuery, place: mapPlace } = useStayMapPlace(
-    view,
-    mapActive && hasCoordinates,
-  )
-  const mapLat = mapPlace?.lat ?? location.lat
-  const mapLng = mapPlace?.lng ?? location.lng
-  const googleMapsUrl = googleMapsUrlForStay(
-    mapPlace,
-    mapQuery,
-    location.lat,
-    location.lng,
-  )
-  const mapFallback = (
-    <div className="sd-location-map-placeholder" role="status">
-      <MapPin size={24} aria-hidden="true" />
-      <span>Loading map…</span>
-    </div>
-  )
+  const googleMapsUrl = hasCoordinates
+    ? `https://www.google.com/maps?q=${location.lat},${location.lng}`
+    : null
 
   return (
-    <section
-      ref={sectionRef}
-      className="sd-location"
-      id="stay-location"
-      aria-labelledby="stay-location-title"
-    >
+    <section className="sd-location" id="stay-location" aria-labelledby="stay-location-title">
       <div className="sd-location-heading">
         <div>
           <h2 id="stay-location-title">Location &amp; surroundings</h2>
@@ -86,20 +38,8 @@ export default function StayLocation({
 
       <div className="sd-location-grid">
         <div className="sd-location-left">
-          {mapLat !== null && mapLng !== null && googleMapsUrl ? (
-            mapActive ? (
-              <Suspense fallback={mapFallback}>
-                <StayLocationMap
-                  lat={mapLat}
-                  lng={mapLng}
-                  label={view.stay.name}
-                  googleMapsUrl={googleMapsUrl}
-                  active={mapActive}
-                />
-              </Suspense>
-            ) : (
-              mapFallback
-            )
+          {hasCoordinates ? (
+            <StayLocationMap lat={location.lat as number} lng={location.lng as number} label={view.stay.name} />
           ) : (
             <div className="sd-location-map-placeholder">
               <MapPin size={24} aria-hidden="true" />
@@ -148,7 +88,7 @@ export default function StayLocation({
         <div className="sd-location-right">
           <div className="sd-nearby-group">
             <h3>
-              <MapPin size={18} aria-hidden="true" />
+              <MapPin size={16} aria-hidden="true" />
               What&apos;s nearby
             </h3>
             <ul>
@@ -163,7 +103,7 @@ export default function StayLocation({
 
           <div className="sd-nearby-group">
             <h3>
-              <Plane size={18} aria-hidden="true" />
+              <Plane size={16} aria-hidden="true" />
               Closest airport
             </h3>
             <ul>
@@ -176,7 +116,7 @@ export default function StayLocation({
 
           <div className="sd-nearby-group">
             <h3>
-              <Car size={18} aria-hidden="true" />
+              <Car size={16} aria-hidden="true" />
               Getting around
             </h3>
             <p>{nearby.transport}</p>

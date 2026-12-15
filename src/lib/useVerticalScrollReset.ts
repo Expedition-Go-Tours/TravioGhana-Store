@@ -25,14 +25,15 @@ export function isVerticalSwitchEnter(): boolean {
   return document.body.classList.contains('vertical-switch-enter')
 }
 
-export function prepareVerticalSwitch(): void {
+export function prepareVerticalSwitch(mode: 'home' | 'browse' = 'home'): void {
   const navbar = document.querySelector<HTMLElement>('.navbar')
   document.body.classList.remove('hero--search-sticky')
-  // Both switch destinations are vertical homepages with a hero, so the
-  // translucent navbar belongs there immediately — before React commits the
-  // route and recomputes isOverHero. The no-transition flag lives on <body>:
-  // Navbar rewrites its own className on that commit, so a class added to the
-  // <nav> itself would be wiped out before it could suppress the fade.
+  // Home switches land on vertical homepages with a hero, so the translucent
+  // navbar belongs there immediately — before React commits the route and
+  // recomputes isOverHero. Browse switches land on solid-white results pages,
+  // so they must never inherit the over-hero treatment. The no-transition flag
+  // lives on <body>: Navbar rewrites its own className on the same commit, so
+  // a class added to the <nav> itself would be wiped out.
   document.body.classList.add('vertical-switching')
   // The incoming route shell animates in from this class. It is removed after
   // the animation so later (non-tab) navigations stay instant; CSS-only, with
@@ -45,9 +46,13 @@ export function prepareVerticalSwitch(): void {
     verticalEnterTimer = 0
   }, 420)
   if (navbar) {
-    navbar.classList.remove('scrolled', 'navbar--elevated')
-    navbar.classList.add('navbar--over-hero')
-    void navbar.offsetHeight
+    if (mode === 'home') {
+      navbar.classList.remove('scrolled', 'navbar--elevated')
+      navbar.classList.add('navbar--over-hero')
+      void navbar.offsetHeight
+    } else {
+      navbar.classList.remove('navbar--over-hero')
+    }
   }
   // Coming from the solid-white results page would otherwise flash white and a
   // fading shadow over the new hero. Hand the normal transition back only after

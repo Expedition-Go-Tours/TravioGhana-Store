@@ -20,8 +20,6 @@ interface TourImageGalleryProps {
   onToggleSave?: () => void
   /** Mobile only: share the page (navigator.share with a clipboard fallback). */
   onShare?: () => void
-  /** Cap the idle lightbox prefetch (stays can expose 12 external images). */
-  prefetchLimit?: number
 }
 
 type Size = { w: number; h: number }
@@ -106,29 +104,29 @@ export type GalleryPage =
   | { kind: 'single'; indexes: number[] }
   | { kind: 'twoUp'; indexes: number[] }
   | { kind: 'stacked'; indexes: number[] }
+  | { kind: 'viewAll'; indexes: number[] }
 
 /**
- * Mobile preview pages: hero (3) → single (1) → stacked (3) → single (1).
+ * hero (3) → single (1) → stacked (3) → single (1) → view all.
  *
- * Only the first 8 photos stay in the swipe strip. Galleries with more photos
- * open the complete set in the lightbox via "View all", so pagination never
- * grows beyond four dots.
+ * The reference reaches its fifth page with eight or more photos: 3 + 1 + 3 +
+ * 1 fills the four photo pages and "View all" closes the strip. Shorter tours
+ * stop early rather than repeating a photo to pad the count.
  */
 export function buildMobilePages(count: number): GalleryPage[] {
   if (count <= 0) return []
   if (count === 1) return [{ kind: 'single', indexes: [0] }]
   if (count === 2) return [{ kind: 'twoUp', indexes: [0, 1] }]
 
-  const previewCount = Math.min(count, 8)
   const pages: GalleryPage[] = [{ kind: 'hero', indexes: [0, 1, 2] }]
   let index = 3
 
-  if (index < previewCount) {
+  if (index < count) {
     pages.push({ kind: 'single', indexes: [index] })
     index += 1
   }
 
-  const rest = previewCount - index
+  const rest = count - index
   if (rest >= 3) {
     pages.push({ kind: 'stacked', indexes: [index, index + 1, index + 2] })
     index += 3
@@ -140,9 +138,13 @@ export function buildMobilePages(count: number): GalleryPage[] {
     index += 1
   }
 
-  if (index < previewCount) {
+  if (index < count) {
     pages.push({ kind: 'single', indexes: [index] })
   }
+
+  // A "View all" page is only useful once the photo pages cannot show
+  // everything — otherwise it opens a lightbox the strip already exhausted.
+  if (count >= 4) pages.push({ kind: 'viewAll', indexes: [] })
 
   return pages
 }
@@ -161,7 +163,6 @@ export default function TourImageGallery({
   isSaved = false,
   onToggleSave,
   onShare,
-  prefetchLimit,
 }: TourImageGalleryProps) {
   const { t } = useTranslation()
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null)
@@ -232,13 +233,10 @@ export default function TourImageGallery({
 
   // Warm the viewer's photos while the page is idle: the first "next" click in
   // "View all photos" then paints from cache instead of waiting on Cloudinary.
-  // Stays can pass a cap so a 12-image property does not warm every photo.
-  useEffect(() => {
-    const sources = prefetchLimit && prefetchLimit > 0
-      ? images.slice(0, prefetchLimit)
-      : images
-    return prefetchLightboxImages(sources.map((image) => image || fallbackImage))
-  }, [images, fallbackImage, prefetchLimit])
+  useEffect(
+    () => prefetchLightboxImages(images.map((image) => image || fallbackImage)),
+    [images, fallbackImage],
+  )
 
   // Snap the strip back only when the photo set changes. The page index is
   // reset above, during render.
@@ -347,6 +345,30 @@ export default function TourImageGallery({
           <div className="tour-gallery-stacked">
             {page.indexes.map((imageIndex) => renderMobileTile(imageIndex))}
           </div>
+        )
+      case 'viewAll':
+        return (
+          <button
+            type="button"
+            className="tour-gallery-view-all"
+            onClick={() => openLightbox(0)}
+          >
+            <OptimizedImage
+              src={images[0] || fallbackImage}
+              alt=""
+              width={mobileTileSizes[0]?.w}
+              height={mobileTileSizes[0]?.h}
+              fit="fill"
+              gravity="auto"
+              sizes="100vw"
+              className="tour-gallery-mobile-image"
+              onError={handleImageError}
+            />
+            <span className="tour-gallery-view-all-content">
+              <Images size={24} strokeWidth={2} aria-hidden="true" />
+              {t('gallery.viewAll', { defaultValue: 'View all' })}
+            </span>
+          </button>
         )
       case 'single':
       default:
@@ -489,27 +511,15 @@ export default function TourImageGallery({
           </button>
         )}
 
-        {/* "View all photos" — full pill on desktop, compact pill on phones. */}
+        {/* "View all photos" — desktop only. On phones the last page owns it. */}
         {images.length > 0 && (
           <button
             type="button"
             className="tour-gallery-show-all"
             onClick={() => openLightbox(0)}
-            aria-label={t('gallery.viewAllPhotos', {
-              count: images.length,
-              defaultValue: `View all ${images.length} photos`,
-            })}
           >
             <Images size={18} strokeWidth={2} aria-hidden="true" />
-            <span className="tour-gallery-show-all-desktop">
-              {t('gallery.viewAllPhotos', {
-                count: images.length,
-                defaultValue: `View all ${images.length} photos`,
-              })}
-            </span>
-            <span className="tour-gallery-show-all-mobile">
-              {t('gallery.viewAll', { defaultValue: 'View all' })}
-            </span>
+            <span>{t('gallery.viewAllPhotos', { count: images.length })}</span>
           </button>
         )}
       </div>

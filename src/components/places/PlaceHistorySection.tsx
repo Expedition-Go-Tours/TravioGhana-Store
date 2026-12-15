@@ -1,10 +1,11 @@
 import { useMemo } from 'react'
+import { motion, useReducedMotion } from 'framer-motion'
 import CardRail from './CardRail'
-import PlaceCard from '../PlaceCard'
 import PlaceContinuePlanningCard from './PlaceContinuePlanningCard'
 import useMediaQuery from '../../hooks/useMediaQuery'
 import { useRecentPlaces, type RecentPlace } from '../../lib/placeHistory'
 import type { PlaceSummary } from '../../hooks/usePlaces'
+import './PlaceHistorySection.css'
 
 function toPlaceSummary(item: RecentPlace): PlaceSummary {
   return {
@@ -17,26 +18,34 @@ function toPlaceSummary(item: RecentPlace): PlaceSummary {
     lng: null,
     slug: item.slug,
     image: item.image,
-    about: null,
+    about: item.about ?? null,
     category: item.category,
-    tourCount: 0,
+    tourCount: item.tourCount ?? 0,
     avgRating: item.avgRating ?? null,
-    startingPrice: null,
+    reviewAvgRating: item.reviewAvgRating ?? null,
+    reviewCount: item.reviewCount ?? 0,
+    tripadvisorRating: item.tripadvisorRating ?? null,
+    tripadvisorReviewCount: item.tripadvisorReviewCount ?? null,
+    startingPrice: item.startingPrice ?? null,
+    tags: item.tags,
   }
 }
 
 /**
- * "Continue Exploring" for places — the same section pattern the other
- * verticals run: a Continue Planning card on desktop and the standard vertical
- * card on mobile, driven by the places a traveller actually opened. Hidden
- * until there is history, and there is no "see all" because the list is
- * personal.
+ * "Continue Exploring" — a personal rail of places the traveller has opened.
+ * Uses the GetYourGuide-style horizontal card at every breakpoint so the
+ * section stays visually rich on desktop and mobile. Hidden until there is
+ * history; no "see all" because the list belongs to the traveller.
  */
 export default function PlaceHistorySection() {
   const recent = useRecentPlaces()
   const isMobile = useMediaQuery('(max-width: 768px)')
   const isTablet = useMediaQuery('(min-width: 769px) and (max-width: 1024px)')
-  const places = useMemo(() => recent.map(toPlaceSummary), [recent])
+  const reduceMotion = useReducedMotion()
+  const places = useMemo(
+    () => recent.map((item) => ({ place: toPlaceSummary(item), viewedAt: item.viewedAt })),
+    [recent],
+  )
 
   if (places.length === 0) return null
 
@@ -45,16 +54,22 @@ export default function PlaceHistorySection() {
       title="Continue Exploring"
       className="recently-explored-rail"
       headingVariant="places"
-      cardWidth={isMobile ? 295 : isTablet ? 420 : 460}
+      cardWidth={isMobile ? 320 : isTablet ? 420 : 460}
     >
-      {places.map((place, index) => (
-        <div className="card-rail__item" key={place.slug ?? place.name}>
-          {isMobile ? (
-            <PlaceCard place={place} section="recently-explored" position={index} />
-          ) : (
-            <PlaceContinuePlanningCard place={place} />
-          )}
-        </div>
+      {places.map(({ place, viewedAt }, index) => (
+        <motion.div
+          className="card-rail__item"
+          key={place.slug ?? place.name}
+          initial={reduceMotion ? false : { opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{
+            duration: 0.3,
+            delay: Math.min(index * 0.05, 0.25),
+            ease: 'easeOut',
+          }}
+        >
+          <PlaceContinuePlanningCard place={place} viewedAt={viewedAt} position={index} />
+        </motion.div>
       ))}
     </CardRail>
   )

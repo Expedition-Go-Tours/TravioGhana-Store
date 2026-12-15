@@ -1,3 +1,4 @@
+import { TourDetailPage } from '../lib/storefrontPages'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { tourPath } from '../lib/tourPath'
@@ -28,7 +29,7 @@ let tourRouteWarmed = false
 function warmTourRouteChunk() {
   if (tourRouteWarmed) return
   tourRouteWarmed = true
-  void import('../pages/tour-detail/TourDetailPage')
+  void TourDetailPage.preload().catch(() => {})
 }
 
 function shortDuration(d: string): string {

@@ -1,3 +1,4 @@
+import { RestaurantDetailPage } from '../lib/storefrontPages'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -29,8 +30,8 @@ interface RestaurantCardProps {
 }
 
 /**
- * Restaurant card, prototype surface: photo with a heart, then name + score,
- * one meta line (city · cuisine) and a "View restaurant →" link.
+ * Restaurant card, prototype surface: photo with a heart, then the name with
+ * the score at the top right, and one meta line (city · cuisine).
  *
  * The photo keeps the swipe carousel — a listing can own a gallery — with
  * arrows, dots and the tour-card swipe contract (40px threshold, wrap,
@@ -111,7 +112,7 @@ export default function RestaurantCard({ venue, section, position }: RestaurantC
   const prefetchDetail = () => {
     // Warm the lazy detail chunk so the click lands instantly. Fire-and-forget;
     // a failed prefetch is invisible — the route still loads on demand.
-    import('../pages/restaurants/RestaurantDetailPage').catch(() => {})
+    void RestaurantDetailPage.preload().catch(() => {})
   }
 
   const trackActivation = () => {
@@ -171,8 +172,8 @@ export default function RestaurantCard({ venue, section, position }: RestaurantC
     ? { label: 'Special Offer', title: activeOffer.title }
     : venue.highDemand
       ? {
-        label: 'Likely to book out',
-        title: 'Based on recent Travio diner interest, not live table availability.',
+        label: 'Most visited',
+        title: 'Based on recent diner interest on TravioGhana.',
       }
       : null
 
@@ -210,7 +211,7 @@ export default function RestaurantCard({ venue, section, position }: RestaurantC
                     width={420}
                     height={310}
                     fit="crop"
-                    sizes="(max-width: 640px) 78vw, (max-width: 900px) 48vw, (max-width: 1180px) 32vw, 23vw"
+                    sizes="(max-width: 730px) 45vw, (max-width: 1180px) 32vw, 23vw"
                     loading={index === current && index === 0 ? 'eager' : 'lazy'}
                   />
                 )}
@@ -304,7 +305,6 @@ export default function RestaurantCard({ venue, section, position }: RestaurantC
           )}
         </span>
         {meta && <span className="rv-card__meta">{meta}</span>}
-        <span className="rv-card__more" aria-hidden="true">View restaurant →</span>
       </div>
     </div>
   )

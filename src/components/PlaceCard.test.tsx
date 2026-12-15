@@ -100,14 +100,17 @@ describe('PlaceCard content', () => {
   })
 })
 
-describe('PlaceCard footer', () => {
+describe('PlaceCard rating', () => {
   it('shows the Tripadvisor rating and review count when the catalogue has them', () => {
     renderCard({ tripadvisorRating: 4.5, tripadvisorReviewCount: 637 })
 
     const score = document.querySelector('.place-card__score')
     expect(score?.textContent).toBe('4.5(637)')
-    expect(score?.querySelector('img')).not.toBeNull()
+    expect(score?.querySelector('.place-card__star--tripadvisor')).not.toBeNull()
     expect(score).toHaveAttribute('aria-label', '4.5 out of 5, 637 reviews on Tripadvisor')
+    // Name and rating share the top row; the rating is not a footer line.
+    expect(document.querySelector('.place-card__head > .place-card__name')).not.toBeNull()
+    expect(document.querySelector('.place-card__head > .place-card__score')).not.toBeNull()
   })
 
   it('prefers the Tripadvisor score over the Travio review mean instead of blending them', () => {
@@ -129,22 +132,25 @@ describe('PlaceCard footer', () => {
     const score = document.querySelector('.place-card__score')
     expect(score?.textContent).toBe('4.9(12)')
     expect(score?.querySelector('svg')).not.toBeNull()
+    // Gold, not green: only the Tripadvisor score wears the green star.
+    expect(score?.querySelector('.place-card__star--tripadvisor')).toBeNull()
     expect(score).toHaveAttribute('aria-label', '4.9 out of 5, 12 reviews on Travio')
   })
 
-  it('falls back to "Explore place" when the place has no rating at all', () => {
+  it('renders no rating and no call to action when the place has no rating at all', () => {
     renderCard({ avgRating: null })
 
     expect(document.querySelector('.place-card__score')).toBeNull()
-    expect(screen.getByText('Explore place')).toBeInTheDocument()
+    expect(screen.queryByText('Explore place')).toBeNull()
   })
 })
 
 describe('PlaceCard carousel', () => {
-  it('shows no dots for a single photo', () => {
+  it('shows no dots or arrows for a single photo', () => {
     renderCard({ image: 'a.jpg', photos: ['a.jpg'] })
 
     expect(document.querySelector('.place-card__dots')).toBeNull()
+    expect(document.querySelector('.place-card__arrow')).toBeNull()
   })
 
   it('steps through photos with the dots and wraps the dot window at five', () => {
@@ -167,6 +173,70 @@ describe('PlaceCard carousel', () => {
 
     const dots = screen.getAllByRole('button', { name: /Photo \d of \d/ })
     expect(dots.filter((dot) => dot.getAttribute('tabindex') === '0')).toHaveLength(1)
+  })
+
+  it('steps through photos with the arrow buttons', () => {
+    const { container } = renderCard({
+      image: 'a.jpg',
+      photos: ['a.jpg', 'b.jpg', 'c.jpg'],
+    })
+    const track = container.querySelector('.place-card__slides') as HTMLElement
+
+    fireEvent.click(container.querySelector('.place-card__arrow--next') as Element)
+    expect(track.style.transform).toBe('translateX(-100%)')
+
+    fireEvent.click(container.querySelector('.place-card__arrow--prev') as Element)
+    expect(track.style.transform).toBe('translateX(-0%)')
+
+    // Wraps at the ends, like the swipe does.
+    fireEvent.click(container.querySelector('.place-card__arrow--prev') as Element)
+    expect(track.style.transform).toBe('translateX(-200%)')
+  })
+
+  it('keeps the arrows out of the tab order — the dot strip is the photo control', () => {
+    renderCard({ image: 'a.jpg', photos: ['a.jpg', 'b.jpg'] })
+
+    const arrows = document.querySelectorAll('.place-card__arrow')
+    expect(arrows.length).toBe(2)
+    arrows.forEach((arrow) => {
+      expect(arrow.getAttribute('tabindex')).toBe('-1')
+      expect(arrow.getAttribute('aria-hidden')).toBe('true')
+    })
+  })
+
+  it('steps through photos from the dot strip with the arrow keys', () => {
+    const { container } = renderCard({
+      image: 'a.jpg',
+      photos: ['a.jpg', 'b.jpg', 'c.jpg'],
+    })
+    const track = container.querySelector('.place-card__slides') as HTMLElement
+    const strip = container.querySelector('.place-card__dots') as HTMLElement
+
+    fireEvent.keyDown(strip, { key: 'ArrowRight' })
+    expect(track.style.transform).toBe('translateX(-100%)')
+
+    fireEvent.keyDown(strip, { key: 'ArrowLeft' })
+    expect(track.style.transform).toBe('translateX(-0%)')
+
+    fireEvent.keyDown(strip, { key: 'End' })
+    expect(track.style.transform).toBe('translateX(-200%)')
+
+    fireEvent.keyDown(strip, { key: 'Home' })
+    expect(track.style.transform).toBe('translateX(-0%)')
+  })
+
+  it('carries focus with the roving dot when stepping by keyboard', () => {
+    const { container } = renderCard({
+      image: 'a.jpg',
+      photos: ['a.jpg', 'b.jpg', 'c.jpg'],
+    })
+    const strip = container.querySelector('.place-card__dots') as HTMLElement
+
+    fireEvent.keyDown(strip, { key: 'ArrowRight' })
+
+    const active = strip.querySelector('[data-index="1"]') as HTMLElement
+    expect(document.activeElement).toBe(active)
+    expect(active.getAttribute('tabindex')).toBe('0')
   })
 
   it('navigates only through the visible title link, never the photo or footer cue', () => {

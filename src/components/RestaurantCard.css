@@ -1,6 +1,6 @@
-/* Restaurant card — the prototype surface: photo with a heart, then name +
-   score, one meta line (city · cuisine) and "View restaurant →". Tokens fall
-   back to the prototype palette so the card also reads correctly on the
+/* Restaurant card — the prototype surface: photo with a heart, then the name
+   with the score at the top right and one meta line (city · cuisine). Tokens
+   fall back to the prototype palette so the card also reads correctly on the
    wishlist and detail pages, where the restaurants-page scope is absent. */
 
 .rv-card {
@@ -161,13 +161,15 @@
 .rv-card__caption {
   display: block;
   width: 100%;
-  padding: 12px 2px 0;
+  padding: 12px 2px 10px;
   text-align: left;
 }
 
+/* Baseline, not flex-start: the 14px score sits on the same line as the 18px
+   name even when the name wraps. */
 .rv-card__row {
   display: flex;
-  align-items: flex-start;
+  align-items: baseline;
   justify-content: space-between;
   gap: 8px;
 }
@@ -222,18 +224,11 @@
 .rv-card__meta {
   display: block;
   overflow: hidden;
-  margin: 5px 0;
+  margin: 5px 0 0;
   color: #59665f;
   font-size: 14px;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.rv-card__more {
-  display: block;
-  color: #087b46;
-  font-size: 14px;
-  font-weight: 700;
 }
 
 @media (hover: none) {
@@ -250,8 +245,7 @@
   }
 
   .rv-card__meta,
-  .rv-card__rate,
-  .rv-card__more {
+  .rv-card__rate {
     font-size: 13px;
   }
 }
@@ -300,6 +294,13 @@
 @keyframes rv-skeleton-shimmer {
   to {
     background-position: -200% 0;
+  }
+}
+
+@media (max-width: 768px) {
+  .rv-card__photo,
+  .rv-card__photo--skeleton {
+    aspect-ratio: 1.45;
   }
 }
 

@@ -13,7 +13,6 @@ import {
   UtensilsCrossed,
 } from 'lucide-react'
 import { toast } from 'sonner'
-import PhoneNumberField from '../../components/PhoneNumberField'
 import SEO from '../../components/SEO'
 import Footer from '../../components/Footer'
 import OptimizedImage from '../../components/shared/OptimizedImage'
@@ -28,11 +27,6 @@ import {
   useUpdateOwnRestaurantVenue,
   type RestaurantVenueUpdate,
 } from '../../hooks/useRestaurantActions'
-import {
-  DEFAULT_COUNTRY_CODE,
-  splitE164Phone,
-  validatePhoneNumber,
-} from '../../lib/phone'
 import { locationText } from './RestaurantPageBits'
 import '../RestaurantsPage.css'
 import './RestaurantPages.css'
@@ -153,7 +147,6 @@ function toAbsoluteUrl(value: string): string | null {
 
 interface ManageForm {
   description: string
-  phoneCountryCode: string
   phone: string
   website: string
   menuUrl: string
@@ -164,20 +157,10 @@ interface ManageForm {
   hours: WeekHours
 }
 
-function canonicalPhone(countryCode: string, phone: string): string {
-  const raw = phone.trim()
-  if (!raw) return ''
-  const result = validatePhoneNumber(countryCode, raw)
-  return result.valid && result.e164 ? result.e164 : raw
-}
-
 function formFromVenue(venue: RestaurantVenueDetail): ManageForm {
-  const storedPhone = venue.phone ?? ''
-  const splitPhone = splitE164Phone(storedPhone)
   return {
     description: venue.description ?? '',
-    phoneCountryCode: splitPhone?.countryCode ?? DEFAULT_COUNTRY_CODE,
-    phone: splitPhone ? splitPhone.nationalNumber : storedPhone,
+    phone: venue.phone ?? '',
     website: venue.website ?? '',
     menuUrl: venue.menuUrl ?? '',
     cuisines: venue.cuisines.join(', '),
@@ -198,13 +181,7 @@ function buildUpdate(form: ManageForm, original: RestaurantVenueDetail): Restaur
     hours: buildHours(form.hours),
   }
 
-  const nextPhone = canonicalPhone(form.phoneCountryCode, form.phone)
-  const originalPhoneRaw = (original.phone ?? '').trim()
-  const originalSplit = splitE164Phone(originalPhoneRaw)
-  const originalPhone = originalSplit
-    ? canonicalPhone(originalSplit.countryCode, originalSplit.nationalNumber)
-    : originalPhoneRaw
-  if (nextPhone !== originalPhone) update.phone = nextPhone
+  if (form.phone.trim() !== (original.phone ?? '')) update.phone = form.phone.trim()
   if (toAbsoluteUrl(form.website) !== (original.website ?? null)) {
     update.website = toAbsoluteUrl(form.website) ?? undefined
   }
@@ -217,13 +194,7 @@ function buildUpdate(form: ManageForm, original: RestaurantVenueDetail): Restaur
 
 function VenueManager({ venue }: { venue: RestaurantVenueDetail }) {
   const [form, setForm] = useState<ManageForm>(() => formFromVenue(venue))
-  const [phoneTouched, setPhoneTouched] = useState(false)
   const update = useUpdateOwnRestaurantVenue(venue.slug)
-  const phoneValue = form.phone.trim()
-  const phoneValidation = validatePhoneNumber(form.phoneCountryCode, phoneValue)
-  const phoneError = phoneTouched && phoneValue.length > 0 && !phoneValidation.valid
-    ? phoneValidation.message
-    : null
 
   const set = <K extends keyof ManageForm>(key: K, value: ManageForm[K]) =>
     setForm((current) => ({ ...current, [key]: value }))
@@ -236,11 +207,6 @@ function VenueManager({ venue }: { venue: RestaurantVenueDetail }) {
 
   const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    if (phoneValue.length > 0 && !phoneValidation.valid) {
-      setPhoneTouched(true)
-      toast.error(phoneValidation.message || 'Enter a valid phone number.')
-      return
-    }
     try {
       await update.mutateAsync(buildUpdate(form, venue))
       toast.success('Listing details saved.')
@@ -283,20 +249,16 @@ function VenueManager({ venue }: { venue: RestaurantVenueDetail }) {
             </div>
           </div>
           <div className="rvo-row">
-            <PhoneNumberField
-              id="manage-phone"
-              label="Phone"
-              countryCode={form.phoneCountryCode}
-              nationalNumber={form.phone}
-              onCountryCodeChange={(value) => {
-                set('phoneCountryCode', value)
-                setPhoneTouched(true)
-              }}
-              onNationalNumberChange={(value) => set('phone', value)}
-              onBlur={() => setPhoneTouched(true)}
-              error={phoneError}
-              allowEmpty
-            />
+            <label>
+              Phone
+              <input
+                type="tel"
+                value={form.phone}
+                onChange={(event) => set('phone', event.target.value)}
+                maxLength={40}
+                placeholder="+233 20 000 0000"
+              />
+            </label>
             <label>
               Website
               <input
@@ -722,8 +684,8 @@ function MyRestaurants() {
             <BadgeCheck size={17} aria-hidden="true" />
           </span>
           <div>
-            <strong>Your approved listings</strong>
-            <small>Only claims an admin has approved appear here.</small>
+            <strong>Your listings</strong>
+            <small>Manage listings you own. New submissions stay private until verified.</small>
           </div>
         </aside>
       </header>
@@ -742,9 +704,9 @@ function MyRestaurants() {
 
       {venuesQuery.data?.venues.length === 0 && (
         <div className="rvo-state">
-          <h2>No approved claims yet</h2>
-          <p>Claim a restaurant and wait for an admin to review your evidence.</p>
-          <Link to="/restaurants">Find your restaurant</Link>
+          <h2>No restaurants yet</h2>
+          <p>Claim a restaurant that’s already on Travio, or add yours if it isn’t listed.</p>
+          <Link to="/restaurants/own">List your restaurant</Link>
         </div>
       )}
 
@@ -768,9 +730,10 @@ function MyRestaurants() {
                 <p>{locationText(venue) || 'Ghana'}</p>
                 <span>
                   <BadgeCheck size={13} aria-hidden="true" /> {membership.role.toLowerCase()}
+                  {venue.status === 'DRAFT' ? ' · under review' : venue.status === 'PAUSED' ? ' · paused' : ''}
                 </span>
               </div>
-              <Link to={`/restaurants/${venue.slug}/manage`}>Manage</Link>
+              <Link to={`/restaurants/${venue.slug}/manage`}>{venue.status === 'DRAFT' ? 'View draft' : 'Manage'}</Link>
             </article>
           ))}
         </div>

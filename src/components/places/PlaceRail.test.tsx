@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { MemoryRouter } from 'react-router-dom'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import PlaceRail from './PlaceRail'
 
 function renderRail(children: React.ReactNode = <div>card</div>) {
@@ -35,6 +35,22 @@ describe('PlaceRail', () => {
 
     expect(screen.getByRole('button', { name: 'Scroll left' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Scroll right' })).toBeDisabled()
+  })
+
+  it('supports a View All button action instead of a link', () => {
+    const onViewAllClick = vi.fn()
+    render(
+      <MemoryRouter>
+        <PlaceRail title="Explore Ghana by Region" onViewAllClick={onViewAllClick}>
+          <div>card</div>
+        </PlaceRail>
+      </MemoryRouter>,
+    )
+
+    const button = screen.getByRole('button', { name: 'View All' })
+    expect(button).toHaveAttribute('aria-haspopup', 'dialog')
+    fireEvent.click(button)
+    expect(onViewAllClick).toHaveBeenCalledTimes(1)
   })
 
   it('renders no empty heading when the rail has no cards', () => {
