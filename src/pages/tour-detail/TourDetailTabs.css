@@ -52,6 +52,15 @@
   }
 }
 
+/* Desktop: line the tab row up with the photo gallery's left edge instead of
+   insetting it by the bar's own padding. */
+@media (min-width: 1024px) {
+  .tour-detail-tabs-inner {
+    padding-left: 0;
+    padding-right: 0;
+  }
+}
+
 /* Back button that rides along on the sticky tabs bar once it has taken the top
    of the viewport. In flow here so the mobile tabs (which stretch to share the
    full width) automatically make room for it. */
