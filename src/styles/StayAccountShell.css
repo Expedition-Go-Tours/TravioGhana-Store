@@ -11,7 +11,7 @@
   padding: 28px max(16px, calc((100% - 1539px) / 2)) 56px;
 }
 
-@media (min-width: 768px) {
+@media (min-width: 769px) {
   .stay-account-shell__inner {
     padding-top: 40px;
     padding-bottom: 72px;
