@@ -120,9 +120,6 @@
 
   /* The restaurant subtitle is longer than the tours one, so keep it a touch
      narrower and let it wrap naturally. */
-  .hero--restaurants .hero-tagline {
-    max-width: 330px;
-  }
 
   /* Keep the English title on two readable lines on mobile. */
   .hero-headline-line {

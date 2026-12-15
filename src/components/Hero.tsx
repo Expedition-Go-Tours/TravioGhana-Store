@@ -7,13 +7,13 @@ import VerticalSwitch from './VerticalSwitch'
 import { heroVariantFromPath } from '../lib/heroVertical'
 import './Hero.css'
 
-const RESTAURANT_TITLE = 'Discover Your Next Favourite Table'
-const RESTAURANT_SUBTITLE =
-  'Reserve restaurants, rooftop spots and authentic local dining experiences.'
+// One headline for every browse vertical (tours, places, restaurants): the
+// brand sells the whole of Ghana — tours, attractions and tables — not one
+// corner of it. Stays keeps its own copy.
+const TITLE = 'Discover the Best Things to Do in Ghana'
+const SUBTITLE = 'Book tours, explore attractions and find restaurants.'
 const STAYS_TITLE = 'Find Your Perfect Stay in Ghana'
 const STAYS_SUBTITLE = 'Compare hotels, apartments and unique stays from trusted local hosts.'
-const PLACES_TITLE = 'Find Your Next Unforgettable Place'
-const PLACES_SUBTITLE = 'Check out the places that make Ghana worth the journey.'
 
 export default function Hero() {
   const { t } = useTranslation()
@@ -24,29 +24,23 @@ export default function Hero() {
   const isPlaces = variant === 'places'
   const title = isStays
     ? t('hero.staysTitle', { defaultValue: STAYS_TITLE })
-    : isRestaurants
-      ? t('hero.restaurantTitle', { defaultValue: RESTAURANT_TITLE })
-      : isPlaces
-        ? t('hero.placesTitle', { defaultValue: PLACES_TITLE })
-        : t('hero.title')
+    : t('hero.title', { defaultValue: TITLE })
   const subtitle = isStays
     ? t('hero.staysSubtitle', { defaultValue: STAYS_SUBTITLE })
-    : isRestaurants
-      ? t('hero.restaurantSubtitle', { defaultValue: RESTAURANT_SUBTITLE })
-      : isPlaces
-        ? t('hero.placesSubtitle', { defaultValue: PLACES_SUBTITLE })
-        : t('hero.subtitle')
+    : t('hero.subtitle', { defaultValue: SUBTITLE })
   const heroRef = useRef<HTMLElement>(null)
 
   return (
     <section
-      className={`hero${isRestaurants ? ' hero--restaurants' : ''}${isPlaces ? ' hero--places' : ''}${isStays ? ' hero--stays' : ''}`}
+      // One hero design for every browse vertical — only the tab list and
+      // the search target change per route. Stays keeps its own hero.
+      className={`hero${isStays ? ' hero--stays' : ''}`}
       ref={heroRef}
     >
       <div className="hero-content">
         <h1 className="hero-headline">
-          {!isRestaurants && !isPlaces && !isStays && title === 'Book Unforgettable Experiences in Ghana' ? (
-            <><span className="hero-headline-line">Book Unforgettable</span>{' '}<span className="hero-headline-line">Experiences in Ghana</span></>
+          {!isStays && title === TITLE ? (
+            <><span className="hero-headline-line">Discover the Best</span>{' '}<span className="hero-headline-line">Things to Do in Ghana</span></>
           ) : title}
         </h1>
         <p className="hero-tagline">{subtitle}</p>

@@ -288,8 +288,8 @@
     "destination": "Destination",
     "destinationPlaceholder": "Search cities, towns, attractions or regions",
     "search": "Search",
-    "subtitle": "Compare activities from local providers across Ghana.",
-    "title": "Book Unforgettable Experiences in Ghana"
+    "subtitle": "Book tours, explore attractions and find restaurants.",
+    "title": "Discover the Best Things to Do in Ghana"
   },
   "languages": {
     "en": "English",
@@ -1394,7 +1394,7 @@
     "s10Text": "We may update these Supplier Terms from time to time. Continued use of the platform constitutes acceptance of the updated terms."
   },
   "allTours": {
-    "pageTitle": "All Tours | Travio Ghana",
+    "pageTitle": "Tours & Activities in Ghana",
     "loading": "Loading tours...",
     "tourFound": "{{count}} tour found",
     "toursFound": "{{count}} tours found",

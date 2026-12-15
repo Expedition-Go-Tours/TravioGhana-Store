@@ -123,7 +123,7 @@
     "noMatch": "No tours match your filters",
     "noMatchDesc": "Try adjusting or clearing your filters to see more results.",
     "pageOf": "Page {{page}} of {{total}}",
-    "pageTitle": "All Tours | Travio Ghana",
+    "pageTitle": "Tours & Activities in Ghana",
     "prev": "Previous",
     "price1": "Under $50",
     "price2": "$50 - $100",
@@ -888,8 +888,8 @@
     "destination": "Destination",
     "destinationPlaceholder": "Search cities, towns, attractions or regions",
     "search": "Search",
-    "subtitle": "Compare activities from local providers across Ghana.",
-    "title": "Book Unforgettable Experiences in Ghana"
+    "subtitle": "Book tours, explore attractions and find restaurants.",
+    "title": "Discover the Best Things to Do in Ghana"
   },
   "hotels": {
     "aboutTitle": "About the Travio Ghana Partner Program",
