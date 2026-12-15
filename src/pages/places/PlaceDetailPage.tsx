@@ -203,31 +203,6 @@ function PlaceGallery({
   // paints from cache instead of starting a fresh CDN request.
   useEffect(() => prefetchLightboxImages(images), [images])
 
-  const credits = useMemo(() => {
-    const seen = new Set<string>()
-    const lines: string[] = []
-    // The hero is not part of `gallery`, so its credit is added first. Every
-    // CC BY / CC BY-SA hero needs this line; without it the photo is unattributed.
-    const heroLabel = place.heroCredit
-      ? place.heroLicense
-        ? `${place.heroCredit} — ${place.heroLicense}`
-        : place.heroCredit
-      : null
-    if (heroLabel) {
-      seen.add(heroLabel)
-      lines.push(heroLabel)
-    }
-    for (const item of gallery) {
-      const credit = item.credit?.trim()
-      const license = item.license?.trim()
-      const label = credit && license ? `${credit} — ${license}` : credit || license
-      if (label && !seen.has(label)) {
-        seen.add(label)
-        lines.push(label)
-      }
-    }
-    return lines
-  }, [gallery, place.heroCredit, place.heroLicense])
 
   const [galleryOpen, setGalleryOpen] = useState(false)
   const [galleryIndex, setGalleryIndex] = useState(0)
@@ -309,9 +284,6 @@ function PlaceGallery({
         )}
       </section>
 
-      {credits.length > 0 && (
-        <p className="place-gallery__credits">Photos: {credits.join(' · ')}</p>
-      )}
 
       <GalleryDialog
         key={`${galleryOpen ? 'open' : 'closed'}-${galleryIndex}`}
@@ -728,13 +700,7 @@ export default function PlaceDetailPage() {
                 gallery={place.gallery ?? []}
               />
 
-              <section className="place-detail__section" id="place-overview" aria-labelledby="place-about">
-                <div className="place-detail__section-head">
-                  <div>
-                    <span className="place-detail__eyebrow">The essentials</span>
-                    <h2 id="place-about">About {place.name}</h2>
-                  </div>
-                </div>
+              <section className="place-detail__section" id="place-overview" aria-label={`About ${place.name}`}>
                 <p>{place.about || place.visit?.background || fallbackAbout(place)}</p>
                 {place.category && (
                   <div className="place-detail__tags">

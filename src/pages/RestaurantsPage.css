@@ -1439,11 +1439,39 @@
   }
 }
 
-/* ===== MOBILE RESULTS: two-column grid, same as Places =====
-   Below 640px the results grid keeps the vertical restaurant card and scales
-   it to the same two-column ladder as the Places results page: ~166px cards
-   on a phone, photo on top, name/score and meta underneath. */
+/* ===== MOBILE RESULTS: horizontal cards, like the tours view-all page =====
+   One column of horizontal cards (image left, content right). Layout only —
+   no white card surface. */
 @media (max-width: 640px) {
+  .restaurants-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .restaurants-grid .rv-card {
+    display: flex;
+    flex-direction: row;
+    align-items: stretch;
+  }
+
+  .restaurants-grid .rv-card__photo {
+    width: 35%;
+    flex: 0 0 35%;
+    aspect-ratio: auto;
+    align-self: stretch;
+    min-height: 148px;
+    border-radius: 14px;
+  }
+
+  .restaurants-grid .rv-card__caption {
+    flex: 1;
+    min-width: 0;
+    padding: 10px 2px 10px 12px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
   .restaurants-grid .rv-card__row {
     gap: 5px;
   }
@@ -1471,10 +1499,6 @@
   .restaurants-grid .rv-card__meta {
     margin-top: 4px;
     font-size: 12px;
-  }
-
-  .restaurants-grid .rv-card__caption {
-    padding: 10px 2px 12px;
   }
 
   .restaurants-grid .rv-card__heart {
@@ -1510,7 +1534,7 @@
   }
 
   .restaurants-grid > .restaurant-skeleton {
-    min-height: 188px;
+    min-height: 148px;
     border-radius: 14px;
   }
 }
