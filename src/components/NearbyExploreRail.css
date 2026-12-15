@@ -63,10 +63,25 @@
   display: none;
 }
 
+.nearby-rail__row {
+  align-items: stretch;
+}
+
 .nearby-rail__row > * {
   flex: 0 0 260px;
   min-width: 0;
   scroll-snap-align: start;
+}
+
+/* The card components carry `height: 100%` for grid layouts, where the grid
+   area gives that percentage a definite height. This row is flex with an
+   indefinite height: the percentage falls back to content height, and since
+   the cross size is no longer `auto`, flex `stretch` never applies — so each
+   card hugged its own content and the badge rows (3-5 per tour) left ragged
+   card bottoms. Reset to auto so every card matches the tallest; the cards
+   pin their rating/price row to the bottom, so the footers stay aligned. */
+.nearby-rail__row > *:not(.nearby-rail__skeleton) {
+  height: auto;
 }
 
 @media (min-width: 1024px) {
