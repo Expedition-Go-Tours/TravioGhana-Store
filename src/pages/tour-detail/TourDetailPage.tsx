@@ -345,13 +345,20 @@ export default function TourDetailPage() {
     // Synchronous (not rAF-throttled): iOS Safari pauses rAF during momentum
     // scrolling, which would delay the sticky title and the tab highlight until
     // the scroll stops. Writes only happen when a value actually changes.
-    const STICKY_TOP = 64
+    // Matches `.tour-detail-tabs`'s CSS sticky offset: the navbar plus the
+    // preview banner when one is present.
+    const stickyTop = () => {
+      const rootStyle = getComputedStyle(document.documentElement)
+      const navbar = Number.parseFloat(rootStyle.getPropertyValue('--navbar-offset')) || 64
+      const banner = Number.parseFloat(rootStyle.getPropertyValue('--preview-banner-height')) || 0
+      return navbar + banner
+    }
     let lastShow = false
     let lastStuck = false
     let lastActive: TourTabKey = TOUR_TAB_KEYS[0]
     const computeStickyState = () => {
       const tabs = document.querySelector<HTMLElement>('.tour-detail-tabs')
-      const tabsReached = tabs ? tabs.getBoundingClientRect().top <= STICKY_TOP + 1 : false
+      const tabsReached = tabs ? tabs.getBoundingClientRect().top <= stickyTop() + 1 : false
       if (tabsReached !== lastStuck) {
         lastStuck = tabsReached
         setTabsStuck(tabsReached)
@@ -365,7 +372,7 @@ export default function TourDetailPage() {
         // 24px of slack (not 8): native #hash jumps respect the panels'
         // `scroll-margin-top`, which parks a panel a little below the sticky
         // bar. Without the extra slack the highlight stays on the previous tab.
-        const line = STICKY_TOP + tabs.offsetHeight + 24
+        const line = stickyTop() + tabs.offsetHeight + 24
         // A short final section may never reach the line; pin it at the bottom
         // (ignoring the top of the page, where scrollY is 0).
         const atBottom = window.scrollY > 0
@@ -390,7 +397,7 @@ export default function TourDetailPage() {
       if (window.innerWidth < 1024) {
         const header = document.querySelector<HTMLElement>('.tour-header-new')
         if (header) {
-          next = header.getBoundingClientRect().bottom <= STICKY_TOP + 1 && !tabsReached
+          next = header.getBoundingClientRect().bottom <= stickyTop() + 1 && !tabsReached
         }
       }
       if (next !== lastShow) {
@@ -677,7 +684,10 @@ export default function TourDetailPage() {
       }
       const tabsHeight = tabsEl.offsetHeight
       const panelTop = panelEl.getBoundingClientRect().top + window.scrollY
-      window.scrollTo({ top: Math.max(0, panelTop - tabsHeight - 64), behavior })
+      const rootStyle = getComputedStyle(document.documentElement)
+      const navbar = Number.parseFloat(rootStyle.getPropertyValue('--navbar-offset')) || 64
+      const banner = Number.parseFloat(rootStyle.getPropertyValue('--preview-banner-height')) || 0
+      window.scrollTo({ top: Math.max(0, panelTop - tabsHeight - navbar - banner), behavior })
     })
   }, [lockTabScroll])
 
