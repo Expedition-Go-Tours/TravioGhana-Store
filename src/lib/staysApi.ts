@@ -75,6 +75,11 @@ export type ApiRoom = {
   count?: number
   adults?: number
   children?: number
+  beds?: string | null
+  size?: string | number | null
+  bathroom?: string | null
+  meal?: string | null
+  amenities?: string[]
   priceGhs?: number
   priceUsd?: number
   cancellationPolicy?: Record<string, unknown>
@@ -112,6 +117,60 @@ export type ApiAvailability = {
   travellers: { adults: number; childAges: Array<number | null>; totalGuests: number }
   rooms: ApiAvailabilityRoom[]
   currency: string
+}
+
+export type ApiCalendarDayStatus = 'available' | 'limited' | 'sold_out' | 'closed'
+
+export type ApiCalendarRatePlan = {
+  ratePlanId: string | null
+  ratePlanName: string | null
+  available: boolean
+  availableCount: number
+  capacity?: number
+  closed?: boolean
+  minStay?: number | null
+  maxStay?: number | null
+  closedToArrival?: boolean
+  closedToDeparture?: boolean
+}
+
+export type ApiCalendarRoom = {
+  id: string
+  name: string
+  kind?: string
+  adults?: number
+  children?: number
+  capacity?: number
+  booked?: number
+  available: boolean
+  availableCount: number
+  closed?: boolean
+  ratePlans: ApiCalendarRatePlan[]
+}
+
+export type ApiCalendarDay = {
+  date: string
+  status: ApiCalendarDayStatus
+  availableRooms: number
+  totalRooms: number
+  availableRoomTypes?: number
+  closed?: boolean
+  minStay?: number | null
+  maxStay?: number | null
+  closedToArrival?: boolean
+  closedToDeparture?: boolean
+  rooms?: ApiCalendarRoom[]
+}
+
+export type ApiAvailabilityCalendar = {
+  propertyId: string
+  slug: string
+  from: string
+  to: string
+  currency: string
+  timezone?: string
+  travellers?: { adults: number; childAges: Array<number | null>; totalGuests: number }
+  days: ApiCalendarDay[]
 }
 
 export type ApiQuote = {
@@ -282,6 +341,35 @@ export async function getAvailability(
     }
   }
   const res = await staysFetch(`/travioghana/stays/${encodeURIComponent(slug)}/availability?${params.toString()}`)
+  return read(res)
+}
+
+export async function getAvailabilityCalendar(
+  slug: string,
+  query: {
+    from: string
+    to: string
+    adults: number
+    children?: number
+    childAges?: Array<number | null>
+    rooms?: number
+  },
+): Promise<ApiAvailabilityCalendar> {
+  const params = new URLSearchParams({
+    from: query.from,
+    to: query.to,
+    adults: String(query.adults),
+    children: String(query.children || 0),
+    rooms: String(query.rooms || 1),
+  })
+  for (const age of query.childAges || []) {
+    if (age !== null && age !== undefined && Number.isFinite(Number(age))) {
+      params.append('childAges', String(age))
+    }
+  }
+  const res = await staysFetch(
+    `/travioghana/stays/${encodeURIComponent(slug)}/availability-calendar?${params.toString()}`,
+  )
   return read(res)
 }
 

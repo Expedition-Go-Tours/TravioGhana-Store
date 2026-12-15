@@ -172,6 +172,15 @@ function routeShellKey(pathname: string): string {
 function AuthCallbackRoute() {
   const navigate = useNavigate()
   useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    const error = params.get('error')
+    if (error) {
+      // Google/backend refused the sign-in. Return to the form with the
+      // provider's actual message instead of stranding the visitor on the
+      // spinner route.
+      navigate(`/login?error=${encodeURIComponent(error)}`, { replace: true })
+      return
+    }
     const hasToken = /[?&](accessToken|refreshToken)=/.test(window.location.search)
       || window.location.hash.includes('sso=')
     if (hasToken) return
@@ -313,6 +322,9 @@ function AppContent() {
     ]
     const match = classMap.find(([prefix]) => path.startsWith(prefix))
     const classes = (match?.[1] ?? '').split(' ').filter(Boolean)
+    // The checkout shell needs the navbar gutters before its lazy chunk
+    // resolves; `:has()` alone would shift the fixed navbar after mount.
+    if (/^\/stays\/[^/]+\/book\/?$/.test(path)) classes.push('page-stay-checkout')
 
     document.body.className = document.body.className
       .replace(/page-\S+/g, '')

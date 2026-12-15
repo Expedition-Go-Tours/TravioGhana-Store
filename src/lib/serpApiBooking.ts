@@ -84,12 +84,20 @@ export interface BookingSearchOutcome {
   property: BookingProperty | null
 }
 
+export interface BookingListSearchOutcome {
+  status: BookingSearchStatus
+  properties: BookingProperty[]
+}
+
 const MAX_CACHE_SIZE = 50
+const MAX_LIST_CACHE_SIZE = 20
 const cache = new Map<string, BookingProperty>()
+const listCache = new Map<string, BookingProperty[]>()
 
 /** Clears the in-memory cache (tests, forced refresh, sign-out). */
 export function clearSerpApiBookingCache(): void {
   cache.clear()
+  listCache.clear()
 }
 
 function cacheKey(params: BookingSearchParams): string {
@@ -260,4 +268,88 @@ export async function fetchBookingProperty(
 
   setCached(key, body.property)
   return { status: 'ok', property: body.property }
+}
+
+function getCachedList(key: string): BookingProperty[] | null {
+  const hit = listCache.get(key)
+  if (!hit) return null
+  listCache.delete(key)
+  listCache.set(key, hit)
+  return hit
+}
+
+function setCachedList(key: string, properties: BookingProperty[]): void {
+  if (listCache.has(key)) {
+    listCache.delete(key)
+  } else if (listCache.size >= MAX_LIST_CACHE_SIZE) {
+    const oldest = listCache.keys().next().value
+    if (oldest) listCache.delete(oldest)
+  }
+  listCache.set(key, properties)
+}
+
+/**
+ * Searches Booking.com's live inventory for the stays results page. The route
+ * returns many properties (unlike `fetchBookingProperty`, which resolves one
+ * property for a detail page), normalized and already limited to Ghana.
+ */
+export async function fetchBookingProperties(
+  params: BookingSearchParams,
+  signal?: AbortSignal,
+): Promise<BookingListSearchOutcome> {
+  const query = params.query.trim()
+  if (query.length < 3) return { status: 'empty', properties: [] }
+
+  const key = `list|${cacheKey({ ...params, query })}`
+  const cached = getCachedList(key)
+  if (cached) return { status: cached.length ? 'ok' : 'empty', properties: cached }
+
+  const search = new URLSearchParams({
+    list: '1',
+    q: query,
+    city: params.city.trim(),
+    checkIn: params.checkIn,
+    checkOut: params.checkOut,
+    adults: String(params.adults),
+    children: String(params.children),
+    rooms: String(params.rooms),
+  })
+  if (params.children > 0 && params.childAges.length > 0) {
+    search.set('childAges', params.childAges.join(','))
+  }
+
+  let response: Response
+  try {
+    response = await fetch(`/api/booking-search?${search.toString()}`, {
+      headers: { accept: 'application/json' },
+      signal,
+    })
+  } catch {
+    return { status: 'unavailable', properties: [] }
+  }
+
+  if (!response.ok) {
+    return {
+      status: response.status === 429 ? 'quota' : 'unavailable',
+      properties: [],
+    }
+  }
+
+  const body = (await response.json().catch(() => null)) as
+    | { ok?: boolean; reason?: string; properties?: unknown }
+    | null
+  if (!body || body.ok !== true) {
+    return { status: statusFromReason(body?.reason), properties: [] }
+  }
+  if (!Array.isArray(body.properties)) {
+    return { status: 'unavailable', properties: [] }
+  }
+
+  const properties = body.properties.filter(isBookingProperty)
+  if (properties.length !== body.properties.length) {
+    return { status: 'unavailable', properties: [] }
+  }
+
+  setCachedList(key, properties)
+  return { status: properties.length ? 'ok' : 'empty', properties }
 }

@@ -19,10 +19,17 @@ export function buildE164Phone(countryCode: string, nationalNumber: string): str
   const raw = (nationalNumber ?? '').trim()
   if (!raw) return null
 
-  const alreadyInternational = raw.startsWith('+')
+  // Accept the international dialing prefix "00" as well as "+".
+  const normalizedRaw = /^00\s*\d/.test(raw)
+    ? `+${stripNonDigits(raw).slice(2)}`
+    : raw
+  const alreadyInternational = normalizedRaw.startsWith('+')
+  const callingCodeDigits = stripNonDigits(cc)
+  if (!alreadyInternational && !callingCodeDigits) return null
+
   const candidate = alreadyInternational
-    ? raw
-    : `${cc.startsWith('+') ? '' : '+'}${cc}${stripNonDigits(raw)}`
+    ? normalizedRaw
+    : `+${callingCodeDigits}${stripNonDigits(normalizedRaw)}`
 
   if (!candidate || candidate === '+') return null
 
@@ -39,6 +46,38 @@ export function buildE164Phone(countryCode: string, nationalNumber: string): str
 
 export function isValidPhoneInput(countryCode: string, nationalNumber: string): boolean {
   return buildE164Phone(countryCode, nationalNumber) !== null
+}
+
+/** Normalize a country calling code + national/raw number into E.164. */
+export function normalizePhoneInput(countryCode: string, value: string): string | null {
+  return buildE164Phone(countryCode, value)
+}
+
+export interface PhoneValidationResult {
+  valid: boolean
+  e164: string | null
+  message: string | null
+}
+
+/**
+ * Form-friendly validation result. Optional/blank values are handled by the
+ * caller; a non-empty value must resolve to a valid E.164 number for the
+ * selected calling code (or a complete pasted international number).
+ */
+export function validatePhoneNumber(countryCode: string, value: string): PhoneValidationResult {
+  const raw = String(value ?? '').trim()
+  if (!raw) {
+    return { valid: false, e164: null, message: 'Enter a phone number.' }
+  }
+  const e164 = normalizePhoneInput(countryCode, raw)
+  if (!e164) {
+    return {
+      valid: false,
+      e164: null,
+      message: 'Enter a valid phone number for the selected country.',
+    }
+  }
+  return { valid: true, e164, message: null }
 }
 
 /**
@@ -144,6 +183,20 @@ const POPULAR_COUNTRY_CODES = [
 export interface CountryOption {
   label: string
   value: string
+  /** ISO 3166-1 alpha-2 country code (e.g. "GH"). */
+  country: string
+  /** Regional indicator flag emoji for the country. */
+  flag: string
+}
+
+/** Convert an ISO 3166-1 alpha-2 country code into its flag emoji. */
+export function countryCodeToFlag(countryCode: string): string {
+  const code = String(countryCode ?? '').trim().toUpperCase()
+  if (!/^[A-Z]{2}$/.test(code)) return '🌐'
+  return String.fromCodePoint(
+    0x1f1e6 + code.charCodeAt(0) - 65,
+    0x1f1e6 + code.charCodeAt(1) - 65,
+  )
 }
 
 /**
@@ -162,7 +215,12 @@ export const COUNTRY_CODES: CountryOption[] = (() => {
       continue
     }
     const name = COUNTRY_NAMES[code] || code
-    byCode.set(code, { label: `${name} (${callingCode})`, value: callingCode })
+    byCode.set(code, {
+      label: `${name} (${callingCode})`,
+      value: callingCode,
+      country: code,
+      flag: countryCodeToFlag(code),
+    })
   }
 
   const seen = new Set<string>()

@@ -175,11 +175,23 @@ describe('TourImageGallery — desktop mosaic', () => {
   })
 
   it('renders one pagination bullet per mobile page, not per photo', () => {
-    // 5 photos → hero, single, single, view all = 4 pages.
+    // 5 photos → hero (3), single (1), single (1) = 3 pages.
     const { container } = render(<TourImageGallery images={IMAGES} title="Accra City Tour" />)
+
+    expect(container.querySelectorAll('.tour-gallery-page')).toHaveLength(3)
+    expect(container.querySelectorAll('.tour-gallery-dot')).toHaveLength(3)
+  })
+
+  it('caps mobile pagination at four dots and previews only the first eight photos', () => {
+    const many = Array.from(
+      { length: 32 },
+      (_, i) => `https://res.cloudinary.com/demo/image/upload/v1/tour/many-${i}.jpg`,
+    )
+    const { container } = render(<TourImageGallery images={many} title="Large Gallery" />)
 
     expect(container.querySelectorAll('.tour-gallery-page')).toHaveLength(4)
     expect(container.querySelectorAll('.tour-gallery-dot')).toHaveLength(4)
+    expect(container.querySelectorAll('.tour-gallery-mobile-tile')).toHaveLength(8)
   })
 
   it('warms every viewer photo on load so "next" never waits on the network', async () => {
@@ -214,13 +226,12 @@ describe('TourImageGallery — desktop mosaic', () => {
 })
 
 describe('buildMobilePages', () => {
-  it('builds the reference five pages from eight or more photos', () => {
+  it('builds the four preview pages from eight or more photos', () => {
     expect(buildMobilePages(8).map((page) => page.kind)).toEqual([
       'hero',
       'single',
       'stacked',
       'single',
-      'viewAll',
     ])
   })
 
@@ -232,23 +243,22 @@ describe('buildMobilePages', () => {
     expect(pages[3].indexes).toEqual([7])
   })
 
+  it('stops at the first eight photos when a stay gallery grows larger', () => {
+    const pages = buildMobilePages(181)
+
+    expect(pages).toHaveLength(4)
+    expect(pages.flatMap((page) => page.indexes)).toEqual(
+      Array.from({ length: 8 }, (_, index) => index),
+    )
+  })
+
   it('stops when the photos run out instead of repeating one to pad the count', () => {
     expect(buildMobilePages(1).map((page) => page.kind)).toEqual(['single'])
     expect(buildMobilePages(2).map((page) => page.kind)).toEqual(['twoUp'])
     expect(buildMobilePages(3).map((page) => page.kind)).toEqual(['hero'])
-    expect(buildMobilePages(4).map((page) => page.kind)).toEqual(['hero', 'single', 'viewAll'])
-    expect(buildMobilePages(6).map((page) => page.kind)).toEqual([
-      'hero',
-      'single',
-      'twoUp',
-      'viewAll',
-    ])
-    expect(buildMobilePages(7).map((page) => page.kind)).toEqual([
-      'hero',
-      'single',
-      'stacked',
-      'viewAll',
-    ])
+    expect(buildMobilePages(4).map((page) => page.kind)).toEqual(['hero', 'single'])
+    expect(buildMobilePages(6).map((page) => page.kind)).toEqual(['hero', 'single', 'twoUp'])
+    expect(buildMobilePages(7).map((page) => page.kind)).toEqual(['hero', 'single', 'stacked'])
   })
 
   it('has no pages for an empty gallery', () => {
@@ -284,19 +294,31 @@ describe('TourImageGallery — mobile pages', () => {
     const scroller = container.querySelector('.tour-gallery-mobile-scroller')!
     expect(scroller).toBeTruthy()
     // The pages, not the photos, are the snap targets.
-    expect(scroller.querySelectorAll('.tour-gallery-page')).toHaveLength(4)
+    expect(scroller.querySelectorAll('.tour-gallery-page')).toHaveLength(3)
     expect(scroller.getAttribute('aria-roledescription')).toBe('carousel')
   })
 
-  it('opens the lightbox on the first photo from the View all page', async () => {
-    render(<TourImageGallery images={IMAGES} title="Accra City Tour" />)
+  it('opens the full lightbox on the first photo from the View all pill', async () => {
+    const many = Array.from(
+      { length: 12 },
+      (_, i) => `https://res.cloudinary.com/demo/image/upload/v1/tour/many-${i}.jpg`,
+    )
+    const { container } = render(<TourImageGallery images={many} title="Large Gallery" />)
 
-    const viewAll = screen
-      .getByTestId('tour-gallery-page-3')
-      .querySelector('.tour-gallery-view-all')!
+    const viewAll = container.querySelector<HTMLButtonElement>('.tour-gallery-show-all')!
+    expect(viewAll.getAttribute('aria-label')).toBe('View all 12 photos')
     fireEvent.click(viewAll)
 
-    expect(await screen.findByText('1 / 5')).toBeTruthy()
+    expect(await screen.findByText('1 / 12')).toBeTruthy()
+  })
+
+  it('offers the compact View all label alongside the desktop label', () => {
+    const { container } = render(<TourImageGallery images={IMAGES} title="Accra City Tour" />)
+
+    expect(container.querySelector('.tour-gallery-show-all-desktop')?.textContent).toBe(
+      'View all 5 photos',
+    )
+    expect(container.querySelector('.tour-gallery-show-all-mobile')?.textContent).toBe('View all')
   })
 
   it('wires the save and share overlays to their handlers', () => {

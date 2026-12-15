@@ -12,6 +12,7 @@ function Calendar({
   className,
   classNames,
   showOutsideDays = true,
+  components,
   ...props
 }: CalendarProps) {
   return (
@@ -58,6 +59,7 @@ function Calendar({
           ) : (
             <ChevronRight className="h-4 w-4" aria-hidden="true" />
           ),
+        ...components,
       }}
       {...props}
     />

@@ -8,7 +8,9 @@ import { useWishlist } from "../../context/WishlistContext";
 import { useSavedStays } from "../../hooks/useSavedStays";
 import { useMyReviews } from "../../hooks/useExpeditionReviews";
 import { Input } from "@/components/ui/input";
+import PhoneNumberField from "@/components/PhoneNumberField";
 import { useComingSoon } from "@/hooks/useComingSoon";
+import { DEFAULT_COUNTRY_CODE, splitE164Phone } from "@/lib/phone";
 import userFallback from "@/assets/icons/User Circle.png";
 
 export default function SettingsPage() {
@@ -24,11 +26,16 @@ export default function SettingsPage() {
   const { data: reviews = [] } = useMyReviews();
 
   const upcomingCount = bookings.filter((b) => ["PENDING", "CONFIRMED"].includes(b.status)).length;
+  const storedPhone = (stored as { phone?: string | null } | null)?.phone || "";
+  const splitStoredPhone = splitE164Phone(storedPhone);
 
+  const [phoneCountryCode, setPhoneCountryCode] = useState(
+    splitStoredPhone?.countryCode || DEFAULT_COUNTRY_CODE,
+  );
   const [form, setForm] = useState({
     username: stored?.name || "",
     email: stored?.email || "",
-    phone: "",
+    phone: splitStoredPhone ? splitStoredPhone.nationalNumber : storedPhone,
     about: "",
     showContact: false,
     homeAirport: "",
@@ -155,14 +162,21 @@ export default function SettingsPage() {
               />
             </div>
             <div className="flex flex-col gap-1.5">
-              <label className="text-[13px] font-semibold text-[var(--bv-text)]">Phone Number</label>
-              <Input
-                name="phone"
-                type="tel"
-                value={form.phone}
-                onChange={handleChange}
-                placeholder="Phone number"
-                className="rounded-xl border-[var(--bv-border-strong)] focus:border-[var(--bv-accent)] focus:ring-[var(--bv-accent)]/15 h-11"
+              <label
+                htmlFor="settings-phone"
+                className="text-[13px] font-semibold text-[var(--bv-text)]"
+              >
+                Phone Number
+              </label>
+              <PhoneNumberField
+                id="settings-phone"
+                countryCode={phoneCountryCode}
+                nationalNumber={form.phone}
+                onCountryCodeChange={setPhoneCountryCode}
+                onNationalNumberChange={(value) =>
+                  setForm((prev) => ({ ...prev, phone: value }))
+                }
+                allowEmpty
               />
             </div>
             <div className="flex flex-col gap-1.5 md:col-span-2 lg:col-span-1">

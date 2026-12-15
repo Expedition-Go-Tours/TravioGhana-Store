@@ -63,6 +63,14 @@ export function mapApiStay(api: ApiStay): Stay {
     coverPhoto: api.coverPhoto || undefined,
     source: 'live-api',
     address: api.address || undefined,
+    roomCount: Number(api.roomCount) || undefined,
+    maxGuests: Number(api.maxGuests) || undefined,
+    rooms: Array.isArray(api.rooms)
+      ? api.rooms.map((room) => ({
+          ...room,
+          ratePlans: Array.isArray(room.ratePlans) ? room.ratePlans : [],
+        }))
+      : undefined,
     createdAt: api.createdAt || undefined,
     updatedAt: api.updatedAt || undefined,
   }

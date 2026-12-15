@@ -61,6 +61,34 @@ export interface StayBookingSource {
   query?: string
 }
 
+export interface StayRoomPlan {
+  id: string
+  name: string
+  priceGhs?: number
+  priceUsd?: number
+  minStay?: number | null
+  maxStay?: number | null
+  cancellationPolicy?: Record<string, unknown>
+}
+
+export interface StayRoom {
+  id: string
+  name: string
+  kind?: string
+  count?: number
+  adults?: number
+  children?: number
+  beds?: string | null
+  size?: string | number | null
+  bathroom?: string | null
+  meal?: string | null
+  amenities?: string[]
+  priceGhs?: number
+  priceUsd?: number
+  cancellationPolicy?: Record<string, unknown>
+  ratePlans?: StayRoomPlan[]
+}
+
 export interface Stay {
   id: string
   slug: string
@@ -90,6 +118,10 @@ export interface Stay {
   /** City/area-level fallback pin; live coordinates override it. */
   coordinates?: { lat: number; lng: number }
   booking?: StayBookingSource
+  /** Live Travio inventory details; reference catalogue entries leave these unset. */
+  roomCount?: number
+  maxGuests?: number
+  rooms?: StayRoom[]
   /** Live API timestamps; reference catalogue entries leave these unset. */
   createdAt?: string | null
   updatedAt?: string | null
@@ -932,6 +964,36 @@ export function searchStayPlaces(query: string, limit = 8): StayPlace[] {
     .sort((a, b) => b.score - a.score || a.place.name.localeCompare(b.place.name))
 
   return scored.slice(0, limit).map((entry) => entry.place)
+}
+
+/**
+ * Matching stay names for the destination autocomplete. Places remain the
+ * primary lookup, but a traveller who types a property name should see it
+ * without having to submit a free-text search first.
+ */
+export function searchStaySuggestions(
+  query: string,
+  stays: Stay[],
+  limit = 5,
+): Stay[] {
+  const needle = normalise(query)
+  if (!needle) return []
+
+  return stays
+    .map((stay) => {
+      const name = normalise(stay.name)
+      const location = normalise([stay.area, stay.city, stay.region].filter(Boolean).join(' '))
+      let score = 0
+      if (name === needle) score = 120
+      else if (name.startsWith(needle)) score = 100
+      else if (name.includes(needle)) score = 80
+      else if (location.includes(needle)) score = 35
+      return { stay, score }
+    })
+    .filter((entry) => entry.score > 0)
+    .sort((a, b) => b.score - a.score || a.stay.name.localeCompare(b.stay.name))
+    .slice(0, limit)
+    .map((entry) => entry.stay)
 }
 
 export interface StayReview {

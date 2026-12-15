@@ -1,6 +1,7 @@
 import type { Stay, StayCategoryId } from '../data/stays'
 import type { BookingProperty } from './serpApiBooking'
 import { allowsBookingCom } from './stayBookingMatch'
+import { lookupStayHouseRules } from './stayHouseRules'
 
 /** Icon keys used by the property-highlight and facility sections. */
 export type StayFeatureIcon =
@@ -18,8 +19,15 @@ export type StayFeatureIcon =
   | 'star'
   | 'deal'
   | 'calendar'
+  | 'clock'
+  | 'cancel'
   | 'card'
+  | 'age'
+  | 'noSmoking'
+  | 'pet'
+  | 'party'
   | 'location'
+  | 'city'
   | 'shield'
   | 'check'
 
@@ -71,7 +79,7 @@ const FEATURE_COPY: Array<{ pattern: RegExp; subtitle: string; icon: StayFeature
   { pattern: /pool/i, subtitle: 'Take a dip and unwind', icon: 'pool' },
   { pattern: /spa|wellness/i, subtitle: 'Relax and recharge', icon: 'spa' },
   { pattern: /private beach|beach|oceanfront|riverfront/i, subtitle: 'Waterfront access', icon: 'view' },
-  { pattern: /city cent|central location|central accra/i, subtitle: 'Close to the action', icon: 'location' },
+  { pattern: /city cent|central location|central accra/i, subtitle: 'Close to the action', icon: 'city' },
   { pattern: /breakfast/i, subtitle: 'Start the day right', icon: 'food' },
   { pattern: /wi-?fi/i, subtitle: 'Stay connected', icon: 'wifi' },
   { pattern: /parking/i, subtitle: 'Park with ease', icon: 'parking' },
@@ -149,7 +157,7 @@ const GROUP_DEFINITIONS: Array<{ id: string; title: string; icon: StayFeatureIco
   { id: 'outdoors', title: 'Outdoors & views', icon: 'view', test: /pool|beach|garden|view|terrace|riverfront|oceanfront|mountain|patio|balcony|rooftop/i },
   { id: 'food', title: 'Food & drink', icon: 'food', test: /breakfast|restaurant|bar|dining|coffee|meal|room service/i },
   { id: 'wellness', title: 'Wellness & fitness', icon: 'fitness', test: /spa|fitness|gym|massage|wellness|sauna/i },
-  { id: 'transport', title: 'Getting around', icon: 'parking', test: /airport|shuttle|parking|car|taxi|transfer/i },
+  { id: 'transport', title: 'Getting around', icon: 'parking', test: /airport|shuttle|parking|\bcar\b|car rental|car hire|taxi|transfer/i },
   { id: 'services', title: 'Services', icon: 'shield', test: /conference|business|event|front desk|laundry|housekeeping|luggage|concierge|24-hour/i },
   { id: 'safety', title: 'Safety & security', icon: 'shield', test: /.*/ },
   { id: 'general', title: 'General', icon: 'check', test: /.*/ },
@@ -477,34 +485,47 @@ export function getStayFacilityGroups(stay: Stay): StayFacilityGroup[] {
 }
 
 export function getStayHouseRules(stay: Stay, booking: BookingProperty | null): StayHouseRule[] {
-  const checkIn = stay.checkInTime ?? '14:00'
-  const checkOut = stay.checkOutTime ?? '12:00'
-  const hasBreakfast = stay.features.some((feature) => /breakfast/i.test(feature))
   const bookingData = allowsBookingCom(stay) ? booking : null
+  // Reference stays use the scraped Booking.com policies. Live Travio
+  // inventory keeps its own rules and never borrows a Booking.com listing.
+  const referenceRules = allowsBookingCom(stay) ? lookupStayHouseRules(stay.id) : null
+  const checkIn = referenceRules?.checkIn || stay.checkInTime || '14:00'
+  const checkOut = referenceRules?.checkOut || stay.checkOutTime || '12:00'
+  const hasBreakfast = stay.features.some((feature) => /breakfast/i.test(feature))
   const cancellationUntil = formatBookingDate(bookingData?.freeCancellationUntil ?? null)
+  const nonSmoking = stay.features.some((feature) => /non-smoking|non smoking/i.test(feature))
 
-  return [
+  const payment = referenceRules?.payment
+    ? [referenceRules.payment, referenceRules.paymentNote].filter(Boolean).join('. ')
+    : bookingData?.noPrepayment
+      ? 'No prepayment is needed. The property confirms the final rate before payment.'
+      : referenceRules
+        ? 'Payment methods are confirmed by the property.'
+        : 'Card payments are processed securely. Mobile money options may be available at checkout.'
+
+  const rules: StayHouseRule[] = [
     {
       id: 'check-in',
       label: 'Check-in',
-      value: `From ${checkIn}`,
-      note: 'Let the property know your arrival time in advance.',
-      icon: 'calendar',
+      value: referenceRules?.checkIn || `From ${checkIn}`,
+      note: referenceRules?.checkInNote || 'Let the property know your arrival time in advance.',
+      icon: 'clock',
     },
     {
       id: 'check-out',
       label: 'Check-out',
-      value: `Until ${checkOut}`,
-      icon: 'calendar',
+      value: referenceRules?.checkOut || `Until ${checkOut}`,
+      icon: 'clock',
     },
     {
       id: 'cancellation',
       label: 'Cancellation / prepayment',
       value: bookingData?.freeCancellation
         ? `Free cancellation until ${cancellationUntil || 'check-in'}${bookingData.noPrepayment ? ' · no prepayment needed' : ''}.`
-        : 'Policies vary by room type. The property confirms rooms and the final rate before payment.',
+        : referenceRules?.cancellation
+          || 'Policies vary by room type. The property confirms rooms and the final rate before payment.',
       note: bookingData?.freeCancellation ? 'Terms shown by Booking.com for your selected dates.' : undefined,
-      icon: 'card',
+      icon: 'cancel',
     },
     {
       id: 'meals',
@@ -516,44 +537,63 @@ export function getStayHouseRules(stay: Stay, booking: BookingProperty | null): 
     {
       id: 'children',
       label: 'Children and beds',
-      value: 'Children are welcome. Cots and extra beds are subject to availability.',
+      value: referenceRules?.children
+        || 'Children are welcome. Cots and extra beds are subject to availability.',
+      note: referenceRules?.beds || undefined,
       icon: 'family',
     },
     {
       id: 'age',
       label: 'Age restriction',
-      value: 'No age restriction for check-in.',
-      icon: 'check',
+      value: referenceRules?.age || 'No age restriction for check-in.',
+      icon: 'age',
     },
     {
       id: 'smoking',
       label: 'Smoking',
-      value: stay.features.some((feature) => /non-smoking|non smoking/i.test(feature))
-        ? 'Non-smoking throughout.'
-        : 'Smoking is not permitted in the rooms.',
-      icon: 'shield',
+      value: referenceRules
+        ? referenceRules.smoking
+          || (nonSmoking ? 'Non-smoking rooms are available.' : 'Smoking policy is confirmed by the property.')
+        : nonSmoking
+          ? 'Non-smoking throughout.'
+          : 'Smoking is not permitted in the rooms.',
+      icon: 'noSmoking',
     },
     {
       id: 'pets',
       label: 'Pets',
-      value: 'Pets are not allowed at this property.',
-      icon: 'check',
+      value: referenceRules
+        ? referenceRules.pets || 'Pet policy is confirmed by the property.'
+        : 'Pets are not allowed at this property.',
+      icon: 'pet',
     },
     {
       id: 'parties',
       label: 'Parties and events',
-      value: 'Parties and events are not allowed.',
-      icon: 'check',
-    },
-    {
-      id: 'payment',
-      label: 'Payment methods',
-      value: bookingData?.noPrepayment
-        ? 'No prepayment is needed. The property confirms the final rate before payment.'
-        : 'Card payments are processed securely. Mobile money options may be available at checkout.',
-      icon: 'card',
+      value: referenceRules
+        ? referenceRules.parties || 'Party and event policy is confirmed by the property.'
+        : 'Parties and events are not allowed.',
+      icon: 'party',
     },
   ]
+
+  if (referenceRules?.groups) {
+    rules.push({
+      id: 'groups',
+      label: 'Groups',
+      value: referenceRules.groups,
+      icon: 'shield',
+    })
+  }
+
+  rules.push({
+    id: 'payment',
+    label: 'Payment methods',
+    value: payment,
+    icon: 'card',
+  })
+
+  return rules
 }
 
 export function getStayCategoryScores(

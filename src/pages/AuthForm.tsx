@@ -13,6 +13,7 @@ import {
   signInWithEmail,
   registerWithEmail,
   signInWithGoogleOneTap,
+  signInWithGoogle,
   getGoogleClientId,
   googleOneTapSupported,
   clearAuthReturnTo,
@@ -184,6 +185,12 @@ function GoogleButton({
   const hostRef = useRef<HTMLDivElement | null>(null)
   const [width, setWidth] = useState(0)
   const [gisFailed, setGisFailed] = useState(false)
+  // Localhost is never in the production Google client's authorised JS origins
+  // (and Vite may pick 5173/5174/5175). Use the backend redirect flow in dev so
+  // Google login does not depend on a GIS iframe origin registration.
+  const localDevRedirect = import.meta.env.MODE === 'development'
+    && typeof window !== 'undefined'
+    && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
 
   // GIS renders its own fixed-width iframe. Measure the slot so the button
   // matches the dialog on every screen instead of clipping on phones.
@@ -212,10 +219,11 @@ function GoogleButton({
     return () => window.clearTimeout(timer)
   }, [gisFailed])
 
-  if (!googleOneTapSupported() || gisFailed) {
+  if (!googleOneTapSupported() || gisFailed || localDevRedirect) {
     // Backend provider without a client ID (local dev, some environments):
     // keep the affordance so the layout is honest, but explain instead of
-    // silently doing nothing.
+    // silently doing nothing. In local dev the redirect flow also bypasses
+    // GIS origin registration.
     return (
       <button type="button" className="auth-social" onClick={onUnavailable}>
         <GoogleG />
@@ -266,7 +274,10 @@ export default function AuthForm({
   const [email, setEmail] = useState(initialEmail)
   const [name, setName] = useState("")
   const [password, setPassword] = useState("")
-  const [notice, setNotice] = useState("")
+  const [notice, setNotice] = useState(() => {
+    if (typeof window === "undefined") return ""
+    return new URLSearchParams(window.location.search).get("error") || ""
+  })
   const [loading, setLoading] = useState(false)
   const handleSuccess = useAuthSuccessRedirect(onAuthSuccess, stayOnPage)
 
@@ -419,7 +430,12 @@ export default function AuthForm({
   }
 
   const handleGoogleUnavailable = () => {
-    toast.error("Google sign-in is not available right now. Use your email instead.")
+    // GIS can be blocked by an unauthorised JS origin, a third-party-cookie
+    // policy or an extension. The backend redirect flow uses the OAuth
+    // callback instead of the GIS popup, so it still works in those cases.
+    void signInWithGoogle({ remember: true }).catch((error) => {
+      toast.error(error instanceof Error ? error.message : "Google sign in failed")
+    })
   }
 
   const title =

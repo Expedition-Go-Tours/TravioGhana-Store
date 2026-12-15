@@ -31,11 +31,11 @@ import {
 import { Button } from "@/components/ui/button"
 import { useComingSoon } from "@/hooks/useComingSoon"
 import { Input } from "@/components/ui/input"
+import PhoneNumberField from "@/components/PhoneNumberField"
 import { cn } from "@/lib/utils"
 import {
   type PartnerType,
   type PartnerFormConfig,
-  PHONE_CODES,
   TOUR_CATEGORIES,
   AMENITIES,
   VEHICLE_TYPES,
@@ -788,15 +788,16 @@ export default function PartnerApplicationForm({
                   className="h-12 rounded-xl text-base"
                 />
               </div>
-              <div>
-                <FieldLabel required>Phone number</FieldLabel>
-                <Input
-                  placeholder="+233 ..."
-                  value={form.phone || ""}
-                  onChange={(e) => setField("phone", e.target.value)}
-                  className="h-12 rounded-xl text-base"
-                />
-              </div>
+              <PhoneNumberField
+                label="Phone number"
+                required
+                countryCode={form.phoneCode || "+233"}
+                nationalNumber={form.phoneNumber || ""}
+                onCountryCodeChange={(value) => setField("phoneCode", value)}
+                onNationalNumberChange={(value) => setField("phoneNumber", value)}
+                selectClassName="h-12 rounded-xl text-base"
+                inputClassName="h-12 flex-1 rounded-xl text-base"
+              />
               <div>
                 <FieldLabel>Website</FieldLabel>
                 <Input
@@ -948,7 +949,7 @@ export default function PartnerApplicationForm({
                   <p><span className="font-medium text-slate-500">Display:</span> {form.displayName || "—"}</p>
                   <p><span className="font-medium text-slate-500">Country:</span> {COUNTRIES.find((c) => c.code === form.country)?.name || "—"}</p>
                   <p><span className="font-medium text-slate-500">Address:</span> {form.fullAddress || "—"}</p>
-                  <p><span className="font-medium text-slate-500">Phone:</span> {form.phone || "—"}</p>
+                  <p><span className="font-medium text-slate-500">Phone:</span> {form.phoneCode} {form.phoneNumber || "—"}</p>
                   <p><span className="font-medium text-slate-500">Contact:</span> {form.repFullName || "—"} ({form.repEmail || "—"})</p>
                 </div>
               </div>
@@ -995,28 +996,17 @@ export default function PartnerApplicationForm({
                 className="h-12 rounded-xl text-base"
               />
             </div>
-            <div>
-              <FieldLabel required>Phone number</FieldLabel>
-              <div className="flex gap-2">
-                <DropdownSelect
-                  value={form.phoneCode || "+233"}
-                  onValueChange={(v) => setField("phoneCode", v)}
-                  className="w-44 shrink-0"
-                >
-                  {PHONE_CODES.map((pc) => (
-                    <option key={pc.code} value={pc.code}>
-                      {pc.label}
-                    </option>
-                  ))}
-                </DropdownSelect>
-                <Input
-                  placeholder="000 000 000"
-                  value={form.phoneNumber || ""}
-                  onChange={(e) => setField("phoneNumber", e.target.value)}
-                  className="h-12 flex-1 rounded-xl text-base"
-                />
-              </div>
-            </div>
+            <PhoneNumberField
+              label="Phone number"
+              required
+              countryCode={form.phoneCode || "+233"}
+              nationalNumber={form.phoneNumber || ""}
+              onCountryCodeChange={(value) => setField("phoneCode", value)}
+              onNationalNumberChange={(value) => setField("phoneNumber", value)}
+              placeholder="000 000 000"
+              selectClassName="h-12 rounded-xl text-base"
+              inputClassName="h-12 flex-1 rounded-xl text-base"
+            />
             <div>
               <FieldLabel required>Location</FieldLabel>
               <DropdownSelect

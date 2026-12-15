@@ -1,10 +1,10 @@
 import { describe, it, expect } from 'vitest'
+import { applyOffersById, mapSpecialOffers } from './tourOffers'
 import {
   extractItinerary,
   extractMeetingInfo,
   extractStartingPriceFromRaw,
   extractAvailabilitySchedule,
-  mapSpecialOffers,
   mergeSimilarTours,
   type TourCardData,
 } from './useExpeditionTours'
@@ -52,6 +52,40 @@ describe('mergeSimilarTours', () => {
     const extras = Array.from({ length: 10 }, (_, i) => tourCard({ id: `e${i}`, title: `E${i}` }))
 
     expect(mergeSimilarTours(curated, extras, 5)).toHaveLength(5)
+  })
+})
+
+describe('applyOffersById', () => {
+  const shaiOffer = mapSpecialOffers({
+    specialOffers: [{
+      id: 'offer-shai',
+      name: 'December Sale',
+      offerType: 'LIMITED_TIME',
+      discountType: 'PERCENTAGE',
+      discountPercentage: 12,
+      startDate: '2026-11-04T00:00:00.000Z',
+      endDate: '2027-01-31T23:59:59.999Z',
+      promoCode: null,
+    }],
+  })!
+
+  it('attaches live offers to the matching tour and leaves the rest alone', () => {
+    const shai = tourCard({ id: 'shai', title: 'Shai Hills Safari' })
+    const other = tourCard({ id: 'other', title: 'Other tour' })
+
+    const merged = applyOffersById(
+      [shai, other],
+      new Map([['shai', shaiOffer]]),
+    )
+
+    expect(merged[0].specialOffers).toBe(shaiOffer)
+    expect(merged[1]).toBe(other)
+    expect(merged[1].specialOffers).toBeUndefined()
+  })
+
+  it('is a no-op when the offers list is empty', () => {
+    const tours = [tourCard({ id: 'shai', title: 'Shai Hills Safari' })]
+    expect(applyOffersById(tours, new Map())).toBe(tours)
   })
 })
 

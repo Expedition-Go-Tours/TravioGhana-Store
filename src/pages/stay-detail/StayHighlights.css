@@ -22,21 +22,21 @@
 .sd-highlight {
   display: flex;
   align-items: flex-start;
-  gap: 12px;
+  gap: 13px;
   min-width: 0;
   border: 1px solid #e3e8ec;
-  border-radius: 13px;
+  border-radius: 14px;
   background: #fff;
-  padding: 13px 14px;
+  padding: 15px 16px;
 }
 
 .sd-highlight-icon {
   display: grid;
   place-items: center;
   flex: none;
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
   background: #edf8f1;
   color: #129f45;
 }
@@ -44,24 +44,34 @@
 .sd-highlight-copy {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 3px;
   min-width: 0;
 }
 
 .sd-highlight-title {
   color: #172033;
   font-family: var(--font-body, 'DM Sans', sans-serif);
-  font-size: 13.5px;
+  font-size: 16px;
   font-weight: 800;
-  line-height: 1.35;
+  line-height: 1.3;
   overflow-wrap: anywhere;
 }
 
 .sd-highlight-subtitle {
   color: #697586;
-  font-size: 12px;
-  line-height: 1.45;
+  font-size: 14px;
+  line-height: 1.5;
   overflow-wrap: anywhere;
+}
+
+@media (min-width: 768px) {
+  .sd-highlight-title {
+    font-size: 17px;
+  }
+
+  .sd-highlight-subtitle {
+    font-size: 15px;
+  }
 }
 
 @media (max-width: 900px) {
@@ -77,10 +87,10 @@
 
   .sd-highlights-grid {
     grid-template-columns: 1fr;
-    gap: 9px;
+    gap: 10px;
   }
 
   .sd-highlight {
-    padding: 11px 12px;
+    padding: 13px 14px;
   }
 }

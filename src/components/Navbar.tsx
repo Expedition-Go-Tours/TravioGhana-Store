@@ -3,7 +3,7 @@ import { useNavigate, useLocation } from 'react-router-dom'
 import { tourPath } from '../lib/tourPath'
 import { AnimatePresence, motion, type Variants } from 'framer-motion'
 import { toast } from 'sonner'
-import { Globe, Megaphone, LayoutDashboard, ChevronRight, LogIn, LogOut, DollarSign, Bell, Settings, MapPin, UtensilsCrossed } from 'lucide-react'
+import { BedDouble, Globe, Megaphone, LayoutDashboard, ChevronRight, LogIn, LogOut, DollarSign, Bell, Settings, MapPin, UtensilsCrossed } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import i18n from '../i18n/config'
 import { resolveLanguage } from '../i18n/languages'
@@ -27,7 +27,9 @@ import { useLocationSearch } from '../context/LocationSearchContext'
 import { useContinuePlanning } from '../context/ContinuePlanningContext'
 import { useSearchInput } from '../context/SearchInputContext'
 import { useSearchAutocomplete, type SearchSuggestion } from '../hooks/useSearchAutocomplete'
-import { searchStayPlaces, type StayPlace } from '../data/stays'
+import { searchStayPlaces, searchStaySuggestions, STAYS, type Stay, type StayPlace } from '../data/stays'
+import { buildStaySearchHref } from '../lib/staysScope'
+import { buildStayDetailHref, currentStaySearchContext } from '../lib/staySearchContext'
 import { useRestaurantSearch, type RestaurantPlaceSuggestion } from '../hooks/useRestaurantSearch'
 import type { RestaurantVenue } from '../hooks/useRestaurantVenues'
 import {
@@ -102,6 +104,22 @@ type NavRestaurantRow =
       place: RestaurantPlaceSuggestion
     }
 
+type NavStayOption =
+  | {
+      kind: 'place'
+      id: string
+      name: string
+      subtitle: string
+      place: StayPlace
+    }
+  | {
+      kind: 'stay'
+      id: string
+      name: string
+      subtitle: string
+      stay: Stay
+    }
+
 function titleCase(value: string) {
   return value.charAt(0).toUpperCase() + value.slice(1)
 }
@@ -139,6 +157,18 @@ export default function Navbar({ onOpenAuth }: NavbarProps) {
   const isTourDetailPage = location.pathname.startsWith('/tour/')
   const [user, setUser] = useState<AuthUser | null>(getStoredAuthUser)
   const [searchBarSticky, setSearchBarSticky] = useState(false)
+  const [isMobileViewport, setIsMobileViewport] = useState(() => (
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      ? window.matchMedia('(max-width: 1024px)').matches
+      : false
+  ))
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return
+    const query = window.matchMedia('(max-width: 1024px)')
+    const handleChange = (event: MediaQueryListEvent) => setIsMobileViewport(event.matches)
+    query.addEventListener('change', handleChange)
+    return () => query.removeEventListener('change', handleChange)
+  }, [])
   // The tinted "over the hero" navbar belongs on both vertical homepages while
   // the hero is still at the top. Results pages, detail pages and footer pages
   // render a solid white navbar from the first frame instead of starting
@@ -146,9 +176,6 @@ export default function Navbar({ onOpenAuth }: NavbarProps) {
   const isRestaurantsHome = location.pathname === '/restaurants' && !location.search
   const isStaysHome = location.pathname === '/stays' && !location.search
   const isPlacesHome = location.pathname === '/places' && !location.search
-  const isOverHero =
-    (location.pathname === '/' || isRestaurantsHome || isPlacesHome || isStaysHome) &&
-    !searchBarSticky
   const [dropdownOpen, setDropdownOpen] = useState(false)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [subDrawerTab, setSubDrawerTab] = useState<SubDrawerTab | null>(null)
@@ -192,6 +219,8 @@ export default function Navbar({ onOpenAuth }: NavbarProps) {
   // Stays searches the Ghana place index, not the tour catalogue. Only its
   // city/area/region rows are useful: picking one lands on /stays.
   const isStaysPath = location.pathname === '/stays' || location.pathname.startsWith('/stays/')
+  // The logo is the home link for the storefront the traveller is in. On any
+  // Stays route it returns to the Stays home instead of the Tours home.
   const { suggestions: navAllSuggestions, isSearching: navIsSearching } = useSearchAutocomplete(
     navSearchValue,
     { enabled: !isStaysPath },
@@ -200,6 +229,23 @@ export default function Navbar({ onOpenAuth }: NavbarProps) {
   // whole suggestion budget with tours. The stays navbar searches the local
   // stays place index instead, which always returns the city/region rows.
   const navStayPlaces = useMemo(() => searchStayPlaces(navSearchValue, 8), [navSearchValue])
+  const navStayOptions = useMemo<NavStayOption[]>(() => {
+    const places: NavStayOption[] = navStayPlaces.map((place) => ({
+      kind: 'place',
+      id: `place-${place.kind}-${place.name}`,
+      name: place.name,
+      subtitle: place.subtitle,
+      place,
+    }))
+    const stays: NavStayOption[] = searchStaySuggestions(navSearchValue, STAYS, 4).map((stay) => ({
+      kind: 'stay',
+      id: `stay-${stay.id}`,
+      name: stay.name,
+      subtitle: [stay.area, stay.city].filter(Boolean).join(', ') || 'Travio stay',
+      stay,
+    }))
+    return [...stays, ...places].slice(0, 8)
+  }, [navSearchValue, navStayPlaces])
   // Places searches destinations and attractions only.
   const isPlacesPath =
     location.pathname === '/places' || location.pathname.startsWith('/places/')
@@ -253,7 +299,7 @@ export default function Navbar({ onOpenAuth }: NavbarProps) {
   const navActiveCount = isRestaurantsPath
     ? navRestaurantRows.length
     : isStaysPath
-      ? navStayPlaces.length
+      ? navStayOptions.length
       : navSuggestions.length
   const navActiveSearching = isRestaurantsPath ? restaurantSearch.isSearching : isStaysPath ? false : navIsSearching
   const { recentSearches, addSearch, removeSearch, clearAll } = useRecentSearches()
@@ -303,6 +349,14 @@ export default function Navbar({ onOpenAuth }: NavbarProps) {
     return () => window.removeEventListener('scroll', handleElevatedScroll)
   }, [])
 
+  // The tinted "over the hero" navbar belongs on the vertical homepages while
+  // the hero is at the top. On mobile Stays, sticky search is suppressed, so
+  // drop the tint as soon as the page scrolls to keep the navbar solid.
+  const isOverHero =
+    (location.pathname === '/' || isRestaurantsHome || isPlacesHome || isStaysHome) &&
+    !searchBarSticky &&
+    !(isStaysHome && isMobileViewport && elevated)
+
   // Updates the sticky-search state synchronously on scroll — deliberately not
   // rAF-throttled, because iOS Safari pauses rAF during momentum scrolling
   // (the bar would only stick after the user stops). Layout thrash is avoided
@@ -313,6 +367,14 @@ export default function Navbar({ onOpenAuth }: NavbarProps) {
     let navbarHeight = 64
 
     const handleNavScroll = () => {
+      // Stays search scrolls away with the page on mobile/tablet instead of
+      // taking over the navbar like the Tours homepage search does.
+      if (isStaysPath && isMobileViewport) {
+        lastStickyRef.current = false
+        document.body.classList.remove('hero--search-sticky')
+        setSearchBarSticky(false)
+        return
+      }
       if (!heroSearch || !heroSearch.isConnected) {
         heroSearch = document.getElementById('hero-search-bar')
         const navbarEl = document.querySelector('.navbar')
@@ -354,8 +416,9 @@ export default function Navbar({ onOpenAuth }: NavbarProps) {
       window.removeEventListener('scroll', handleNavScroll)
       window.removeEventListener('resize', handleNavScroll)
       document.body.classList.remove('hero--search-sticky')
+      lastStickyRef.current = false
     }
-  }, [])
+  }, [isStaysPath, isMobileViewport])
 
   const navigateToSuggestion = useCallback((suggestion: SearchSuggestion) => {
     if (suggestion.kind === 'tour' && suggestion.slug) {
@@ -452,8 +515,29 @@ export default function Navbar({ onOpenAuth }: NavbarProps) {
     setNavSearchValue('')
     setNavIsFocused(false)
     navInputRef.current?.blur()
-    navigate(`/stays?place=${encodeURIComponent(place.name)}`)
-  }, [navigate, setNavSearchValue])
+    const context = currentStaySearchContext(location.search)
+    navigate(buildStaySearchHref({
+      place: place.name,
+      checkIn: context.checkIn,
+      checkOut: context.checkOut,
+      guests: context.guests,
+    }))
+  }, [location.search, navigate, setNavSearchValue])
+
+  const navigateToStay = useCallback((stay: Stay) => {
+    setShowNavDropdown(false)
+    setNavHighlightedIndex(-1)
+    setNavSearchValue('')
+    setNavIsFocused(false)
+    navInputRef.current?.blur()
+    const url = buildStayDetailHref(stay.slug, currentStaySearchContext(location.search))
+    window.open(url, '_blank', 'noopener')
+  }, [location.search, setNavSearchValue])
+
+  const navigateToStayOption = useCallback((option: NavStayOption) => {
+    if (option.kind === 'stay') navigateToStay(option.stay)
+    else navigateToStayPlace(option.place)
+  }, [navigateToStay, navigateToStayPlace])
 
   const navigateToSearchPage = useCallback(() => {
     setShowNavDropdown(false)
@@ -480,10 +564,21 @@ export default function Navbar({ onOpenAuth }: NavbarProps) {
           suggestion.name.toLowerCase().startsWith(q.toLowerCase()) ||
           q.toLowerCase().startsWith(suggestion.name.toLowerCase()),
       )
+      const context = currentStaySearchContext(location.search)
       if (matchingPlace) {
-        navigate(`/stays?place=${encodeURIComponent(matchingPlace.name)}`)
+        navigate(buildStaySearchHref({
+          place: matchingPlace.name,
+          checkIn: context.checkIn,
+          checkOut: context.checkOut,
+          guests: context.guests,
+        }))
       } else {
-        navigate(`/stays?q=${encodeURIComponent(q)}`)
+        navigate(buildStaySearchHref({
+          q,
+          checkIn: context.checkIn,
+          checkOut: context.checkOut,
+          guests: context.guests,
+        }))
       }
       return
     }
@@ -530,6 +625,7 @@ export default function Navbar({ onOpenAuth }: NavbarProps) {
     setLocation,
     navSuggestions,
     navStayPlaces,
+    location.search,
     isRestaurantsPath,
     isPlacesPath,
     isStaysPath,
@@ -645,8 +741,8 @@ export default function Navbar({ onOpenAuth }: NavbarProps) {
       return
     }
     if (isStaysPath) {
-      const place = navStayPlaces[index]
-      if (place) navigateToStayPlace(place)
+      const option = navStayOptions[index]
+      if (option) navigateToStayOption(option)
       return
     }
     const suggestion = navSuggestions[index]
@@ -904,45 +1000,47 @@ export default function Navbar({ onOpenAuth }: NavbarProps) {
                   </>
                 ) : isStaysPath ? (
                   <>
-                    {navStayPlaces.length > 0 && (
+                    {navStayOptions.length > 0 && (
                       <>
                         <div className="search-smart-header">
                           <strong>Stays</strong>
                           <span>Matching &ldquo;{navSearchValue.trim()}&rdquo;</span>
                         </div>
-                        {navStayPlaces.map((place, idx) => (
+                        {navStayOptions.map((option, idx) => (
                           <div
-                            key={`${place.kind}-${place.name}`}
-                            className={`search-suggestion suggestion--region${idx === navHighlightedIndex ? ' highlighted' : ''}`}
+                            key={option.id}
+                            className={`search-suggestion suggestion--${option.kind === 'stay' ? 'tour' : 'region'}${idx === navHighlightedIndex ? ' highlighted' : ''}`}
                             onMouseDown={(event) => {
                               event.preventDefault()
-                              navigateToStayPlace(place)
+                              navigateToStayOption(option)
                             }}
                           >
                             <div className="search-suggestion-icon-wrap">
                               <span className="search-suggestion-icon">
-                                <MapPin size={18} />
+                                {option.kind === 'stay' ? <BedDouble size={18} /> : <MapPin size={18} />}
                               </span>
                             </div>
                             <div className="search-suggestion-text">
-                              <span className="search-suggestion-title">{place.name}</span>
-                              {place.subtitle && (
-                                <span className="search-suggestion-sub">{place.subtitle}</span>
+                              <span className="search-suggestion-title">{option.name}</span>
+                              {option.subtitle && (
+                                <span className="search-suggestion-sub">{option.subtitle}</span>
                               )}
                             </div>
-                            <span className="search-suggestion-badge">Place</span>
+                            <span className="search-suggestion-badge">
+                              {option.kind === 'stay' ? 'Stay' : 'Place'}
+                            </span>
                           </div>
                         ))}
                         <div className="search-smart-footer">
-                          <span>{navStayPlaces.length} places</span>
+                          <span>{navStayOptions.length} matches</span>
                           <span>Ghana stays directory</span>
                         </div>
                       </>
                     )}
-                    {navStayPlaces.length === 0 && !navIsSearching && navSearchValue.trim().length >= 2 && (
+                    {navStayOptions.length === 0 && !navIsSearching && navSearchValue.trim().length >= 2 && (
                       <div className="search-suggestion-empty">
-                        <b>No matching place found</b>
-                        Try a city or region, or press Search to search by keyword.
+                        <b>No matching place or stay found</b>
+                        Try a city, region or property name, or press Search to search by keyword.
                       </div>
                     )}
                   </>

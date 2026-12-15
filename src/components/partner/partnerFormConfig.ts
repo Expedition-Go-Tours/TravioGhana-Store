@@ -3,6 +3,7 @@
  * Each partner type defines its own steps, fields, validation, and initial state.
  */
 import { Building2, Briefcase, FileText, UserCircle, ShieldCheck, Car, Hotel, MapPin } from "lucide-react"
+import { DEFAULT_COUNTRY_CODE, isValidPhoneInput } from "../../lib/phone"
 
 export type PartnerType = "tour-operators" | "hotels" | "travel-agents" | "transport-providers"
 
@@ -89,7 +90,8 @@ const TOUR_INITIAL = {
   businessType: "",
   country: "",
   fullAddress: "",
-  phone: "",
+  phoneCode: DEFAULT_COUNTRY_CODE,
+  phoneNumber: "",
   website: "",
   // Operating Info step
   tourCategories: [] as string[],
@@ -165,6 +167,9 @@ function validateBasic(form: Record<string, any>): string | null {
   if (!form.fullName?.trim()) return "Full name is required"
   if (!form.email?.trim()) return "Email is required"
   if (!form.phoneNumber?.trim()) return "Phone number is required"
+  if (!isValidPhoneInput(form.phoneCode || DEFAULT_COUNTRY_CODE, form.phoneNumber)) {
+    return "Enter a valid phone number for the selected country"
+  }
   if (!form.location?.trim()) return "Location is required"
   return null
 }
@@ -190,7 +195,10 @@ const configs: Record<PartnerType, PartnerFormConfig> = {
           if (!form.businessType) return "Business type is required"
           if (!form.country) return "Country is required"
           if (!form.fullAddress?.trim()) return "Full address is required"
-          if (!form.phone?.trim()) return "Phone number is required"
+          if (!form.phoneNumber?.trim()) return "Phone number is required"
+          if (!isValidPhoneInput(form.phoneCode || DEFAULT_COUNTRY_CODE, form.phoneNumber)) {
+            return "Enter a valid phone number for the selected country"
+          }
           return null
         case "operating":
           if (!form.tourCategories?.length) return "Select at least one tour category"
@@ -293,16 +301,6 @@ export const PARTNER_TYPES: { value: PartnerType; label: string }[] = [
   { value: "hotels", label: "Hotels & Accommodations" },
   { value: "travel-agents", label: "Travel Agents & Resellers" },
   { value: "transport-providers", label: "Transport Providers" },
-]
-
-export const PHONE_CODES = [
-  { code: "+233", country: "GH", label: "GH +233" },
-  { code: "+234", country: "NG", label: "NG +234" },
-  { code: "+27", country: "ZA", label: "ZA +27" },
-  { code: "+254", country: "KE", label: "KE +254" },
-  { code: "+255", country: "TZ", label: "TZ +255" },
-  { code: "+1", country: "US", label: "US +1" },
-  { code: "+44", country: "GB", label: "GB +44" },
 ]
 
 export const TOUR_CATEGORIES = [

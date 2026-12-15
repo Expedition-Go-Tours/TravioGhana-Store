@@ -33,6 +33,18 @@
   background: #f2f4f5;
 }
 
+/* One real Booking.com thumbnail is still better than a sea of empty grid
+   cells. Span the full gallery until the background sync fills the set. */
+.stay-detail-page .td-gallery--single {
+  grid-template-columns: 1fr;
+  grid-template-rows: 519px;
+}
+
+.stay-detail-page .td-gallery--single figure:first-of-type {
+  grid-column: 1;
+  grid-row: 1;
+}
+
 /* Phones get the Tour detail gallery carousel; the five-tile grid below is
    shown from tablet up. */
 .stay-detail-page .td-gallery-mobile {
@@ -140,6 +152,22 @@
   outline-offset: 2px;
 }
 
+.stay-detail-page .td-gallery-source {
+  position: absolute;
+  left: 24px;
+  bottom: 24px;
+  z-index: 4;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.94);
+  color: #4b5563;
+  padding: 5px 8px;
+  font-family: var(--font-body, 'DM Sans', sans-serif);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.2;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.14);
+}
+
 /* Tour-detail-style content grid. Mobile stacks gallery → header → booking →
    tabs/facilities/content; desktop puts the header above both columns, with
    the gallery and tab area left and the sticky booking card right. */
@@ -176,13 +204,23 @@
   min-width: 0;
 }
 
-.stay-detail-page .td-tab-content {
+.stay-detail-page .stay-tab-stack {
   min-width: 0;
+}
+
+.stay-detail-page .stay-tab-panel {
+  min-width: 0;
+  scroll-margin-top: calc(var(--navbar-offset, 64px) + 72px);
+}
+
+.stay-detail-page .stay-tab-panel:first-child {
   margin-top: 24px;
 }
 
-.stay-detail-page .td-tab-content .td-section:first-of-type {
-  border-top: 0;
+.stay-detail-page .stay-tab-panel + .stay-tab-panel {
+  margin-top: 32px;
+  border-top: 1px solid #eaedf0;
+  padding-top: 32px;
 }
 
 .stay-detail-page .td-tab-note {
@@ -510,50 +548,54 @@
 .stay-detail-page .td-selected-room {
   display: flex;
   flex-direction: column;
-  gap: 1px;
-  margin-bottom: 5px;
+  gap: 2px;
+  margin-bottom: 7px;
 }
 
 .stay-detail-page .td-selected-room b {
   color: #172033;
-  font-size: 12.5px;
-  font-weight: 800;
+  font-size: 14px;
+  font-weight: 850;
   line-height: 1.35;
 }
 
 .stay-detail-page .td-selected-room span {
   color: #7b8492;
-  font-size: 10.5px;
+  font-size: 11.5px;
   line-height: 1.4;
 }
 
 .stay-detail-page .td-book-old-price {
   color: #9aa2ad;
-  font-size: 12px;
+  font-size: 12.5px;
 }
 
 .stay-detail-page .td-book-total {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  margin-top: 7px;
-  border-top: 1px solid #edf0f2;
-  padding-top: 8px;
+  gap: 12px;
+  margin-top: 10px;
+  border-top: 1px solid #e2e8ed;
+  padding-top: 10px;
   color: #4f5b6b;
-  font-size: 11.5px;
+  font-size: 12.5px;
+  font-weight: 600;
 }
 
 .stay-detail-page .td-book-total b {
-  color: #172033;
-  font-size: 13px;
-  font-weight: 850;
+  color: #0f172a;
+  font-family: var(--font-heading, 'Manrope', sans-serif);
+  font-size: 20px;
+  font-weight: 900;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
 }
 
 .stay-detail-page .td-book-taxes {
   margin-top: 2px;
   color: #8a93a0;
-  font-size: 10.5px;
+  font-size: 11px;
 }
 
 .stay-detail-page .td-book-grand-total {
@@ -561,19 +603,21 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  margin-top: 6px;
-  border-radius: 7px;
+  margin-top: 7px;
+  border-radius: 8px;
   background: #f4f8f5;
-  padding: 7px 8px;
+  padding: 9px 10px;
   color: #344a3d;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
 }
 
 .stay-detail-page .td-book-grand-total b {
   color: #172033;
-  font-size: 13px;
+  font-family: var(--font-heading, 'Manrope', sans-serif);
+  font-size: 19px;
   font-weight: 900;
+  line-height: 1.1;
 }
 
 .stay-detail-page .td-rate-loading {
@@ -663,23 +707,30 @@
 }
 
 .stay-detail-page .td-price-label {
-  color: #7b8492;
-  font-size: 12px;
+  color: #64748b;
+  font-size: 11px;
+  font-weight: 850;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
 }
 
 .stay-detail-page .td-price {
-  margin-top: 2px;
-  color: #111827;
+  margin-top: 4px;
+  color: #0f172a;
   font-family: var(--font-heading, 'Manrope', sans-serif);
-  font-size: 31px;
-  font-weight: 800;
+  font-size: 42px;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.045em;
 }
 
 .stay-detail-page .td-price small {
+  margin-left: 5px;
   color: #7c8592;
   font-family: var(--font-body, 'DM Sans', sans-serif);
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0;
 }
 
 .stay-detail-page .vertical-book-context {
@@ -878,6 +929,11 @@
     grid-template-rows: 240px 240px;
   }
 
+  .stay-detail-page .td-gallery--single {
+    grid-template-columns: 1fr;
+    grid-template-rows: 489px;
+  }
+
   .stay-detail-page .td-gallery figure:nth-of-type(4),
   .stay-detail-page .td-gallery figure:nth-of-type(5) {
     display: none;
@@ -896,6 +952,14 @@
 
   .stay-detail-page .td-gallery-mobile {
     display: block;
+  }
+
+  .stay-detail-page .td-price {
+    font-size: 38px;
+  }
+
+  .stay-detail-page .td-book-total b {
+    font-size: 19px;
   }
 }
 
@@ -984,4 +1048,34 @@
 
 .stay-skeleton-content {
   margin-top: 24px;
+}
+
+/* Tour-parity section headings: use the tour detail page's Manrope
+   .tour-section-title typography for every heading inside the property tabs.
+   Component-specific margins stay intact so headings with subtitles keep
+   their existing spacing. */
+.stay-detail-page .stay-tab-stack h2 {
+  font-family: var(--font-heading, 'Manrope', sans-serif);
+  font-size: 20px;
+  font-weight: 700;
+  color: #1a1a1a;
+  letter-spacing: normal;
+}
+
+@media (min-width: 768px) {
+  .stay-detail-page .stay-tab-stack h2 {
+    font-size: 24px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .stay-detail-page .stay-tab-stack h2 {
+    font-size: 28px;
+  }
+}
+
+@media (min-width: 1400px) {
+  .stay-detail-page .stay-tab-stack h2 {
+    font-size: 30px;
+  }
 }

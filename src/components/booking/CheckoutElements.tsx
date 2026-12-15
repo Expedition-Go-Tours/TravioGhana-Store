@@ -12,6 +12,8 @@ export interface CheckoutElementsHandle {
 
 interface CheckoutElementsProps {
   clientSecret: string
+  /** Publishable key paired with the server key that created this PaymentIntent. */
+  publishableKey?: string | null
   customerSessionClientSecret?: string
   returnUrl: string
   email?: string
@@ -21,8 +23,17 @@ interface CheckoutElementsProps {
 
 const UNAVAILABLE = 'Secure payment is unavailable right now — please try again shortly.'
 
+function errorMessage(error: unknown, fallback: string): string {
+  if (error && typeof error === 'object' && 'message' in error) {
+    const message = String((error as { message?: unknown }).message || '').trim()
+    if (message) return message
+  }
+  return fallback
+}
+
 export default function CheckoutElements({
   clientSecret,
+  publishableKey,
   customerSessionClientSecret,
   returnUrl,
   email,
@@ -44,7 +55,7 @@ export default function CheckoutElements({
       if (!cancelled) onStateChange?.(s)
     }
 
-    getStripePromise()
+    getStripePromise(publishableKey)
       .then(async (stripe) => {
         if (cancelled) return
         if (!stripe) {
@@ -69,6 +80,12 @@ export default function CheckoutElements({
         paymentElement.on('change', (e) =>
           publishState({ ready: true, complete: Boolean(e.complete) }),
         )
+        paymentElement.on('loaderror', (event) => {
+          if (cancelled) return
+          console.error('[Stripe] Payment Element failed to load:', event?.error)
+          publishState({ ready: false, complete: false })
+          setFatal(errorMessage(event?.error, UNAVAILABLE))
+        })
 
         onReady({
           confirm: async () => {
@@ -96,15 +113,24 @@ export default function CheckoutElements({
                 return { error: { message: result.error.message, code: result.error.code } }
               }
               return {}
-            } catch {
-              return { error: { message: 'Payment could not be completed. Please try again.' } }
+            } catch (error) {
+              console.error('[Stripe] Card confirmation failed:', error)
+              return {
+                error: {
+                  message: errorMessage(
+                    error,
+                    'Payment could not be completed. Please try again.',
+                  ),
+                },
+              }
             }
           },
         })
       })
-      .catch(() => {
+      .catch((error) => {
         if (cancelled) return
-        setFatal(UNAVAILABLE)
+        console.error('[Stripe] Failed to initialize Payment Element:', error)
+        setFatal(errorMessage(error, UNAVAILABLE))
       })
 
     return () => {
@@ -116,7 +142,7 @@ export default function CheckoutElements({
       stripeRef.current = null
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [clientSecret, customerSessionClientSecret, email])
+  }, [clientSecret, publishableKey, customerSessionClientSecret, email])
 
   return (
     <div>

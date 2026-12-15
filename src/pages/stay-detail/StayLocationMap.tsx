@@ -10,37 +10,68 @@ import {
 } from '../../lib/mapUtils'
 import './StayLocationMap.css'
 
+interface StayLocationMapProps {
+  lat: number
+  lng: number
+  label: string
+  /** Resolved Google Maps place/search URL for the property. */
+  googleMapsUrl: string
+  /** Create the MapLibre instance only once the section is near the viewport. */
+  active?: boolean
+}
+
 export default function StayLocationMap({
   lat,
   lng,
   label,
-}: {
-  lat: number
-  lng: number
-  label: string
-}) {
+  googleMapsUrl,
+  active = true,
+}: StayLocationMapProps) {
   const containerRef = useRef<HTMLDivElement>(null)
+  const mapRef = useRef<maplibregl.Map | null>(null)
+  const markerRef = useRef<maplibregl.Marker | null>(null)
+  // Keep the latest coordinates in a ref so a SerpApi match can land while the
+  // map is still loading without tearing down the MapLibre instance.
+  const coordsRef = useRef({ lat, lng })
   const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading')
 
   useEffect(() => {
+    coordsRef.current = { lat, lng }
+    const map = mapRef.current
+    if (!map) return
+    const center: [number, number] = [lng, lat]
+    map.jumpTo({ center })
+    markerRef.current?.setLngLat(center)
+  }, [lat, lng])
+
+  useEffect(() => {
+    if (!active || mapRef.current) return
     const element = containerRef.current
     if (!element) return
     warmMapResources()
 
     let settled = false
+    const initial = coordsRef.current
     const createdMap = createMapLibreMap(element, {
       style: TILE_STYLE,
-      center: [lng, lat],
+      center: [initial.lng, initial.lat],
       zoom: 13,
-      interactive: false,
+      // Keep normal page scrolling intact: wheel zoom needs Ctrl/Cmd, while
+      // drag, double-click, pinch and the +/- controls still zoom normally.
+      cooperativeGestures: true,
       attributionControl: false,
     })
 
     if (!createdMap) {
-      settled = true
       setState('error')
       return
     }
+    mapRef.current = createdMap
+
+    createdMap.addControl(
+      new maplibregl.NavigationControl({ showCompass: false }),
+      'top-right',
+    )
 
     const timeout = window.setTimeout(() => {
       if (!settled) {
@@ -55,8 +86,12 @@ export default function StayLocationMap({
       window.clearTimeout(timeout)
       setState('ready')
       createdMap.resize()
-      new maplibregl.Marker({ element: maplibrePinEl('#16a34a'), anchor: 'bottom' })
-        .setLngLat([lng, lat])
+      const latest = coordsRef.current
+      markerRef.current = new maplibregl.Marker({
+        element: maplibrePinEl('#16a34a'),
+        anchor: 'bottom',
+      })
+        .setLngLat([latest.lng, latest.lat])
         .addTo(createdMap)
     })
     createdMap.on('error', () => {
@@ -69,31 +104,34 @@ export default function StayLocationMap({
 
     return () => {
       window.clearTimeout(timeout)
-      if (!element.isConnected) {
-        createdMap.remove()
-      }
+      markerRef.current?.remove()
+      markerRef.current = null
+      createdMap.remove()
+      mapRef.current = null
     }
-  }, [lat, lng])
-
-  const href = `https://www.google.com/maps?q=${lat},${lng}`
+  }, [active])
 
   return (
-    <div className="sd-map">
-      <a href={href} target="_blank" rel="noopener noreferrer" aria-label={`Open ${label} in Google Maps`}>
-        <div ref={containerRef} className="sd-map-canvas" />
-        {state === 'loading' && (
-          <span className="sd-map-overlay">
-            <span className="sd-map-spinner" aria-hidden="true" /> Loading map…
-          </span>
-        )}
-        {state === 'error' && (
-          <span className="sd-map-overlay sd-map-overlay--fallback">
-            <MapPin size={24} aria-hidden="true" /> View the location in Google Maps
-          </span>
-        )}
-        <span className="sd-map-hint">
-          <ExternalLink size={13} aria-hidden="true" /> Open in Google Maps
+    <div className="sd-map" role="region" aria-label={`Map showing ${label}`}>
+      <div ref={containerRef} className="sd-map-canvas" />
+      {state === 'loading' && (
+        <span className="sd-map-overlay">
+          <span className="sd-map-spinner" aria-hidden="true" /> Loading map…
         </span>
+      )}
+      {state === 'error' && (
+        <span className="sd-map-overlay sd-map-overlay--fallback">
+          <MapPin size={24} aria-hidden="true" /> View the location in Google Maps
+        </span>
+      )}
+      <a
+        className="sd-map-hint"
+        href={googleMapsUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label={`Open ${label} in Google Maps`}
+      >
+        <ExternalLink size={13} aria-hidden="true" /> Open in Google Maps
       </a>
     </div>
   )
