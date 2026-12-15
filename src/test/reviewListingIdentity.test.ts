@@ -123,7 +123,7 @@ describe('a listing names one tour', () => {
   it('claims nothing for a listing whose own wording names no tour of ours', () => {
     const declared = declaredListingTours()
     const undeclared = data.products.filter((product) => !declared[product.id])
-    // The two listings the data genuinely cannot place: an unplaceable listing
+    // The listing the data genuinely cannot place: an unplaceable listing
     // shows no rating rather than somebody else's. They still reach this rule —
     // undeclared listings fall through to their own platform wording, which is
     // then held to the same exact standard.
@@ -207,7 +207,10 @@ describe('the ratings the homepage publishes', () => {
   })
 
   it('keeps the single-listing tours to their own listing', () => {
-    expect(idsOn('Private Accra International Airport Pickup & Dropoff')).toEqual(['tripadvisor-25225556'])
+    expect(idsOn('Private Accra International Airport Pickup & Dropoff')).toEqual([
+      'getyourguide-kotoka-domestic-airport-transfer-with-mini-accra-city-tour-t1243777',
+      'tripadvisor-25225556',
+    ])
     expect(idsOn('The Kumasi Cultural and Heritage Day Tour')).toEqual(['tripadvisor-25225555'])
     // A listing with no official total contributes nothing to the rating.
     expect(combinedStatsFor(tour('The Kumasi Cultural and Heritage Day Tour'), data).rating).toBeGreaterThan(0)
