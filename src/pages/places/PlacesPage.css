@@ -15,7 +15,9 @@
 /* The results view has no hero, so its content must clear the fixed navbar
    (and the staging preview banner, when present). */
 .places-page__inner--results {
-  padding-top: calc(64px + var(--preview-banner-height, 0px) + 8px);
+  /* The body already clears the preview banner; only the fixed navbar (64px)
+     sits over the flow, so don't add the banner height a second time. */
+  padding-top: calc(64px + 8px);
 }
 
 /* The shared mood rail carries its own 32px container padding (the tours page
@@ -374,6 +376,11 @@
   .places-page__inner {
     padding-left: 16px;
     padding-right: 16px;
+  }
+
+  /* Match the tours/restaurants results top rhythm on phones. */
+  .places-page__inner--results {
+    padding-top: 84px;
   }
 
   /* Same crop as the card photo, which widens on phones. */
