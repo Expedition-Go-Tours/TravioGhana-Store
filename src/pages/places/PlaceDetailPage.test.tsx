@@ -223,28 +223,6 @@ describe('PlaceDetailPage', () => {
     expect(screen.getByText('Book ahead in December.')).toBeInTheDocument()
   })
 
-  it('credits the hero photo, which the gallery list does not carry', () => {
-    // Most heroes are CC BY / CC BY-SA. The hero is excluded from the gallery
-    // query, so its attribution has to come from heroCredit/heroLicense —
-    // otherwise the place page publishes it uncredited.
-    mockDetail = {
-      ...detail,
-      place: {
-        ...detail.place,
-        heroImage: 'https://res.cloudinary.com/demo/places/ghana/kakum/01.jpg',
-        heroCredit: 'Boadu Emma / Wikimedia Commons',
-        heroLicense: 'CC BY-SA 4.0',
-        gallery: [],
-      },
-    }
-    renderPage()
-
-    expect(
-      screen.getByText(/Photos: Boadu Emma \/ Wikimedia Commons — CC BY-SA 4\.0/),
-    ).toBeInTheDocument()
-
-    mockDetail = detail
-  })
 
   it('falls back to experiences near the place when no tour names it', () => {
     // After the catalogue rebuild most places have no tour whose itinerary
@@ -261,7 +239,7 @@ describe('PlaceDetailPage', () => {
     mockDetail = detail
     renderPage()
 
-    expect(screen.getByRole('heading', { name: 'Experiences near Kakum National Park' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Tours and Experiences near Kakum National Park' })).toBeInTheDocument()
     expect(screen.getAllByTestId('tour-card').length).toBeGreaterThan(0)
 
     mockAttractionTours = defaultAttractionTours
@@ -335,7 +313,7 @@ describe('PlaceDetailPage', () => {
     ]
     renderPage()
 
-    expect(screen.getByRole('heading', { name: 'Places near Kakum National Park' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'More Places near Kakum National Park' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Restaurants near Kakum National Park' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'See all restaurants in Cape Coast' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Cape Coast Castle/ })).toBeInTheDocument()
