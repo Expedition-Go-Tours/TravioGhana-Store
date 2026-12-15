@@ -196,6 +196,15 @@ export interface PlacesDirectoryPage {
   pages: number
 }
 
+/** The rating a place card actually shows: Tripadvisor first, then Travio. */
+function displayedRating(row: PlaceSummary): number {
+  const tripadvisor = Number(row.tripadvisorRating)
+  if (Number.isFinite(tripadvisor) && tripadvisor > 0) return tripadvisor
+  const travio = Number(row.reviewAvgRating)
+  if (Number.isFinite(travio) && travio > 0 && (row.reviewCount ?? 0) > 0) return travio
+  return Number(row.avgRating) || 0
+}
+
 async function fetchDirectory(
   limit: number,
   q: string,
@@ -207,25 +216,63 @@ async function fetchDirectory(
   lat: number | null,
   lng: number | null,
 ): Promise<PlacesDirectoryPage> {
-  const params = new URLSearchParams({ limit: String(limit), page: String(page) })
-  if (q) params.set('q', q)
-  if (region) params.set('region', region)
-  if (category) params.set('category', category)
-  if (sort) params.set('sort', sort)
-  if (minRating > 0) params.set('minRating', String(minRating))
-  if (lat != null && lng != null) {
-    params.set('lat', String(lat))
-    params.set('lng', String(lng))
+  const fetchPage = async (
+    targetPage: number,
+    pageLimit: number,
+    querySort: string,
+  ): Promise<PlacesDirectoryPage> => {
+    const params = new URLSearchParams({ limit: String(pageLimit), page: String(targetPage) })
+    if (q) params.set('q', q)
+    if (region) params.set('region', region)
+    if (category) params.set('category', category)
+    if (querySort) params.set('sort', querySort)
+    if (lat != null && lng != null) {
+      params.set('lat', String(lat))
+      params.set('lng', String(lng))
+    }
+    const res = await fetchWithAuth(`/places/search?${params.toString()}`)
+    if (!res.ok) return { rows: [], total: 0, page: 1, pages: 1 }
+    const payload = await res.json().catch(() => ({}))
+    const data = payload.data ?? {}
+    const rows = (data.places ?? []).filter((row: PlaceSummary) => !!row.slug)
+    return {
+      rows,
+      total: data.total ?? rows.length,
+      page: data.page ?? targetPage,
+      pages: data.pages ?? 1,
+    }
   }
-  const res = await fetchWithAuth(`/places/search?${params.toString()}`)
-  if (!res.ok) return { rows: [], total: 0, page: 1, pages: 1 }
-  const payload = await res.json().catch(() => ({}))
-  const data = payload.data ?? {}
+
+  if (minRating <= 0) return fetchPage(page, limit, sort)
+
+  // `/places/search?minRating=` currently filters on the legacy avgRating
+  // column, which is empty for the catalogue, and the default response shape
+  // omits the card ratings entirely. Load the matching set with a ranked sort
+  // (whose rows carry Tripadvisor/Travio ratings) and apply the same rating
+  // the card displays, then paginate the filtered rows here.
+  const querySort = sort || 'recommended'
+  const rawLimit = 100
+  const first = await fetchPage(1, rawLimit, querySort)
+  if (first.rows.length === 0) return { rows: [], total: 0, page: 1, pages: 1 }
+  const rest =
+    first.pages > 1
+      ? await Promise.all(
+          Array.from({ length: first.pages - 1 }, (_, index) =>
+            fetchPage(index + 2, rawLimit, querySort),
+          ),
+        )
+      : []
+  const matched = [first, ...rest]
+    .flatMap((part) => part.rows)
+    .filter((row) => displayedRating(row) >= minRating)
+  const total = matched.length
+  const pages = Math.max(1, Math.ceil(total / limit))
+  const start = (page - 1) * limit
   return {
-    rows: (data.places ?? []).filter((row: PlaceSummary) => !!row.slug),
-    total: data.total ?? (data.places ?? []).length,
-    page: data.page ?? page,
-    pages: data.pages ?? 1,
+    rows: matched.slice(start, start + limit),
+    total,
+    page,
+    pages,
   }
 }
 
