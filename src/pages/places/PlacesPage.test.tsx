@@ -149,8 +149,9 @@ describe('PlacesPage', () => {
     // Region tiles lead, then the 20 discovery rails, exactly as ordered —
     // Nearby included, because the row fills itself from a city or a position.
     expect(headings).toEqual([
+      'Places Nearby',
       'Explore Ghana by Region',
-      ...rails.map((rail) => rail.title),
+      ...rails.filter((rail) => rail.key !== 'nearby').map((rail) => rail.title),
     ])
   })
 

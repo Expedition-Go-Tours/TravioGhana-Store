@@ -132,7 +132,7 @@ describe('RestaurantCard', () => {
     const badge = screen.getByText('Special Offer')
     expect(badge).toBeTruthy()
     expect(badge).toHaveAttribute('title', '20% off lunch')
-    expect(screen.queryByText('Likely to book out')).toBeNull()
+    expect(screen.queryByText('Most visited')).toBeNull()
   })
 
   it('shows the demand badge with an honest explanation when there is no offer', () => {
@@ -142,11 +142,11 @@ describe('RestaurantCard', () => {
       </MemoryRouter>,
     )
 
-    const badge = screen.getByText('Likely to book out')
+    const badge = screen.getByText('Most visited')
     expect(badge).toBeTruthy()
     expect(badge).toHaveAttribute(
       'title',
-      'Based on recent Travio diner interest, not live table availability.',
+      'Based on recent diner interest on TravioGhana.',
     )
   })
 

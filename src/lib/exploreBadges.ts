@@ -231,7 +231,7 @@ export function deriveRestaurantBadges(venue: RestaurantVenue): ExploreBadge[] {
     push(badges, { label: 'Special offer', tone: 'trending', icon: Sparkles })
   }
   if (venue.highDemand) {
-    push(badges, { label: 'Trending', tone: 'trending', icon: TrendingUp })
+    push(badges, { label: 'Most visited', tone: 'trending', icon: TrendingUp })
   }
   if (venue.featured) {
     push(badges, { label: 'Featured', tone: 'featured', icon: Flame })

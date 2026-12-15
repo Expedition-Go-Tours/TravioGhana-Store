@@ -1580,6 +1580,29 @@ a.rvd-meta-item:hover {
     padding-bottom: 72px;
   }
 
+  /* Phones: one full restaurant card plus a peek of the next, matching the
+     traveller-sentiment rail instead of squeezing a 3-column grid. */
+  .rvd-nearby__rail {
+    display: flex;
+    gap: 12px;
+    overflow-x: auto;
+    margin-right: -16px;
+    padding-right: 16px;
+    padding-bottom: 12px;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+
+  .rvd-nearby__rail::-webkit-scrollbar {
+    display: none;
+  }
+
+  .rvd-nearby__rail > * {
+    flex: 0 0 min(78vw, 280px);
+    width: min(78vw, 280px);
+    scroll-snap-align: start;
+  }
+
   .rvd-header h1 {
     /* Same ramp as the tour detail title on phones. */
     font-size: clamp(22px, 1.4vw + 16px, 36px);

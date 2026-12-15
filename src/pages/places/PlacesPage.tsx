@@ -440,6 +440,10 @@ export default function PlacesPage() {
 
   const sections = home ?? null
   const rails = sections?.rails ?? []
+  // The nearby rail leads the page when there is one; the region tiles and the
+  // remaining discovery rails follow it in their existing order.
+  const nearbyRail = rails.find((rail) => rail.key === 'nearby')
+  const discoveryRails = rails.filter((rail) => rail.key !== 'nearby')
   const regionExploreItems: ExploreSidebarItem[] = (sections?.regions ?? []).map((entry) => {
     const context = (entry.topPlaces?.length ? entry.topPlaces : entry.topPlace ? [entry.topPlace] : [])
       .slice(0, 2)
@@ -869,6 +873,11 @@ export default function PlacesPage() {
                   the region tiles lead the page. */}
               <PlaceHistorySection />
 
+              {/* Places Nearby leads when available: it measures from the
+                  position the network address resolves to, so it carries no
+                  picker of its own. */}
+              {nearbyRail && <PlaceRailGroup rail={nearbyRail} />}
+
               {/* Explore Ghana by Region — the primary browse affordance. */}
               <PlaceRail
                 title={SECTION_TITLES.regions}
@@ -879,14 +888,12 @@ export default function PlacesPage() {
                 ))}
               </PlaceRail>
 
-              {/* The discovery rails, in the requested order. The Nearby rail
-                  measures from the position the network address resolves to,
-                  so it carries no picker of its own. The first two rails paint
-                  with the page — three sections of real content above the fold
-                  — and the rest mount as they approach the viewport, so a
-                  231-place catalogue does not build nineteen carousels before
-                  anyone has scrolled. */}
-              {rails.map((rail, railIndex) =>
+              {/* The remaining discovery rails, in the requested order. The
+                  first two paint with the page — three sections of real content
+                  above the fold — and the rest mount as they approach the
+                  viewport, so a 231-place catalogue does not build nineteen
+                  carousels before anyone has scrolled. */}
+              {discoveryRails.map((rail, railIndex) =>
                 railIndex < 2 ? (
                   <PlaceRailGroup key={rail.key} rail={rail} />
                 ) : (

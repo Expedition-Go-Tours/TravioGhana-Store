@@ -380,8 +380,8 @@ describe('RestaurantsPage home', () => {
     renderPage('/restaurants')
 
     for (const heading of [
-      'Explore by Cuisine',
       'Restaurants Near You',
+      'Explore by Cuisine',
       'Explore Restaurants by Region',
       'Top-Rated Restaurants',
       'Authentic Ghanaian Restaurants',

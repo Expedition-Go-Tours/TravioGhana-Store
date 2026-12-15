@@ -267,6 +267,15 @@ describe('RestaurantDetailPage', () => {
     )
   })
 
+  it('keeps one share and one write-review action on the page', () => {
+    renderAt('/restaurants/the-place', '/restaurants/:slug', <RestaurantDetailPage />)
+
+    expect(screen.getAllByRole('button', { name: 'Share' })).toHaveLength(1)
+    expect(screen.getAllByRole('link', { name: 'Write a review' })).toHaveLength(1)
+    expect(screen.queryByRole('heading', { name: 'Share this restaurant' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Be the first to review' })).toBeNull()
+  })
+
   it('merges saved guest comments into the rail and seeds a rating for unrated ones', () => {
     const highlight = {
       ...review,

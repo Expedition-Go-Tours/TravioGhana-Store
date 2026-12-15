@@ -893,7 +893,6 @@ export default function RestaurantDetailPage() {
                     <h3>Be the first to put this place on the map</h3>
                     <p>Share a visit and help the next diner choose well.</p>
                   </div>
-                  <Link to={`/restaurants/${venue.slug}/review`}>Write a review</Link>
                 </div>
               )}
             </section>
@@ -969,21 +968,12 @@ export default function RestaurantDetailPage() {
                     <h3>No Travio reviews yet</h3>
                     <p>This table is waiting for its first diner story.</p>
                   </div>
-                  <Link to={`/restaurants/${venue.slug}/review`}>Be the first to review</Link>
                 </div>
               ) : (
                 <ReviewCarousel
                   reviews={railReviews}
                   rating={venue.rating ?? null}
                   reviewCount={venue.reviewCount ?? railReviews.length}
-                  action={
-                    <Link
-                      className="rvd-button rvd-button--small"
-                      to={`/restaurants/${venue.slug}/review`}
-                    >
-                      <PenLine size={15} aria-hidden="true" /> Write a review
-                    </Link>
-                  }
                 />
               )}
             </section>
@@ -1023,20 +1013,6 @@ export default function RestaurantDetailPage() {
           </div>
 
           <aside className="rvd-sidebar">
-            <section className="rvd-side-card rvd-side-card--cta">
-              <h2>Share this restaurant</h2>
-              <p>Been here? Your visit helps the next diner choose well.</p>
-              <button className="rvd-side-button" type="button" onClick={() => void share()}>
-                <Share2 size={15} aria-hidden="true" /> Share
-              </button>
-              <Link
-                className="rvd-side-button rvd-side-button--primary"
-                to={`/restaurants/${venue.slug}/review`}
-              >
-                <PenLine size={15} aria-hidden="true" /> Write a review
-              </Link>
-            </section>
-
             <section className="rvd-side-card" id="hours">
               <div className="rvd-side-card__head">
                 <h2>Hours</h2>

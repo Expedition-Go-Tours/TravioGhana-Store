@@ -94,7 +94,7 @@ describe('deriveRestaurantBadges', () => {
       }),
     ).map((badge) => badge.label)
 
-    expect(labels).toEqual(['Ghanaian', 'Special offer', 'Trending'])
+    expect(labels).toEqual(['Ghanaian', 'Special offer', 'Most visited'])
   })
 
   it('falls back to price band and city/type to guarantee three badges', () => {

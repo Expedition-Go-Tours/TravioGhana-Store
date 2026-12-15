@@ -110,10 +110,10 @@ export default function RestaurantContinuePlanningMobileCard({
         ) : venue.highDemand ? (
           <span
             className="tour-card-sellout-tag"
-            title="Based on recent Travio diner interest, not live table availability."
+            title="Based on recent diner interest on TravioGhana."
           >
             <TrendingUp size={12} strokeWidth={2.4} />
-            Likely to book out
+            Most visited
           </span>
         ) : venue.featured ? (
           <span className="tour-card-new-pill">Featured</span>

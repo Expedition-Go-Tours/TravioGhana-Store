@@ -1209,17 +1209,6 @@ function RestaurantHome() {
         <main className="restaurants-page__main">
           <RestaurantContinueExploringSection />
 
-          <MoodCarousel
-            title="Explore by Cuisine"
-            items={cuisineTiles.length > 0 ? cuisineTiles : null}
-            isLoading={facets.isLoading}
-            countLabel={(count) => `${count} restaurant${count === 1 ? '' : 's'}`}
-            fallbackImage={(label) => cuisineImage(label) ?? moodFallbackImage(label)}
-            onSelect={(item) => navigate(item.href)}
-            onViewAllClick={() => setExploreModal('cuisine')}
-            embedded
-          />
-
           <RhomeCardRail
             title="Restaurants Near You"
             venues={rails.nearby}
@@ -1230,6 +1219,17 @@ function RestaurantHome() {
                 ? '/restaurants?sort=rating'
                 : `/restaurants?city=${encodeURIComponent(near.city)}`
             }
+          />
+
+          <MoodCarousel
+            title="Explore by Cuisine"
+            items={cuisineTiles.length > 0 ? cuisineTiles : null}
+            isLoading={facets.isLoading}
+            countLabel={(count) => `${count} restaurant${count === 1 ? '' : 's'}`}
+            fallbackImage={(label) => cuisineImage(label) ?? moodFallbackImage(label)}
+            onSelect={(item) => navigate(item.href)}
+            onViewAllClick={() => setExploreModal('cuisine')}
+            embedded
           />
 
           <MoodCarousel
@@ -1385,7 +1385,7 @@ function activeChips(filters: RestaurantVenueFilters): ActiveChip[] {
   if (filters.minRating) chips.push({ key: 'minRating', label: `${filters.minRating} and up` })
   if (filters.minReviews) chips.push({ key: 'minReviews', label: `${filters.minReviews}+ reviews` })
   if (filters.featured) chips.push({ key: 'featured', label: 'Featured' })
-  if (filters.highDemand) chips.push({ key: 'highDemand', label: 'Likely to book out' })
+  if (filters.highDemand) chips.push({ key: 'highDemand', label: 'Most visited' })
   if (filters.hasOffer) chips.push({ key: 'hasOffer', label: 'Special offers' })
   return chips
 }
@@ -1813,7 +1813,7 @@ function RestaurantResults() {
                     updateParams({ highDemand: event.target.checked ? 'true' : null })
                   }
                 />
-                Likely to book out
+                Most visited
               </label>
               <label>
                 <input

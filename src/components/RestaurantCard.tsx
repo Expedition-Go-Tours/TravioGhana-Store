@@ -172,8 +172,8 @@ export default function RestaurantCard({ venue, section, position }: RestaurantC
     ? { label: 'Special Offer', title: activeOffer.title }
     : venue.highDemand
       ? {
-        label: 'Likely to book out',
-        title: 'Based on recent Travio diner interest, not live table availability.',
+        label: 'Most visited',
+        title: 'Based on recent diner interest on TravioGhana.',
       }
       : null
 
