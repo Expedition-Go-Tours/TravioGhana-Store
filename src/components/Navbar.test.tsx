@@ -600,6 +600,8 @@ describe('Navbar logo home', () => {
     ['/places/kakum-national-park/reviews/9/edit', '/places'],
     ['/stays/some-lodge', '/stays'],
     ['/stays/some-lodge/book', '/stays'],
+    ['/stays/bookings/booking-1', '/stays'],
+    ['/stays/bookings/booking-1/review', '/stays'],
     ['/tour/42', '/'],
     ['/tour/42/kakum-canopy-walk', '/'],
     ['/tours', '/'],

@@ -21,3 +21,16 @@ export function dashboardTabTarget(path: string, search: string): string {
   const params = new URLSearchParams(search)
   return params.get('tab') === 'stays' ? `${path}?tab=stays` : path
 }
+
+/**
+ * The storefront home that matches the dashboard's active vertical tab.
+ * Used by the dashboard logo and "back to home" actions so a traveller in the
+ * Stays dashboard lands on /stays instead of the tours homepage.
+ */
+export function dashboardHomeForContext(search: string): string {
+  const tab = new URLSearchParams(search).get('tab')
+  if (tab === 'stays') return '/stays'
+  if (tab === 'places') return '/places'
+  if (tab === 'restaurants') return '/restaurants'
+  return '/'
+}

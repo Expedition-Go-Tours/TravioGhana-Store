@@ -18,6 +18,9 @@ describe('verticalHomeForPath', () => {
     expect(verticalHomeForPath('/stays/some-lodge')).toBe('/stays')
     expect(verticalHomeForPath('/stays/some-lodge/book')).toBe('/stays')
     expect(verticalHomeForPath('/stays/bookings')).toBe('/stays')
+    expect(verticalHomeForPath('/stays/bookings/booking-1')).toBe('/stays')
+    expect(verticalHomeForPath('/stays/bookings/booking-1/review')).toBe('/stays')
+    expect(verticalHomeForPath('/stays/payment/token-1')).toBe('/stays')
   })
 
   it('keeps the tours tab on the homepage', () => {

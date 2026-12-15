@@ -17,7 +17,7 @@ import { toast } from "sonner";
 import { signOutUser, setAuthReturnTo } from "@/lib/auth";
 import { useAuthUser } from "@/hooks/useAuthUser";
 import { useChat } from "@/chat/ChatContext";
-import { dashboardTabTarget } from "@/lib/dashboardTabs";
+import { dashboardHomeForContext, dashboardTabTarget } from "@/lib/dashboardTabs";
 import VerifyEmailBanner from "@/components/account/VerifyEmailBanner";
 import logoSrc from "../../assets/TravioGhana_Logo.svg";
 import "../../components/booking/bookingTheme.css";
@@ -95,6 +95,7 @@ function ProfileDropdown({
 }) {
   const navigate = useNavigate();
   const location = useLocation();
+  const homePath = dashboardHomeForContext(location.search);
   const user = useAuthUser();
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -164,7 +165,7 @@ function ProfileDropdown({
             className="dash-profile-item"
             onClick={() => {
               onClose();
-              navigate("/");
+              navigate(homePath);
             }}
           >
             <Home size={16} strokeWidth={1.7} />
@@ -242,6 +243,7 @@ function TopBar() {
 
   const isActive = (path: string) =>
     location.pathname === path || location.pathname.startsWith(path + "/");
+  const homePath = dashboardHomeForContext(location.search);
 
   return (
     <>
@@ -252,11 +254,11 @@ function TopBar() {
           <div className="dash-topbar-left">
             {/* Logo */}
             <a
-              href="/"
+              href={homePath}
               className="dash-topbar-logo"
               onClick={(e) => {
                 e.preventDefault();
-                navigate("/");
+                navigate(homePath);
               }}
             >
               <img
@@ -432,7 +434,7 @@ export default function DashboardLayout() {
                 {location.pathname === "/dashboard/settings" && (
                   <button
                     type="button"
-                    onClick={() => navigate("/")}
+                    onClick={() => navigate(dashboardHomeForContext(location.search))}
                     className="lg:hidden absolute right-0 flex h-9 w-9 items-center justify-center rounded-full border border-[var(--bv-border)] bg-white text-[var(--bv-text)] shadow-sm transition-colors hover:bg-[var(--bv-surface-2)]"
                     aria-label="Back to home"
                   >
