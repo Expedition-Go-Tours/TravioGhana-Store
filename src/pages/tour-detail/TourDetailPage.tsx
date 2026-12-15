@@ -215,17 +215,21 @@ export default function TourDetailPage() {
 
   // ── Cross-vertical "explore" modules ──────────────────────────────────
   // "Places visited on this tour" (semantic first: the itinerary's stops
-  // matched to our places, proximity as the fill) and "Restaurants near
-  // {city}". Mirrors the prerenderer's blocks in prerenderController so
-  // crawlers and visitors receive the same internal links.
+  // matched to our places, then only genuinely-near places as a small fill).
+  // Mirrors the prerenderer's blocks in prerenderController so crawlers and
+  // visitors receive the same internal links.
   const tourCity = tour?.city || tour?.location?.split(',')[0]?.trim() || ''
-  const tourRegion = tour?.region?.trim() || tour?.location?.split(',')[1]?.trim() || ''
+  const tourRegionRaw = tour?.region?.trim() || tour?.location?.split(',')[1]?.trim() || ''
+  const tourRegion = /^(ghana|gh)$/i.test(tourRegionRaw) ? '' : tourRegionRaw
   const tourCoords =
     tour?.meetingPointLat != null && tour?.meetingPointLng != null
       ? { lat: tour.meetingPointLat, lng: tour.meetingPointLng }
       : null
+  // No coords: scope the directory to the tour's region so we never surface
+  // unrelated nationwide places (an Accra tour must not show Cape Coast).
   const tourPlacesQuery = usePlacesDirectory({
     limit: 100,
+    region: tourCoords ? '' : tourRegion,
     position: tourCoords,
     enabled: Boolean(tour),
   })
@@ -238,6 +242,37 @@ export default function TourDetailPage() {
   const tourExplorePlaces = useMemo(() => {
     const rows: PlaceSummary[] = (tourPlacesQuery.data?.rows ?? []).filter((row) => row.slug)
     const norm = (value: string) => value.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
+    const tourCityNorm = norm(tourCity)
+    const tourRegionNorm = norm(tourRegion)
+    const tourLocationNorm = norm(tour?.location || '')
+    const kmBetween = (a: { lat: number; lng: number }, lat: number, lng: number) => {
+      const toRad = (n: number) => (n * Math.PI) / 180
+      const dLat = toRad(lat - a.lat)
+      const dLng = toRad(lng - a.lng)
+      const s =
+        Math.sin(dLat / 2) ** 2 +
+        Math.cos(toRad(a.lat)) * Math.cos(toRad(lat)) * Math.sin(dLng / 2) ** 2
+      return 6371 * 2 * Math.atan2(Math.sqrt(s), Math.sqrt(1 - s))
+    }
+    const distanceKmOf = (row: PlaceSummary): number | null => {
+      if (typeof row.distanceKm === 'number' && Number.isFinite(row.distanceKm)) return row.distanceKm
+      if (tourCoords && row.lat != null && row.lng != null) return kmBetween(tourCoords, row.lat, row.lng)
+      return null
+    }
+    const sameArea = (row: PlaceSummary) => {
+      const city = norm(row.city || '')
+      const region = norm(row.region || '')
+      // Match on the tour's city/region fields, and also against the full
+      // location string (handles "Accra, Greater Accra Region, Ghana" style
+      // locations where the parsed city token is a district name).
+      const haystack = ` ${tourCityNorm} ${tourRegionNorm} ${tourLocationNorm} `.replace(/\s+/g, ' ')
+      const hasToken = (needle: string) => needle.length >= 3 && haystack.includes(` ${needle} `)
+      if (city && hasToken(city)) return true
+      if (region && tourRegionNorm && region === tourRegionNorm) return true
+      if (region && tourLocationNorm && hasToken(region)) return true
+      return false
+    }
+
     const stops = (tour?.itinerary ?? [])
       .map((stop) => stop.locationName || stop.title || '')
       .map(norm)
@@ -250,11 +285,20 @@ export default function TourDetailPage() {
       })
       if (hit && !matched.some((m) => m.slug === hit.slug)) matched.push(hit)
     }
+
+    // Fill only with places that are genuinely near this tour — never the
+    // nationwide catalogue. With coords: within 60 km. Without coords: same
+    // city/region only. Rows with no usable location signal are dropped.
+    const NEAR_KM = 60
     const fill = rows
       .filter((row) => !matched.some((m) => m.slug === row.slug))
-      .sort((a, b) => (a.distanceKm ?? Infinity) - (b.distanceKm ?? Infinity))
+      .map((row) => ({ row, km: distanceKmOf(row) }))
+      .filter(({ row, km }) => (km != null ? km <= NEAR_KM : sameArea(row)))
+      .sort((a, b) => (a.km ?? Infinity) - (b.km ?? Infinity) || a.row.name.localeCompare(b.row.name))
+      .map(({ row }) => row)
+
     return { items: [...matched, ...fill].slice(0, 6), matchedCount: matched.length }
-  }, [tourPlacesQuery.data, tour])
+  }, [tourPlacesQuery.data, tour, tourCity, tourRegion, tourCoords?.lat, tourCoords?.lng])
   const tourExploreRestaurants: RestaurantVenue[] = tourRestaurantsQuery.data?.pages?.[0]?.venues ?? []
 
   const mergedImages = useMemo(() => {
