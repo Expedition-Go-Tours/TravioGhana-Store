@@ -71,8 +71,7 @@
   display: grid;
   place-items: center;
   cursor: pointer;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
-  opacity: 0;
+    opacity: 0;
   transition: opacity 0.2s ease, background 0.2s ease, color 0.2s ease;
 }
 
@@ -282,8 +281,7 @@
   justify-content: center;
   z-index: 3;
   transition: transform 0.2s, background 0.2s, color 0.2s;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
-}
+  }
 
 .tour-card-wishlist.wishlist-active {
   color: #179237;

@@ -113,7 +113,7 @@
   padding: 9px 18px;
   border: 0;
   border-radius: 999px;
-  background: var(--bv-forest, #065f46);
+  background: #166534;
   color: #fff;
   cursor: pointer;
   font-family: var(--font-body, 'DM Sans', sans-serif);
@@ -123,7 +123,7 @@
 }
 
 .cat-search-submit:hover {
-  background: var(--bv-forest-ink, #0b2e22);
+  background: #14532d;
 }
 
 .cat-layout {
@@ -237,7 +237,7 @@
 
 .cat-pill.active {
   border-color: #065f46;
-  background: #065f46;
+  background: #166534;
   color: #fff;
 }
 
@@ -259,11 +259,16 @@
 }
 
 .cat-toolbar {
+  position: sticky;
+  top: calc(64px + var(--preview-banner-height, 0px));
+  z-index: 20;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 14px;
+  margin: 0 0 14px;
+  padding: 10px 0;
+  background: rgba(255, 255, 255, 0.97);
 }
 
 .cat-chips {
@@ -311,7 +316,7 @@
 
 .cat-chip.active {
   border-color: #15803d;
-  background: #15803d;
+  background: #166534;
   color: #fff;
 }
 
@@ -352,7 +357,7 @@
   height: 19px;
   padding: 0 5px;
   border-radius: 999px;
-  background: #065f46;
+  background: #166534;
   color: #fff;
   font-size: 10.5px;
   font-weight: 800;
@@ -399,6 +404,7 @@
 /* Results grid responds to the main column's own width, not the viewport, so
    the same four-to-two ladder stays balanced whether the filter rail shows. */
 .cat-grid {
+  display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 18px;
 }
@@ -471,7 +477,7 @@
 
 .cat-pagination__page.active {
   border-color: #065f46;
-  background: #065f46;
+  background: #166534;
   color: #fff;
 }
 
@@ -530,7 +536,7 @@
   padding: 9px 16px;
   border: 0;
   border-radius: 999px;
-  background: #15803d;
+  background: #166534;
   color: #fff;
   cursor: pointer;
   font-family: inherit;
@@ -635,7 +641,7 @@
   padding: 10px 16px;
   border: 0;
   border-radius: 999px;
-  background: #065f46;
+  background: #166534;
   color: #fff;
   cursor: pointer;
   font-family: var(--font-body, 'DM Sans', sans-serif);
@@ -644,7 +650,7 @@
 }
 
 .cat-drawer__apply:hover {
-  background: #0b2e22;
+  background: #14532d;
 }
 
 /* ── Results responsive ─────────────────────────────────────────────── */
@@ -760,7 +766,7 @@
   padding: 9px 16px;
   border: 0;
   border-radius: 999px;
-  background: var(--bv-forest, #065f46);
+  background: #166534;
   color: #fff;
   cursor: pointer;
   font-size: 13px;
@@ -768,7 +774,7 @@
 }
 
 .cat-error button:hover {
-  background: var(--bv-forest-ink, #0b2e22);
+  background: #14532d;
 }
 
 

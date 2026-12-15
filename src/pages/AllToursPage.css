@@ -455,16 +455,31 @@
 
 /* ===== TOURS GRID ===== */
 
+/* The tours view-all page gives the filter rail to the shared drawer so the
+   four cards can keep the homepage's 295px geometry. The sort/filter toolbar
+   stays sticky above the grid. */
+.all-tours-page .cat-layout {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.all-tours-page .cat-rail {
+  display: none;
+}
+
+.all-tours-page .cat-filters-toggle {
+  display: inline-flex;
+}
+
+
 .all-tours-grid {
   display: grid;
-  /* Five columns, not four: the container above is sized for the homepage's
-     own content column (five 295px cards + four 16px gaps), so each cell
-     lands on exactly 295px at full width — the same card width the homepage
-     rails show, instead of ~373px at four columns. */
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  /* Match the homepage rails' 16px card spacing — 24px read as too airy
-     beside the homepage's tighter gutters. */
+  /* Four cards across, the homepage's 295px card geometry. The max width
+     keeps the cards from growing past that homepage size on wide layouts. */
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 16px;
+  width: min(100%, calc(295px * 4 + 16px * 3));
+  margin-inline: auto;
+  justify-content: center;
 }
 
 .all-tours-grid > * {
@@ -500,15 +515,6 @@
   .all-tours-grid .tour-card-skeleton-image {
     height: auto;
     aspect-ratio: 280 / 180;
-  }
-}
-
-/* Between the container's full width and 1200px, five columns squeeze the
-   cards below homepage proportions; step down to four (cells ≈272–332px,
-   i.e. homepage-scale) before the existing three-column breakpoint. */
-@media (max-width: 1440px) {
-  .all-tours-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 

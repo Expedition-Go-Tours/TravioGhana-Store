@@ -152,7 +152,6 @@ a.rvd-meta-item:hover {
 
 .rvd-button--primary {
   background: #166534;
-  box-shadow: 0 8px 20px -10px rgb(6 95 70 / 55%);
   color: #fff;
 }
 
@@ -1448,7 +1447,45 @@ a.rvd-meta-item:hover {
 
 @media (max-width: 680px) {
   .rvd-page {
+    display: flex;
+    flex-direction: column;
     padding-bottom: 72px;
+  }
+
+  /* Flatten the detail layout so mobile reads in a deliberate order:
+     header → photos/content → practical sidebar cards → owner CTA → nearby. */
+  .rvd-layout,
+  .rvd-main-column,
+  .rvd-sidebar {
+    display: contents;
+  }
+
+  .rvd-header {
+    order: 1;
+  }
+
+  .rvd-anchor-nav {
+    order: 2;
+  }
+
+  .rd-gallery {
+    order: 3;
+  }
+
+  .rvd-section {
+    order: 4;
+  }
+
+  .rvd-sidebar > * {
+    order: 5;
+  }
+
+  .rvd-owner-band {
+    order: 6;
+  }
+
+  .rvd-nearby {
+    order: 7;
   }
 
   /* Phones: one full restaurant card plus a peek of the next, matching the

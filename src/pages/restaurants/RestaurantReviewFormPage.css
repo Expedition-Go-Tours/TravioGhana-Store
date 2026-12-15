@@ -462,7 +462,6 @@
   font: inherit;
   font-size: 14px;
   font-weight: 800;
-  box-shadow: 0 12px 24px -18px rgb(6 95 70 / 65%);
 }
 
 .rvf-submit button:disabled {

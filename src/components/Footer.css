@@ -428,7 +428,7 @@ body:has(.supplier-page) .footer-container {
   bottom: -0.38em;
   transform: translateX(-50%);
   font-family: var(--font-body);
-  font-size: clamp(130px, 20vw, 320px);
+  font-size: clamp(96px, 12vw, 220px);
   font-weight: 900;
   line-height: 1;
   letter-spacing: -0.09em;
@@ -656,7 +656,7 @@ body:has(.supplier-page) .footer-container {
        so 19vw leaves a small gutter on every phone width (320px included).
        Lift it off the band edge so the full word reads instead of bleeding. */
     bottom: 10px;
-    font-size: 19vw;
+    font-size: min(14vw, 64px);
   }
 }
 
