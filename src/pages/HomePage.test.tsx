@@ -67,6 +67,7 @@ vi.mock('../components/LastMinuteDealsSection', () => ({ default: () => null }))
 vi.mock('../components/NewExperiencesSection', () => ({ default: () => null }))
 vi.mock('../components/TopAttractionsNearbySection', () => ({ default: () => null }))
 vi.mock('../components/TopRecommendationsSection', () => ({ default: () => null }))
+vi.mock('../components/ToursNearYouSection', () => ({ default: () => <h2>Tours Near You</h2> }))
 
 const tour = {
   id: 'tour-1',
@@ -147,6 +148,13 @@ describe('HomePage — active region search', () => {
     expect(
       screen.getByRole('heading', { name: 'What do you want to explore?' }),
     ).toBeInTheDocument()
+
+    // Nearby tours lead the explore/recommended sections, matching the Places
+    // and Restaurants home pages.
+    const headings = screen.getAllByRole('heading').map((heading) => heading.textContent)
+    expect(headings.indexOf('Tours Near You')).toBeLessThan(
+      headings.indexOf('What do you want to explore?'),
+    )
     expect(
       screen.getByRole('heading', { name: 'Popular Destinations' }),
     ).toBeInTheDocument()

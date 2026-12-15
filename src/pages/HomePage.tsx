@@ -25,6 +25,7 @@ const LastMinuteDealsSection = lazy(() => import('../components/LastMinuteDealsS
 const NewExperiencesSection = lazy(() => import('../components/NewExperiencesSection'))
 const TopAttractionsNearbySection = lazy(() => import('../components/TopAttractionsNearbySection'))
 const TopRecommendationsSection = lazy(() => import('../components/TopRecommendationsSection'))
+const ToursNearYouSection = lazy(() => import('../components/ToursNearYouSection'))
 
 /**
  * The tours homepage. It is always Ghana-wide: a location search scopes the
@@ -82,6 +83,9 @@ export default function HomePage() {
         <ContinuePlanningSection />
         {/* Show history when no active search and user has previous locations */}
         {!hasActiveSearch && previousLocations.length > 0 && <HistorySections />}
+        <Suspense fallback={null}>
+          <ToursNearYouSection />
+        </Suspense>
         <MoodSection preloaded={homepage?.mood} isLoading={isLoading} />
         <RecommendSection
           preloaded={homepage?.recommended}
