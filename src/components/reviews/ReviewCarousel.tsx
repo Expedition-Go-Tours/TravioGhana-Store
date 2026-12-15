@@ -198,6 +198,16 @@ export default function ReviewCarousel({
     return () => document.removeEventListener('keydown', onKey)
   }, [showAll])
 
+  // Lock background scroll while the reviews sheet is open.
+  useEffect(() => {
+    if (!showAll) return
+    const prev = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.body.style.overflow = prev
+    }
+  }, [showAll])
+
   if (reviews.length === 0) return null
 
   return (
@@ -266,15 +276,38 @@ export default function ReviewCarousel({
             aria-label="All reviews"
             onClick={(event) => event.stopPropagation()}
           >
-            <button
-              type="button"
-              className="review-rail__all-close"
-              onClick={() => setShowAll(false)}
-              aria-label="Close reviews"
-            >
-              <X size={18} aria-hidden="true" />
-            </button>
-            <h3 className="review-rail__all-title">All reviews</h3>
+            <div className="review-rail__all-handle" aria-hidden="true" />
+            <div className="review-rail__all-header">
+              <div className="review-rail__all-heading">
+                <p className="review-rail__all-eyebrow">Guest reviews</p>
+                <h3 className="review-rail__all-title">What travellers are saying</h3>
+                <div className="review-rail__all-summary">
+                  {rating != null && (
+                    <span className="review-rail__all-score">{rating.toFixed(1)}</span>
+                  )}
+                  {rating != null && (
+                    <StarRating
+                      value={rating}
+                      size={15}
+                      gap={1}
+                      filledColor="#16a34a"
+                      emptyColor="#e5e7eb"
+                    />
+                  )}
+                  <span className="review-rail__all-count">
+                    {reviewCount.toLocaleString()} {reviewCount === 1 ? 'review' : 'reviews'}
+                  </span>
+                </div>
+              </div>
+              <button
+                type="button"
+                className="review-rail__all-close"
+                onClick={() => setShowAll(false)}
+                aria-label="Close reviews"
+              >
+                <X size={20} aria-hidden="true" />
+              </button>
+            </div>
             <div className="review-rail__all-list">
               {reviews.map((review) => (
                 <ReviewRailCard key={review.id} review={review} full />
