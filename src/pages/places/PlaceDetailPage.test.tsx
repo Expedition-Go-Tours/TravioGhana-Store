@@ -159,7 +159,6 @@ describe('PlaceDetailPage', () => {
     await waitFor(() => {
       expect(screen.queryAllByTestId(/^tour-gallery-tile-\d+$/)).toHaveLength(2)
     })
-    expect(screen.getByText(/Photos: Photographer/)).toBeInTheDocument()
   })
 
   it('shows one clean empty state when no tours are linked', () => {

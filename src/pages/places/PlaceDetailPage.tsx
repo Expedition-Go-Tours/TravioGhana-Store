@@ -182,8 +182,6 @@ function PlaceGallery({
 }: {
   place: PlaceDetail['place']
   gallery?: { url: string; credit: string | null; license: string | null }[]
-  heroCredit?: string | null
-  heroLicense?: string | null
 }) {
   const images = useMemo(() => {
     // Only the place's own photos: the hero plus its attached gallery media.
@@ -196,48 +194,19 @@ function PlaceGallery({
     return [...new Set(all)]
   }, [gallery, place.heroImage])
 
-  const credits = useMemo(() => {
-    const seen = new Set<string>()
-    const lines: string[] = []
-    // The hero is not part of `gallery`, so its credit is added first. Every
-    // CC BY / CC BY-SA hero needs this line; without it the photo is unattributed.
-    const heroLabel = place.heroCredit
-      ? place.heroLicense
-        ? `${place.heroCredit} — ${place.heroLicense}`
-        : place.heroCredit
-      : null
-    if (heroLabel) {
-      seen.add(heroLabel)
-      lines.push(heroLabel)
-    }
-    for (const item of gallery) {
-      const credit = item.credit?.trim()
-      const license = item.license?.trim()
-      const label = credit && license ? `${credit} — ${license}` : credit || license
-      if (label && !seen.has(label)) {
-        seen.add(label)
-        lines.push(label)
-      }
-    }
-    return lines
-  }, [gallery, place.heroCredit, place.heroLicense])
-
   return (
-    <>
+    <div className="place-detail__gallery">
       {images.length > 0 ? (
         <TourImageGallery
           images={images}
           title={place.name}
           fallbackImage={FALLBACK_IMAGE}
-          ariaLabel={`Photos of ${place.name}`}
+          carouselLabel={`Photos of ${place.name}`}
         />
       ) : (
         <div className="rd-gallery__empty">Photos will be added when this place is verified.</div>
       )}
-      {credits.length > 0 && (
-        <p className="place-gallery__credits">Photos: {credits.join(' · ')}</p>
-      )}
-    </>
+    </div>
   )
 }
 

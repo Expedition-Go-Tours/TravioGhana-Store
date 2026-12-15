@@ -579,22 +579,22 @@ export default function RestaurantDetailPage() {
 
         <div className="rvd-layout">
           <div className="rvd-main-column">
-            {images.length > 0 ? (
-              <TourImageGallery
-                id="photos"
-                images={images}
-                title={venue.name}
-                ariaLabel={`Photos of ${venue.name}`}
-              />
-            ) : (
-              <section
-                className="rd-gallery__empty"
-                id="photos"
-                aria-label={`Photos of ${venue.name}`}
-              >
-                Photos will be added when the listing is verified.
-              </section>
-            )}
+            <section
+              className="rvd-gallery"
+              id="photos"
+              aria-label={`Photos of ${venue.name}`}
+            >
+              {images.length > 0 ? (
+                <TourImageGallery
+                  images={images}
+                  title={venue.name}
+                  fallbackImage={images[0]}
+                  carouselLabel={`Photos of ${venue.name}`}
+                />
+              ) : (
+                <div className="rd-gallery__empty">Photos will be added when the listing is verified.</div>
+              )}
+            </section>
 
             <nav className="rvd-anchor-nav" aria-label="Restaurant sections">
               {sectionIds.map((id) => {

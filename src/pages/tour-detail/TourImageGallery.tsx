@@ -10,10 +10,6 @@ interface TourImageGalleryProps {
   images: string[]
   title: string
   fallbackImage?: string
-  /** Anchor id for pages that link directly to the gallery section. */
-  id?: string
-  /** Page-specific accessible name for the gallery region. */
-  ariaLabel?: string
   /** History-aware back handler. Rendered as an overlay on the hero. */
   onBack?: () => void
   /** Hide the overlay back button (e.g. once the sticky bar has taken over). */
@@ -24,6 +20,8 @@ interface TourImageGalleryProps {
   onToggleSave?: () => void
   /** Mobile only: share the page (navigator.share with a clipboard fallback). */
   onShare?: () => void
+  /** Accessible label for the mobile photo carousel (defaults to Tour photos). */
+  carouselLabel?: string
 }
 
 type Size = { w: number; h: number }
@@ -162,13 +160,12 @@ export default function TourImageGallery({
   images,
   title,
   fallbackImage,
-  id,
-  ariaLabel,
   onBack,
   hideBack,
   isSaved = false,
   onToggleSave,
   onShare,
+  carouselLabel,
 }: TourImageGalleryProps) {
   const { t } = useTranslation()
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null)
@@ -384,13 +381,7 @@ export default function TourImageGallery({
 
   return (
     <>
-      <div
-        className="tour-image-gallery"
-        id={id}
-        ref={rootRef}
-        role={ariaLabel ? 'region' : undefined}
-        aria-label={ariaLabel}
-      >
+      <div className="tour-image-gallery" ref={rootRef}>
         {/* Desktop / tablet mosaic — GetYourGuide ≥768px */}
         {columns.length > 0 && (
           <div className="tour-gallery-mosaic" data-testid="tour-gallery-mosaic">
@@ -446,7 +437,7 @@ export default function TourImageGallery({
             onScroll={handleScroll}
             role="group"
             aria-roledescription="carousel"
-            aria-label={t('gallery.carouselLabel', { defaultValue: 'Tour photos' })}
+            aria-label={carouselLabel || t('gallery.carouselLabel', { defaultValue: 'Tour photos' })}
           >
             {pages.map((page, pageIndex) => (
               <div

@@ -238,10 +238,13 @@ a.rvd-meta-item:hover {
   gap: 32px;
 }
 
-/* Same gallery component as tour detail — the 68/32 mosaic on desktop and
-   the page-per-swipe strip on phones. Only the mobile flex order is local. */
-.rvd-main-column > .tour-image-gallery {
+.rvd-gallery {
+  width: 100%;
   min-width: 0;
+}
+
+.rvd-gallery .rd-gallery__empty {
+  border-radius: 12px;
 }
 
 .rvd-section {
@@ -1474,7 +1477,7 @@ a.rvd-meta-item:hover {
     order: 2;
   }
 
-  .rvd-main-column > .tour-image-gallery {
+  .rvd-gallery {
     order: 3;
   }
 
