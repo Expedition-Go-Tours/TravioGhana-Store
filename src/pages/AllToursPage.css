@@ -455,31 +455,13 @@
 
 /* ===== TOURS GRID ===== */
 
-/* The tours view-all page gives the filter rail to the shared drawer so the
-   four cards can keep the homepage's 295px geometry. The sort/filter toolbar
-   stays sticky above the grid. */
-.all-tours-page .cat-layout {
-  grid-template-columns: minmax(0, 1fr);
-}
-
-.all-tours-page .cat-rail {
-  display: none;
-}
-
-.all-tours-page .cat-filters-toggle {
-  display: inline-flex;
-}
-
-
 .all-tours-grid {
   display: grid;
-  /* Four cards across, the homepage's 295px card geometry. The max width
-     keeps the cards from growing past that homepage size on wide layouts. */
+  /* Four responsive cards across with the homepage card design and image
+     ratio. The sidebar keeps its space; the cards flex into the remaining
+     column exactly like the places and restaurants results grids. */
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 16px;
-  width: min(100%, calc(295px * 4 + 16px * 3));
-  margin-inline: auto;
-  justify-content: center;
 }
 
 .all-tours-grid > * {

@@ -1,7 +1,7 @@
 import { useState, useMemo, useRef, useCallback, useEffect } from 'react'
 import { useSearchParams, useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
-import { ArrowLeft, MapPin } from 'lucide-react'
+import { ArrowLeft } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import TourCard from '../components/TourCard'
 import TourCardSkeleton from '../components/TourCardSkeleton'
@@ -17,16 +17,15 @@ import Footer from '../components/Footer'
 import BrowseResultsHeader from '../components/BrowseResultsHeader'
 import VerticalPageTransition from '../components/VerticalPageTransition'
 import {
-  ActiveFilterChips,
   CatalogueDrawer,
   CatalogueError,
   CataloguePagination,
-  Chip,
-  ChipRow,
   FilterGroup,
   FilterPill,
   FiltersToggle,
+  PriceRangeSlider,
   type ActiveChip,
+  type PriceRangeValue,
 } from '../components/catalogue/CatalogueKit'
 import './AllToursPage.css'
 
@@ -179,7 +178,14 @@ export default function AllToursPage() {
 
   const typeFilter = csvValues('type')
   const durationFilter = csvValues('duration')
-  const priceFilter = csvValues('price')
+  const parsePriceParam = (key: string): number | null => {
+    const raw = searchParams.get(key)
+    if (!raw) return null
+    const value = Number(raw)
+    return Number.isFinite(value) ? value : null
+  }
+  const priceMinParam = parsePriceParam('priceMin')
+  const priceMaxParam = parsePriceParam('priceMax')
   const categoryFilter = csvValues('category')
   const destinationFilter = csvValues('location')
   const ratingFilter = (searchParams.get('rating') || '').trim()
@@ -199,13 +205,6 @@ export default function AllToursPage() {
     { value: 'full-day', label: t('allTours.duration3'), match: (m: number) => m > 360 && m < 1440 },
     { value: '2-3-days', label: t('allTours.duration4'), match: (m: number) => m >= 2880 && m <= 4320 },
     { value: '4-plus-days', label: t('allTours.duration5'), match: (m: number) => m > 4320 },
-  ], [t])
-
-  const PRICE_RANGES = useMemo(() => [
-    { value: 'under-50', label: t('allTours.price1'), match: (p: number) => p < 50 },
-    { value: '50-100', label: t('allTours.price2'), match: (p: number) => p >= 50 && p <= 100 },
-    { value: '100-200', label: t('allTours.price3'), match: (p: number) => p > 100 && p <= 200 },
-    { value: 'over-200', label: t('allTours.price4'), match: (p: number) => p > 200 },
   ], [t])
 
   const SECTION_TITLES: Record<string, string> = useMemo(() => ({
@@ -339,6 +338,30 @@ export default function AllToursPage() {
   // the unfiltered place list before the attraction filter is known.
   const isBusy = isPending || (!!attractionParam && isLoadingAttractionTours)
 
+  // Price bounds come from the fetched catalogue so the slider always spans
+  // the real offer, with $0 as the floor and a rounded ceiling.
+  const priceValues = (allTours ?? [])
+    .map((tour) => tour.priceValue)
+    .filter((value): value is number => value != null && Number.isFinite(value))
+  const priceFloor = 0
+  const priceCeiling = Math.max(
+    100,
+    Math.ceil(Math.max(200, ...(priceValues.length ? priceValues : [200])) / 50) * 50,
+  )
+  const priceRange: PriceRangeValue = {
+    min: Math.min(priceMinParam ?? priceFloor, priceCeiling),
+    max: Math.max(priceMaxParam ?? priceCeiling, priceFloor),
+  }
+  const updatePriceRange = (next: PriceRangeValue) => {
+    const params = new URLSearchParams(searchParams)
+    if (next.min === priceFloor) params.delete('priceMin')
+    else params.set('priceMin', String(next.min))
+    if (next.max === priceCeiling) params.delete('priceMax')
+    else params.set('priceMax', String(next.max))
+    params.delete('page')
+    setSearchParams(params, { replace: true })
+  }
+
   // React Compiler is enabled in this build and memoizes this automatically.
   // A manual useMemo it cannot preserve makes it skip the ENTIRE component
   // (react-hooks/preserve-manual-memoization), and its own analysis handles
@@ -359,11 +382,14 @@ export default function AllToursPage() {
       return durationFilter.some(value => DURATION_BUCKETS.find(b => b.value === value)?.match(mins))
     })
   }
-  if (priceFilter.length > 0) {
+  if (priceMinParam != null || priceMaxParam != null) {
     list = list.filter((tour) => {
       const price = tour.priceValue
       if (price == null) return false
-      return priceFilter.some(value => PRICE_RANGES.find(r => r.value === value)?.match(price))
+      return (
+        (priceMinParam == null || price >= priceMinParam) &&
+        (priceMaxParam == null || price <= priceMaxParam)
+      )
     })
   }
   if (ratingFilter) {
@@ -481,8 +507,11 @@ export default function AllToursPage() {
   for (const value of durationFilter) {
     pushChip(`duration-${value}`, DURATION_BUCKETS.find((b) => b.value === value)?.label ?? value, () => toggleCsv('duration', value))
   }
-  for (const value of priceFilter) {
-    pushChip(`price-${value}`, PRICE_RANGES.find((r) => r.value === value)?.label ?? value, () => toggleCsv('price', value))
+  if (priceMinParam != null || priceMaxParam != null) {
+    pushChip('price', 'Price range', () => {
+      updateParam('priceMin', null, false)
+      updateParam('priceMax', null)
+    })
   }
   if (ratingFilter) {
     pushChip('rating', `${ratingFilter}+`, () => updateParam('rating', null))
@@ -502,7 +531,7 @@ export default function AllToursPage() {
 
   const clearAll = () => {
     const next = new URLSearchParams(searchParams)
-    for (const key of ['type', 'duration', 'price', 'rating', 'category', 'location', 'freeCancellation', 'pickup', 'sort', 'page']) {
+    for (const key of ['type', 'duration', 'priceMin', 'priceMax', 'rating', 'category', 'location', 'freeCancellation', 'pickup', 'sort', 'page']) {
       next.delete(key)
     }
     setSearchParams(next, { replace: true })
@@ -557,6 +586,33 @@ export default function AllToursPage() {
   // what the tour data supports.
   const filterPanel = (
     <div className="cat-panel">
+      <FilterGroup legend={t('allTours.filterCollection', { defaultValue: 'Collection' })}>
+        <FilterPill active={!sectionParam} onClick={() => updateParam('section', null)}>
+          {t('allTours.sectionAll', { defaultValue: 'All tours' })}
+        </FilterPill>
+        {Object.entries(SECTION_TITLES).map(([value, label]) => (
+          <FilterPill
+            key={value}
+            active={sectionParam === value}
+            onClick={() => updateParam('section', sectionParam === value ? null : value)}
+          >
+            {label}
+          </FilterPill>
+        ))}
+      </FilterGroup>
+
+      <FilterGroup legend={t('allTours.filterSort', { defaultValue: 'Sort' })}>
+        {SORT_CHIPS.map((option) => (
+          <FilterPill
+            key={option.value}
+            active={sortVal === option.value}
+            onClick={() => updateParam('sort', option.value === 'recommended' ? null : option.value)}
+          >
+            {option.label}
+          </FilterPill>
+        ))}
+      </FilterGroup>
+
       <FilterGroup legend={t('allTours.filterCategory')}>
         {filterOptions.categories.map((option) => (
           <FilterPill
@@ -606,15 +662,13 @@ export default function AllToursPage() {
       </FilterGroup>
 
       <FilterGroup legend={t('allTours.filterPrice')}>
-        {PRICE_RANGES.map((range) => (
-          <FilterPill
-            key={range.value}
-            active={priceFilter.includes(range.value)}
-            onClick={() => toggleCsv('price', range.value)}
-          >
-            {range.label}
-          </FilterPill>
-        ))}
+        <PriceRangeSlider
+          min={priceFloor}
+          max={priceCeiling}
+          value={priceRange}
+          onChange={updatePriceRange}
+          label={t('allTours.filterPrice')}
+        />
       </FilterGroup>
 
       <FilterGroup legend={t('common.rating')}>
@@ -706,9 +760,11 @@ export default function AllToursPage() {
               <span>{t('allTours.back', { defaultValue: 'Back' })}</span>
             </button>
           </div>
-          {activeChips.length > 0 && (
-            <button className="all-tours-clear" onClick={clearAll}>{t('allTours.clearFilters')}</button>
-          )}
+          <FiltersToggle
+            onClick={() => setDrawerOpen(true)}
+            count={activeChips.length}
+            open={drawerOpen}
+          />
         </div>
 
         <div className="cat-layout">
@@ -725,58 +781,6 @@ export default function AllToursPage() {
           </aside>
 
           <div className="cat-main">
-            <div className="cat-toolbar">
-              <ChipRow label={t('allTours.filterSort', { defaultValue: 'Sort' })}>
-                {SORT_CHIPS.map((option) => (
-                  <Chip
-                    key={option.value}
-                    active={sortVal === option.value}
-                    onClick={() => updateParam('sort', option.value === 'recommended' ? null : option.value)}
-                  >
-                    {option.label}
-                  </Chip>
-                ))}
-              </ChipRow>
-              <div className="cat-toolbar__actions">
-                <FiltersToggle
-                  onClick={() => setDrawerOpen(true)}
-                  count={activeChips.length}
-                  open={drawerOpen}
-                />
-              </div>
-            </div>
-
-            <ActiveFilterChips
-              chips={activeChips}
-              onClear={clearAll}
-              clearLabel={t('allTours.clearFilters')}
-            />
-
-            {!isBusy && !isError && fallbackRegion && (
-              <div className="all-tours-region-fallback" role="status" aria-live="polite">
-                <MapPin size={16} className="all-tours-region-fallback-icon" aria-hidden="true" />
-                <span>
-                  {t('allTours.regionFallbackNotice', {
-                    location: allToursData?.placeScope?.requested || placeParam,
-                    region: fallbackRegion,
-                    defaultValue: "We don't have tours in {{location}} yet, but here are experiences across {{region}}.",
-                  })}
-                </span>
-              </div>
-            )}
-
-            {/* Attraction with zero linked tours. If the region fallback produced
-                tours, just show those under the normal heading — an empty-state hero
-                there reads as "this region has nothing" while listing its tours. */}
-            {!isBusy && !isError && hasZeroAttractionTours && displayTours.length === 0 && (
-              <NoToursEmptyState
-                location={placeValue || placeParam}
-                attraction={attractionParam}
-                region={placeValue || placeParam}
-                onBrowseAll={() => navigate('/tours')}
-              />
-            )}
-
             {isBusy && displayTours.length === 0 && (
               isTopRecommendationsSection ? (
                 <TopRecommendationsGrid items={[]} descriptions={topRecDescriptions} isLoading layout="cards" />

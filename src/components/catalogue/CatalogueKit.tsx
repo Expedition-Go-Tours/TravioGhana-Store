@@ -54,26 +54,30 @@ export function CatalogueSearch({
   label: string
 }) {
   const [draft, setDraft] = useState(value)
+  const [lastValue, setLastValue] = useState(value)
   const commitRef = useRef(onCommit)
-  commitRef.current = onCommit
-  const committed = useRef(value)
 
-  useEffect(() => {
-    committed.current = value
+  // Derived-state reset: the URL is the source of truth, so when it changes
+  // outside the field (clear-all, back button) the draft follows it.
+  if (value !== lastValue) {
+    setLastValue(value)
     setDraft(value)
-  }, [value])
+  }
 
   useEffect(() => {
-    if (draft === committed.current) return
+    commitRef.current = onCommit
+  }, [onCommit])
+
+  useEffect(() => {
+    if (draft === lastValue) return
     const timer = window.setTimeout(() => {
-      committed.current = draft
       commitRef.current(draft.trim())
     }, 400)
     return () => window.clearTimeout(timer)
-  }, [draft])
+  }, [draft, lastValue])
 
   const commitNow = (next: string) => {
-    committed.current = next
+    setLastValue(next)
     commitRef.current(next.trim())
   }
 
@@ -182,6 +186,76 @@ export function Chip({
     >
       {children}
     </button>
+  )
+}
+
+/* ── Price range ─────────────────────────────────────────────────────── */
+
+export interface PriceRangeValue {
+  min: number
+  max: number
+}
+
+/**
+ * Dual-handle price slider. Both thumbs live on one track and are clamped so
+ * the minimum can never cross the maximum — the range reads as one decision
+ * rather than two unrelated numbers.
+ */
+export function PriceRangeSlider({
+  min,
+  max,
+  value,
+  onChange,
+  format = (amount: number) => `$${amount}`,
+  label = 'Price range',
+}: {
+  min: number
+  max: number
+  value: PriceRangeValue
+  onChange: (next: PriceRangeValue) => void
+  format?: (amount: number) => string
+  label?: string
+}) {
+  const span = Math.max(1, max - min)
+  const minPct = ((value.min - min) / span) * 100
+  const maxPct = ((value.max - min) / span) * 100
+
+  return (
+    <div className="cat-range" aria-label={label}>
+      <div className="cat-range__values">
+        <span>{format(value.min)}</span>
+        <span>{format(value.max)}</span>
+      </div>
+      <div className="cat-range__slider">
+        <div className="cat-range__track" />
+        <div
+          className="cat-range__fill"
+          style={{ left: `${minPct}%`, width: `${Math.max(0, maxPct - minPct)}%` }}
+        />
+        <input
+          className="cat-range__input cat-range__input--min"
+          type="range"
+          min={min}
+          max={max}
+          value={value.min}
+          aria-label="Minimum price"
+          onChange={(event) =>
+            onChange({ min: Math.min(Number(event.target.value), value.max), max: value.max })
+          }
+        />
+        <input
+          className="cat-range__input cat-range__input--max"
+          type="range"
+          min={min}
+          max={max}
+          value={value.max}
+          aria-label="Maximum price"
+          onChange={(event) =>
+            onChange({ min: value.min, max: Math.max(Number(event.target.value), value.min) })
+          }
+        />
+      </div>
+    </div>
   )
 }
 

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest'
 import type { ReactNode } from 'react'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import AllToursPage from './AllToursPage'
 import { useAllExpeditionTours, type TourCardData } from '../hooks/useExpeditionTours'
@@ -122,11 +122,15 @@ describe('AllToursPage — browse header', () => {
 })
 
 describe('AllToursPage — Top Recommendations section', () => {
-  it('shows the section as a highlighted filter chip and renders the homepage cards variant', () => {
+  it('shows the section as a highlighted sidebar filter and renders the homepage cards variant', () => {
     const { container } = renderPage('/tours?section=Top%20Recommendations')
 
-    // The section is part of the filters: its chip renders removable.
-    expect(screen.getByRole('button', { name: 'Remove Top Recommendations filter' })).toBeInTheDocument()
+    // The section is part of the sidebar collection filter, not a horizontal chip.
+    const collection = screen.getByRole('group', { name: 'Collection' })
+    expect(within(collection).getByRole('button', { name: 'Top Recommendations' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
 
     // The curated ids come from the backend cache that knows this content as
     // "Recommended" — the chip and URL keep the user-facing name.
@@ -147,8 +151,8 @@ describe('AllToursPage — Top Recommendations section', () => {
     expect(container.querySelector('.all-tours-grid')).not.toBeNull()
     expect(container.querySelector('.top-recs-grid--cards')).toBeNull()
     expect(
-      screen.queryByRole('button', { name: 'Remove Top Recommendations filter' }),
-    ).not.toBeInTheDocument()
+      screen.queryByRole('button', { name: 'Top Recommendations', pressed: true }),
+    ).toBeNull()
     expect(screen.getByText('Recommended Tour')).toBeInTheDocument()
     expect(screen.getByText('Other Tour')).toBeInTheDocument()
     expect(mockSectionIds).toHaveBeenCalledWith('')
@@ -158,6 +162,26 @@ describe('AllToursPage — Top Recommendations section', () => {
     const { container } = renderPage('/tours?section=Recommended')
 
     expect(container.querySelector('.tour-card')?.getAttribute('data-supplier')).toBe('Expedition-Go Tours LTD')
+  })
+})
+
+describe('AllToursPage — sidebar filters', () => {
+  it('uses the sidebar instead of a horizontal filter bar and filters with the price range', () => {
+    const { container } = renderPage('/tours')
+
+    const filters = screen.getByRole('complementary', { name: 'Tour filters' })
+    expect(within(filters).getByRole('group', { name: 'Sort' })).toBeInTheDocument()
+    expect(within(filters).getByRole('group', { name: 'Price' })).toBeInTheDocument()
+    expect(container.querySelector('.cat-chips')).toBeNull()
+
+    fireEvent.change(within(filters).getByRole('slider', { name: 'Maximum price' }), {
+      target: { value: '50' },
+    })
+
+    // Both fixture tours cost $100, so the $0-$50 range removes them.
+    expect(screen.getByTestId('empty-state')).toBeInTheDocument()
+    expect(screen.queryByText('Recommended Tour')).toBeNull()
+    expect(screen.queryByText('Other Tour')).toBeNull()
   })
 })
 
