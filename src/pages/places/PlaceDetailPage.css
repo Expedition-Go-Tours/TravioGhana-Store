@@ -1227,11 +1227,13 @@
     order: 11;
   }
 
-  /* "Why travellers love this" and reviews are direct children of
+  /* Reviews and the cross-vertical explore rails are direct children of
      `.place-detail__main`, which is `display: contents` here. Without their own
      order they defaulted to 0 and jumped to the top of the page; they now sit
-
-  #place-reviews {
+     after the core journey (about → tours → location → reviews), before the
+     sidebar cards. Sharing one order keeps their DOM sequence. */
+  #place-reviews,
+  .place-detail .nearby-rail {
     order: 13;
   }
 
