@@ -984,6 +984,64 @@
   font-size: 14px;
 }
 
+/* Location card (sidebar) — a square map tile with the place name under it,
+   sitting below "Good to know" on desktop. */
+.place-detail__map-square {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 1 / 1;
+  border: 1px solid var(--bv-border, #eceef2);
+  border-radius: 14px;
+  background: var(--bv-accent-soft, #ecfdf3);
+  color: var(--bv-forest, #065f46);
+  transition: box-shadow 0.2s ease;
+}
+
+.place-detail__map-square:hover {
+  box-shadow: 0 12px 28px -18px rgba(15, 23, 42, 0.35);
+}
+
+.place-detail__map-square iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  filter: saturate(0.86) contrast(0.96);
+}
+
+.place-detail__map-square .place-detail__map-empty {
+  display: grid;
+  min-height: 0;
+  height: 100%;
+  place-items: center;
+  align-content: center;
+  gap: 7px;
+  padding: 22px;
+  text-align: center;
+}
+
+.place-detail__location-name {
+  display: block;
+  margin-top: 13px;
+  color: #0f172a;
+  font-family: var(--font-heading, 'Manrope', sans-serif);
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.35;
+}
+
+.place-detail__location-sub {
+  margin: 3px 0 0;
+  color: var(--bv-muted, #667085);
+  font-family: var(--font-body, 'DM Sans', sans-serif);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.place-detail__location-link {
+  margin-top: 13px;
+}
+
 .place-detail__map-empty span {
   max-width: 250px;
   color: var(--bv-muted, #667085);
@@ -1237,8 +1295,23 @@
     order: 13;
   }
 
+  /* The sticky bottom bar already carries "Tours from / View tours", so the
+     sidebar CTA card is pure duplication on phones. */
+  .place-detail__side-card--cta {
+    display: none;
+  }
+
+  /* The sidebar flattens into the page flow here: its cards need the spacing
+     the desktop grid gave them. */
   .place-detail__aside > * {
     order: 14;
+    margin-bottom: 14px;
+  }
+
+  /* The location card is a sidebar card on desktop; on phones it keeps its
+     place in the flow, between the tours rail and the reviews. */
+  .place-detail__aside > .place-detail__side-card--location {
+    order: 11;
   }
 
   /* Room for the sticky bottom CTA bar */
@@ -1331,7 +1404,7 @@
   .place-detail__side-rows > div {
     grid-template-columns: 96px minmax(0, 1fr);
     gap: 8px;
-    padding: 10px 0;
+    padding: 7px 0;
     border-top: 1px solid #edf2ee;
     font-size: 11px;
   }
