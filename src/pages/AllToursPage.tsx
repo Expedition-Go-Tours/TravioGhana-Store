@@ -1,7 +1,7 @@
-import { useState, useMemo, useRef, useCallback, useEffect, type ReactNode } from 'react'
+import { useState, useMemo, useRef, useCallback, useEffect } from 'react'
 import { useSearchParams, useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
-import { ChevronLeft, ChevronRight, X, Star, ArrowLeft, MapPin } from 'lucide-react'
+import { ArrowLeft, MapPin } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import TourCard from '../components/TourCard'
 import TourCardSkeleton from '../components/TourCardSkeleton'
@@ -16,9 +16,34 @@ import TopRecommendationsGrid, { type TopRecItem } from '../components/TopRecomm
 import Footer from '../components/Footer'
 import BrowseResultsHeader from '../components/BrowseResultsHeader'
 import VerticalPageTransition from '../components/VerticalPageTransition'
+import {
+  ActiveFilterChips,
+  CatalogueDrawer,
+  CatalogueError,
+  CataloguePagination,
+  Chip,
+  ChipRow,
+  FilterGroup,
+  FilterPill,
+  FiltersToggle,
+  type ActiveChip,
+} from '../components/catalogue/CatalogueKit'
 import './AllToursPage.css'
 
 const PAGE_SIZE = 12
+
+/**
+ * Filter state lives in the URL (?type=, ?duration=, ?price=, ?rating=,
+ * ?category=, ?location=, ?freeCancellation=, ?pickup=, ?sort=, ?page=) so a
+ * filtered listing is shareable, survives the back button and can be
+ * canonicalised for search. Scope params (?place=, ?near=, ?mood=,
+ * ?attraction=, ?section=) keep their existing meaning.
+ */
+const RATING_MIN_OPTIONS = [
+  { value: '4.5', label: '4.5+' },
+  { value: '4', label: '4+' },
+  { value: '3', label: '3+' },
+] as const
 
 function computeDiscountLabel(t: HomepageOfferTour): string | undefined {
   if (t.discountType === 'PERCENTAGE' && t.discountPercentage) {
@@ -36,14 +61,6 @@ function computeDiscountLabel(t: HomepageOfferTour): string | undefined {
 function normalizeTitle(title: string): string {
   return title.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
 }
-
-const RATING_OPTIONS = [
-  { value: '5', label: '5' },
-  { value: '4', label: '4' },
-  { value: '3', label: '3' },
-  { value: '2', label: '2' },
-  { value: '1', label: '1' },
-] as const
 
 /** Maps a homepage section to a client-side sort key used when the user hasn't
     picked an explicit sort (the "recommended" default). */
@@ -130,28 +147,46 @@ function applySort(tours: TourCardData[], sortKey: SortKey, nearCity = ''): Tour
 
 export default function AllToursPage() {
   const { t } = useTranslation()
-  const [searchParams] = useSearchParams()
+  const [searchParams, setSearchParams] = useSearchParams()
   const navigate = useNavigate()
   const { currentLocation, setLocation } = useLocationSearch()
   const sectionParam = searchParams.get('section') || ''
   const locationParam = searchParams.get('location') || ''
-  const categoryParam = searchParams.get('category') || ''
   const moodParam = searchParams.get('mood') || ''
   const nearParam = searchParams.get('near') || ''
   const placeParam = searchParams.get('place') || ''
   const attractionParam = searchParams.get('attraction') || ''
 
-  const [tourTypes, setTourTypes] = useState<string[]>([])
-  const [destinations, setDestinations] = useState<string[]>([])
-  const [categories, setCategories] = useState<string[]>([])
-  const [durationFilter, setDurationFilter] = useState<string[]>([])
-  const [priceFilter, setPriceFilter] = useState<string[]>([])
-  const [ratingFilter, setRatingFilter] = useState<string[]>([])
-  const [sortBy, setSortBy] = useState<string[]>(['recommended'])
-  const [page, setPage] = useState(1)
   const [drawerOpen, setDrawerOpen] = useState(false)
 
-  const sortByVal = (sortBy[0] || 'recommended') as SortKey
+  const csvValues = (key: string): string[] =>
+    (searchParams.get(key) || '').split(',').map((item) => item.trim()).filter(Boolean)
+
+  const updateParam = (key: string, value: string | null, resetPage = true) => {
+    const next = new URLSearchParams(searchParams)
+    if (value) next.set(key, value)
+    else next.delete(key)
+    if (resetPage) next.delete('page')
+    setSearchParams(next, { replace: true })
+  }
+
+  const toggleCsv = (key: string, value: string) => {
+    const set = new Set(csvValues(key))
+    if (set.has(value)) set.delete(value)
+    else set.add(value)
+    updateParam(key, set.size ? [...set].join(',') : null)
+  }
+
+  const typeFilter = csvValues('type')
+  const durationFilter = csvValues('duration')
+  const priceFilter = csvValues('price')
+  const categoryFilter = csvValues('category')
+  const destinationFilter = csvValues('location')
+  const ratingFilter = (searchParams.get('rating') || '').trim()
+  const freeCancellation = searchParams.get('freeCancellation') === 'true'
+  const pickupOnly = searchParams.get('pickup') === 'true'
+  const sortVal = (searchParams.get('sort') || 'recommended') as SortKey
+  const page = Math.max(1, Number(searchParams.get('page')) || 1)
 
   const TOUR_TYPE_OPTIONS = useMemo(() => [
     { value: 'day', label: t('allTours.typeDay') },
@@ -185,14 +220,17 @@ export default function AllToursPage() {
     'Top Recommendations': t('allTours.sectionTopRecommendations'),
   }), [t])
 
-  const sortOptions = useMemo(() => [
-    { value: 'recommended', label: t('allTours.sortPopular') },
-    { value: 'near', label: t('allTours.sortClosest', { defaultValue: 'Closest' }) },
-    { value: 'rating', label: t('allTours.sortPriceLow') },
-    { value: 'popular', label: t('allTours.sortPriceHigh') },
-    { value: 'price-low', label: t('allTours.sortPriceLow') },
-    { value: 'price-high', label: t('allTours.sortPriceHigh') },
-  ] as const, [t])
+  // Pill-chip sort row in the shared catalogue vocabulary.
+  const SORT_CHIPS = useMemo(() => [
+    { value: 'recommended', label: t('allTours.sortRecommended', { defaultValue: 'Recommended' }) },
+    { value: 'rating', label: t('allTours.sortTopRated', { defaultValue: 'Highest rated' }) },
+    { value: 'popular', label: t('allTours.sortMostReviewed', { defaultValue: 'Most reviewed' }) },
+    { value: 'price-low', label: t('allTours.sortPriceLow', { defaultValue: 'Price: low to high' }) },
+    { value: 'price-high', label: t('allTours.sortPriceHigh', { defaultValue: 'Price: high to low' }) },
+    ...(nearParam
+      ? [{ value: 'near', label: t('allTours.sortClosest', { defaultValue: 'Closest' }) }]
+      : []),
+  ] as const, [t, nearParam])
 
   // Unified listing query: the client sends the RAW query and the SERVER decides
   // whether it's a place (scope to it, with region fallback) or a plain text
@@ -226,15 +264,15 @@ export default function AllToursPage() {
   // memo) so the memo's dependency list stays compiler-friendly.
   const isPlaceQuery = allToursData?.placeScope?.mode === 'place'
   const effectiveSortKey: SortKey =
-    sortByVal === 'near'
+    sortVal === 'near'
       ? 'near'
-      : sortByVal === 'recommended' && isPlaceQuery && !fallbackRegion
+      : sortVal === 'recommended' && isPlaceQuery && !fallbackRegion
         ? 'place'
-        : sortByVal === 'recommended' && nearParam
+        : sortVal === 'recommended' && nearParam
           ? 'near'
-          : sortByVal === 'recommended' && sectionParam
+          : sortVal === 'recommended' && sectionParam
             ? sectionSortKey(sectionParam)
-            : sortByVal
+            : sortVal
   const { data: filterOptionData } = useTourFilterOptions()
 
   // Single lightweight call to get section tour IDs (reads pre-computed Redis
@@ -301,40 +339,17 @@ export default function AllToursPage() {
   // the unfiltered place list before the attraction filter is known.
   const isBusy = isPending || (!!attractionParam && isLoadingAttractionTours)
 
-  // Seed the destination filter from a /tours?location=... link (once per value).
-  const seededLocationRef = useRef<string | null>(null)
-  useEffect(() => {
-    if (locationParam && seededLocationRef.current !== locationParam) {
-      seededLocationRef.current = locationParam
-      setDestinations(prev => prev.includes(locationParam) ? prev : [...prev, locationParam])
-    }
-  }, [locationParam])
-
-  // Seed the category filter from a /tours?category=... link (e.g. from MoodSection).
-  const seededCategoryRef = useRef<string | null>(null)
-  useEffect(() => {
-    if (categoryParam && seededCategoryRef.current !== categoryParam) {
-      seededCategoryRef.current = categoryParam
-      setCategories(prev => prev.includes(categoryParam) ? prev : [...prev, categoryParam])
-    }
-  }, [categoryParam])
-
-  // Always start from page 1 whenever the active filters or sort change.
-  useEffect(() => {
-    window.setTimeout(() => setPage(1), 0)
-  }, [tourTypes, destinations, categories, durationFilter, priceFilter, ratingFilter, sortBy])
-
   // React Compiler is enabled in this build and memoizes this automatically.
   // A manual useMemo it cannot preserve makes it skip the ENTIRE component
   // (react-hooks/preserve-manual-memoization), and its own analysis handles
-  // deps a dep-array cannot express (e.g. `sortBy[0]` or hook-derived values).
+  // deps a dep-array cannot express (e.g. hook-derived values).
   const filteredTours = (() => {
   let list = allTours || []
 
-  if (tourTypes.length > 0) {
+  if (typeFilter.length > 0) {
     list = list.filter((tour) => {
       const isMultiDay = (tour.durationMinutes ?? 0) >= 1440
-      return tourTypes.includes(isMultiDay ? 'multi-day' : 'day')
+      return typeFilter.includes(isMultiDay ? 'multi-day' : 'day')
     })
   }
   if (durationFilter.length > 0) {
@@ -351,17 +366,31 @@ export default function AllToursPage() {
       return priceFilter.some(value => PRICE_RANGES.find(r => r.value === value)?.match(price))
     })
   }
-  if (ratingFilter.length > 0) {
-    const minRating = Math.min(...ratingFilter.map(Number))
-    list = list.filter((tour) => (tour.ratingValue ?? 0) >= minRating)
+  if (ratingFilter) {
+    const minRating = Number(ratingFilter)
+    if (Number.isFinite(minRating)) {
+      list = list.filter((tour) => (tour.ratingValue ?? 0) >= minRating)
+    }
   }
-  if (categories.length > 0) {
-    list = list.filter((tour) => categories.some(c => c.toLowerCase() === tour.category?.toLowerCase()))
+  if (freeCancellation) {
+    // "Free cancellation" as shown on the card: the policy says free and is not
+    // the non-refundable exception.
+    list = list.filter((tour) =>
+      Boolean(tour.cancellationPolicy) &&
+      /free/i.test(tour.cancellationPolicy as string) &&
+      !/non[- ]?refundable/i.test(tour.cancellationPolicy as string),
+    )
   }
-  if (destinations.length > 0) {
+  if (pickupOnly) {
+    list = list.filter((tour) => Boolean(tour.pickupIncluded) || tour.meetingMode === 'pickup')
+  }
+  if (categoryFilter.length > 0) {
+    list = list.filter((tour) => categoryFilter.some(c => c.toLowerCase() === tour.category?.toLowerCase()))
+  }
+  if (destinationFilter.length > 0) {
     list = list.filter((tour) => {
       const locLower = tour.location.toLowerCase()
-      return destinations.some((d) => {
+      return destinationFilter.some((d) => {
         const dl = d.toLowerCase()
         return locLower === dl || locLower.startsWith(`${dl},`) || locLower.includes(`, ${dl}`)
       })
@@ -383,8 +412,6 @@ export default function AllToursPage() {
 
   const totalCount = filteredTours.length
   const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE))
-  const hasNextPage = page < totalPages
-  const hasPrevPage = page > 1
 
   // Cheap slice — no manual memo (React Compiler memoizes it, and a manual one
   // it can't preserve makes it skip the whole component).
@@ -419,32 +446,6 @@ export default function AllToursPage() {
     }
   }, [filterOptionData, locationParam])
 
-  const allPillOptions = useMemo(() => {
-    const pills: { key: string; value: string; label: string }[] = []
-    TOUR_TYPE_OPTIONS.forEach(o => pills.push({ key: `type-${o.value}`, value: o.value, label: o.label }))
-    DURATION_BUCKETS.forEach(b => pills.push({ key: `dur-${b.value}`, value: b.value, label: b.label }))
-    PRICE_RANGES.forEach(r => pills.push({ key: `price-${r.value}`, value: r.value, label: r.label }))
-    filterOptions.destinations.forEach(d => pills.push({ key: `dest-${d.value}`, value: d.value, label: d.label }))
-    filterOptions.categories.forEach(c => pills.push({ key: `cat-${c.value}`, value: c.value, label: c.label }))
-    RATING_OPTIONS.forEach(r => pills.push({ key: `rating-${r.value}`, value: r.value, label: r.label }))
-    return pills
-  }, [filterOptions, TOUR_TYPE_OPTIONS, DURATION_BUCKETS, PRICE_RANGES])
-
-  const isPillActive = (value: string) => {
-    return tourTypes.includes(value) || destinations.includes(value) ||
-      categories.includes(value) || durationFilter.includes(value) || priceFilter.includes(value) ||
-      ratingFilter.includes(value)
-  }
-
-  const handlePillToggle = (value: string) => {
-    if (TOUR_TYPE_OPTIONS.some(o => o.value === value)) { handleMulti(setTourTypes)(value); return }
-    if (DURATION_BUCKETS.some(b => b.value === value)) { handleMulti(setDurationFilter)(value); return }
-    if (PRICE_RANGES.some(r => r.value === value)) { handleMulti(setPriceFilter)(value); return }
-    if (RATING_OPTIONS.some(r => r.value === value)) { handleMulti(setRatingFilter)(value); return }
-    if (filterOptions.destinations.some(d => d.value === value)) { handleMulti(setDestinations)(value); return }
-    if (filterOptions.categories.some(c => c.value === value)) { handleMulti(setCategories)(value); return }
-  }
-
   const baseTitle = attractionParam
     ? hasZeroAttractionTours
       ? t('sections.toursIn', { location: placeValue || placeParam || attractionParam })
@@ -464,34 +465,49 @@ export default function AllToursPage() {
     ? t('allTours.nearLocation', { title: baseTitle, location: nearParam, defaultValue: '{{title}} near {{location}}' })
     : baseTitle
 
-  const handleMulti = (setter: React.Dispatch<React.SetStateAction<string[]>>) =>
-    (value: string) => setter(prev => prev.includes(value) ? prev.filter(v => v !== value) : [...prev, value])
-
-  const handleSingle = (setter: React.Dispatch<React.SetStateAction<string[]>>) =>
-    (value: string) => setter(prev => prev[0] === value ? [] : [value])
-
-  const clearAll = () => {
-    setTourTypes([]); setDestinations([]); setCategories([])
-    setDurationFilter([]); setPriceFilter([]); setRatingFilter([])
-    setSortBy(['recommended']); setPage(1)
+  // Active filter chips in the shared vocabulary. Scope chips (section, mood,
+  // attraction) remove their scope param; filter chips toggle their value.
+  const activeChips: ActiveChip[] = []
+  const pushChip = (key: string, label: string, remove: () => void) =>
+    activeChips.push({ key, label, remove })
+  if (sectionParam) {
+    pushChip('section', SECTION_TITLES[sectionParam] || sectionParam, () => updateParam('section', null))
+  }
+  if (moodParam) pushChip('mood', moodParam, () => updateParam('mood', null))
+  if (attractionParam) pushChip('attraction', attractionParam, () => updateParam('attraction', null))
+  for (const value of typeFilter) {
+    pushChip(`type-${value}`, TOUR_TYPE_OPTIONS.find((o) => o.value === value)?.label ?? value, () => toggleCsv('type', value))
+  }
+  for (const value of durationFilter) {
+    pushChip(`duration-${value}`, DURATION_BUCKETS.find((b) => b.value === value)?.label ?? value, () => toggleCsv('duration', value))
+  }
+  for (const value of priceFilter) {
+    pushChip(`price-${value}`, PRICE_RANGES.find((r) => r.value === value)?.label ?? value, () => toggleCsv('price', value))
+  }
+  if (ratingFilter) {
+    pushChip('rating', `${ratingFilter}+`, () => updateParam('rating', null))
+  }
+  if (freeCancellation) {
+    pushChip('freeCancellation', t('allTours.freeCancellation', { defaultValue: 'Free cancellation' }), () => updateParam('freeCancellation', null))
+  }
+  if (pickupOnly) {
+    pushChip('pickup', t('allTours.pickupIncluded', { defaultValue: 'Pickup included' }), () => updateParam('pickup', null))
+  }
+  for (const value of categoryFilter) {
+    pushChip(`category-${value}`, value, () => toggleCsv('category', value))
+  }
+  for (const value of destinationFilter) {
+    pushChip(`location-${value}`, value, () => toggleCsv('location', value))
   }
 
-  const activeFilterCount = tourTypes.length + destinations.length + categories.length +
-    durationFilter.length + priceFilter.length + ratingFilter.length
-
-  const scrollRef = useRef<HTMLDivElement>(null)
-  const [showLeftArrow, setShowLeftArrow] = useState(false)
-  const [showRightArrow, setShowRightArrow] = useState(true)
-
-  const updateArrows = useCallback(() => {
-    const el = scrollRef.current
-    if (!el) return
-    const eps = 4
-    setShowLeftArrow(el.scrollLeft > eps)
-    setShowRightArrow(el.scrollLeft < el.scrollWidth - el.clientWidth - eps)
-  }, [])
-
-  const handleScroll = useCallback(() => updateArrows(), [updateArrows])
+  const clearAll = () => {
+    const next = new URLSearchParams(searchParams)
+    for (const key of ['type', 'duration', 'price', 'rating', 'category', 'location', 'freeCancellation', 'pickup', 'sort', 'page']) {
+      next.delete(key)
+    }
+    setSearchParams(next, { replace: true })
+    setDrawerOpen(false)
+  }
 
   // Pagination controls sit at the very bottom of the list: after a page swap,
   // glide back to the top of the page and take keyboard focus along, so the
@@ -506,15 +522,9 @@ export default function AllToursPage() {
     headingRef.current?.focus({ preventScroll: true })
   }
 
-  const goNextPage = () => {
-    if (!hasNextPage) return
-    setPage(p => p + 1)
-    returnToResultsTop()
-  }
-
-  const goPrevPage = () => {
-    if (!hasPrevPage) return
-    setPage(p => Math.max(1, p - 1))
+  const goToPage = (nextPage: number) => {
+    if (nextPage < 1 || nextPage > totalPages || nextPage === page) return
+    updateParam('page', nextPage > 1 ? String(nextPage) : null, false)
     returnToResultsTop()
   }
 
@@ -540,6 +550,101 @@ export default function AllToursPage() {
   const seoKeywords = placeParam
     ? `${placeParam} tours, things to do in ${placeParam}, ${placeParam} Ghana, ${placeParam} activities, ${placeParam} experiences, Ghana tours, book tours in ${placeParam}`
     : 'Ghana tours, things to do in Ghana, Ghana experiences, Accra tours, Cape Coast tours, Ghana safari, Ghana food tour, Ghana cultural tour, West Africa tours'
+
+  // One filter panel in the shared pill vocabulary, rendered in the desktop
+  // rail and the mobile drawer. Facets follow the review-market standard
+  // (category, destination, type, duration, price, rating, services) mapped to
+  // what the tour data supports.
+  const filterPanel = (
+    <div className="cat-panel">
+      <FilterGroup legend={t('allTours.filterCategory')}>
+        {filterOptions.categories.map((option) => (
+          <FilterPill
+            key={option.value}
+            active={categoryFilter.includes(option.value)}
+            onClick={() => toggleCsv('category', option.value)}
+          >
+            {option.label}
+          </FilterPill>
+        ))}
+      </FilterGroup>
+
+      <FilterGroup legend={t('allTours.filterDestination', { defaultValue: 'Destination' })}>
+        {filterOptions.destinations.map((option) => (
+          <FilterPill
+            key={option.value}
+            active={destinationFilter.includes(option.value)}
+            onClick={() => toggleCsv('location', option.value)}
+          >
+            {option.label}
+          </FilterPill>
+        ))}
+      </FilterGroup>
+
+      <FilterGroup legend={t('allTours.filterType')}>
+        {TOUR_TYPE_OPTIONS.map((option) => (
+          <FilterPill
+            key={option.value}
+            active={typeFilter.includes(option.value)}
+            onClick={() => toggleCsv('type', option.value)}
+          >
+            {option.label}
+          </FilterPill>
+        ))}
+      </FilterGroup>
+
+      <FilterGroup legend={t('allTours.filterDuration', { defaultValue: 'Duration' })}>
+        {DURATION_BUCKETS.map((bucket) => (
+          <FilterPill
+            key={bucket.value}
+            active={durationFilter.includes(bucket.value)}
+            onClick={() => toggleCsv('duration', bucket.value)}
+          >
+            {bucket.label}
+          </FilterPill>
+        ))}
+      </FilterGroup>
+
+      <FilterGroup legend={t('allTours.filterPrice')}>
+        {PRICE_RANGES.map((range) => (
+          <FilterPill
+            key={range.value}
+            active={priceFilter.includes(range.value)}
+            onClick={() => toggleCsv('price', range.value)}
+          >
+            {range.label}
+          </FilterPill>
+        ))}
+      </FilterGroup>
+
+      <FilterGroup legend={t('common.rating')}>
+        {RATING_MIN_OPTIONS.map((option) => (
+          <FilterPill
+            key={option.value}
+            active={ratingFilter === option.value}
+            onClick={() => updateParam('rating', ratingFilter === option.value ? null : option.value)}
+          >
+            {option.label}
+          </FilterPill>
+        ))}
+      </FilterGroup>
+
+      <FilterGroup legend={t('allTours.filterServices', { defaultValue: 'Good to know' })}>
+        <FilterPill
+          active={freeCancellation}
+          onClick={() => updateParam('freeCancellation', freeCancellation ? null : 'true')}
+        >
+          {t('allTours.freeCancellation', { defaultValue: 'Free cancellation' })}
+        </FilterPill>
+        <FilterPill
+          active={pickupOnly}
+          onClick={() => updateParam('pickup', pickupOnly ? null : 'true')}
+        >
+          {t('allTours.pickupIncluded', { defaultValue: 'Pickup included' })}
+        </FilterPill>
+      </FilterGroup>
+    </div>
+  )
 
   return (
     <div className="all-tours-page">
@@ -575,342 +680,224 @@ export default function AllToursPage() {
       />
       <VerticalPageTransition className="all-tours-container">
         <BrowseResultsHeader vertical="tours" />
-        <div className="all-tours-header">
-          <div className="all-tours-header-left">
-            <div>
-              {isBusy ? (
-                <div className="all-tours-title-skeleton" aria-hidden="true" />
-              ) : (
-                <h1 className="all-tours-title" ref={headingRef} tabIndex={-1}>{pageTitle}</h1>
-              )}
-              {isBusy ? (
-                <p className="all-tours-count">{t('allTours.loading')}</p>
-              ) : (
-                <p className="all-tours-count">
-                  {totalCount === 1
-                    ? t('allTours.tourFound', { count: totalCount })
-                    : t('allTours.toursFound', { count: totalCount })}
-                </p>
-              )}
-              <button
-                type="button"
-                className="all-tours-back-inline"
-                onClick={handleBack}
-                aria-label={t('allTours.back', { defaultValue: 'Go back' })}
-              >
-                <ArrowLeft size={16} aria-hidden="true" />
-                <span>{t('allTours.back', { defaultValue: 'Back' })}</span>
-              </button>
-            </div>
+        <div className="cat-head">
+          <div className="cat-head__heading">
+            {isBusy ? (
+              <div className="all-tours-title-skeleton" aria-hidden="true" />
+            ) : (
+              <h1 className="all-tours-title" ref={headingRef} tabIndex={-1}>{pageTitle}</h1>
+            )}
+            {isBusy ? (
+              <p className="cat-summary">{t('allTours.loading')}</p>
+            ) : (
+              <p className="cat-summary">
+                {totalCount === 1
+                  ? t('allTours.tourFound', { count: totalCount })
+                  : t('allTours.toursFound', { count: totalCount })}
+              </p>
+            )}
+            <button
+              type="button"
+              className="all-tours-back-inline"
+              onClick={handleBack}
+              aria-label={t('allTours.back', { defaultValue: 'Go back' })}
+            >
+              <ArrowLeft size={16} aria-hidden="true" />
+              <span>{t('allTours.back', { defaultValue: 'Back' })}</span>
+            </button>
           </div>
-          {activeFilterCount > 0 && (
+          {activeChips.length > 0 && (
             <button className="all-tours-clear" onClick={clearAll}>{t('allTours.clearFilters')}</button>
           )}
         </div>
 
-        {!isBusy && !isError && fallbackRegion && (
-          <div className="all-tours-region-fallback" role="status" aria-live="polite">
-            <MapPin size={16} className="all-tours-region-fallback-icon" aria-hidden="true" />
-            <span>
-              {t('allTours.regionFallbackNotice', {
-                location: allToursData?.placeScope?.requested || placeParam,
-                region: fallbackRegion,
-                defaultValue: "We don't have tours in {{location}} yet, but here are experiences across {{region}}.",
-              })}
-            </span>
-          </div>
-        )}
-
-        <div className="filter-bar-sticky">
-          <div className="filter-bar">
-            <button className="filter-drawer-btn" onClick={() => setDrawerOpen(true)}>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ marginRight: 6, flexShrink: 0 }}>
-                <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
-              </svg>
-              {t('allTours.filters')}
-              {activeFilterCount > 0 && <span className="filter-count-badge">{activeFilterCount}</span>}
-            </button>
-
-            <button
-              type="button"
-              className={`filter-arrow left ${showLeftArrow ? 'visible' : ''}`}
-              onClick={() => { const el = scrollRef.current; if (el) el.scrollBy({ left: -300, behavior: 'smooth' }) }}
-              aria-label="Scroll filters left"
-            >
-              <ChevronLeft size={20} />
-            </button>
-
-            <div ref={scrollRef} className="filter-pills-scroll" onScroll={handleScroll}>
-              {sectionParam && (
-                <button
-                  type="button"
-                  className="filter-pill active"
-                  onClick={() => navigate('/tours')}
-                >
-                  {SECTION_TITLES[sectionParam] || sectionParam}
-                  <X size={12} className="filter-pill-x" />
+        <div className="cat-layout">
+          <aside className="cat-rail" aria-label="Tour filters" data-lenis-prevent>
+            <div className="cat-rail__head">
+              <h2>{t('allTours.filters')}</h2>
+              {activeChips.length > 0 && (
+                <button type="button" className="cat-rail__clear" onClick={clearAll}>
+                  {t('allTours.clearFilters')}
                 </button>
               )}
-              {moodParam && (
-                <button
-                  type="button"
-                  className="filter-pill active"
-                  onClick={() => navigate('/tours')}
-                >
-                  {moodParam}
-                  <X size={12} className="filter-pill-x" />
-                </button>
-              )}
-              {attractionParam && (
-                <button
-                  type="button"
-                  className="filter-pill active"
-                  onClick={() => navigate('/tours')}
-                >
-                  {attractionParam}
-                  <X size={12} className="filter-pill-x" />
-                </button>
-              )}
-              {allPillOptions.map((pill) => {
-                const active = isPillActive(pill.value)
-                return (
-                  <button
-                    key={pill.key}
-                    type="button"
-                    className={`filter-pill ${active ? 'active' : ''}`}
-                    onClick={() => handlePillToggle(pill.value)}
+            </div>
+            {filterPanel}
+          </aside>
+
+          <div className="cat-main">
+            <div className="cat-toolbar">
+              <ChipRow label={t('allTours.filterSort', { defaultValue: 'Sort' })}>
+                {SORT_CHIPS.map((option) => (
+                  <Chip
+                    key={option.value}
+                    active={sortVal === option.value}
+                    onClick={() => updateParam('sort', option.value === 'recommended' ? null : option.value)}
                   >
-                    {pill.label}
-                    {active && <X size={12} className="filter-pill-x" />}
-                  </button>
-                )
-              })}
+                    {option.label}
+                  </Chip>
+                ))}
+              </ChipRow>
+              <div className="cat-toolbar__actions">
+                <FiltersToggle
+                  onClick={() => setDrawerOpen(true)}
+                  count={activeChips.length}
+                  open={drawerOpen}
+                />
+              </div>
             </div>
 
-            <button
-              type="button"
-              className={`filter-arrow right ${showRightArrow ? 'visible' : ''}`}
-              onClick={() => { const el = scrollRef.current; if (el) el.scrollBy({ left: 300, behavior: 'smooth' }) }}
-              aria-label="Scroll filters right"
-            >
-              <ChevronRight size={20} />
-            </button>
+            <ActiveFilterChips
+              chips={activeChips}
+              onClear={clearAll}
+              clearLabel={t('allTours.clearFilters')}
+            />
+
+            {!isBusy && !isError && fallbackRegion && (
+              <div className="all-tours-region-fallback" role="status" aria-live="polite">
+                <MapPin size={16} className="all-tours-region-fallback-icon" aria-hidden="true" />
+                <span>
+                  {t('allTours.regionFallbackNotice', {
+                    location: allToursData?.placeScope?.requested || placeParam,
+                    region: fallbackRegion,
+                    defaultValue: "We don't have tours in {{location}} yet, but here are experiences across {{region}}.",
+                  })}
+                </span>
+              </div>
+            )}
+
+            {/* Attraction with zero linked tours. If the region fallback produced
+                tours, just show those under the normal heading — an empty-state hero
+                there reads as "this region has nothing" while listing its tours. */}
+            {!isBusy && !isError && hasZeroAttractionTours && displayTours.length === 0 && (
+              <NoToursEmptyState
+                location={placeValue || placeParam}
+                attraction={attractionParam}
+                region={placeValue || placeParam}
+                onBrowseAll={() => navigate('/tours')}
+              />
+            )}
+
+            {isBusy && displayTours.length === 0 && (
+              isTopRecommendationsSection ? (
+                <TopRecommendationsGrid items={[]} descriptions={topRecDescriptions} isLoading layout="cards" />
+              ) : (
+                <div className="all-tours-grid">
+                  {Array.from({ length: PAGE_SIZE }).map((_, i) => (
+                    <TourCardSkeleton key={i} />
+                  ))}
+                </div>
+              )
+            )}
+
+            {isError && (
+              <CatalogueError
+                title={t('allTours.failedToLoad')}
+                body={(error as Error)?.message || t('allTours.tryAgain')}
+                onRetry={() => window.location.reload()}
+              />
+            )}
+
+            {!isBusy && !isError && (
+              isTopRecommendationsSection ? (
+                <TopRecommendationsGrid items={topRecItems} descriptions={topRecDescriptions} layout="cards" />
+              ) : (
+              <div className="all-tours-grid">
+                <AnimatePresence mode="popLayout">
+                  {displayTours.map((tour) => (
+                    <motion.div
+                      key={tour.slug || tour.title}
+                      layout
+                      initial={{ opacity: 0, scale: 0.9 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      exit={{ opacity: 0, scale: 0.9 }}
+                      transition={{ duration: 0.25 }}
+                    >
+                      <TourCard
+                        id={tour.id}
+                        title={tour.title}
+                        category={tour.category}
+                        duration={tour.duration}
+                        features={tour.features}
+                        price={tour.price}
+                        rating={tour.rating}
+                        reviews={tour.reviews}
+                        location={tour.location}
+                        image={tour.image}
+                        photos={tour.photos}
+                        source={tour.source}
+                        externalUrl={tour.externalUrl}
+                        slug={tour.slug}
+                        supplierName={tour.supplierName}
+                        difficulty={tour.difficulty}
+                        cancellationPolicy={tour.cancellationPolicy}
+                        pickupIncluded={tour.pickupIncluded}
+                        meetingMode={tour.meetingMode}
+                        languages={tour.languages}
+                        discount={offersMap?.get(tour.id) ? computeDiscountLabel(offersMap.get(tour.id)!) : undefined}
+                        specialOffers={offersMap?.get(tour.id)?.specialOffers}
+                        hideOfferBadge={isOffersSection}
+                        likelyToSellOut={isSellOutTour(tour)}
+                        imageClean
+                        hideFeatures
+                        compactDurationOnMobile
+                        bodyOfferBadgesOnMobile
+                        openInNewTab
+                      />
+                    </motion.div>
+                  ))}
+                </AnimatePresence>
+              </div>
+              )
+            )}
+
+            {!isBusy && !isError && !hasZeroAttractionTours && displayTours.length === 0 && (
+              <NoToursEmptyState
+                location={placeParam || nearParam || locationParam || currentLocation || ''}
+                onBrowseAll={() => navigate('/tours')}
+              />
+            )}
+
+            {!isBusy && !isError && (
+              <CataloguePagination
+                page={page}
+                pages={totalPages}
+                onPage={goToPage}
+                label="Tours pages"
+                prevLabel={t('allTours.prev', { defaultValue: 'Previous' })}
+                nextLabel={t('allTours.next', { defaultValue: 'Next' })}
+              />
+            )}
           </div>
         </div>
-
-        {/* Attraction with zero linked tours. If the region fallback produced
-            tours, just show those under the normal heading — an empty-state hero
-            there reads as "this region has nothing" while listing its tours. */}
-        {!isBusy && !isError && hasZeroAttractionTours && displayTours.length === 0 && (
-          <NoToursEmptyState
-            location={placeValue || placeParam}
-            attraction={attractionParam}
-            region={placeValue || placeParam}
-            onBrowseAll={() => navigate('/tours')}
-          />
-        )}
-
-        {isBusy && displayTours.length === 0 && (
-          isTopRecommendationsSection ? (
-            <TopRecommendationsGrid items={[]} descriptions={topRecDescriptions} isLoading layout="cards" />
-          ) : (
-            <div className="all-tours-grid">
-              {Array.from({ length: PAGE_SIZE }).map((_, i) => (
-                <TourCardSkeleton key={i} />
-              ))}
-            </div>
-          )
-        )}
-
-        {isError && (
-          <div className="all-tours-empty">
-            <h3>{t('allTours.failedToLoad')}</h3>
-            <p>{(error as Error)?.message || t('allTours.tryAgain')}</p>
-          </div>
-        )}
-
-        {!isBusy && !isError && (
-          isTopRecommendationsSection ? (
-            <TopRecommendationsGrid items={topRecItems} descriptions={topRecDescriptions} layout="cards" />
-          ) : (
-          <div className="all-tours-grid">
-            <AnimatePresence mode="popLayout">
-              {displayTours.map((tour) => (
-                <motion.div
-                  key={tour.slug || tour.title}
-                  layout
-                  initial={{ opacity: 0, scale: 0.9 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.9 }}
-                  transition={{ duration: 0.25 }}
-                >
-                    <TourCard
-                      id={tour.id}
-                      title={tour.title}
-                      category={tour.category}
-                      duration={tour.duration}
-                      features={tour.features}
-                      price={tour.price}
-                      rating={tour.rating}
-                      reviews={tour.reviews}
-                      location={tour.location}
-                      image={tour.image}
-                      photos={tour.photos}
-                      source={tour.source}
-                      externalUrl={tour.externalUrl}
-                      slug={tour.slug}
-                      supplierName={tour.supplierName}
-                      difficulty={tour.difficulty}
-                      cancellationPolicy={tour.cancellationPolicy}
-                      pickupIncluded={tour.pickupIncluded}
-                      meetingMode={tour.meetingMode}
-                      languages={tour.languages}
-                      discount={offersMap?.get(tour.id) ? computeDiscountLabel(offersMap.get(tour.id)!) : undefined}
-                      specialOffers={offersMap?.get(tour.id)?.specialOffers}
-                      hideOfferBadge={isOffersSection}
-                      likelyToSellOut={isSellOutTour(tour)}
-                      imageClean
-                      hideFeatures
-                      compactDurationOnMobile
-                      bodyOfferBadgesOnMobile
-                      openInNewTab
-                    />
-                </motion.div>
-              ))}
-            </AnimatePresence>
-          </div>
-          )
-        )}
-
-        {!isBusy && !isError && !hasZeroAttractionTours && displayTours.length === 0 && (
-          <NoToursEmptyState
-            location={placeParam || nearParam || locationParam || currentLocation || ''}
-            onBrowseAll={() => navigate('/tours')}
-          />
-        )}
-
-        {!isBusy && (hasNextPage || hasPrevPage) && (
-          <div className="all-tours-load-more">
-            <div className="pagination-controls">
-              <button
-                className="all-tours-load-btn"
-                onClick={goPrevPage}
-                disabled={!hasPrevPage}
-                style={{ opacity: hasPrevPage ? 1 : 0.4 }}
-              >
-                <ChevronLeft size={14} />
-                {t('allTours.prev')}
-              </button>
-              <span className="pagination-indicator" aria-live="polite">
-                {t('allTours.pageOf', { page, total: totalPages })}
-              </span>
-              <button
-                className="all-tours-load-btn"
-                onClick={goNextPage}
-                disabled={!hasNextPage}
-                style={{ opacity: hasNextPage ? 1 : 0.4 }}
-              >
-                {t('allTours.next')}
-                <ChevronRight size={14} />
-              </button>
-            </div>
-          </div>
-        )}
       </VerticalPageTransition>
 
-      <AnimatePresence>
-        {drawerOpen && (
+      <CatalogueDrawer
+        open={drawerOpen}
+        onClose={() => setDrawerOpen(false)}
+        title={t('allTours.filters')}
+        footer={
           <>
-            <motion.div
-              className="filter-drawer-overlay"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.2 }}
+            {activeChips.length > 0 && (
+              <button type="button" className="cat-drawer__clear" onClick={clearAll}>
+                {t('allTours.clearFilters')} ({activeChips.length})
+              </button>
+            )}
+            <button
+              type="button"
+              className="cat-drawer__apply"
               onClick={() => setDrawerOpen(false)}
-            />
-            <motion.div
-              className="filter-drawer"
-              initial={{ x: '-100%' }}
-              animate={{ x: 0 }}
-              exit={{ x: '-100%' }}
-              transition={{ type: 'spring', damping: 30, stiffness: 300 }}
             >
-              <div className="filter-drawer-header">
-                <h2 className="filter-drawer-title">{t('allTours.filters')}</h2>
-                <button type="button" className="filter-drawer-close" onClick={() => setDrawerOpen(false)}>
-                  <X size={18} />
-                </button>
-              </div>
-              {activeFilterCount > 0 && (
-                <button className="filter-drawer-clear" onClick={() => { clearAll(); }}>
-                  {t('allTours.clearFilters')} ({activeFilterCount})
-                </button>
-              )}
-
-              <div className="filter-drawer-sections">
-                <FilterSection title={t('common.rating')} options={[...RATING_OPTIONS]} selected={ratingFilter} onChange={handleMulti(setRatingFilter)} renderLabel={(opt) => (
-                  <span className="filter-rating-label">
-                    <span className="filter-rating-number">{opt.label}</span>
-                    {Array.from({ length: Number(opt.value) }, (_, i) => (
-                      <Star key={i} size={14} className="filter-star-icon" />
-                    ))}
-                  </span>
-                )} />
-                <FilterSection title={t('allTours.filterType')} options={[...TOUR_TYPE_OPTIONS]} selected={tourTypes} onChange={handleMulti(setTourTypes)} />
-                <FilterSection title={t('allTours.filterPrice')} options={PRICE_RANGES.map(r => ({ value: r.value, label: r.label }))} selected={priceFilter} onChange={handleMulti(setPriceFilter)} />
-                <FilterSection title={t('allTours.filterCategory')} options={filterOptions.categories} selected={categories} onChange={handleMulti(setCategories)} />
-                <FilterSection title={t('allTours.filterSort')} options={[...sortOptions]} selected={sortBy} onChange={handleSingle(setSortBy)} single />
-              </div>
-            </motion.div>
+              {t('allTours.showResults', { defaultValue: 'Show results' })}
+            </button>
           </>
-        )}
-      </AnimatePresence>
+        }
+      >
+        {filterPanel}
+      </CatalogueDrawer>
 
       {/* Every other page ends with the footer; without it this page was the
           only inventory route with no internal links out of it at all. */}
       <Footer />
-    </div>
-  )
-}
-
-function FilterSection({
-  title,
-  options,
-  selected,
-  onChange,
-  single,
-  renderLabel,
-}: {
-  title: string
-  options: { value: string; label: string }[]
-  selected: string[]
-  onChange: (value: string) => void
-  single?: boolean
-  renderLabel?: (opt: { value: string; label: string }) => ReactNode
-}) {
-  return (
-    <div className="filter-drawer-section">
-      <h3 className="filter-drawer-section-title">{title}</h3>
-      <div className="filter-drawer-options">
-        {options.map((opt) => {
-          const isActive = selected.includes(opt.value)
-          return (
-            <button
-              key={opt.value}
-              type="button"
-              className={`filter-drawer-option ${isActive ? 'active' : ''}`}
-              onClick={() => onChange(opt.value)}
-            >
-              <span className={`filter-drawer-check ${isActive ? 'checked' : ''}`}>
-                {isActive && <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12" /></svg>}
-              </span>
-              <span>{renderLabel ? renderLabel(opt) : opt.label}</span>
-              {single && isActive && <span className="filter-drawer-single-indicator">•</span>}
-            </button>
-          )
-        })}
-      </div>
     </div>
   )
 }

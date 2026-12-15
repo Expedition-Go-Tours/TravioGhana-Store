@@ -125,8 +125,8 @@ describe('AllToursPage — Top Recommendations section', () => {
   it('shows the section as a highlighted filter chip and renders the homepage cards variant', () => {
     const { container } = renderPage('/tours?section=Top%20Recommendations')
 
-    // The section is part of the filters: its chip renders active.
-    expect(screen.getByRole('button', { name: 'Top Recommendations' })).toHaveClass('active')
+    // The section is part of the filters: its chip renders removable.
+    expect(screen.getByRole('button', { name: 'Remove Top Recommendations filter' })).toBeInTheDocument()
 
     // The curated ids come from the backend cache that knows this content as
     // "Recommended" — the chip and URL keep the user-facing name.
@@ -146,7 +146,9 @@ describe('AllToursPage — Top Recommendations section', () => {
 
     expect(container.querySelector('.all-tours-grid')).not.toBeNull()
     expect(container.querySelector('.top-recs-grid--cards')).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Top Recommendations' })).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: 'Remove Top Recommendations filter' }),
+    ).not.toBeInTheDocument()
     expect(screen.getByText('Recommended Tour')).toBeInTheDocument()
     expect(screen.getByText('Other Tour')).toBeInTheDocument()
     expect(mockSectionIds).toHaveBeenCalledWith('')

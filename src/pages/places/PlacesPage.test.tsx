@@ -172,7 +172,7 @@ describe('PlacesPage', () => {
     mockDirectoryState = { data: undefined, isLoading: true, isFetching: true, isError: false }
     renderPage('/places?q=kakum')
 
-    expect(document.querySelector('.places-results__skeleton')).not.toBeNull()
+    expect(document.querySelector('.cat-skeleton-grid')).not.toBeNull()
     expect(screen.queryByText(/No places match/)).toBeNull()
     expect(screen.getByText('Searching…')).toBeInTheDocument()
   })
@@ -190,7 +190,7 @@ describe('PlacesPage', () => {
     mockDirectoryState = { ...mockDirectoryState, isFetching: true }
     renderPage('/places?q=cape')
 
-    expect(document.querySelector('.places-grid--stale')).not.toBeNull()
+    expect(document.querySelector('.cat-grid--stale')).not.toBeNull()
     expect(screen.getByRole('heading', { name: 'Cape Coast Castle' })).toBeInTheDocument()
   })
 
@@ -356,7 +356,7 @@ describe('PlacesPage', () => {
 
     expect(screen.queryByTestId('hero')).toBeNull()
     expect(screen.getByRole('heading', { name: 'Places in Ghana' })).toBeInTheDocument()
-    expect(document.querySelector('.places-results')).not.toBeNull()
+    expect(document.querySelector('.cat-results')).not.toBeNull()
     expect(screen.getByRole('navigation', { name: 'Breadcrumb' })).toHaveTextContent('Home/Places')
     expect(screen.getByRole('link', { name: 'Tours & Activities' })).toHaveAttribute('href', '/tours')
     expect(screen.getByRole('link', { name: 'Places' })).toHaveAttribute('href', '/places?view=all')
@@ -378,7 +378,7 @@ describe('PlacesPage', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
     expect(screen.getByRole('heading', { name: 'Places in Ghana' })).toBeInTheDocument()
-    expect(document.querySelector('.places-results')).not.toBeNull()
+    expect(document.querySelector('.cat-results')).not.toBeNull()
   })
 
   it('opens the mobile filter drawer, applies filters and closes on Escape', async () => {

@@ -17,7 +17,6 @@ import {
   ChevronRight,
   MapPin,
   Search,
-  SlidersHorizontal,
   UtensilsCrossed,
 } from 'lucide-react'
 import SEO from '../components/SEO'
@@ -26,6 +25,19 @@ import VerticalPageTransition from '../components/VerticalPageTransition'
 import SectionHeading from '../components/SectionHeading'
 import StarRating from '../components/StarRating'
 import BrowseResultsHeader from '../components/BrowseResultsHeader'
+import {
+  ActiveFilterChips,
+  CatalogueDrawer,
+  CatalogueEmpty,
+  CatalogueError,
+  CataloguePagination,
+  CatalogueSkeletonGrid,
+  Chip,
+  ChipRow,
+  FilterGroup,
+  FilterPill,
+  FiltersToggle,
+} from '../components/catalogue/CatalogueKit'
 import RestaurantCard from '../components/RestaurantCard'
 import MoodCarousel, { type MoodCarouselItem } from '../components/MoodCarousel'
 import ExploreSidebarModal, { type ExploreSidebarItem } from '../components/ExploreSidebarModal'
@@ -106,9 +118,9 @@ const PRICE_BANDS = [
 ]
 
 const MIN_RATINGS = [
-  { value: '4.5', label: '4.5 and up' },
-  { value: '4', label: '4 and up' },
-  { value: '3.5', label: '3.5 and up' },
+  { value: '4.5', label: '4.5+' },
+  { value: '4', label: '4+' },
+  { value: '3.5', label: '3.5+' },
 ]
 
 const MIN_REVIEWS = [
@@ -811,7 +823,7 @@ function RestaurantSearchField({
             </button>
           )}
           <button className="rh-search-field__go" type="submit">
-            Go
+            Search
           </button>
         </div>
 
@@ -1420,8 +1432,6 @@ function RestaurantResults() {
 
   const totalPages = Math.max(1, data?.pagination?.totalPages ?? 1)
   const currentPage = Math.min(Math.max(filters.page ?? 1, 1), totalPages)
-  const hasPrevPage = currentPage > 1
-  const hasNextPage = currentPage < totalPages
 
   const returnToResultsTop = () => {
     const reduceMotion =
@@ -1573,6 +1583,116 @@ function RestaurantResults() {
       ? `Restaurants matching “${filters.q}” in Ghana, filtered by city, cuisine and price. Ratings come from Travio reviews.`
       : 'Filter Ghana restaurants by city, cuisine, price, rating and dietary needs. Ratings come from Travio reviews.'
 
+  // One filter panel in the shared pill vocabulary, rendered in the desktop
+  // rail and the mobile drawer. Same groups the old radio fieldsets had.
+  const filterPanel = (
+    <div className="cat-panel">
+      <FilterGroup legend="City">
+        <FilterPill active={!filters.city} onClick={chooseAllCities}>
+          All cities
+        </FilterPill>
+        {CITIES.map((city) => (
+          <FilterPill key={city} active={filters.city === city} onClick={() => chooseCity(city)}>
+            {city}
+          </FilterPill>
+        ))}
+      </FilterGroup>
+
+      <FilterGroup legend="Cuisine">
+        <FilterPill active={!filters.cuisine} onClick={() => updateParams({ cuisine: null })}>
+          Any cuisine
+        </FilterPill>
+        {CUISINES.map(({ label }) => (
+          <FilterPill
+            key={label}
+            active={filters.cuisine === label.toLowerCase()}
+            onClick={() => updateParams({ cuisine: label.toLowerCase() })}
+          >
+            {label}
+          </FilterPill>
+        ))}
+      </FilterGroup>
+
+      <FilterGroup legend="Price">
+        <FilterPill active={!filters.priceBand} onClick={() => updateParams({ priceBand: null })}>
+          Any price
+        </FilterPill>
+        {PRICE_BANDS.map((band) => (
+          <FilterPill
+            key={band.value}
+            active={filters.priceBand?.toString() === band.value}
+            onClick={() => updateParams({ priceBand: band.value })}
+          >
+            {band.label}
+          </FilterPill>
+        ))}
+      </FilterGroup>
+
+      <FilterGroup legend="Travio rating">
+        <FilterPill active={!filters.minRating} onClick={() => updateParams({ minRating: null })}>
+          Any rating
+        </FilterPill>
+        {MIN_RATINGS.map((rating) => (
+          <FilterPill
+            key={rating.value}
+            active={filters.minRating?.toString() === rating.value}
+            onClick={() => updateParams({ minRating: rating.value })}
+          >
+            {rating.label}
+          </FilterPill>
+        ))}
+      </FilterGroup>
+
+      <FilterGroup legend="Dietary needs">
+        {DIETARY.map((item) => (
+          <FilterPill
+            key={item}
+            active={dietary.includes(item)}
+            onClick={() => toggleDietary(item, !dietary.includes(item))}
+          >
+            {displayLabel(item)}
+          </FilterPill>
+        ))}
+      </FilterGroup>
+
+      <FilterGroup legend="Minimum reviews">
+        <FilterPill active={!filters.minReviews} onClick={() => updateParams({ minReviews: null })}>
+          Any number
+        </FilterPill>
+        {MIN_REVIEWS.map((count) => (
+          <FilterPill
+            key={count.value}
+            active={filters.minReviews?.toString() === count.value}
+            onClick={() => updateParams({ minReviews: count.value })}
+          >
+            {count.label}
+          </FilterPill>
+        ))}
+      </FilterGroup>
+
+      <FilterGroup legend="Listing">
+        <FilterPill
+          active={Boolean(filters.featured)}
+          onClick={() => updateParams({ featured: filters.featured ? null : 'true' })}
+        >
+          Featured restaurants
+        </FilterPill>
+        <FilterPill
+          active={Boolean(filters.highDemand)}
+          onClick={() => updateParams({ highDemand: filters.highDemand ? null : 'true' })}
+        >
+          Most visited
+        </FilterPill>
+        <FilterPill
+          active={Boolean(filters.hasOffer)}
+          onClick={() => updateParams({ hasOffer: filters.hasOffer ? null : 'true' })}
+        >
+          Special offers
+        </FilterPill>
+      </FilterGroup>
+    </div>
+  )
+
   return (
     <div className="restaurants-page restaurants-page--results">
       <SEO
@@ -1586,293 +1706,100 @@ function RestaurantResults() {
       <main className="restaurants-page__main">
         <BrowseResultsHeader vertical="restaurants" />
 
-        <div className="rh-results-heading">
-          <div>
+        <div className="cat-head">
+          <div className="cat-head__heading">
             <h1 ref={headingRef} tabIndex={-1}>{resultsHeading}</h1>
-            <p>Narrow the list by city, cuisine, price and what diners reported.</p>
+            <p className="cat-summary restaurants-count" aria-live="polite">
+              {isPending
+                ? 'Loading restaurants…'
+                : venues.length > 0
+                  ? `Showing ${venues.length}${data?.pagination?.total != null && !section ? ` of ${data.pagination.total}` : ''} ${(data?.pagination?.total ?? venues.length) === 1 ? 'place' : 'places'}${scopeLabel}`
+                  : 'No restaurants found'}
+            </p>
           </div>
-          <div className="rh-results-toolbar">
-            <label className="rh-sort">
-              <span>Sort by</span>
-              <select
-                value={filters.sort ?? 'rating'}
-                onChange={(event) => updateParams({ sort: event.target.value || null })}
-              >
-                {SORTS.map((sort) => (
-                  <option key={sort.value} value={sort.value}>
-                    {sort.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            <button
-              className="rh-mobile-filter-toggle"
-              type="button"
-              aria-expanded={mobileFiltersOpen}
-              onClick={() => setMobileFiltersOpen((open) => !open)}
-            >
-              <SlidersHorizontal size={16} aria-hidden="true" />
-              {mobileFiltersOpen ? 'Hide filters' : 'Show filters'}
-              {chips.length > 0 && <span>{chips.length}</span>}
-            </button>
-          </div>
+          <RestaurantSearchField
+            appliedValue={filters.q || filters.place || filters.city || ''}
+            clearable={Boolean(filters.q || filters.place || filters.city)}
+            onApplyQuery={applyQuery}
+            onApplyPlace={choosePlace}
+            onClear={clearSearch}
+          />
         </div>
 
-        {chips.length > 0 && (
-          <div className="rh-active-filters" aria-label="Active filters">
-            {chips.map((chip) => (
-              <button
-                key={`${chip.key}-${chip.value ?? chip.label}`}
-                type="button"
-                onClick={() => removeChip(chip)}
-                aria-label={`Remove ${chip.label} filter`}
-              >
-                {chip.label}
-                <span aria-hidden="true">×</span>
-              </button>
-            ))}
-            <button className="rh-active-filters__clear" type="button" onClick={clearFilters}>
-              Clear all
-            </button>
-          </div>
-        )}
-
-        <div className="rh-results-layout">
-          <aside
-            className={`rh-filters${mobileFiltersOpen ? ' rh-filters--open' : ''}`}
-            aria-label="Restaurant filters"
-            data-lenis-prevent
-          >
-            <div className="rh-filters__head">
+        <div className="cat-layout">
+          <aside className="cat-rail" aria-label="Restaurant filters" data-lenis-prevent>
+            <div className="cat-rail__head">
               <h2>Filters</h2>
               {chips.length > 0 && (
-                <button type="button" onClick={clearFilters}>
+                <button type="button" className="cat-rail__clear" onClick={clearFilters}>
                   Clear all
                 </button>
               )}
             </div>
-
-            <RestaurantSearchField
-              appliedValue={filters.q || filters.place || filters.city || ''}
-              clearable={Boolean(filters.q || filters.place || filters.city)}
-              onApplyQuery={applyQuery}
-              onApplyPlace={choosePlace}
-              onClear={clearSearch}
-            />
-
-            <fieldset className="rh-filter-group">
-              <legend>City</legend>
-              <label>
-                <input
-                  type="radio"
-                  name="city"
-                  checked={!filters.city}
-                  onChange={chooseAllCities}
-                />
-                All cities
-              </label>
-              {CITIES.map((city) => (
-                <label key={city}>
-                  <input
-                    type="radio"
-                    name="city"
-                    checked={filters.city === city}
-                    onChange={() => chooseCity(city)}
-                  />
-                  {city}
-                </label>
-              ))}
-            </fieldset>
-
-            <fieldset className="rh-filter-group">
-              <legend>Cuisine</legend>
-              <label>
-                <input
-                  type="radio"
-                  name="cuisine"
-                  checked={!filters.cuisine}
-                  onChange={() => updateParams({ cuisine: null })}
-                />
-                Any cuisine
-              </label>
-              {CUISINES.map(({ label }) => (
-                <label key={label}>
-                  <input
-                    type="radio"
-                    name="cuisine"
-                    checked={filters.cuisine === label.toLowerCase()}
-                    onChange={() => updateParams({ cuisine: label.toLowerCase() })}
-                  />
-                  {label}
-                </label>
-              ))}
-            </fieldset>
-
-            <fieldset className="rh-filter-group">
-              <legend>Price</legend>
-              <label>
-                <input
-                  type="radio"
-                  name="priceBand"
-                  checked={!filters.priceBand}
-                  onChange={() => updateParams({ priceBand: null })}
-                />
-                Any price
-              </label>
-              {PRICE_BANDS.map((band) => (
-                <label key={band.value}>
-                  <input
-                    type="radio"
-                    name="priceBand"
-                    checked={filters.priceBand?.toString() === band.value}
-                    onChange={() => updateParams({ priceBand: band.value })}
-                  />
-                  {band.label}
-                </label>
-              ))}
-            </fieldset>
-
-            <fieldset className="rh-filter-group">
-              <legend>Travio rating</legend>
-              <label>
-                <input
-                  type="radio"
-                  name="minRating"
-                  checked={!filters.minRating}
-                  onChange={() => updateParams({ minRating: null })}
-                />
-                Any rating
-              </label>
-              {MIN_RATINGS.map((rating) => (
-                <label key={rating.value}>
-                  <input
-                    type="radio"
-                    name="minRating"
-                    checked={filters.minRating?.toString() === rating.value}
-                    onChange={() => updateParams({ minRating: rating.value })}
-                  />
-                  {rating.label}
-                </label>
-              ))}
-            </fieldset>
-
-            <fieldset className="rh-filter-group">
-              <legend>Dietary needs</legend>
-              {DIETARY.map((item) => (
-                <label key={item}>
-                  <input
-                    type="checkbox"
-                    checked={dietary.includes(item)}
-                    onChange={(event) => toggleDietary(item, event.target.checked)}
-                  />
-                  {displayLabel(item)}
-                </label>
-              ))}
-            </fieldset>
-
-            <fieldset className="rh-filter-group">
-              <legend>Minimum reviews</legend>
-              <label>
-                <input
-                  type="radio"
-                  name="minReviews"
-                  checked={!filters.minReviews}
-                  onChange={() => updateParams({ minReviews: null })}
-                />
-                Any number
-              </label>
-              {MIN_REVIEWS.map((count) => (
-                <label key={count.value}>
-                  <input
-                    type="radio"
-                    name="minReviews"
-                    checked={filters.minReviews?.toString() === count.value}
-                    onChange={() => updateParams({ minReviews: count.value })}
-                  />
-                  {count.label}
-                </label>
-              ))}
-            </fieldset>
-
-            <fieldset className="rh-filter-group">
-              <legend>Listing</legend>
-              <label>
-                <input
-                  type="checkbox"
-                  checked={Boolean(filters.featured)}
-                  onChange={(event) => updateParams({ featured: event.target.checked ? 'true' : null })}
-                />
-                Featured restaurants
-              </label>
-              <label>
-                <input
-                  type="checkbox"
-                  checked={Boolean(filters.highDemand)}
-                  onChange={(event) =>
-                    updateParams({ highDemand: event.target.checked ? 'true' : null })
-                  }
-                />
-                Most visited
-              </label>
-              <label>
-                <input
-                  type="checkbox"
-                  checked={Boolean(filters.hasOffer)}
-                  onChange={(event) => updateParams({ hasOffer: event.target.checked ? 'true' : null })}
-                />
-                Special offers
-              </label>
-            </fieldset>
+            {filterPanel}
           </aside>
 
-          <section className="rh-results-results" aria-live="polite">
-            {isPending && (
-              <>
-                <p className="restaurants-count">Loading restaurants…</p>
-                <div className="restaurants-grid">
-                  {Array.from({ length: 6 }, (_, index) => (
-                    <div key={index} className="restaurant-skeleton" />
-                  ))}
-                </div>
-              </>
-            )}
+          <section className="cat-main rh-results-results" aria-live="polite">
+            <div className="cat-toolbar">
+              <ChipRow label="Sort by">
+                {SORTS.map((sort) => (
+                  <Chip
+                    key={sort.value}
+                    active={(filters.sort ?? 'rating') === sort.value}
+                    onClick={() => updateParams({ sort: sort.value })}
+                  >
+                    {sort.label}
+                  </Chip>
+                ))}
+              </ChipRow>
+              <div className="cat-toolbar__actions">
+                <FiltersToggle
+                  onClick={() => setMobileFiltersOpen(true)}
+                  count={chips.length}
+                  open={mobileFiltersOpen}
+                />
+              </div>
+            </div>
+
+            <ActiveFilterChips
+              chips={chips.map((chip) => ({
+                key: `${chip.key}-${chip.value ?? chip.label}`,
+                label: chip.label,
+                remove: () => removeChip(chip),
+              }))}
+              onClear={clearFilters}
+              clearLabel="Clear all"
+            />
+
+            {isPending && <CatalogueSkeletonGrid count={8} />}
 
             {isError && (
-              <div className="restaurants-state">
-                <h2>We could not load restaurants</h2>
-                <p>{error instanceof Error ? error.message : 'Check your connection and try again.'}</p>
-                <button type="button" onClick={() => void refetch()}>
-                  Try again
-                </button>
-              </div>
+              <CatalogueError
+                title="We could not load restaurants"
+                body={error instanceof Error ? error.message : 'Check your connection and try again.'}
+                onRetry={() => void refetch()}
+              />
             )}
 
             {!isPending && !isError && venues.length === 0 && (
-              <div className="restaurants-state">
-                <h2>No restaurants match yet</h2>
-                <p>Try another city or clear your filters.</p>
-                <div className="restaurants-state__actions">
-                  {chips.length > 0 && (
-                    <button type="button" onClick={clearFilters}>
-                      Clear filters
-                    </button>
-                  )}
-                  <Link to="/">Browse tours and activities</Link>
-                </div>
-              </div>
+              <CatalogueEmpty
+                title="No restaurants match yet"
+                body="Try another city or clear your filters."
+                action={
+                  <>
+                    {chips.length > 0 && (
+                      <button type="button" onClick={clearFilters}>
+                        Clear filters
+                      </button>
+                    )}
+                    <Link to="/">Browse tours and activities</Link>
+                  </>
+                }
+              />
             )}
 
             {!isPending && !isError && venues.length > 0 && (
               <>
-                <p className="restaurants-count">
-                  Showing {venues.length}
-                  {data?.pagination?.total != null && !section
-                    ? ` of ${data.pagination.total}`
-                    : ''}{' '}
-                  {(data?.pagination?.total ?? venues.length) === 1 ? 'place' : 'places'}
-                  {scopeLabel}
-                </p>
                 <div className="restaurants-grid">
                   {venues.map((venue, index) => (
                     <RestaurantCard
@@ -1883,38 +1810,15 @@ function RestaurantResults() {
                     />
                   ))}
                 </div>
-                {(hasNextPage || hasPrevPage) && !section && (
-                  <div className="restaurants-pagination">
-                    <div className="pagination-controls">
-                      <button
-                        className="all-tours-load-btn"
-                        type="button"
-                        onClick={() => goToPage(currentPage - 1)}
-                        disabled={!hasPrevPage}
-                        style={{ opacity: hasPrevPage ? 1 : 0.4 }}
-                      >
-                        <ChevronLeft size={14} />
-                        {t('allTours.prev', { defaultValue: 'Previous' })}
-                      </button>
-                      <span className="pagination-indicator" aria-live="polite">
-                        {t('allTours.pageOf', {
-                          page: currentPage,
-                          total: totalPages,
-                          defaultValue: 'Page {{page}} of {{total}}',
-                        })}
-                      </span>
-                      <button
-                        className="all-tours-load-btn"
-                        type="button"
-                        onClick={() => goToPage(currentPage + 1)}
-                        disabled={!hasNextPage}
-                        style={{ opacity: hasNextPage ? 1 : 0.4 }}
-                      >
-                        {t('allTours.next', { defaultValue: 'Next' })}
-                        <ChevronRight size={14} />
-                      </button>
-                    </div>
-                  </div>
+                {!section && (
+                  <CataloguePagination
+                    page={currentPage}
+                    pages={totalPages}
+                    onPage={goToPage}
+                    label="Restaurant pages"
+                    prevLabel={t('allTours.prev', { defaultValue: 'Previous' })}
+                    nextLabel={t('allTours.next', { defaultValue: 'Next' })}
+                  />
                 )}
               </>
             )}
@@ -1926,6 +1830,30 @@ function RestaurantResults() {
           Restaurants are listed once we have verified details. Outside ratings are never mixed
           into the Travio score.
         </aside>
+
+        <CatalogueDrawer
+          open={mobileFiltersOpen}
+          onClose={() => setMobileFiltersOpen(false)}
+          title="Filters"
+          footer={
+            <>
+              {chips.length > 0 && (
+                <button type="button" className="cat-drawer__clear" onClick={clearFilters}>
+                  Clear all
+                </button>
+              )}
+              <button
+                type="button"
+                className="cat-drawer__apply"
+                onClick={() => setMobileFiltersOpen(false)}
+              >
+                Show results
+              </button>
+            </>
+          }
+        >
+          {filterPanel}
+        </CatalogueDrawer>
       </main>
 
       <Footer />

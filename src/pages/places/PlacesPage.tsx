@@ -1,8 +1,6 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { createPortal } from 'react-dom'
+import { useRef, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { AnimatePresence, motion } from 'framer-motion'
-import { ChevronLeft, ChevronRight, Search, SlidersHorizontal, Sparkles, X } from 'lucide-react'
+import { Search, Sparkles } from 'lucide-react'
 import VerticalPageTransition from '../../components/VerticalPageTransition'
 import MountOnView from '../../components/MountOnView'
 import PlaceCard from '../../components/PlaceCard'
@@ -10,6 +8,20 @@ import PlaceHistorySection from '../../components/places/PlaceHistorySection'
 import PlaceRail from '../../components/places/PlaceRail'
 import RegionCard from '../../components/places/RegionCard'
 import BrowseResultsHeader from '../../components/BrowseResultsHeader'
+import {
+  ActiveFilterChips,
+  CatalogueDrawer,
+  CatalogueEmpty,
+  CatalogueError,
+  CataloguePagination,
+  CatalogueSearch,
+  Chip,
+  ChipRow,
+  FilterGroup,
+  FilterPill,
+  FiltersToggle,
+  type ActiveChip,
+} from '../../components/catalogue/CatalogueKit'
 import ExploreSidebarModal, { type ExploreSidebarItem } from '../../components/ExploreSidebarModal'
 import Footer from '../../components/Footer'
 import NewsletterSection from '../../components/NewsletterSection'
@@ -21,7 +33,6 @@ import {
 } from '../../hooks/usePlaces'
 import { useNearbyPlace } from '../../hooks/useNearbyPlace'
 import { regionImage } from '../../lib/ghanaRegionImages'
-import { getLenis } from '../../lib/LenisProvider'
 import './PlacesPage.css'
 
 /**
@@ -70,21 +81,6 @@ const RATING_OPTIONS = [
   { value: 4.8, label: '4.8+' },
 ] as const
 
-type PageToken = number | 'ellipsis-start' | 'ellipsis-end'
-
-function paginationTokens(current: number, total: number): PageToken[] {
-  if (total <= 7) return Array.from({ length: total }, (_, index) => index + 1)
-  const tokens: PageToken[] = [1]
-  let start = Math.max(2, current - 1)
-  let end = Math.min(total - 1, current + 1)
-  if (current <= 3) end = Math.min(total - 1, 4)
-  if (current >= total - 2) start = Math.max(2, total - 3)
-  if (start > 2) tokens.push('ellipsis-start')
-  for (let page = start; page <= end; page += 1) tokens.push(page)
-  if (end < total - 1) tokens.push('ellipsis-end')
-  tokens.push(total)
-  return tokens
-}
 
 /** The canonical key for a `?section=` value, whatever case it was written. */
 function resolveSectionKey(value: string) {
@@ -143,7 +139,7 @@ function PlaceCardSkeleton() {
 /** Results loading state: the same grid shape, so nothing jumps when data lands. */
 function PlacesResultsSkeleton({ count = 8 }: { count?: number }) {
   return (
-    <div className="places-results__skeleton places-grid places-results__grid" aria-hidden="true" aria-busy="true">
+    <div className="cat-skeleton-grid cat-grid" aria-hidden="true" aria-busy="true">
       {Array.from({ length: count }).map((_, index) => (
         <PlaceCardSkeleton key={index} />
       ))}
@@ -196,180 +192,16 @@ function PlacesHomeSkeleton() {
 }
 
 /** Results search with a 400ms debounce; Enter still commits immediately. */
-function ResultsSearch({ value, onCommit }: { value: string; onCommit: (next: string) => void }) {
-  const [draft, setDraft] = useState(value)
-  const commitRef = useRef(onCommit)
-  commitRef.current = onCommit
-  const committed = useRef(value)
-
-  useEffect(() => {
-    committed.current = value
-    setDraft(value)
-  }, [value])
-
-  useEffect(() => {
-    if (draft === committed.current) return
-    const timer = window.setTimeout(() => {
-      committed.current = draft
-      commitRef.current(draft.trim())
-    }, 400)
-    return () => window.clearTimeout(timer)
-  }, [draft])
-
-  const commitNow = (next: string) => {
-    committed.current = next
-    commitRef.current(next.trim())
-  }
-
-  return (
-    <form
-      className="places-results__search"
-      role="search"
-      onSubmit={(event) => {
-        event.preventDefault()
-        commitNow(draft)
-      }}
-    >
-      <Search size={16} aria-hidden="true" />
-      <input
-        type="search"
-        value={draft}
-        onChange={(event) => setDraft(event.target.value)}
-        placeholder="Search a place or attraction"
-        aria-label="Search places"
-      />
-      {draft && (
-        <button
-          type="button"
-          className="places-results__search-clear"
-          aria-label="Clear search"
-          onClick={() => {
-            setDraft('')
-            commitNow('')
-          }}
-        >
-          <X size={14} aria-hidden="true" />
-        </button>
-      )}
-      <button type="submit" className="places-results__search-submit">Search</button>
-    </form>
-  )
-}
-
 /**
  * Filter groups shared by the desktop rail and the mobile drawer. Buttons with
  * aria-pressed keep every option visible and touch-friendly — no native
  * selects or hidden off-canvas controls.
  */
-function PlacesFilterPanel({
-  sections,
-  region,
-  category,
-  minRating,
-  onRegionChange,
-  onCategoryChange,
-  onRatingChange,
-}: {
-  sections: { regions: Array<{ name: string; count: number }>; moods: Array<{ key: string; label: string }> } | null
-  region: string
-  category: string
-  minRating: number
-  onRegionChange: (name: string) => void
-  onCategoryChange: (key: string) => void
-  onRatingChange: (value: number) => void
-}) {
-  return (
-    <div className="places-filter-panel">
-      <fieldset className="places-filter-group">
-        <legend>Region</legend>
-        <div className="places-filter-options">
-          <button
-            type="button"
-            className={`places-filter-pill${!region ? ' active' : ''}`}
-            aria-pressed={!region}
-            onClick={() => onRegionChange('')}
-          >
-            All regions
-          </button>
-          {(sections?.regions ?? []).map((entry) => (
-            <button
-              key={entry.name}
-              type="button"
-              className={`places-filter-pill${region === entry.name ? ' active' : ''}`}
-              aria-pressed={region === entry.name}
-              onClick={() => onRegionChange(entry.name)}
-            >
-              {entry.name}
-              <span className="places-filter-pill__count" aria-hidden="true">{entry.count}</span>
-            </button>
-          ))}
-        </div>
-      </fieldset>
-
-      <fieldset className="places-filter-group">
-        <legend>Type</legend>
-        <div className="places-filter-options">
-          <button
-            type="button"
-            className={`places-filter-pill${!category ? ' active' : ''}`}
-            aria-pressed={!category}
-            onClick={() => onCategoryChange('')}
-          >
-            All types
-          </button>
-          {(sections?.moods ?? []).map((mood) => (
-            <button
-              key={mood.key}
-              type="button"
-              className={`places-filter-pill${category === mood.key ? ' active' : ''}`}
-              aria-pressed={category === mood.key}
-              onClick={() => onCategoryChange(mood.key)}
-            >
-              {mood.label}
-            </button>
-          ))}
-        </div>
-      </fieldset>
-
-      <fieldset className="places-filter-group">
-        <legend>Rating</legend>
-        <div className="places-filter-options">
-          {RATING_OPTIONS.map((option) => (
-            <button
-              key={option.value}
-              type="button"
-              className={`places-filter-pill${minRating === option.value ? ' active' : ''}`}
-              aria-pressed={minRating === option.value}
-              onClick={() => onRatingChange(option.value)}
-            >
-              {option.label}
-            </button>
-          ))}
-        </div>
-      </fieldset>
-    </div>
-  )
-}
-
-function PlacesErrorState({ onRetry }: { onRetry: () => void }) {
-  return (
-    <div className="places-error" role="alert">
-      <h3>We couldn’t load places</h3>
-      <p>Check your connection and try again — your filters are kept.</p>
-      <button type="button" onClick={onRetry}>
-        Try again
-      </button>
-    </div>
-  )
-}
-
 export default function PlacesPage() {
   const [params, setParams] = useSearchParams()
   const [regionsModalOpen, setRegionsModalOpen] = useState(false)
   const [filtersOpen, setFiltersOpen] = useState(false)
   const headingRef = useRef<HTMLHeadingElement>(null)
-  const drawerCloseRef = useRef<HTMLButtonElement>(null)
-  const previousFocusRef = useRef<HTMLElement | null>(null)
   // Where the "Nearby" sections measure from — the same logic the Restaurants
   // home runs for "Restaurants Near You": a city (Accra until the traveller
   // picks another) or their own position, chosen from the rail's controls.
@@ -385,39 +217,6 @@ export default function PlacesPage() {
   const hasFilter = q.length > 0 || region.length > 0 || category.length > 0 || section.length > 0 || minRating > 0
   const isBrowseAll = params.get('view') === 'all'
   const isResults = hasFilter || isBrowseAll
-
-  // Mobile filter drawer: lock the page, close on Escape and restore focus.
-  useEffect(() => {
-    if (!filtersOpen) return
-    previousFocusRef.current = document.activeElement instanceof HTMLElement
-      ? document.activeElement
-      : null
-    const root = document.documentElement
-    const body = document.body
-    const lenis = getLenis()
-    const prevRootOverflow = root.style.overflow
-    const prevBodyOverflow = body.style.overflow
-    const prevPaddingRight = body.style.paddingRight
-    const scrollbarWidth = window.innerWidth - root.clientWidth
-    lenis?.stop()
-    root.style.overflow = 'hidden'
-    body.style.overflow = 'hidden'
-    if (scrollbarWidth > 0) body.style.paddingRight = `${scrollbarWidth}px`
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setFiltersOpen(false)
-    }
-    document.addEventListener('keydown', onKey)
-    const focusTimer = window.setTimeout(() => drawerCloseRef.current?.focus(), 0)
-    return () => {
-      window.clearTimeout(focusTimer)
-      document.removeEventListener('keydown', onKey)
-      lenis?.start()
-      root.style.overflow = prevRootOverflow
-      body.style.overflow = prevBodyOverflow
-      body.style.paddingRight = prevPaddingRight
-      previousFocusRef.current?.focus?.()
-    }
-  }, [filtersOpen])
 
   const { data: home, isLoading, isError, refetch: refetchHome } = usePlacesHome(nearby.position)
   const {
@@ -524,7 +323,7 @@ export default function PlacesPage() {
     collectionOptions.push({ key: section, title: sectionLabel ?? section })
   }
 
-  const activeChips: Array<{ key: string; label: string; remove: () => void }> = []
+  const activeChips: ActiveChip[] = []
   if (q) {
     activeChips.push({ key: 'q', label: `Search: “${q}”`, remove: () => updateParam('q', null) })
   }
@@ -553,84 +352,57 @@ export default function PlacesPage() {
     })
   }
 
+  // One filter panel, rendered in the desktop rail and the mobile drawer.
+  const filterPanel = (
+    <div className="cat-panel">
+      <FilterGroup legend="Region">
+        <FilterPill active={!region} onClick={() => updateParam('region', null)}>
+          All regions
+        </FilterPill>
+        {(sections?.regions ?? []).map((entry) => (
+          <FilterPill
+            key={entry.name}
+            active={region === entry.name}
+            count={entry.count}
+            onClick={() => updateParam('region', entry.name)}
+          >
+            {entry.name}
+          </FilterPill>
+        ))}
+      </FilterGroup>
+
+      <FilterGroup legend="Type">
+        <FilterPill active={!category} onClick={() => updateParam('category', null)}>
+          All types
+        </FilterPill>
+        {(sections?.moods ?? []).map((mood) => (
+          <FilterPill
+            key={mood.key}
+            active={category === mood.key}
+            onClick={() => updateParam('category', mood.key)}
+          >
+            {mood.label}
+          </FilterPill>
+        ))}
+      </FilterGroup>
+
+      <FilterGroup legend="Rating">
+        {RATING_OPTIONS.map((option) => (
+          <FilterPill
+            key={option.value}
+            active={minRating === option.value}
+            onClick={() => updateParam('minRating', option.value > 0 ? String(option.value) : null)}
+          >
+            {option.label}
+          </FilterPill>
+        ))}
+      </FilterGroup>
+    </div>
+  )
+
   const pageSize = 24
   const rangeStart = results.length > 0 ? (page - 1) * pageSize + 1 : 0
   const rangeEnd = results.length > 0 ? rangeStart + results.length - 1 : 0
-
-  const filterDrawer = typeof document !== 'undefined'
-    ? createPortal(
-        <AnimatePresence>
-          {filtersOpen && (
-            <>
-              <motion.div
-                className="places-drawer-overlay"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.2, ease: 'easeOut' }}
-                onClick={() => setFiltersOpen(false)}
-              />
-              <motion.aside
-                id="places-mobile-filters"
-                role="dialog"
-                aria-modal="true"
-                aria-labelledby="places-mobile-filters-title"
-                className="places-filter-drawer"
-                initial={{ x: '100%' }}
-                animate={{ x: 0 }}
-                exit={{ x: '100%' }}
-                transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-              >
-                <div className="places-filter-drawer__head">
-                  <h2 id="places-mobile-filters-title">Filters</h2>
-                  <button
-                    ref={drawerCloseRef}
-                    type="button"
-                    className="places-filter-drawer__close"
-                    aria-label="Close filters"
-                    onClick={() => setFiltersOpen(false)}
-                  >
-                    <X size={20} aria-hidden="true" />
-                  </button>
-                </div>
-                <div className="places-filter-drawer__body" data-lenis-prevent>
-                  <PlacesFilterPanel
-                    sections={sections}
-                    region={region}
-                    category={category}
-                    minRating={minRating}
-                    onRegionChange={(name) => updateParam('region', name)}
-                    onCategoryChange={(key) => updateParam('category', key)}
-                    onRatingChange={(value) => updateParam('minRating', value > 0 ? String(value) : null)}
-                  />
-                </div>
-                <div className="places-filter-drawer__foot">
-                  {hasFilter && (
-                    <button
-                      type="button"
-                      className="places-filter-drawer__clear"
-                      onClick={clearFilters}
-                    >
-                      Clear all
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    className="places-filter-drawer__apply"
-                    onClick={() => setFiltersOpen(false)}
-                  >
-                    {isDirectoryFetching
-                      ? 'Show results'
-                      : `Show ${total} ${total === 1 ? 'place' : 'places'}`}
-                  </button>
-                </div>
-              </motion.aside>
-            </>
-          )}
-        </AnimatePresence>,
-        document.body,
-      )
-    : null
 
   return (
     <>
@@ -676,13 +448,17 @@ export default function PlacesPage() {
           {isLoading && !isResults ? (
             <PlacesHomeSkeleton />
           ) : !isResults && isError ? (
-            <PlacesErrorState onRetry={() => void refetchHome()} />
+            <CatalogueError
+              title="We couldn’t load places"
+              body="Check your connection and try again — your filters are kept."
+              onRetry={() => void refetchHome()}
+            />
           ) : isResults ? (
             <>
             <BrowseResultsHeader vertical="places" />
-            <section className="places-results" aria-labelledby="places-results-title">
-              <div className="places-results__head">
-                <div className="places-results__heading">
+            <section className="cat-results" aria-labelledby="places-results-title">
+              <div className="cat-head">
+                <div className="cat-head__heading">
                   <h1 id="places-results-title" ref={headingRef} tabIndex={-1}>
                     {q
                       ? `Places matching “${q}”`
@@ -694,7 +470,7 @@ export default function PlacesPage() {
                             ? `Places in ${region}`
                             : 'Places in Ghana'}
                   </h1>
-                  <p className="places-results__summary" aria-live="polite">
+                  <p className="cat-summary" aria-live="polite">
                     {isDirectoryFetching
                       ? 'Searching…'
                       : results.length > 0
@@ -702,98 +478,64 @@ export default function PlacesPage() {
                         : 'No places found'}
                   </p>
                 </div>
-                <ResultsSearch
+                <CatalogueSearch
                   value={q}
                   onCommit={(next) => {
                     if (next !== q) updateParam('q', next)
                   }}
+                  placeholder="Search a place or attraction"
+                  label="Search places"
                 />
               </div>
 
-              <div className="places-results__layout">
-                <aside className="places-filter-rail" aria-label="Place filters" data-lenis-prevent>
-                  <div className="places-filter-rail__head">
+              <div className="cat-layout">
+                <aside className="cat-rail" aria-label="Place filters" data-lenis-prevent>
+                  <div className="cat-rail__head">
                     <h2>Filters</h2>
                     {hasFilter && (
-                      <button type="button" className="places-filter-rail__clear" onClick={clearFilters}>
+                      <button type="button" className="cat-rail__clear" onClick={clearFilters}>
                         Clear all
                       </button>
                     )}
                   </div>
-                  <PlacesFilterPanel
-                    sections={sections}
-                    region={region}
-                    category={category}
-                    minRating={minRating}
-                    onRegionChange={(name) => updateParam('region', name)}
-                    onCategoryChange={(key) => updateParam('category', key)}
-                    onRatingChange={(value) => updateParam('minRating', value > 0 ? String(value) : null)}
-                  />
+                  {filterPanel}
                 </aside>
 
-                <div className="places-results__main">
-                  <div className="places-toolbar">
-                    <div className="places-collections" role="group" aria-label="Collections">
+                <div className="cat-main">
+                  <div className="cat-toolbar">
+                    <ChipRow label="Collections">
                       {collectionOptions.map((option) => (
-                        <button
+                        <Chip
                           key={option.key || 'all'}
-                          type="button"
-                          className={`places-collection-chip${section === option.key ? ' active' : ''}`}
-                          aria-pressed={section === option.key}
+                          active={section === option.key}
                           onClick={() => updateParam('section', option.key || null)}
                         >
                           {option.title}
-                        </button>
+                        </Chip>
                       ))}
-                    </div>
-                    <div className="places-toolbar__actions">
-                      <button
-                        type="button"
-                        className="places-filters-toggle"
-                        aria-expanded={filtersOpen}
-                        aria-controls="places-mobile-filters"
+                    </ChipRow>
+                    <div className="cat-toolbar__actions">
+                      <FiltersToggle
                         onClick={() => setFiltersOpen(true)}
-                      >
-                        <SlidersHorizontal size={16} aria-hidden="true" />
-                        Filters
-                        {activeChips.length > 0 && (
-                          <span className="places-filters-toggle__count">{activeChips.length}</span>
-                        )}
-                      </button>
+                        count={activeChips.length}
+                      />
                     </div>
                   </div>
 
-                  {activeChips.length > 0 && (
-                    <div className="places-active-filters" aria-label="Active filters">
-                      {activeChips.map((chip) => (
-                        <button
-                          key={chip.key}
-                          type="button"
-                          onClick={chip.remove}
-                          aria-label={`Remove ${chip.label} filter`}
-                        >
-                          {chip.label}
-                          <X size={13} aria-hidden="true" />
-                        </button>
-                      ))}
-                      <button
-                        type="button"
-                        className="places-active-filters__clear"
-                        onClick={clearFilters}
-                      >
-                        Clear filters
-                      </button>
-                    </div>
-                  )}
+                  <ActiveFilterChips chips={activeChips} onClear={clearFilters} />
 
                   {isDirectoryLoading && results.length === 0 ? (
                     <PlacesResultsSkeleton />
                   ) : isDirectoryError && results.length === 0 ? (
-                    <PlacesErrorState onRetry={() => void refetchDirectory()} />
+                    <CatalogueError
+                      title="We couldn’t load places"
+                      body="Check your connection and try again — your filters are kept."
+                      onRetry={() => void refetchDirectory()}
+                    />
                   ) : results.length > 0 ? (
                     <>
                       <div
-                        className={`places-grid places-results__grid${isDirectoryFetching ? ' places-grid--stale' : ''}`}
+                        className={`cat-grid${isDirectoryFetching ? ' cat-grid--stale' : ''}`}
                         aria-busy={isDirectoryFetching}
                       >
                         {results.map((place, index) => (
@@ -807,64 +549,53 @@ export default function PlacesPage() {
                           />
                         ))}
                       </div>
-                      {pages > 1 && (
-                        <nav className="places-pagination" aria-label="Places pages">
-                          <button
-                            type="button"
-                            className="places-pagination__arrow"
-                            disabled={page <= 1}
-                            onClick={() => goToPage(page - 1)}
-                          >
-                            <ChevronLeft size={15} aria-hidden="true" />
-                            Previous
-                          </button>
-                          <div className="places-pagination__pages">
-                            {paginationTokens(page, pages).map((token, index) =>
-                              typeof token === 'number' ? (
-                                <button
-                                  key={token}
-                                  type="button"
-                                  className={`places-pagination__page${token === page ? ' active' : ''}`}
-                                  aria-current={token === page ? 'page' : undefined}
-                                  aria-label={`Page ${token}`}
-                                  onClick={() => goToPage(token)}
-                                >
-                                  {token}
-                                </button>
-                              ) : (
-                                <span key={`${token}-${index}`} className="places-pagination__ellipsis" aria-hidden="true">
-                                  …
-                                </span>
-                              ),
-                            )}
-                          </div>
-                          <button
-                            type="button"
-                            className="places-pagination__arrow"
-                            disabled={page >= pages}
-                            onClick={() => goToPage(page + 1)}
-                          >
-                            Next
-                            <ChevronRight size={15} aria-hidden="true" />
-                          </button>
-                          <span className="places-pagination__status">
-                            Page {page} of {pages}
-                          </span>
-                        </nav>
-                      )}
+                      <CataloguePagination
+                        page={page}
+                        pages={pages}
+                        onPage={goToPage}
+                        label="Places pages"
+                      />
                     </>
                   ) : !isDirectoryLoading ? (
-                    <div className="places-empty">
-                      <Search size={22} aria-hidden="true" />
-                      <h3>No places match that search yet</h3>
-                      <p>Try a city, region or attraction name — or reset the filters to browse every place.</p>
-                      <button type="button" onClick={clearFilters}>Show all places</button>
-                    </div>
+                    <CatalogueEmpty
+                      icon={<Search size={22} aria-hidden="true" />}
+                      title="No places match that search yet"
+                      body="Try a city, region or attraction name — or reset the filters to browse every place."
+                      action={
+                        <button type="button" onClick={clearFilters}>
+                          Show all places
+                        </button>
+                      }
+                    />
                   ) : null}
                 </div>
               </div>
             </section>
-            {filterDrawer}
+            <CatalogueDrawer
+              open={filtersOpen}
+              onClose={() => setFiltersOpen(false)}
+              title="Filters"
+              footer={
+                <>
+                  {hasFilter && (
+                    <button type="button" className="cat-drawer__clear" onClick={clearFilters}>
+                      Clear all
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="cat-drawer__apply"
+                    onClick={() => setFiltersOpen(false)}
+                  >
+                    {isDirectoryFetching
+                      ? 'Show results'
+                      : `Show ${total} ${total === 1 ? 'place' : 'places'}`}
+                  </button>
+                </>
+              }
+            >
+              {filterPanel}
+            </CatalogueDrawer>
             </>
           ) : sections ? (
             <>
@@ -905,12 +636,12 @@ export default function PlacesPage() {
 
             </>
           ) : (
-            <div className="places-empty">
-              <Sparkles size={22} aria-hidden="true" />
-              <h3>The place guide is being prepared</h3>
-              <p>Check back shortly — curated places are on their way.</p>
-              <Link to="/tours">Browse tours instead</Link>
-            </div>
+            <CatalogueEmpty
+              icon={<Sparkles size={22} aria-hidden="true" />}
+              title="The place guide is being prepared"
+              body="Check back shortly — curated places are on their way."
+              action={<Link to="/tours">Browse tours instead</Link>}
+            />
           )}
         </div>
         <ExploreSidebarModal

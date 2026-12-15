@@ -626,7 +626,7 @@ describe('RestaurantsPage results', () => {
     const { container } = renderPage('/restaurants?city=Accra')
 
     expect(container.querySelector('.hero')).not.toBeInTheDocument()
-    expect(container.querySelector('.rh-results-layout')).toBeInTheDocument()
+    expect(container.querySelector('.cat-layout')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Restaurants' })).toHaveAttribute('aria-current', 'page')
     expect(screen.getByRole('link', { name: 'Tours & Activities' })).toHaveAttribute('href', '/tours')
   })
@@ -695,7 +695,7 @@ describe('RestaurantsPage results', () => {
   it('keeps one search field in the sidebar instead of a search box and a location box', () => {
     const { container } = renderPage('/restaurants?city=Accra')
 
-    const inputs = container.querySelectorAll('.rh-filters input#restaurant-search-input')
+    const inputs = container.querySelectorAll('input#restaurant-search-input')
     expect(inputs).toHaveLength(1)
     expect(screen.getByRole('combobox', { name: 'Search restaurants or places' })).toBeInTheDocument()
     expect(screen.queryByRole('searchbox', { name: 'Search restaurants' })).not.toBeInTheDocument()
@@ -856,7 +856,7 @@ describe('RestaurantsPage results', () => {
     renderPage('/restaurants?city=Accra')
 
     const dietary = screen.getByRole('group', { name: 'Dietary needs' })
-    fireEvent.click(within(dietary).getByLabelText('Vegetarian'))
+    fireEvent.click(within(dietary).getByRole('button', { name: 'Vegetarian' }))
 
     expect(screen.getByTestId('location')).toHaveTextContent(
       '/restaurants?city=Accra&dietary=vegetarian',
@@ -970,18 +970,18 @@ describe('RestaurantsPage results', () => {
     expect(screen.getByTestId('location')).toHaveTextContent('/restaurants?view=all')
   })
 
-  it('reveals filters on small screens', () => {
+  it('reveals filters on small screens in the shared drawer', () => {
     renderPage('/restaurants?city=Accra')
 
-    const toggle = screen.getByRole('button', { name: /Show filters/ })
-    expect(toggle).toHaveAttribute('aria-expanded', 'false')
-    fireEvent.click(toggle)
-    expect(screen.getByRole('button', { name: /Hide filters/ })).toHaveAttribute(
-      'aria-expanded',
-      'true',
-    )
     expect(screen.getByRole('complementary', { name: 'Restaurant filters' })).toHaveAttribute(
       'data-lenis-prevent',
     )
+
+    const toggle = screen.getByRole('button', { name: /^Filters/ })
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    fireEvent.click(toggle)
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    const drawer = screen.getByRole('dialog', { name: 'Filters' })
+    expect(drawer.querySelector('[data-lenis-prevent]')).not.toBeNull()
   })
 })
