@@ -25,15 +25,12 @@
     margin-right: 0;
   }
 
-  /* Keep the tab row optically centred: take the back button out of flow and
-     pin it to the bar's own left edge instead of letting it push the tabs
-     across. (`position: sticky` above already makes the bar a containing
+  /* Left-aligned tab row: the back button rides in the flex row before the
+     tabs, so the group starts at the content edge instead of centring the
+     bar. (`position: sticky` above already makes the bar a containing
      block.) */
   .tour-detail-tabs-back {
-    position: absolute;
-    left: 0;
-    top: 50%;
-    transform: translateY(-50%);
+    margin-right: 8px;
   }
 }
 
@@ -44,7 +41,7 @@
 .tour-detail-tabs-inner {
   display: flex;
   gap: 8px;
-  justify-content: center;
+  justify-content: flex-start;
   padding: 0 16px;
 }
 
