@@ -374,9 +374,9 @@ describe('PlacesPage', () => {
       'aria-pressed',
       'true',
     )
-    expect(screen.getByRole('button', { name: 'Remove Central filter' })).toBeInTheDocument()
+    expect(within(filters).getByRole('button', { name: 'Central' })).toHaveAttribute('aria-pressed', 'true')
 
-    fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
+    fireEvent.click(within(filters).getByRole('button', { name: 'Clear all' }))
     expect(screen.getByRole('heading', { name: 'Places in Ghana' })).toBeInTheDocument()
     expect(document.querySelector('.cat-results')).not.toBeNull()
   })
@@ -449,7 +449,8 @@ describe('PlacesPage', () => {
     expect(screen.getByRole('heading', { name: 'Discover Hidden Gems' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Cape Coast Castle/ })).toHaveAttribute('href', '/places/cape-coast-castle')
 
-    fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
+    const filters = screen.getByRole('complementary', { name: 'Place filters' })
+    fireEvent.click(within(filters).getByRole('button', { name: 'Clear all' }))
     expect(screen.getByRole('heading', { name: 'Places in Ghana' })).toBeInTheDocument()
   })
 
@@ -494,7 +495,8 @@ describe('PlacesPage', () => {
     expect(screen.getByRole('heading', { name: 'Places matching “castle”' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Cape Coast Castle/ })).toHaveAttribute('href', '/places/cape-coast-castle')
 
-    fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
+    const filters = screen.getByRole('complementary', { name: 'Place filters' })
+    fireEvent.click(within(filters).getByRole('button', { name: 'Clear all' }))
     expect(screen.getByRole('heading', { name: 'Places in Ghana' })).toBeInTheDocument()
   })
 })

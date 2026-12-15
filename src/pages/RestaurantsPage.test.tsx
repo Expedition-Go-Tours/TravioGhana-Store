@@ -844,10 +844,12 @@ describe('RestaurantsPage results', () => {
     expect(screen.getByTestId('location')).toHaveTextContent('/restaurants/the-place')
   })
 
-  it('removes an active filter chip', () => {
+  it('removes a filter from the sidebar without losing the others', () => {
     renderPage('/restaurants?city=Accra&cuisine=Ghanaian')
 
-    fireEvent.click(screen.getByRole('button', { name: 'Remove Accra filter' }))
+    const filters = screen.getByRole('complementary', { name: 'Restaurant filters' })
+    const cityGroup = within(filters).getByRole('group', { name: 'City' })
+    fireEvent.click(within(cityGroup).getByRole('button', { name: 'All cities' }))
 
     expect(screen.getByTestId('location')).toHaveTextContent('/restaurants?cuisine=Ghanaian')
   })

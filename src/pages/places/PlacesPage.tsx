@@ -9,14 +9,11 @@ import PlaceRail from '../../components/places/PlaceRail'
 import RegionCard from '../../components/places/RegionCard'
 import BrowseResultsHeader from '../../components/BrowseResultsHeader'
 import {
-  ActiveFilterChips,
   CatalogueDrawer,
   CatalogueEmpty,
   CatalogueError,
   CataloguePagination,
   CatalogueSearch,
-  Chip,
-  ChipRow,
   FilterGroup,
   FilterPill,
   FiltersToggle,
@@ -355,6 +352,18 @@ export default function PlacesPage() {
   // One filter panel, rendered in the desktop rail and the mobile drawer.
   const filterPanel = (
     <div className="cat-panel">
+      <FilterGroup legend="Collections">
+        {collectionOptions.map((option) => (
+          <FilterPill
+            key={option.key || 'all'}
+            active={section === option.key}
+            onClick={() => updateParam('section', option.key || null)}
+          >
+            {option.title}
+          </FilterPill>
+        ))}
+      </FilterGroup>
+
       <FilterGroup legend="Region">
         <FilterPill active={!region} onClick={() => updateParam('region', null)}>
           All regions
@@ -486,6 +495,10 @@ export default function PlacesPage() {
                   placeholder="Search a place or attraction"
                   label="Search places"
                 />
+                <FiltersToggle
+                  onClick={() => setFiltersOpen(true)}
+                  count={activeChips.length}
+                />
               </div>
 
               <div className="cat-layout">
@@ -502,28 +515,6 @@ export default function PlacesPage() {
                 </aside>
 
                 <div className="cat-main">
-                  <div className="cat-toolbar">
-                    <ChipRow label="Collections">
-                      {collectionOptions.map((option) => (
-                        <Chip
-                          key={option.key || 'all'}
-                          active={section === option.key}
-                          onClick={() => updateParam('section', option.key || null)}
-                        >
-                          {option.title}
-                        </Chip>
-                      ))}
-                    </ChipRow>
-                    <div className="cat-toolbar__actions">
-                      <FiltersToggle
-                        onClick={() => setFiltersOpen(true)}
-                        count={activeChips.length}
-                      />
-                    </div>
-                  </div>
-
-                  <ActiveFilterChips chips={activeChips} onClear={clearFilters} />
-
                   {isDirectoryLoading && results.length === 0 ? (
                     <PlacesResultsSkeleton />
                   ) : isDirectoryError && results.length === 0 ? (

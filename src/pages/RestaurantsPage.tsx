@@ -26,14 +26,11 @@ import SectionHeading from '../components/SectionHeading'
 import StarRating from '../components/StarRating'
 import BrowseResultsHeader from '../components/BrowseResultsHeader'
 import {
-  ActiveFilterChips,
   CatalogueDrawer,
   CatalogueEmpty,
   CatalogueError,
   CataloguePagination,
   CatalogueSkeletonGrid,
-  Chip,
-  ChipRow,
   FilterGroup,
   FilterPill,
   FiltersToggle,
@@ -1469,25 +1466,6 @@ function RestaurantResults() {
     resetLocation()
   }
 
-  const removeChip = (chip: ActiveChip) => {
-    if (chip.key === 'dietary') {
-      const remaining = dietary.filter((item) => item !== chip.value)
-      updateParams({ dietary: remaining.length ? remaining.join(',') : null })
-      return
-    }
-    if (chip.key === 'place') {
-      updateParams({ place: null, lat: null, lng: null, radiusKm: null })
-      resetLocation()
-      return
-    }
-    if (chip.key === 'city') {
-      updateParams({ city: null })
-      resetLocation()
-      return
-    }
-    updateParams({ [chip.key]: null })
-  }
-
   // A search field holds one scope. Applying a place replaces whatever text or
   // city scope was applied before, so "Search: accra" and "Near Accra" can no
   // longer stack as two chips for the same intent.
@@ -1587,6 +1565,18 @@ function RestaurantResults() {
   // rail and the mobile drawer. Same groups the old radio fieldsets had.
   const filterPanel = (
     <div className="cat-panel">
+      <FilterGroup legend="Sort by">
+        {SORTS.map((sort) => (
+          <FilterPill
+            key={sort.value}
+            active={(filters.sort ?? 'rating') === sort.value}
+            onClick={() => updateParams({ sort: sort.value })}
+          >
+            {sort.label}
+          </FilterPill>
+        ))}
+      </FilterGroup>
+
       <FilterGroup legend="City">
         <FilterPill active={!filters.city} onClick={chooseAllCities}>
           All cities
@@ -1724,6 +1714,11 @@ function RestaurantResults() {
             onApplyPlace={choosePlace}
             onClear={clearSearch}
           />
+          <FiltersToggle
+            onClick={() => setMobileFiltersOpen(true)}
+            count={chips.length}
+            open={mobileFiltersOpen}
+          />
         </div>
 
         <div className="cat-layout">
@@ -1740,37 +1735,6 @@ function RestaurantResults() {
           </aside>
 
           <section className="cat-main rh-results-results" aria-live="polite">
-            <div className="cat-toolbar">
-              <ChipRow label="Sort by">
-                {SORTS.map((sort) => (
-                  <Chip
-                    key={sort.value}
-                    active={(filters.sort ?? 'rating') === sort.value}
-                    onClick={() => updateParams({ sort: sort.value })}
-                  >
-                    {sort.label}
-                  </Chip>
-                ))}
-              </ChipRow>
-              <div className="cat-toolbar__actions">
-                <FiltersToggle
-                  onClick={() => setMobileFiltersOpen(true)}
-                  count={chips.length}
-                  open={mobileFiltersOpen}
-                />
-              </div>
-            </div>
-
-            <ActiveFilterChips
-              chips={chips.map((chip) => ({
-                key: `${chip.key}-${chip.value ?? chip.label}`,
-                label: chip.label,
-                remove: () => removeChip(chip),
-              }))}
-              onClear={clearFilters}
-              clearLabel="Clear all"
-            />
-
             {isPending && <CatalogueSkeletonGrid count={8} />}
 
             {isError && (
