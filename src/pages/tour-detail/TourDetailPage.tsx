@@ -271,12 +271,19 @@ export default function TourDetailPage() {
     // Synchronous (not rAF-throttled): iOS Safari pauses rAF during momentum
     // scrolling, which would delay the sticky title until the scroll stops.
     // Writes only happen when a boolean actually changes.
-    const STICKY_TOP = 64
+    // Matches `.tour-detail-tabs`'s CSS sticky offset: the navbar plus the
+    // preview banner when one is present.
+    const stickyTop = () => {
+      const rootStyle = getComputedStyle(document.documentElement)
+      const navbar = Number.parseFloat(rootStyle.getPropertyValue('--navbar-offset')) || 64
+      const banner = Number.parseFloat(rootStyle.getPropertyValue('--preview-banner-height')) || 0
+      return navbar + banner
+    }
     let lastShow = false
     let lastStuck = false
     const computeStickyState = () => {
       const tabs = document.querySelector<HTMLElement>('.tour-detail-tabs')
-      const tabsReached = tabs ? tabs.getBoundingClientRect().top <= STICKY_TOP + 1 : false
+      const tabsReached = tabs ? tabs.getBoundingClientRect().top <= stickyTop() + 1 : false
       if (tabsReached !== lastStuck) {
         lastStuck = tabsReached
         setTabsStuck(tabsReached)
@@ -288,7 +295,7 @@ export default function TourDetailPage() {
       if (window.innerWidth < 1024) {
         const header = document.querySelector<HTMLElement>('.tour-header-new')
         if (header) {
-          next = header.getBoundingClientRect().bottom <= STICKY_TOP + 1 && !tabsReached
+          next = header.getBoundingClientRect().bottom <= stickyTop() + 1 && !tabsReached
         }
       }
       if (next !== lastShow) {
@@ -518,7 +525,10 @@ export default function TourDetailPage() {
     // navbar offset), regardless of how far down the page was scrolled.
     const tabsHeight = tabsEl.offsetHeight
     const contentTop = contentEl.getBoundingClientRect().top + window.scrollY
-    window.scrollTo({ top: contentTop - tabsHeight - 64, behavior: 'smooth' })
+    const rootStyle = getComputedStyle(document.documentElement)
+    const navbar = Number.parseFloat(rootStyle.getPropertyValue('--navbar-offset')) || 64
+    const banner = Number.parseFloat(rootStyle.getPropertyValue('--preview-banner-height')) || 0
+    window.scrollTo({ top: contentTop - tabsHeight - navbar - banner, behavior: 'smooth' })
   }
 
   const handleTabChange = (tab: string) => {

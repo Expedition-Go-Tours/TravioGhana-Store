@@ -114,8 +114,11 @@ export default function TourQuickFacts({ items }: TourQuickFactsProps) {
     if (!el) return
     const tabsEl = document.querySelector<HTMLElement>('.tour-detail-tabs')
     const tabsHeight = tabsEl ? tabsEl.offsetHeight : 0
+    const rootStyle = getComputedStyle(document.documentElement)
+    const navbar = Number.parseFloat(rootStyle.getPropertyValue('--navbar-offset')) || 64
+    const banner = Number.parseFloat(rootStyle.getPropertyValue('--preview-banner-height')) || 0
     const top = el.getBoundingClientRect().top + window.scrollY
-    window.scrollTo({ top: Math.max(0, top - 64 - tabsHeight), behavior: 'smooth' })
+    window.scrollTo({ top: Math.max(0, top - navbar - banner - tabsHeight), behavior: 'smooth' })
   }
 
   const renderFacts = (): ReactNode =>

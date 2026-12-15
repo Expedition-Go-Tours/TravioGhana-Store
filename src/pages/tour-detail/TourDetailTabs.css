@@ -1,7 +1,7 @@
 .tour-detail-tabs {
   position: -webkit-sticky;
   position: sticky;
-  top: var(--navbar-offset, 64px);
+  top: calc(var(--navbar-offset, 64px) + var(--preview-banner-height, 0px));
   z-index: 20;
   /* Full-bleed bar: spans exactly the viewport regardless of how wide the
      parent grid track is, so the bar can never widen the page (negative
