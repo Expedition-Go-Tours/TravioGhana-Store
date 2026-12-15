@@ -15,7 +15,7 @@ import TravelEmptyAnimation from '../components/booking/TravelEmptyAnimation'
 import StayBookingCard from '../components/stays/StayBookingCard'
 import StaysEmptyState from '../components/dashboard/StaysEmptyState'
 import ToursStaysFilter, { type DashboardVertical } from '../components/dashboard/ToursStaysFilter'
-import { useMyStayBookings } from '../hooks/useMyStayBookings'
+import { countActiveStayBookings, useMyStayBookings } from '../hooks/useMyStayBookings'
 const BookingWorkspace = lazy(() => import('../components/booking/BookingWorkspace'))
 import { formatHeadingDate, toDateKey } from '../lib/bookingUi'
 import { calendarTodayKey, addDaysToKey, daysUntilKey } from '../lib/calendarDate'
@@ -141,7 +141,8 @@ export default function BookingHistory() {
   const navigate = useNavigate()
   const location = useLocation()
   const bookingId = searchParams.get('booking')
-  const vertical: DashboardVertical = searchParams.get('tab') === 'stays' && !bookingId
+  const stayTabActive = searchParams.get('tab') === 'stays'
+  const vertical: DashboardVertical = stayTabActive && !bookingId
     ? 'stays'
     : 'tours'
   const setVertical = (next: DashboardVertical) => {
@@ -181,14 +182,20 @@ export default function BookingHistory() {
   // so opening Bookings from any entry point (top tab, bottom bar, mobile
   // drawer, or the navbar icon) dismisses the badge once the list is visible.
   const { data: liveCount } = useMyBookingsCount('CONFIRMED,PENDING', !!user)
+  const stayLiveCount = countActiveStayBookings(stayBookings)
 
   // DashboardLayout keeps every visited pane mounted, so only persist the
   // seen-marker while this Bookings list is the pane actually on screen.
   useEffect(() => {
-    if (!user || liveCount == null) return
+    if (!user) return
     if (location.pathname !== '/dashboard/bookings') return
-    writeBookingsSeen(liveCount)
-  }, [user, liveCount, location.pathname])
+    if (stayTabActive) {
+      writeBookingsSeen(stayLiveCount, 'stays')
+      return
+    }
+    if (liveCount == null) return
+    writeBookingsSeen(liveCount, 'tours')
+  }, [user, liveCount, stayLiveCount, location.pathname, stayTabActive])
 
   // Banner stats
   const bannerStats = useMemo(() => {

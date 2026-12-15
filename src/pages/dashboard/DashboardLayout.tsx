@@ -17,6 +17,7 @@ import { toast } from "sonner";
 import { signOutUser, setAuthReturnTo } from "@/lib/auth";
 import { useAuthUser } from "@/hooks/useAuthUser";
 import { useChat } from "@/chat/ChatContext";
+import { dashboardTabTarget } from "@/lib/dashboardTabs";
 import VerifyEmailBanner from "@/components/account/VerifyEmailBanner";
 import logoSrc from "../../assets/TravioGhana_Logo.svg";
 import "../../components/booking/bookingTheme.css";
@@ -93,6 +94,7 @@ function ProfileDropdown({
   signingOut: boolean;
 }) {
   const navigate = useNavigate();
+  const location = useLocation();
   const user = useAuthUser();
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -175,7 +177,7 @@ function ProfileDropdown({
             className="dash-profile-item"
             onClick={() => {
               onClose();
-              navigate("/dashboard/settings");
+              navigate(dashboardTabTarget("/dashboard/settings", location.search));
             }}
           >
             <Settings size={16} strokeWidth={1.7} />
@@ -274,7 +276,7 @@ function TopBar() {
                 <button
                   key={item.path}
                   className={`dash-topbar-tab${active ? " active" : ""}`}
-                  onClick={() => navigate(item.path)}
+                  onClick={() => navigate(dashboardTabTarget(item.path, location.search))}
                   aria-current={active ? "page" : undefined}
                 >
                   {badge > 0 ? (
@@ -485,7 +487,7 @@ export default function DashboardLayout() {
             return (
               <motion.button
                 key={item.path}
-                onClick={() => navigate(item.path)}
+                onClick={() => navigate(dashboardTabTarget(item.path, location.search))}
                 className={`dash-bottom-tab${isActive ? " active" : ""}`}
                 aria-current={isActive ? "page" : undefined}
                 whileTap={{ scale: 0.88 }}

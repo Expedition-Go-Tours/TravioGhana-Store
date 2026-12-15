@@ -18,6 +18,8 @@ export type SubDrawerTab = 'updates'
 
 interface SubDrawerProps {
   tab: SubDrawerTab | null
+  /** Destination for the "view all updates" rows (preserves Stays context). */
+  updatesPath?: string
   onClose: () => void
   onNavigate: (path: string) => void
 }
@@ -44,7 +46,7 @@ function timeAgo(dateStr: string): string {
   return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
 }
 
-export default function MobileSubDrawer({ tab, onClose, onNavigate }: SubDrawerProps) {
+export default function MobileSubDrawer({ tab, updatesPath = '/dashboard/notifications', onClose, onNavigate }: SubDrawerProps) {
   const { t } = useTranslation()
   const [notifications, setNotifications] = useState<PreviewNotification[]>([])
   const [loading, setLoading] = useState(false)
@@ -136,7 +138,7 @@ export default function MobileSubDrawer({ tab, onClose, onNavigate }: SubDrawerP
                   <div
                     key={n.id}
                     className="nav-updates-preview"
-                    onClick={() => onNavigate('/dashboard/notifications')}
+                    onClick={() => onNavigate(updatesPath)}
                   >
                     <div className="nav-updates-preview-top">
                       {!n.read && <span className="nav-updates-dot" />}

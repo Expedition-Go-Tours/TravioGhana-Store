@@ -1,5 +1,5 @@
 ﻿import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { User, MapPin, Lock, Camera, CalendarDays, Heart, Star } from "lucide-react";
 import { getStoredAuthUser } from "@/lib/auth";
 import { useAuthUser } from "@/hooks/useAuthUser";
@@ -12,6 +12,8 @@ import userFallback from "@/assets/icons/User Circle.png";
 
 export default function SettingsPage() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const staysContext = searchParams.get("tab") === "stays" ? "?tab=stays" : "";
   const comingSoon = useComingSoon();
   const user = useAuthUser();
   const stored = getStoredAuthUser();
@@ -60,7 +62,7 @@ export default function SettingsPage() {
 
         <div className="grid grid-cols-3 gap-3 sm:gap-4 mt-5">
           <button
-            onClick={() => navigate("/dashboard/bookings")}
+            onClick={() => navigate(`/dashboard/bookings${staysContext}`)}
             className="bg-white/15 hover:bg-white/25 backdrop-blur-sm rounded-xl p-3.5 sm:p-4 text-left transition-colors cursor-pointer"
           >
             <CalendarDays size={20} className="text-white/80 mb-2" />
@@ -68,7 +70,7 @@ export default function SettingsPage() {
             <p className="text-[12px] sm:text-[13px] text-white/70 mt-1">Upcoming trips</p>
           </button>
           <button
-            onClick={() => navigate("/dashboard/wishlist")}
+            onClick={() => navigate(`/dashboard/wishlist${staysContext}`)}
             className="bg-white/15 hover:bg-white/25 backdrop-blur-sm rounded-xl p-3.5 sm:p-4 text-left transition-colors cursor-pointer"
           >
             <Heart size={20} className="text-white/80 mb-2" />
@@ -76,7 +78,7 @@ export default function SettingsPage() {
             <p className="text-[12px] sm:text-[13px] text-white/70 mt-1">Wishlist items</p>
           </button>
           <button
-            onClick={() => navigate("/dashboard/reviews")}
+            onClick={() => navigate(`/dashboard/reviews${staysContext}`)}
             className="bg-white/15 hover:bg-white/25 backdrop-blur-sm rounded-xl p-3.5 sm:p-4 text-left transition-colors cursor-pointer"
           >
             <Star size={20} className="text-white/80 mb-2" />

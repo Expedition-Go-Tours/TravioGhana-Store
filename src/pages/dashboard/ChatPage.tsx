@@ -77,9 +77,13 @@ export default function ChatPage() {
   const myUserId = user?.id || user?._id || user?.uid || user?.firebaseUid;
   const [searchParams, setSearchParams] = useSearchParams();
   const [mobileThread, setMobileThread] = useState(() => !!searchParams.get("conversation"));
-  const [vertical, setVertical] = useState<DashboardVertical>(() =>
-    searchParams.get("tab") === "stays" ? "stays" : "tours",
-  );
+  const vertical: DashboardVertical = searchParams.get("tab") === "stays" ? "stays" : "tours";
+  const setVertical = (next: DashboardVertical) => {
+    const params = new URLSearchParams(searchParams);
+    if (next === "stays") params.set("tab", "stays");
+    else params.delete("tab");
+    setSearchParams(params, { replace: true });
+  };
   const [searchQuery, setSearchQuery] = useState("");
   const [filter, setFilter] = useState<"all" | "unread">("all");
 
@@ -113,8 +117,10 @@ export default function ChatPage() {
       processedDeepLink.current = id;
       const stay = isStayConversation(match);
       chat.openConversation(id);
-      setSearchParams({}, { replace: true });
-      if (stay) window.setTimeout(() => setVertical("stays"), 0);
+      const next = new URLSearchParams(searchParams);
+      next.delete("conversation");
+      if (stay) next.set("tab", "stays");
+      setSearchParams(next, { replace: true });
     }
   }, [searchParams, chat, setSearchParams]);
 

@@ -22,6 +22,10 @@ const state = vi.hoisted(() => ({
   restaurantPlaces: [] as Array<Record<string, unknown>>,
   tourWishlistCount: 0,
   restaurantWishlistCount: 0,
+  placeWishlistCount: 0,
+  savedStayItems: [] as Array<{ id: string }>,
+  stayBookings: [] as Array<Record<string, unknown>>,
+  tourBookingsCount: 0,
   navigate: vi.fn(),
 }))
 
@@ -60,8 +64,25 @@ vi.mock('../lib/auth', () => ({
 }))
 
 vi.mock('../hooks/useExpeditionBookings', () => ({
-  useMyBookingsCount: () => ({ data: 0 }),
+  useMyBookingsCount: () => ({ data: state.tourBookingsCount }),
 }))
+
+vi.mock('../hooks/useSavedStays', () => ({
+  useSavedStays: () => ({
+    saved: state.savedStayItems.map((item) => item.id),
+    items: state.savedStayItems,
+    isSaved: () => false,
+    toggle: () => true,
+  }),
+}))
+
+vi.mock('../hooks/useMyStayBookings', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../hooks/useMyStayBookings')>()
+  return {
+    ...actual,
+    useMyStayBookings: () => ({ data: state.stayBookings }),
+  }
+})
 
 vi.mock('../contexts/CurrencyContext', () => ({
   useCurrency: () => ({ currency: { code: 'USD', symbol: '$' } }),
@@ -80,9 +101,10 @@ vi.mock('react-router-dom', async (importOriginal) => {
 
 vi.mock('../context/WishlistContext', () => ({
   useWishlist: () => ({
-    wishlistCount: state.tourWishlistCount + state.restaurantWishlistCount,
+    wishlistCount: state.tourWishlistCount + state.restaurantWishlistCount + state.placeWishlistCount,
     tourWishlistCount: state.tourWishlistCount,
     restaurantWishlistCount: state.restaurantWishlistCount,
+    placeWishlistCount: state.placeWishlistCount,
   }),
 }))
 
@@ -327,6 +349,8 @@ describe('Navbar wishlist entry', () => {
     state.approved = false
     state.tourWishlistCount = 3
     state.restaurantWishlistCount = 7
+    state.placeWishlistCount = 0
+    state.savedStayItems = []
     state.navigate.mockClear()
     window.localStorage.clear()
     cleanup()
@@ -358,6 +382,63 @@ describe('Navbar wishlist entry', () => {
     const container = renderNavbarAt('/tours')
 
     expect(wishlistLink(container).querySelector('.nav-icon-badge')).toBeNull()
+  })
+
+  it('shows the saved stays count and opens the stays tab from Stays pages', () => {
+    state.savedStayItems = [{ id: 'stay-1' }, { id: 'stay-2' }]
+    const container = renderNavbarAt('/stays/some-lodge')
+    const link = wishlistLink(container)
+
+    expect(link.querySelector('.nav-icon-badge')?.textContent).toBe('2')
+    fireEvent.click(link)
+    expect(state.navigate).toHaveBeenCalledWith('/dashboard/wishlist?tab=stays')
+  })
+})
+
+/**
+ * Dashboard icons are contextual to the Stays ecosystem too: tapping Bookings
+ * from a Stays page should open the Stays booking list, on both desktop and
+ * mobile, while the tours side keeps its existing destination.
+ */
+describe('Navbar bookings entry context', () => {
+  beforeEach(() => {
+    state.approved = false
+    state.tourBookingsCount = 0
+    state.stayBookings = []
+    state.navigate.mockClear()
+    window.localStorage.clear()
+    cleanup()
+  })
+
+  const desktopBookings = (container: HTMLElement) =>
+    container.querySelector('.nav-icons a[aria-label="nav.bookings"]') as HTMLAnchorElement
+  const mobileBookings = (container: HTMLElement) =>
+    container.querySelector('.nav-bookings-mobile') as HTMLAnchorElement
+
+  it('opens the Stays bookings tab from desktop and mobile icons on Stays pages', () => {
+    const container = renderNavbarAt('/stays/some-lodge')
+
+    fireEvent.click(desktopBookings(container))
+    expect(state.navigate).toHaveBeenCalledWith('/dashboard/bookings?tab=stays')
+    state.navigate.mockClear()
+
+    fireEvent.click(mobileBookings(container))
+    expect(state.navigate).toHaveBeenCalledWith('/dashboard/bookings?tab=stays')
+  })
+
+  it('keeps the tours bookings destination outside the Stays ecosystem', () => {
+    const container = renderNavbarAt('/tours')
+    fireEvent.click(desktopBookings(container))
+
+    expect(state.navigate).toHaveBeenCalledWith('/dashboard/bookings')
+  })
+
+  it('uses the active stay bookings count for the Stays badge', () => {
+    state.tourBookingsCount = 9
+    state.stayBookings = [{ status: 'Confirmed' }, { status: 'Pending' }, { status: 'Cancelled' }]
+    const container = renderNavbarAt('/stays')
+
+    expect(desktopBookings(container).querySelector('.nav-icon-badge')?.textContent).toBe('2')
   })
 })
 

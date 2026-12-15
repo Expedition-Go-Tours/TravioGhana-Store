@@ -12,13 +12,15 @@ import OptimizedImage from './shared/OptimizedImage'
 import logoSrc from '../assets/TravioGhana_Logo.svg'
 import userSrc from '../assets/icons/User Circle.png'
 import { subscribeToAuthState, signOutUser, getStoredAuthUser, type AuthUser } from '../lib/auth'
-import { readBookingsSeen, writeBookingsSeen } from '../lib/bookingsBadge'
+import { readBookingsSeen, writeBookingsSeen, type BookingsBadgeScope } from '../lib/bookingsBadge'
 import { shouldIdlePrefetch } from '../lib/perfProfile'
 import { prefetchPlacesHome, prefetchRestaurantHome, prefetchStaysHome, prefetchToursHome } from '../lib/prefetchVertical'
 import { prefetchSupportPages } from '../lib/prefetchSupport'
 import { useSupplierStatus } from '../hooks/useSupplierStatus'
 import { getSupplierPortalUrl } from '../lib/supplier'
 import { useMyBookingsCount } from '../hooks/useExpeditionBookings'
+import { countActiveStayBookings, useMyStayBookings } from '../hooks/useMyStayBookings'
+import { useSavedStays } from '../hooks/useSavedStays'
 import { useModalLock } from '../hooks/useModalLock'
 import { useWishlist } from '../context/WishlistContext'
 import { useLocationSearch } from '../context/LocationSearchContext'
@@ -175,6 +177,7 @@ export default function Navbar({ onOpenAuth }: NavbarProps) {
   const { t } = useTranslation()
   const { currency } = useCurrency()
   const { tourWishlistCount, restaurantWishlistCount, placeWishlistCount } = useWishlist()
+  const { items: savedStayItems } = useSavedStays()
   const { searchValue: navSearchValue, setSearchValue: setNavSearchValue } = useSearchInput()
   const [showNavDropdown, setShowNavDropdown] = useState(false)
   const [navHighlightedIndex, setNavHighlightedIndex] = useState(-1)
@@ -216,8 +219,16 @@ export default function Navbar({ onOpenAuth }: NavbarProps) {
   // The wishlist entry point is contextual to the storefront the traveller is
   // browsing: on the tours side it opens (and counts) saved tours, on the
   // restaurant side saved restaurants. The page's toggle can still switch.
-  const wishlistBadgeCount = isPlacesPath ? placeWishlistCount : isRestaurantsPath ? restaurantWishlistCount : tourWishlistCount
-  const wishlistHref = `/dashboard/wishlist?tab=${isPlacesPath ? 'places' : isRestaurantsPath ? 'restaurants' : 'tours'}`
+  const wishlistBadgeCount = isStaysPath
+    ? savedStayItems.length
+    : isPlacesPath
+      ? placeWishlistCount
+      : isRestaurantsPath
+        ? restaurantWishlistCount
+        : tourWishlistCount
+  const wishlistHref = isStaysPath
+    ? '/dashboard/wishlist?tab=stays'
+    : `/dashboard/wishlist?tab=${isPlacesPath ? 'places' : isRestaurantsPath ? 'restaurants' : 'tours'}`
   const restaurantSearch = useRestaurantSearch(isRestaurantsPath ? navSearchValue : '')
   const navRestaurantRows = useMemo<NavRestaurantRow[]>(() => {
     if (!isRestaurantsPath) return []
@@ -249,16 +260,26 @@ export default function Navbar({ onOpenAuth }: NavbarProps) {
   const { hasActiveSearch, setLocation, resetLocation } = useLocationSearch()
   const { clearContinuePlanning } = useContinuePlanning()
   const { profile: supplierProfile, isApproved } = useSupplierStatus()
-  // Counter of the user's confirmed bookings shown on the "Bookings" menu item.
-  const { data: bookingsCount = 0 } = useMyBookingsCount('CONFIRMED,PENDING', !!user)
+  // Counter of the user's active bookings shown on the "Bookings" menu item —
+  // contextual to the vertical being browsed, matching the wishlist badge.
+  const badgeScope: BookingsBadgeScope = isStaysPath ? 'stays' : 'tours'
+  const bookingsHref = isStaysPath ? '/dashboard/bookings?tab=stays' : '/dashboard/bookings'
+  const { data: tourBookingsCount = 0 } = useMyBookingsCount('CONFIRMED,PENDING', !!user && !isStaysPath)
+  const { data: stayBookings = [] } = useMyStayBookings(!!user && isStaysPath)
+  const bookingsCount = isStaysPath ? countActiveStayBookings(stayBookings) : tourBookingsCount
   // Bookings counter is dismissed once the user taps the Bookings item — it
-  // only comes back when the count grows beyond what was last seen.
-  const [bookingsSeen, setBookingsSeen] = useState(() => readBookingsSeen())
+  // only comes back when the count grows beyond what was last seen. Tours and
+  // Stays keep separate seen markers.
+  const [seenByScope, setSeenByScope] = useState<Record<BookingsBadgeScope, number>>(() => ({
+    tours: readBookingsSeen('tours'),
+    stays: readBookingsSeen('stays'),
+  }))
+  const bookingsSeen = seenByScope[badgeScope]
   const showBookingsBadge = bookingsCount > 0 && bookingsCount > bookingsSeen
   const markBookingsSeen = useCallback(() => {
-    setBookingsSeen(bookingsCount)
-    writeBookingsSeen(bookingsCount)
-  }, [bookingsCount])
+    setSeenByScope((prev) => ({ ...prev, [badgeScope]: bookingsCount }))
+    writeBookingsSeen(bookingsCount, badgeScope)
+  }, [bookingsCount, badgeScope])
 
   useEffect(() => {
     const unsub = subscribeToAuthState((u) => setUser(u))
@@ -1056,7 +1077,7 @@ export default function Navbar({ onOpenAuth }: NavbarProps) {
 
         <div className="nav-icons">
           {user && (
-            <a href="#" className="nav-icon-item" onClick={(e) => { e.preventDefault(); e.stopPropagation(); markBookingsSeen(); navigate('/dashboard/bookings') }} aria-label={t('nav.bookings')} onPointerEnter={prefetchDashboard} onFocus={prefetchDashboard}>
+            <a href="#" className="nav-icon-item" onClick={(e) => { e.preventDefault(); e.stopPropagation(); markBookingsSeen(); navigate(bookingsHref) }} aria-label={t('nav.bookings')} onPointerEnter={prefetchDashboard} onFocus={prefetchDashboard}>
               <span className="nav-icon-glyph">
                 <BookingsIcon size={22} />
                 {showBookingsBadge && <span className="nav-icon-badge">{bookingsCount}</span>}
@@ -1118,7 +1139,7 @@ export default function Navbar({ onOpenAuth }: NavbarProps) {
                           navigate('/contact-us')
                         }
                         if (link.key === 'AccountSettings') {
-                          navigate('/dashboard/settings')
+                          navigate(isStaysPath ? '/dashboard/settings?tab=stays' : '/dashboard/settings')
                         }
                       }}
                     >
@@ -1191,7 +1212,7 @@ export default function Navbar({ onOpenAuth }: NavbarProps) {
           </div>
         </div>
         {user && (
-          <a href="#" className="nav-bookings-mobile" onClick={(e) => { e.preventDefault(); e.stopPropagation(); markBookingsSeen(); navigate('/dashboard/bookings') }} aria-label={t('nav.bookings')} onPointerEnter={prefetchDashboard} onFocus={prefetchDashboard}>
+          <a href="#" className="nav-bookings-mobile" onClick={(e) => { e.preventDefault(); e.stopPropagation(); markBookingsSeen(); navigate(bookingsHref) }} aria-label={t('nav.bookings')} onPointerEnter={prefetchDashboard} onFocus={prefetchDashboard}>
             <span className="nav-icon-glyph">
               <BookingsIcon size={22} />
               {showBookingsBadge && <span className="nav-icon-badge">{bookingsCount}</span>}
@@ -1265,7 +1286,7 @@ export default function Navbar({ onOpenAuth }: NavbarProps) {
                 </div>
                 <button
                   className="nav-mobile-user-settings"
-                  onClick={() => { setMobileMenuOpen(false); navigate('/dashboard/settings') }}
+                  onClick={() => { setMobileMenuOpen(false); navigate(isStaysPath ? '/dashboard/settings?tab=stays' : '/dashboard/settings') }}
                   aria-label="Account Settings"
                 >
                   <Settings size={18} />
@@ -1400,6 +1421,7 @@ export default function Navbar({ onOpenAuth }: NavbarProps) {
 
       <MobileSubDrawer
         tab={subDrawerTab}
+        updatesPath={isStaysPath ? '/dashboard/notifications?tab=stays' : '/dashboard/notifications'}
         onClose={() => setSubDrawerTab(null)}
         onNavigate={(path) => {
           setSubDrawerTab(null)
