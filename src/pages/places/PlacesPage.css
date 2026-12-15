@@ -432,17 +432,25 @@
     gap: 6px;
   }
 
-  .places-page .cat-grid .place-card__name {
-    font-size: 13px;
-    line-height: 1.35;
+  /* Tours anatomy: location → title → chips → rating row. */
+  .places-page .cat-grid .place-card__head {
+    display: contents;
   }
 
   .places-page .cat-grid .place-card__place {
+    order: -1;
     margin-top: 0;
     font-size: 12px;
   }
 
+  .places-page .cat-grid .place-card__name {
+    order: 0;
+    font-size: 13px;
+    line-height: 1.35;
+  }
+
   .places-page .cat-grid .place-card__signature {
+    order: 1;
     font-size: 12px;
     margin-top: 0;
   }
@@ -453,6 +461,7 @@
   }
 
   .places-page .cat-grid .place-card__facts {
+    order: 1;
     margin-top: 0;
     gap: 4px 6px;
   }
@@ -467,7 +476,9 @@
   }
 
   .places-page .cat-grid .place-card__score {
-    font-size: 12px;
+    order: 2;
+    align-self: flex-start;
+    font-size: 13px;
   }
 
   .places-page .cat-grid .place-card__score-count {
