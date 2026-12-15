@@ -821,42 +821,6 @@ export default function PlaceDetailPage() {
                 <TourGrid tours={includingTours} />
               </section>
 
-              <NearbyExploreRail
-                title={`Places near ${place.name}`}
-                seeAll={{
-                  label: place.region ? `See all places in ${place.region}` : 'See all places in Ghana',
-                  to: place.region ? `/places?region=${encodeURIComponent(place.region)}` : '/places?view=all',
-                }}
-                loading={isLoading}
-                empty={nearbyPlaces.length === 0}
-              >
-                {nearbyPlaces.map((nearbyPlace, index) => (
-                  <PlaceCard
-                    key={nearbyPlace.slug || nearbyPlace.name}
-                    place={nearbyPlace}
-                    section="place-nearby"
-                    position={index}
-                  />
-                ))}
-              </NearbyExploreRail>
-              <NearbyExploreRail
-                title={`Restaurants near ${place.name}`}
-                seeAll={{
-                  label: place.town ? `See all restaurants in ${place.town}` : 'See all restaurants in Ghana',
-                  to: place.town ? `/restaurants?city=${encodeURIComponent(place.town)}` : '/restaurants?view=all',
-                }}
-                loading={placeRestaurantsQuery.isPending}
-                empty={placeRestaurants.length === 0}
-              >
-                {placeRestaurants.map((venue, index) => (
-                  <RestaurantCard
-                    key={venue.id}
-                    venue={venue}
-                    section="place-restaurants"
-                    position={index}
-                  />
-                ))}
-              </NearbyExploreRail>
 
               {(mapHref || visit?.address) && (
                 <section className="place-detail__section place-detail__location" id="place-location" aria-labelledby="place-location-title">
@@ -914,6 +878,43 @@ export default function PlaceDetailPage() {
               )}
 
               <PlaceReviewsSection slug={place.slug} />
+
+              <NearbyExploreRail
+                title={`Places near ${place.name}`}
+                seeAll={{
+                  label: place.region ? `See all places in ${place.region}` : 'See all places in Ghana',
+                  to: place.region ? `/places?region=${encodeURIComponent(place.region)}` : '/places?view=all',
+                }}
+                loading={isLoading}
+                empty={nearbyPlaces.length === 0}
+              >
+                {nearbyPlaces.map((nearbyPlace, index) => (
+                  <PlaceCard
+                    key={nearbyPlace.slug || nearbyPlace.name}
+                    place={nearbyPlace}
+                    section="place-nearby"
+                    position={index}
+                  />
+                ))}
+              </NearbyExploreRail>
+              <NearbyExploreRail
+                title={`Restaurants near ${place.name}`}
+                seeAll={{
+                  label: place.town ? `See all restaurants in ${place.town}` : 'See all restaurants in Ghana',
+                  to: place.town ? `/restaurants?city=${encodeURIComponent(place.town)}` : '/restaurants?view=all',
+                }}
+                loading={placeRestaurantsQuery.isPending}
+                empty={placeRestaurants.length === 0}
+              >
+                {placeRestaurants.map((venue, index) => (
+                  <RestaurantCard
+                    key={venue.id}
+                    venue={venue}
+                    section="place-restaurants"
+                    position={index}
+                  />
+                ))}
+              </NearbyExploreRail>
 
             </div>
             <aside className="place-detail__aside" aria-label="Plan your visit">
