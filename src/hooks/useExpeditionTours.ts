@@ -1404,7 +1404,7 @@ export function useAllExpeditionTours(opts?: { mood?: string; near?: string; pla
 }
 
 /**
- * "Tours Near You" — the same prompt-free nearby logic as the Places and
+ * "Experiences Near You" — the same prompt-free nearby logic as the Places and
  * Restaurants rails. The traveller's shared coordinates win when they exist;
  * otherwise the city their network address points at is used as a centroid.
  *

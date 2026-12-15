@@ -38,7 +38,7 @@ describe('ToursNearYouSection', () => {
       </MemoryRouter>,
     )
 
-    expect(screen.getByRole('heading', { name: 'Tours Near You' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Experiences Near You' })).toBeInTheDocument()
     expect(screen.getByText('Nearby Tour')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /View all/i })).toHaveAttribute(
       'href',
