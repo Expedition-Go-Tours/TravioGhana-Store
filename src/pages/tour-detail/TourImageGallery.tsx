@@ -10,6 +10,10 @@ interface TourImageGalleryProps {
   images: string[]
   title: string
   fallbackImage?: string
+  /** Anchor id for pages that link directly to the gallery section. */
+  id?: string
+  /** Page-specific accessible name for the gallery region. */
+  ariaLabel?: string
   /** History-aware back handler. Rendered as an overlay on the hero. */
   onBack?: () => void
   /** Hide the overlay back button (e.g. once the sticky bar has taken over). */
@@ -158,6 +162,8 @@ export default function TourImageGallery({
   images,
   title,
   fallbackImage,
+  id,
+  ariaLabel,
   onBack,
   hideBack,
   isSaved = false,
@@ -378,7 +384,13 @@ export default function TourImageGallery({
 
   return (
     <>
-      <div className="tour-image-gallery" ref={rootRef}>
+      <div
+        className="tour-image-gallery"
+        id={id}
+        ref={rootRef}
+        role={ariaLabel ? 'region' : undefined}
+        aria-label={ariaLabel}
+      >
         {/* Desktop / tablet mosaic — GetYourGuide ≥768px */}
         {columns.length > 0 && (
           <div className="tour-gallery-mosaic" data-testid="tour-gallery-mosaic">

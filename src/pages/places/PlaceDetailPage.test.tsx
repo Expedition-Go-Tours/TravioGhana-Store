@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { MemoryRouter } from 'react-router-dom'
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import PlaceDetailPage from './PlaceDetailPage'
 import type { PlaceDetail } from '../../hooks/usePlaces'
 
@@ -139,6 +139,27 @@ describe('PlaceDetailPage', () => {
     expect(screen.getByRole('link', { name: 'See options' })).toHaveAttribute('href', '#place-tours')
     expect(screen.getByRole('heading', { name: 'Good to know' })).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Frequently asked questions' })).toBeNull()
+  })
+
+  it('uses the same photo gallery component as tour detail', async () => {
+    mockDetail = {
+      ...detail,
+      place: {
+        ...detail.place,
+        heroImage: 'hero.jpg',
+        gallery: [
+          { url: 'forest.jpg', credit: 'Photographer', license: 'CC BY 4.0' },
+        ],
+      },
+    }
+    const { container } = renderPage()
+
+    expect(container.querySelector('.tour-image-gallery')).not.toBeNull()
+    expect(screen.getByRole('button', { name: 'View all 2 photos' })).toBeInTheDocument()
+    await waitFor(() => {
+      expect(screen.queryAllByTestId(/^tour-gallery-tile-\d+$/)).toHaveLength(2)
+    })
+    expect(screen.getByText(/Photos: Photographer/)).toBeInTheDocument()
   })
 
   it('shows one clean empty state when no tours are linked', () => {

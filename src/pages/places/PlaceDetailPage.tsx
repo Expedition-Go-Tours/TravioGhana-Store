@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState, type MouseEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import {
   ArrowLeft,
-  Camera,
   ChevronRight,
   Check,
   ExternalLink,
@@ -18,10 +17,9 @@ import Footer from '../../components/Footer'
 import PlaceCard, { PlaceTagChips } from '../../components/PlaceCard'
 import RestaurantCard from '../../components/RestaurantCard'
 import NearbyExploreRail from '../../components/NearbyExploreRail'
-import GalleryDialog from '../tour-detail/GalleryDialog'
+import TourImageGallery from '../tour-detail/TourImageGallery'
 import PlaceDetailSkeleton from '../../components/places/PlaceDetailSkeleton'
 import TourCard from '../../components/TourCard'
-import OptimizedImage from '../../components/shared/OptimizedImage'
 import NotFoundPage from '../NotFoundPage'
 import { usePlaceDetail, type PlaceDetail, type PlaceSummary } from '../../hooks/usePlaces'
 import { useAttractionTours, mapToTourCard } from '../../hooks/useHomepageSections'
@@ -31,7 +29,6 @@ import type { TourCardData } from '../../hooks/useExpeditionTours'
 import { recordRecentPlace } from '../../lib/placeHistory'
 import PlaceReviewsSection from '../../components/place-reviews/PlaceReviewsSection'
 import { scrollToSection } from '../../lib/scrollToTop'
-import { prefetchLightboxImages } from '../../lib/prefetchImages'
 import { parsePlaceHours, placeOpenStatus, usefulNotes } from '../../lib/placeVisitInfo'
 import { toPlaceWishlistItem, useOptionalWishlist } from '../../context/WishlistContext'
 import './PlaceDetailPage.css'
@@ -199,100 +196,47 @@ function PlaceGallery({
     return [...new Set(all)]
   }, [gallery, place.heroImage])
 
-  // Warm the viewer's full-size photos while idle: the first "next" click then
-  // paints from cache instead of starting a fresh CDN request.
-  useEffect(() => prefetchLightboxImages(images), [images])
-
-
-  const [galleryOpen, setGalleryOpen] = useState(false)
-  const [galleryIndex, setGalleryIndex] = useState(0)
+  const credits = useMemo(() => {
+    const seen = new Set<string>()
+    const lines: string[] = []
+    // The hero is not part of `gallery`, so its credit is added first. Every
+    // CC BY / CC BY-SA hero needs this line; without it the photo is unattributed.
+    const heroLabel = place.heroCredit
+      ? place.heroLicense
+        ? `${place.heroCredit} — ${place.heroLicense}`
+        : place.heroCredit
+      : null
+    if (heroLabel) {
+      seen.add(heroLabel)
+      lines.push(heroLabel)
+    }
+    for (const item of gallery) {
+      const credit = item.credit?.trim()
+      const license = item.license?.trim()
+      const label = credit && license ? `${credit} — ${license}` : credit || license
+      if (label && !seen.has(label)) {
+        seen.add(label)
+        lines.push(label)
+      }
+    }
+    return lines
+  }, [gallery, place.heroCredit, place.heroLicense])
 
   return (
     <>
-      <section
-        className={`rd-gallery${images.length === 1 ? ' rd-gallery--single' : ''}`}
-        aria-label={`Photos of ${place.name}`}
-      >
-        {images.length > 0 ? (
-          <>
-            <button
-              type="button"
-              className="rd-gallery__main"
-              onClick={() => {
-                setGalleryIndex(0)
-                setGalleryOpen(true)
-              }}
-              aria-label={`View all ${images.length} photos`}
-            >
-              <OptimizedImage
-                src={images[0]}
-                alt={`${place.name} photo 1`}
-                width={650}
-                height={400}
-                fit="crop"
-                sizes="(max-width: 900px) 92vw, 45vw"
-                priority
-                lqip
-              />
-              {images.length > 1 && (
-                <span className="rd-gallery__count" aria-hidden="true">
-                  <Camera size={19} strokeWidth={2} />
-                  {images.length}
-                </span>
-              )}
-            </button>
-            {images.length > 1 && (
-              <div className="rd-gallery__tiles">
-                {images.slice(1, 4).map((image, index) => (
-                  <button
-                    key={image}
-                    type="button"
-                    className="rd-gallery__tile"
-                    onClick={() => {
-                      setGalleryIndex(index + 1)
-                      setGalleryOpen(true)
-                    }}
-                    aria-label={`Open photo ${index + 2} of ${images.length}`}
-                  >
-                    <OptimizedImage
-                      src={image}
-                      alt=""
-                      width={220}
-                      height={160}
-                      fit="crop"
-                      sizes="(max-width: 900px) 30vw, 200px"
-                    />
-                    <span className="rd-gallery__tile-count">
-                      {index + 2} / {images.length}
-                    </span>
-                  </button>
-                ))}
-              </div>
-            )}
-            {images.length === 1 && (
-              <div className="rd-gallery__side">
-                <span className="rd-gallery__side-icon">
-                  <Camera size={19} aria-hidden="true" />
-                </span>
-                <strong>1 place photo</strong>
-                <p>This place is still building its photo library. More photos are added as we verify them.</p>
-              </div>
-            )}
-          </>
-        ) : (
-          <div className="rd-gallery__empty">Photos will be added when this place is verified.</div>
-        )}
-      </section>
-
-
-      <GalleryDialog
-        key={`${galleryOpen ? 'open' : 'closed'}-${galleryIndex}`}
-        open={galleryOpen}
-        onOpenChange={setGalleryOpen}
-        images={images}
-        initialIndex={galleryIndex}
-        fallbackImage={FALLBACK_IMAGE}
-      />
+      {images.length > 0 ? (
+        <TourImageGallery
+          images={images}
+          title={place.name}
+          fallbackImage={FALLBACK_IMAGE}
+          ariaLabel={`Photos of ${place.name}`}
+        />
+      ) : (
+        <div className="rd-gallery__empty">Photos will be added when this place is verified.</div>
+      )}
+      {credits.length > 0 && (
+        <p className="place-gallery__credits">Photos: {credits.join(' · ')}</p>
+      )}
     </>
   )
 }

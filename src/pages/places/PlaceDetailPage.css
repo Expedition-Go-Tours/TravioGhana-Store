@@ -263,6 +263,13 @@
 
 /* ── Gallery ──────────────────────────────────────────────────────────── */
 
+/* The place detail page uses the same gallery component as tour detail: the
+   desktop 68/32 mosaic, the phone page-per-swipe strip and the shared
+   lightbox. Only the surrounding spacing is page-specific. */
+.place-detail__main > .tour-image-gallery {
+  margin-bottom: 34px;
+}
+
 /* Gallery — copies the restaurant detail mosaic: one large hero plus up to
    three stacked tiles, opened in the shared lightbox. */
 .rd-gallery {
@@ -1234,7 +1241,7 @@
     justify-content: flex-start;
   }
 
-  .place-detail .rd-gallery {
+  .place-detail__main > .tour-image-gallery {
     order: 4;
     margin-bottom: 14px;
   }

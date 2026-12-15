@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import RestaurantDetailPage from './RestaurantDetailPage'
 import RestaurantReviewFormPage from './RestaurantReviewFormPage'
@@ -410,7 +410,7 @@ describe('RestaurantDetailPage', () => {
     expect(document.querySelector('.traveller-card .star-rating')).not.toBeNull()
   })
 
-  it('matches the TripAdvisor photo mosaic and opens the lightbox', async () => {
+  it('uses the exact tour photo mosaic and opens the lightbox', async () => {
     mocks.useRestaurantVenue.mockReturnValue({
       data: {
         ...venue,
@@ -422,13 +422,18 @@ describe('RestaurantDetailPage', () => {
       refetch: vi.fn(),
     })
 
-    renderAt('/restaurants/the-place', '/restaurants/:slug', <RestaurantDetailPage />)
+    const { container } = renderAt('/restaurants/the-place', '/restaurants/:slug', <RestaurantDetailPage />)
+
+    // Same component and geometry as tour detail: hero + three stacked tiles.
+    await waitFor(() => {
+      expect(screen.queryAllByTestId(/^tour-gallery-tile-\d+$/)).toHaveLength(4)
+    })
+    const columns = container.querySelectorAll('.tour-gallery-mosaic-column')
+    expect(columns).toHaveLength(2)
+    expect(columns[0].querySelectorAll('.tour-gallery-tile')).toHaveLength(1)
+    expect(columns[1].querySelectorAll('.tour-gallery-tile')).toHaveLength(3)
 
     const hero = screen.getByRole('button', { name: 'View all 5 photos' })
-    expect(hero.querySelector('.rd-gallery__count')).toHaveTextContent('5')
-    // Tour-detail mosaic: hero on the left, THREE stacked tiles on the right.
-    expect(screen.getAllByRole('button', { name: /^Open photo \d+ of 5$/ })).toHaveLength(3)
-
     fireEvent.click(hero)
     expect(await screen.findByRole('dialog')).toBeInTheDocument()
     expect(screen.getByText('1 / 5')).toBeInTheDocument()
