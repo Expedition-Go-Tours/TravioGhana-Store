@@ -410,7 +410,7 @@ describe('RestaurantDetailPage', () => {
     expect(document.querySelector('.traveller-card .star-rating')).not.toBeNull()
   })
 
-  it('matches the TripAdvisor photo mosaic and opens the lightbox', async () => {
+  it('uses the tour photo gallery mosaic and opens the lightbox', async () => {
     mocks.useRestaurantVenue.mockReturnValue({
       data: {
         ...venue,
@@ -424,12 +424,11 @@ describe('RestaurantDetailPage', () => {
 
     renderAt('/restaurants/the-place', '/restaurants/:slug', <RestaurantDetailPage />)
 
-    const hero = screen.getByRole('button', { name: 'View all 5 photos' })
-    expect(hero.querySelector('.rd-gallery__count')).toHaveTextContent('5')
+    expect(screen.getByTestId('tour-gallery-mosaic')).toBeInTheDocument()
     // Tour-detail mosaic: hero on the left, THREE stacked tiles on the right.
-    expect(screen.getAllByRole('button', { name: /^Open photo \d+ of 5$/ })).toHaveLength(3)
+    expect(screen.getAllByTestId(/^tour-gallery-tile-\d+$/)).toHaveLength(4)
 
-    fireEvent.click(hero)
+    fireEvent.click(screen.getByTestId('tour-gallery-tile-0'))
     expect(await screen.findByRole('dialog')).toBeInTheDocument()
     expect(screen.getByText('1 / 5')).toBeInTheDocument()
   })

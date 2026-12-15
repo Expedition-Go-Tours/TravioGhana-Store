@@ -10,7 +10,6 @@ import {
   ArrowUpRight,
   BadgeCheck,
   CalendarDays,
-  Camera,
   Car,
   Check,
   ChevronRight,
@@ -36,9 +35,8 @@ import {
 import { toast } from 'sonner'
 import SEO, { SITE_URL, buildItemListSchema } from '../../components/SEO'
 import Footer from '../../components/Footer'
-import { prefetchLightboxImages } from '../../lib/prefetchImages'
 import RestaurantDetailSkeleton from './RestaurantDetailSkeleton'
-import GalleryDialog from '../tour-detail/GalleryDialog'
+import TourImageGallery from '../tour-detail/TourImageGallery'
 import OptimizedImage from '../../components/shared/OptimizedImage'
 import RestaurantCard from '../../components/RestaurantCard'
 import PlaceCard from '../../components/PlaceCard'
@@ -223,8 +221,6 @@ export default function RestaurantDetailPage() {
   const recordedVenueSlug = useRef<string | null>(null)
   const reviewsQuery = useRestaurantVenueReviews(slug)
   const claimQuery = useMyRestaurantClaim(slug, Boolean(user))
-  const [galleryOpen, setGalleryOpen] = useState(false)
-  const [galleryIndex, setGalleryIndex] = useState(0)
   const [aboutOpen, setAboutOpen] = useState(false)
 
   useEffect(() => {
@@ -364,9 +360,6 @@ export default function RestaurantDetailPage() {
   const exploreTours = nearbyToursQuery.data ?? []
   const images = useMemo(() => (venue ? galleryImages(venue) : []), [venue])
 
-  // Warm the photo viewer while idle so "next" in full screen paints from
-  // cache, matching the tours gallery.
-  useEffect(() => prefetchLightboxImages(images), [images])
   const firstReviewsPage = reviewsQuery.data?.pages?.[0] ?? null
   const externalReviews = firstReviewsPage?.externalReviews ?? []
   const reviews = useMemo(
@@ -587,91 +580,21 @@ export default function RestaurantDetailPage() {
         <div className="rvd-layout">
           <div className="rvd-main-column">
             <section
-              className={`rd-gallery${images.length === 1 ? ' rd-gallery--single' : ''}`}
+              className="rvd-gallery"
               id="photos"
               aria-label={`Photos of ${venue.name}`}
             >
               {images.length > 0 ? (
-                <>
-                  <button
-                    type="button"
-                    className="rd-gallery__main"
-                    onClick={() => {
-                      setGalleryIndex(0)
-                      setGalleryOpen(true)
-                    }}
-                    aria-label={`View all ${images.length} photos`}
-                  >
-                    <OptimizedImage
-                      src={images[0]}
-                      alt={`${venue.name} photo 1`}
-                      width={650}
-                      height={400}
-                      fit="crop"
-                      sizes="(max-width: 900px) 92vw, 45vw"
-                      priority
-                      lqip
-                    />
-                    {images.length > 1 && (
-                      <span className="rd-gallery__count" aria-hidden="true">
-                        <Camera size={19} strokeWidth={2} />
-                        {images.length}
-                      </span>
-                    )}
-                  </button>
-                  {images.length > 1 && (
-                    <div className="rd-gallery__tiles">
-                      {images.slice(1, 4).map((image, index) => (
-                        <button
-                          key={image}
-                          type="button"
-                          className="rd-gallery__tile"
-                          onClick={() => {
-                            setGalleryIndex(index + 1)
-                            setGalleryOpen(true)
-                          }}
-                          aria-label={`Open photo ${index + 2} of ${images.length}`}
-                        >
-                          <OptimizedImage
-                            src={image}
-                            alt=""
-                            width={220}
-                            height={160}
-                            fit="crop"
-                            sizes="(max-width: 900px) 30vw, 200px"
-                          />
-                          <span className="rd-gallery__tile-count">
-                            {index + 2} / {images.length}
-                          </span>
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                  {images.length === 1 && (
-                    <div className="rd-gallery__side">
-                      <span className="rd-gallery__side-icon">
-                        <Camera size={19} aria-hidden="true" />
-                      </span>
-                      <strong>1 restaurant photo</strong>
-                      <p>
-                        This listing is still building its photo library. Add a shot from your visit and
-                        help the next diner see the room, the plate or the menu.
-                      </p>
-                      <Link to={`/restaurants/${venue.slug}/review`}>Add a photo with your review</Link>
-                    </div>
-                  )}
-                </>
+                <TourImageGallery
+                  images={images}
+                  title={venue.name}
+                  fallbackImage={images[0]}
+                  carouselLabel={`Photos of ${venue.name}`}
+                />
               ) : (
                 <div className="rd-gallery__empty">Photos will be added when the listing is verified.</div>
               )}
             </section>
-            <GalleryDialog
-              key={`${galleryOpen ? 'open' : 'closed'}-${galleryIndex}`}
-              open={galleryOpen}
-              onOpenChange={setGalleryOpen}
-              images={images}
-              initialIndex={galleryIndex}
-            />
 
             <nav className="rvd-anchor-nav" aria-label="Restaurant sections">
               {sectionIds.map((id) => {

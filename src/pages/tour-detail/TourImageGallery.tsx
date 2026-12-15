@@ -20,6 +20,8 @@ interface TourImageGalleryProps {
   onToggleSave?: () => void
   /** Mobile only: share the page (navigator.share with a clipboard fallback). */
   onShare?: () => void
+  /** Accessible label for the mobile photo carousel (defaults to Tour photos). */
+  carouselLabel?: string
 }
 
 type Size = { w: number; h: number }
@@ -163,6 +165,7 @@ export default function TourImageGallery({
   isSaved = false,
   onToggleSave,
   onShare,
+  carouselLabel,
 }: TourImageGalleryProps) {
   const { t } = useTranslation()
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null)
@@ -434,7 +437,7 @@ export default function TourImageGallery({
             onScroll={handleScroll}
             role="group"
             aria-roledescription="carousel"
-            aria-label={t('gallery.carouselLabel', { defaultValue: 'Tour photos' })}
+            aria-label={carouselLabel || t('gallery.carouselLabel', { defaultValue: 'Tour photos' })}
           >
             {pages.map((page, pageIndex) => (
               <div

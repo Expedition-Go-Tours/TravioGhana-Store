@@ -238,6 +238,15 @@ a.rvd-meta-item:hover {
   gap: 32px;
 }
 
+.rvd-gallery {
+  width: 100%;
+  min-width: 0;
+}
+
+.rvd-gallery .rd-gallery__empty {
+  border-radius: 12px;
+}
+
 .rvd-section {
   min-width: 0;
   scroll-margin-top: calc(64px + var(--preview-banner-height, 0px) + 66px);
@@ -1468,7 +1477,7 @@ a.rvd-meta-item:hover {
     order: 2;
   }
 
-  .rd-gallery {
+  .rvd-gallery {
     order: 3;
   }
 
