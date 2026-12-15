@@ -167,9 +167,7 @@
 /* The results grid follows the rail's column ladder — five, four, three, two —
    so a place card is the same object in a rail and in the results. The card
    scales its own type from its width, so no per-breakpoint overrides here. */
-.places-grid,
-.places-skeleton-cards,
-.places-skeleton-regions {
+.places-grid {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 16px;
@@ -180,25 +178,19 @@
 }
 
 @media (max-width: 1290px) {
-  .places-grid,
-  .places-skeleton-cards,
-  .places-skeleton-regions {
+  .places-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 
 @media (max-width: 1000px) {
-  .places-grid,
-  .places-skeleton-cards,
-  .places-skeleton-regions {
+  .places-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
 @media (max-width: 730px) {
-  .places-grid,
-  .places-skeleton-cards,
-  .places-skeleton-regions {
+  .places-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 14px;
   }
@@ -231,224 +223,32 @@
   font-size: 14px;
 }
 
-/* ── Results / empty / loading ────────────────────────────────────────── */
-
-.places-results {
-  margin-top: 6px;
-}
-
-.places-results__head {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 16px;
-}
-
-.places-results__head h2 {
-  margin: 0;
-  color: #0f172a;
-  font-size: clamp(20px, 2.4vw, 27px);
-  font-weight: 800;
-  letter-spacing: -0.01em;
-}
-
-.places-results__head p {
-  margin: 4px 0 0;
-  color: #64748b;
-  font-size: 13.5px;
-}
-
-/* Compact search on the results view — the big hero search is hidden once a
-   filter is active, so this keeps text search one field away. */
-.places-results__search {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  max-width: 460px;
-  margin-bottom: 14px;
-  padding: 6px 6px 6px 12px;
-  border: 1px solid #d8e0da;
-  border-radius: 999px;
-  background: #fff;
-}
-
-.places-results__search svg {
-  flex: 0 0 auto;
-  color: #64748b;
-}
-
-.places-results__search input {
-  flex: 1;
-  min-width: 0;
-  border: 0;
-  background: none;
-  color: #0f172a;
-  font: inherit;
-  font-size: 14px;
-  outline: none;
-}
-
-.places-results__search button {
-  flex: 0 0 auto;
-  padding: 8px 16px;
-  border: 0;
-  border-radius: 999px;
-  background: var(--bv-forest, #065f46);
-  color: #fff;
-  cursor: pointer;
-  font-size: 12.5px;
-  font-weight: 800;
-}
-
-.places-results__search button:hover {
-  background: var(--bv-forest-ink, #0b2e22);
-}
-
-.places-filters {
-  position: sticky;
-  top: calc(64px + var(--preview-banner-height, 0px));
-  z-index: 20;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px 16px;
-  margin: 0 0 22px;
-  padding: 12px 0;
-  background: #fff;
-}
-
-.places-filter {
-  display: inline-flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 150px;
-  color: #475467;
-  font-family: 'DM Sans', sans-serif;
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.places-filter select {
-  min-height: 38px;
-  padding: 8px 30px 8px 12px;
-  border: 1px solid #d7ded9;
-  border-radius: 10px;
-  background: #fff;
-  color: #1d2939;
-  cursor: pointer;
-  font-family: inherit;
-  font-size: 13.5px;
-}
-
-.places-pagination {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 16px;
-  margin: 30px 0 10px;
-  color: #475467;
-  font-family: 'DM Sans', sans-serif;
-  font-size: 13.5px;
-  font-weight: 600;
-}
-
-.places-pagination button {
-  padding: 9px 18px;
-  border: 1px solid #d7ded9;
-  border-radius: 999px;
-  background: #fff;
-  color: #1d2939;
-  cursor: pointer;
-  font-family: inherit;
-  font-size: 13px;
-  font-weight: 700;
-}
-
-.places-pagination button:hover:not(:disabled) {
-  border-color: #15803d;
-  color: #15803d;
-}
-
-.places-pagination button:disabled {
-  cursor: default;
-  opacity: 0.45;
-}
-
-.places-results__clear {
-  flex: 0 0 auto;
-  padding: 8px 14px;
-  border: 1px solid #d7ded9;
-  border-radius: 999px;
-  background: #fff;
-  color: #344054;
-  cursor: pointer;
-  font-family: inherit;
-  font-size: 12.5px;
-  font-weight: 700;
-}
-
-.places-results__clear:hover {
-  border-color: #15803d;
-  color: #15803d;
-}
-
-.places-empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  margin: 24px auto;
-  max-width: 520px;
-  padding: 40px 24px;
-  border: 1px dashed #d7ded9;
-  border-radius: 18px;
-  background: #fff;
-  text-align: center;
-}
-
-.places-empty svg {
-  color: #15803d;
-}
-
-.places-empty h3 {
-  margin: 4px 0 0;
-  color: #0f172a;
-  font-size: 18px;
-  font-weight: 800;
-}
-
-.places-empty p {
-  margin: 0;
-  color: #64748b;
-  font-size: 14px;
-  line-height: 1.5;
-}
-
-.places-empty button,
-.places-empty a {
-  margin-top: 8px;
-  padding: 9px 16px;
-  border: 0;
-  border-radius: 999px;
-  background: #15803d;
-  color: #fff;
-  cursor: pointer;
-  font-family: inherit;
-  font-size: 13px;
-  font-weight: 700;
-  text-decoration: none;
-}
-
 /* ── Skeletons ───────────────────────────────────────────────────────────
    Each loading state mirrors the layout it replaces (region strip, rail rows,
    horizontal result rows) so the page never reflows when data lands. */
+/* ── Loading states ───────────────────────────────────────────────────────
+   Every block stands in for a specific row of the loaded page at that row's
+   own size — the card's photo ratio on both widths, its text rows, the rail's
+   own column ladder — so nothing moves when the data lands. */
+
 .places-skeleton-card__media,
 .places-skeleton-line,
 .places-skeleton-region,
-.places-skeleton-heading {
+.places-skeleton-heading,
+.places-skeleton-arrow {
   background: linear-gradient(100deg, #eef2ef 20%, #f7faf8 40%, #eef2ef 60%);
   background-size: 200% 100%;
   animation: places-shimmer 1.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .places-skeleton-card__media,
+  .places-skeleton-line,
+  .places-skeleton-region,
+  .places-skeleton-heading,
+  .places-skeleton-arrow {
+    animation: none;
+  }
 }
 
 .places-skeleton-card {
@@ -459,7 +259,8 @@
 }
 
 .places-skeleton-card__media {
-  /* Same portrait ratio as the card photo, so nothing jumps on load. */
+  /* The card photo's ratio: 1.205 on the desktop card and 1.45 on a phone,
+     where the crop widens to leave the text visible in one glance. */
   aspect-ratio: 1.205;
   border-radius: 16px;
 }
@@ -467,10 +268,9 @@
 .places-skeleton-card__body {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 14px 0 18px;
-  /* Loaded card text block: two title lines, the location row, the signature
-     row and the ruled footer. */
+  padding: 12px 2px 0;
+  /* The loaded card's text block: two title lines, the place row, the
+     signature row and the ruled footer. */
   min-height: 132px;
 }
 
@@ -479,80 +279,90 @@
   border-radius: 6px;
 }
 
-.places-skeleton-line--xs { width: 38%; }
-.places-skeleton-line--md { width: 62%; }
-.places-skeleton-line--lg { width: 85%; height: 15px; }
-.places-skeleton-line--pill { width: 46%; height: 20px; border-radius: 999px; }
+/* Each bar sits where the row it replaces sits: the title (clamped to two
+   lines), the place line, the signature line. */
+.places-skeleton-line--title {
+  width: 88%;
+  height: 15px;
+}
 
-.places-home__skeleton {
+.places-skeleton-line--title-2 {
+  width: 54%;
+  margin-bottom: 5px;
+}
+
+.places-skeleton-line--place {
+  width: 38%;
+  margin-top: 4px;
+}
+
+.places-skeleton-line--signature {
+  width: 62%;
+  margin-top: 7px;
+}
+
+.places-skeleton-card__foot {
   display: flex;
-  flex-direction: column;
-  gap: 34px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.places-skeleton-line--pill {
+  width: 32%;
+  height: 20px;
+  border-radius: 999px;
+}
+
+.places-skeleton-line--viewall {
+  width: 62px;
+  height: 14px;
+}
+
+.places-skeleton-arrow {
+  width: 36px;
+  height: 36px;
+  border: 1px solid #e5e4e7;
+  border-radius: 50%;
+}
+
+/* The rails carry their own 45px vertical rhythm (see .place-rail), so the
+   sections sit exactly where the loaded ones will. */
+.places-home__skeleton {
   margin-top: 10px;
 }
 
 .places-skeleton-rail {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 20px;
+}
+
+.places-skeleton-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.places-skeleton-head__actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
 
 .places-skeleton-heading {
+  /* The section title's own box (26px type at 1.15 line-height). */
   width: 260px;
-  height: 22px;
+  height: 30px;
   border-radius: 8px;
 }
 
 .places-skeleton-region {
-  height: 190px;
-  border-radius: 16px;
-}
-
-/* Results grid keeps the previous page visible while the next one loads. */
-.places-grid--stale {
-  opacity: 0.55;
-  transition: opacity 0.18s ease;
-  pointer-events: none;
-}
-
-.places-error {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
-  padding: 24px;
-  border: 1px solid #f0d9d9;
-  border-radius: 16px;
-  background: #fff;
-}
-
-.places-error h3 {
-  margin: 0;
-  color: #0f172a;
-  font-size: 18px;
-  font-weight: 800;
-}
-
-.places-error p {
-  margin: 0;
-  color: #64748b;
-  font-size: 13.5px;
-}
-
-.places-error button {
-  margin-top: 8px;
-  padding: 9px 16px;
-  border: 0;
-  border-radius: 999px;
-  background: var(--bv-forest, #065f46);
-  color: #fff;
-  cursor: pointer;
-  font-size: 13px;
-  font-weight: 800;
-}
-
-.places-error button:hover {
-  background: var(--bv-forest-ink, #0b2e22);
+  /* The region tile's ratio, so the strip is the height the tiles will be. */
+  aspect-ratio: 1.42;
+  border-radius: 17px;
 }
 
 @keyframes places-shimmer {
@@ -566,80 +376,15 @@
     padding-right: 16px;
   }
 
-  .places-results__head,
+  /* Same crop as the card photo, which widens on phones. */
+  .places-skeleton-card__media {
+    aspect-ratio: 1.45;
+  }
+
   .places-all__head {
     align-items: flex-start;
     flex-direction: column;
     gap: 10px;
-  }
-}
-
-/* ── Phone results: compact, swipeable filter strip ───────────────────────
-   The stacked labelled selects ate ~244px of a phone screen. On phones the
-   filters become one horizontal strip of value pills (labels stay for screen
-   readers) pinned under the navbar, and the heading keeps Clear filters on
-   the same line. */
-@media (max-width: 640px) {
-  .places-results__head {
-    flex-direction: row;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 12px;
-  }
-
-  .places-results__head > div {
-    min-width: 0;
-  }
-
-  .places-results__head h2 {
-    font-size: 21px;
-    line-height: 1.2;
-  }
-
-  .places-results__clear {
-    flex: 0 0 auto;
-    padding: 6px 12px;
-    font-size: 12px;
-  }
-
-  .places-filters {
-    flex-wrap: nowrap;
-    gap: 8px;
-    margin: 0 -16px 16px;
-    padding: 10px 16px;
-    overflow-x: auto;
-    overscroll-behavior-inline: contain;
-    scroll-padding-inline: 16px;
-    scrollbar-width: none;
-    border-bottom: 1px solid #eef2ef;
-  }
-
-  .places-filters::-webkit-scrollbar {
-    display: none;
-  }
-
-  .places-filter {
-    flex: 0 0 auto;
-    min-width: 0;
-    flex-direction: row;
-    align-items: center;
-  }
-
-  /* Keep the field label for assistive tech without spending a row on it. */
-  .places-filter > span {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-
-  .places-filter select {
-    min-height: 40px;
-    padding: 8px 30px 8px 14px;
-    border-radius: 999px;
-    font-size: 13px;
   }
 }
 

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import VerticalShell from '../../components/VerticalShell'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import PlacesPage from './PlacesPage'
 import type { PlaceHomeCard, PlacesHomeData } from '../../hooks/usePlaces'
 
@@ -96,11 +96,17 @@ vi.mock('../../hooks/usePlaces', () => ({
   usePlacesDirectory: () => ({ ...mockDirectoryState, refetch: refetchDirectory }),
 }))
 
-// The traveller's saved position. `null` is the default browser: location
-// sharing is opt-in, so most visits start without a fix.
-let mockCoords: { lat: number; lng: number } | null = null
-vi.mock('../../hooks/useStoredCoordinates', () => ({
-  useStoredCoordinates: () => mockCoords,
+// Where the "Nearby" sections measure from: the traveller's shared position
+// when there is one, otherwise a city auto-detected from their network. There
+// is no location button and no city picker to mock: the row fills itself.
+let mockNearby: {
+  city: string
+  nearMe: boolean
+  position: { lat: number; lng: number }
+}
+vi.mock('../../hooks/useNearbyPlace', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../hooks/useNearbyPlace')>()),
+  useNearbyPlace: () => mockNearby,
 }))
 
 function renderPage(path = '/places') {
@@ -117,7 +123,12 @@ function renderPage(path = '/places') {
 
 describe('PlacesPage', () => {
   beforeEach(() => {
-    mockCoords = null
+    window.scrollTo = vi.fn()
+    mockNearby = {
+      city: 'Accra',
+      nearMe: false,
+      position: { lat: 5.6037, lng: -0.187 },
+    }
     mockHomeState = { data: home, isLoading: false, isError: false }
     mockDirectoryState = {
       data: { rows: directory, total: directory.length, page: 1, pages: 2 },
@@ -133,14 +144,14 @@ describe('PlacesPage', () => {
     renderPage()
 
     const headings = Array.from(document.querySelectorAll('.places-page__inner h2')).map(
-      (h) => h.textContent,
+      (heading) => heading.textContent,
     )
-    // Region tiles lead, then the 20 discovery rails, exactly as ordered.
-    // Without a position the Nearby slot is the location prompt, which keeps
-    // the same heading and therefore the same order.
+    // Region tiles lead, then the 20 discovery rails, exactly as ordered —
+    // Nearby included, because the row fills itself from a city or a position.
     expect(headings).toEqual([
+      'Places Nearby',
       'Explore Ghana by Region',
-      ...rails.map((rail) => rail.title),
+      ...rails.filter((rail) => rail.key !== 'nearby').map((rail) => rail.title),
     ])
   })
 
@@ -161,7 +172,7 @@ describe('PlacesPage', () => {
     mockDirectoryState = { data: undefined, isLoading: true, isFetching: true, isError: false }
     renderPage('/places?q=kakum')
 
-    expect(document.querySelector('.places-results__skeleton')).not.toBeNull()
+    expect(document.querySelector('.cat-skeleton-grid')).not.toBeNull()
     expect(screen.queryByText(/No places match/)).toBeNull()
     expect(screen.getByText('Searching…')).toBeInTheDocument()
   })
@@ -179,7 +190,7 @@ describe('PlacesPage', () => {
     mockDirectoryState = { ...mockDirectoryState, isFetching: true }
     renderPage('/places?q=cape')
 
-    expect(document.querySelector('.places-grid--stale')).not.toBeNull()
+    expect(document.querySelector('.cat-grid--stale')).not.toBeNull()
     expect(screen.getByRole('heading', { name: 'Cape Coast Castle' })).toBeInTheDocument()
   })
 
@@ -188,6 +199,25 @@ describe('PlacesPage', () => {
     renderPage()
 
     expect(document.querySelector('.places-home__skeleton')).not.toBeNull()
+  })
+
+  it('stands the skeleton in for the rows it replaces', () => {
+    mockHomeState = { data: undefined, isLoading: true, isError: false }
+    renderPage()
+
+    // The section rows are rails, in the rails' own column ladder — so nothing
+    // moves when the data lands.
+    const tracks = document.querySelectorAll('.places-home__skeleton .place-rail__track')
+    expect(tracks.length).toBe(3)
+    // Each placeholder card carries the real card's rows: two title lines, the
+    // place row, the signature row and the ruled footer.
+    const card = document.querySelector('.places-skeleton-card')
+    expect(card?.querySelectorAll('.places-skeleton-line--title').length).toBe(2)
+    expect(card?.querySelector('.places-skeleton-line--place')).not.toBeNull()
+    expect(card?.querySelector('.places-skeleton-line--signature')).not.toBeNull()
+    expect(card?.querySelectorAll('.places-skeleton-card__foot .places-skeleton-line--pill').length).toBe(2)
+    // The region strip is tile-shaped, not a fixed-height block.
+    expect(document.querySelector('.places-skeleton-region')).not.toBeNull()
   })
 
   it('renders every rail with the places card, linking to the place page', () => {
@@ -209,7 +239,7 @@ describe('PlacesPage', () => {
     expect(heading.closest('.section-heading--places')).not.toBeNull()
   })
 
-  it('shows a Tripadvisor score in the card footer when the API supplies one', () => {
+  it('shows a Tripadvisor score beside the place name when the API supplies one', () => {
     mockHomeState = {
       data: {
         ...home,
@@ -233,37 +263,83 @@ describe('PlacesPage', () => {
     expect(score?.getAttribute('aria-label')).toContain('Tripadvisor')
   })
 
-  it('asks for a position instead of showing a national list under "Nearby"', () => {
+  it('fills "Places Nearby" without asking — there is no location button', () => {
     renderPage()
 
     expect(screen.getByRole('heading', { name: 'Places Nearby' })).toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: /Nearby Place/ })).toBeNull()
-    expect(screen.getByText(/Turn on location to fill this row/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Nearby Place/ })).toBeInTheDocument()
+    // No picker and nothing to click to "allow" anything: the row measures
+    // from the position the network address resolved to.
+    expect(screen.queryByRole('combobox', { name: 'Showing' })).toBeNull()
+    expect(screen.queryByRole('button', { name: /location/i })).toBeNull()
+    expect(screen.queryByText(/Turn on location/)).toBeNull()
   })
 
-  it('renders the Nearby rail with a real position', () => {
-    mockCoords = { lat: 5.6037, lng: -0.187 }
-    renderPage()
-
-    const nearby = screen.getByRole('link', { name: /Nearby Place/ })
-    expect(nearby).toHaveAttribute('href', '/places/nearby-place')
-    expect(nearby.closest('.place-card')).not.toBeNull()
-    expect(screen.queryByText(/Turn on location to fill this row/)).toBeNull()
-  })
-
-  it('asks for a position when Nearby is opened from the sort menu', () => {
+  it('lists the ranked places when Nearby is opened from the sort menu', () => {
     renderPage('/places?section=nearby')
 
     expect(screen.getByRole('heading', { name: 'Places Nearby' })).toBeInTheDocument()
-    expect(screen.getByText(/Turn on location to fill this row/)).toBeInTheDocument()
-    expect(screen.getByText('Turn on location to sort by distance')).toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: /Cape Coast Castle/ })).toBeNull()
+    expect(screen.getByText(/Showing 1–2 of 2 places/)).toBeInTheDocument()
+    expect(screen.queryByText(/Turn on location/)).toBeNull()
   })
 
   it('links region tiles to their filtered views', () => {
     renderPage()
 
     expect(screen.getByRole('link', { name: /Central.*places/ })).toHaveAttribute('href', '/places?region=Central')
+  })
+
+  it('opens the full region sidebar from View All, filters and navigates', async () => {
+    mockHomeState = {
+      data: {
+        ...home,
+        regions: [
+          ...home.regions,
+          {
+            name: 'Ashanti',
+            count: 12,
+            tourCount: 5,
+            image: null,
+            slug: 'kumasi',
+            topPlace: 'Manhyia Palace',
+            topPlaces: ['Manhyia Palace', 'Kumasi Fort'],
+          },
+        ],
+      },
+      isLoading: false,
+      isError: false,
+    }
+    renderPage()
+
+    const regionSection = screen.getByRole('heading', { name: 'Explore Ghana by Region' }).closest('section')
+    if (!regionSection) throw new Error('No region rail section')
+    fireEvent.click(within(regionSection).getByRole('button', { name: 'View All' }))
+
+    const dialog = screen.getByRole('dialog', { name: 'Explore Ghana by Region' })
+    expect(within(dialog).getByRole('button', { name: /Central/ })).toBeInTheDocument()
+    expect(within(dialog).getByRole('button', { name: /Ashanti/ })).toBeInTheDocument()
+    expect(within(dialog).getByText('Cape Coast Castle · Kakum National Park')).toBeInTheDocument()
+    expect(within(dialog).getByText('Manhyia Palace · Kumasi Fort')).toBeInTheDocument()
+
+    fireEvent.change(within(dialog).getByRole('textbox', { name: 'Search regions or places...' }), {
+      target: { value: 'manhyia' },
+    })
+    expect(within(dialog).getByRole('button', { name: /Ashanti/ })).toBeInTheDocument()
+    expect(within(dialog).queryByRole('button', { name: /Central/ })).not.toBeInTheDocument()
+
+    fireEvent.keyDown(document, { key: 'Escape' })
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+
+    fireEvent.click(within(regionSection).getByRole('button', { name: 'View All' }))
+    const reopened = screen.getByRole('dialog', { name: 'Explore Ghana by Region' })
+    fireEvent.click(within(reopened).getByRole('button', { name: /Ashanti/ }))
+
+    expect(screen.getByRole('heading', { name: 'Places in Ashanti' })).toBeInTheDocument()
+    const filters = screen.getByRole('complementary', { name: 'Place filters' })
+    expect(within(filters).getByRole('button', { name: 'Ashanti' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
   })
 
   it('renders region tiles with a count pill and place names, not a "Top:" label', () => {
@@ -273,6 +349,90 @@ describe('PlacesPage', () => {
     expect(tile.textContent).toContain('4 places')
     expect(tile.textContent).toContain('Cape Coast Castle · Kakum National Park')
     expect(tile.textContent).not.toContain('Top:')
+  })
+
+  it('renders the all-places results view with the browse header', () => {
+    renderPage('/places?view=all')
+
+    expect(screen.queryByTestId('hero')).toBeNull()
+    expect(screen.getByRole('heading', { name: 'Places in Ghana' })).toBeInTheDocument()
+    expect(document.querySelector('.cat-results')).not.toBeNull()
+    expect(screen.getByRole('navigation', { name: 'Breadcrumb' })).toHaveTextContent('Home/Places')
+    expect(screen.getByRole('link', { name: 'Tours & Activities' })).toHaveAttribute('href', '/tours')
+    expect(screen.getByRole('link', { name: 'Places' })).toHaveAttribute('href', '/places?view=all')
+    expect(screen.getByRole('link', { name: 'Restaurants' })).toHaveAttribute('href', '/restaurants?view=all')
+    expect(screen.queryByRole('button', { name: 'Clear filters' })).toBeNull()
+  })
+
+  it('keeps the browse view when filters are applied and then cleared', () => {
+    renderPage('/places?view=all')
+
+    const filters = screen.getByRole('complementary', { name: 'Place filters' })
+    fireEvent.click(within(filters).getByRole('button', { name: 'Central' }))
+    expect(screen.getByRole('heading', { name: 'Places in Central' })).toBeInTheDocument()
+    expect(within(filters).getByRole('button', { name: 'Central' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    expect(screen.getByRole('button', { name: 'Remove Central filter' })).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
+    expect(screen.getByRole('heading', { name: 'Places in Ghana' })).toBeInTheDocument()
+    expect(document.querySelector('.cat-results')).not.toBeNull()
+  })
+
+  it('opens the mobile filter drawer, applies filters and closes on Escape', async () => {
+    renderPage('/places?view=all')
+
+    fireEvent.click(screen.getByRole('button', { name: /^Filters/ }))
+    const dialog = screen.getByRole('dialog', { name: 'Filters' })
+    expect(within(dialog).getByRole('group', { name: 'Region' })).toBeInTheDocument()
+    expect(within(dialog).getByRole('group', { name: 'Type' })).toBeInTheDocument()
+    expect(within(dialog).getByRole('group', { name: 'Rating' })).toBeInTheDocument()
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Central' }))
+    expect(screen.getByRole('heading', { name: 'Places in Central' })).toBeInTheDocument()
+    expect(within(dialog).getByRole('button', { name: /Show 2 places/ })).toBeInTheDocument()
+
+    fireEvent.keyDown(document, { key: 'Escape' })
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  })
+
+  it('renders result cards with category and tour count, without the description', () => {
+    mockDirectoryState = {
+      ...mockDirectoryState,
+      data: {
+        rows: [
+          {
+            ...card('Cape Coast Castle', 'cape-coast-castle'),
+            about: 'A UNESCO site on the Atlantic coast with a difficult history.',
+          },
+          card('Kakum National Park', 'kakum-national-park'),
+        ],
+        total: 2,
+        page: 1,
+        pages: 1,
+      },
+    }
+    renderPage('/places?view=all')
+
+    expect(screen.getAllByText('Nature & Wildlife').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('2 tours').length).toBeGreaterThan(0)
+    // The about blurb was dropped from the view-all result cards.
+    expect(
+      screen.queryByText('A UNESCO site on the Atlantic coast with a difficult history.'),
+    ).toBeNull()
+  })
+
+  it('navigates numbered pagination pages and returns focus to the heading', () => {
+    window.scrollTo = vi.fn()
+    renderPage('/places?view=all')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Page 2' }))
+
+    expect(screen.getByRole('heading', { name: 'Places in Ghana' })).toHaveFocus()
+    expect(screen.getByRole('button', { name: 'Page 2' })).toHaveAttribute('aria-current', 'page')
+    expect(window.scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'smooth' })
   })
 
   it('shows the mood-section filtered results with the mood label', () => {
@@ -290,45 +450,51 @@ describe('PlacesPage', () => {
     expect(screen.getByRole('link', { name: /Cape Coast Castle/ })).toHaveAttribute('href', '/places/cape-coast-castle')
 
     fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
-    expect(screen.getByRole('heading', { name: 'Top Attractions in Ghana' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Places in Ghana' })).toBeInTheDocument()
   })
 
   it('resolves a section key whatever case the link was written in', () => {
     renderPage('/places?section=topattractions')
 
     expect(screen.getByRole('heading', { name: 'Top Attractions in Ghana' })).toBeInTheDocument()
-    expect(screen.getByRole('combobox', { name: 'Sort' })).toHaveValue('topAttractions')
+    const collections = screen.getByRole('group', { name: 'Collections' })
+    expect(within(collections).getByRole('button', { name: 'Top Attractions in Ghana' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
   })
 
-  it('lists the sections in the sort menu', () => {
+  it('lists the collections in the catalogue bar', () => {
     renderPage('/places?q=castle')
 
-    const sort = screen.getByRole('combobox', { name: 'Sort' })
-    const options = Array.from(sort.querySelectorAll('option')).map((option) => option.textContent)
-    expect(options[0]).toBe('Recommended')
+    const collections = screen.getByRole('group', { name: 'Collections' })
+    const options = within(collections)
+      .getAllByRole('button')
+      .map((button) => button.textContent)
+    expect(options[0]).toBe('All places')
     expect(options).toContain('Places Nearby')
     expect(options).toContain('Picture-Perfect Places')
     expect(options).toHaveLength(rails.length + 1)
   })
 
-  it('shows the filter bar and pagination on the results view', () => {
+  it('shows the filter rail, collections and pagination on the results view', () => {
     renderPage('/places?section=popular')
 
-    expect(screen.getByRole('combobox', { name: 'Region' })).toBeInTheDocument()
-    expect(screen.getByRole('combobox', { name: 'Type' })).toBeInTheDocument()
-    expect(screen.getByRole('combobox', { name: 'Sort' })).toBeInTheDocument()
-    expect(screen.getByRole('combobox', { name: 'Rating' })).toBeInTheDocument()
+    expect(screen.getByRole('group', { name: 'Region' })).toBeInTheDocument()
+    expect(screen.getByRole('group', { name: 'Type' })).toBeInTheDocument()
+    expect(screen.getByRole('group', { name: 'Rating' })).toBeInTheDocument()
+    expect(screen.getByRole('group', { name: 'Collections' })).toBeInTheDocument()
     expect(screen.getByRole('navigation', { name: 'Places pages' })).toBeInTheDocument()
     expect(screen.getByText('Page 1 of 2')).toBeInTheDocument()
   })
 
-  it('shows the filtered results view and clears back to the sections', () => {
+  it('shows the filtered results view and clears filters in place', () => {
     renderPage('/places?q=castle')
 
     expect(screen.getByRole('heading', { name: 'Places matching “castle”' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Cape Coast Castle/ })).toHaveAttribute('href', '/places/cape-coast-castle')
 
     fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
-    expect(screen.getByRole('heading', { name: 'Top Attractions in Ghana' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Places in Ghana' })).toBeInTheDocument()
   })
 })
