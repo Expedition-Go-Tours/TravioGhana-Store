@@ -219,7 +219,7 @@ export default function TourDetailPage() {
   // {city}". Mirrors the prerenderer's blocks in prerenderController so
   // crawlers and visitors receive the same internal links.
   const tourCity = tour?.city || tour?.location?.split(',')[0]?.trim() || ''
-  const tourRegion = tour?.location?.split(',')[1]?.trim() || ''
+  const tourRegion = tour?.region?.trim() || tour?.location?.split(',')[1]?.trim() || ''
   const tourCoords =
     tour?.meetingPointLat != null && tour?.meetingPointLng != null
       ? { lat: tour.meetingPointLat, lng: tour.meetingPointLng }
@@ -1455,10 +1455,13 @@ export default function TourDetailPage() {
                 ? 'Places visited on this tour'
                 : `Places near ${tourCity || 'this tour'}`
             }
-            seeAll={{
-              label: tourRegion ? `See all places in ${tourRegion}` : 'See all places in Ghana',
-              to: tourRegion ? `/places?region=${encodeURIComponent(tourRegion)}` : '/places?view=all',
-            }}
+            seeAll={
+              tourCity
+                ? { label: `See all places in ${tourCity}`, to: `/places?q=${encodeURIComponent(tourCity)}` }
+                : tourRegion
+                  ? { label: `See all places in ${tourRegion}`, to: `/places?region=${encodeURIComponent(tourRegion)}` }
+                  : { label: 'See all places in Ghana', to: '/places?view=all' }
+            }
             loading={tourPlacesQuery.isPending}
             empty={tourExplorePlaces.items.length === 0}
           >
