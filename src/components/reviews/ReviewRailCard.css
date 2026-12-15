@@ -86,18 +86,18 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 3px 9px;
-  border-radius: 999px;
-  background: #f3f4f6;
-  color: #4b5563;
+  padding: 2px 0;
+  color: #7a867e;
   font-family: 'DM Sans', sans-serif;
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 600;
   line-height: 1.4;
   white-space: nowrap;
 }
 
 .rail-review-card__badge--verified {
+  padding: 3px 8px;
+  border-radius: 999px;
   background: #e9f8ef;
   color: #15803d;
 }
@@ -225,8 +225,44 @@
 }
 
 @media (max-width: 768px) {
+  .rail-review-card {
+    border-color: #e4ebe6;
+    border-radius: 16px;
+    box-shadow: 0 8px 22px -18px rgb(16 24 40 / 35%);
+  }
+
   .rail-review-card__body {
+    gap: 9px;
     padding: 16px;
+  }
+
+  .rail-review-card__top {
+    gap: 4px 10px;
+  }
+
+  .rail-review-card__reviewer {
+    gap: 7px;
+    font-size: 12px;
+  }
+
+  .rail-review-card__avatar {
+    width: 28px;
+    height: 28px;
+    font-size: 11px;
+  }
+
+  .rail-review-card__title {
+    font-size: 14.5px;
+    line-height: 1.35;
+  }
+
+  .rail-review-card__text {
+    font-size: 13.5px;
+    line-height: 1.55;
+  }
+
+  .rail-review-card__read-more {
+    font-size: 13px;
   }
 
   .rail-review-modal {

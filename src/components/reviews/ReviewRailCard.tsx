@@ -75,7 +75,7 @@ export default function ReviewRailCard({
               <span className="rail-review-card__name">{review.authorName}</span>
               {review.dateLabel && (
                 <>
-                  {', '}
+                  {' · '}
                   <span className="rail-review-card__date">{review.dateLabel}</span>
                 </>
               )}
