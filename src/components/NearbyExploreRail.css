@@ -71,7 +71,10 @@
 
 @media (min-width: 1024px) {
   .nearby-rail__row > * {
-    flex-basis: calc((100% - 3 * 16px) / 4);
+    /* Four per row, but never wider than the 295px card standard: the tour
+       detail container runs up to 1520px, where a plain 25% basis stretched
+       each card to 328-352px and scaled its photo past the 295px CDN crop. */
+    flex-basis: min(calc((100% - 3 * 16px) / 4), 295px);
   }
 }
 
