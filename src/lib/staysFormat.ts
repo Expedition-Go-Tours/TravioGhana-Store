@@ -35,28 +35,50 @@ export function formatStayDateRange(from: string | null | undefined, to: string 
 }
 
 export function policyLabel(policy: Record<string, unknown> | null | undefined): string {
-  if (!policy) return 'Standard cancellation policy'
-  const type = String(policy.cancellation || policy.type || 'Free cancellation')
+  const type = String(policy?.cancellation || policy?.type || 'Free cancellation')
   if (/non[- ]?refund/i.test(type)) return 'Non-refundable'
-  const hours = Number(policy.freeCancellationHours ?? 24)
+  const hours = Number(policy?.freeCancellationHours ?? 24)
   if (Number.isFinite(hours) && hours > 0) {
     return `${type} · free until ${hours}h before check-in`
   }
   return type
 }
 
+export function policyBadge(policy: Record<string, unknown> | null | undefined): string {
+  const type = String(policy?.cancellation || policy?.type || 'Free cancellation')
+  return /non[- ]?refund/i.test(type) ? 'Non-refundable policy' : 'Flexible policy'
+}
+
 export function policyDetail(policy: Record<string, unknown> | null | undefined): string {
-  if (!policy) {
-    return 'Free cancellation up to 24 hours before check-in. After that, the first night is charged.'
-  }
-  const type = String(policy.cancellation || policy.type || 'Free cancellation')
+  const type = String(policy?.cancellation || policy?.type || 'Free cancellation')
   if (/non[- ]?refund/i.test(type)) {
     return 'This rate is non-refundable. Cancelling does not return the amount paid.'
   }
-  const hours = Number(policy.freeCancellationHours ?? 24)
-  const penalty = String(policy.penalty || 'First night').toLowerCase()
-  const noShow = String(policy.noShow || 'Full stay').toLowerCase()
+  const hours = Number(policy?.freeCancellationHours ?? 24)
+  const penalty = String(policy?.penalty || 'First night').toLowerCase()
+  const noShow = String(policy?.noShow || 'Full stay').toLowerCase()
   return `Full refund until ${hours} hours before check-in. After the cutoff, the ${penalty} is retained. No-show: ${noShow} is retained.`
+}
+
+export function bookingStatusLabel(status: string | null | undefined): string {
+  const value = String(status || '').trim().toLowerCase()
+  if (!value) return 'Unknown'
+  if (value === 'checked in') return 'Checked in'
+  if (value === 'no show') return 'No show'
+  return value.replace(/(^|\s)\S/g, (char) => char.toUpperCase())
+}
+
+/**
+ * Cancelled bookings show one status ("Cancelled"); payment failure/cancellation
+ * is part of that state and would otherwise repeat on the card and detail page.
+ */
+export function bookingPaymentBadgeLabel(
+  status: string | null | undefined,
+  paymentStatus: string | null | undefined,
+): string | null {
+  if (String(status || '').toLowerCase() === 'cancelled') return null
+  if (!paymentStatus) return null
+  return paymentStatusLabel(paymentStatus)
 }
 
 export function bookingStatusTone(status: string | null | undefined): 'good' | 'warn' | 'bad' | 'neutral' {

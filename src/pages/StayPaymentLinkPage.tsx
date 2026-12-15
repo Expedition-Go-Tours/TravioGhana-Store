@@ -109,7 +109,7 @@ export default function StayPaymentLinkPage() {
         booking={booking}
         onRefresh={() => setRefreshKey((value) => value + 1)}
         banner={
-          <div className="mt-4 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">
+          <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">
             <p className="font-semibold">Reserve &amp; Pay Later</p>
             <p className="mt-0.5 text-emerald-800">
               Pay securely below. The payment deadline is saved on this booking; unpaid holds are released automatically.
