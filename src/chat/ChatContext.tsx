@@ -127,7 +127,22 @@ export function ChatProvider({ children }: { children: ReactNode }) {
 
   const refreshConversations = useCallback(async () => {
     try {
-      const list = await api.getConversations()
+      const [experienceResult, staysResult] = await Promise.allSettled([
+        api.getConversations('EXPERIENCES'),
+        api.getConversations('STAYS'),
+      ])
+      if (experienceResult.status === 'rejected' && staysResult.status === 'rejected') {
+        throw experienceResult.reason
+      }
+      const experience = experienceResult.status === 'fulfilled' ? experienceResult.value : []
+      const stays = staysResult.status === 'fulfilled' ? staysResult.value : []
+      const byId = new Map<string, ChatConversation>()
+      for (const conversation of [...experience, ...stays]) {
+        if (conversation?.id) byId.set(conversation.id, conversation)
+      }
+      const list = [...byId.values()].sort(
+        (a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime(),
+      )
       setConversations(list)
       const unread = list.reduce((sum, c) => sum + (c.unreadCount ?? 0), 0)
       setUnreadCount(unread)

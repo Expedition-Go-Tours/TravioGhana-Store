@@ -31,10 +31,19 @@ export interface ConversationParticipant {
   user: ChatUser
 }
 
+export type ConversationDomain = 'STAYS' | 'EXPERIENCES'
+
 export interface ChatConversation {
   id: string
   type: ConversationType
   title?: string | null
+  /** Product vertical — Stays conversations carry STAYS and stay context ids. */
+  domain?: ConversationDomain
+  stayBookingId?: string | null
+  propertyId?: string | null
+  bookingId?: string | null
+  bookingNumber?: string | null
+  tourTitle?: string | null
   createdAt: string
   updatedAt: string
   participants: ConversationParticipant[]

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, lazy, Suspense } from 'react'
 import { useSearchParams, useLocation, Link, useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { Search, Ticket, AlertTriangle, ArrowRight, CheckCircle2, Wallet, RotateCcw } from 'lucide-react'
+import { Search, Ticket, AlertTriangle, ArrowRight, BedDouble, CheckCircle2, Wallet, RotateCcw } from 'lucide-react'
 import {
   useMyExpeditionBookings,
   useMyBookingsCount,
@@ -12,6 +12,10 @@ import { useAuthUser } from '@/hooks/useAuthUser'
 import BookingCard from '../components/booking/BookingCard'
 import RequestRefundModal from '../components/booking/RequestRefundModal'
 import TravelEmptyAnimation from '../components/booking/TravelEmptyAnimation'
+import StayBookingCard from '../components/stays/StayBookingCard'
+import StaysEmptyState from '../components/dashboard/StaysEmptyState'
+import ToursStaysFilter, { type DashboardVertical } from '../components/dashboard/ToursStaysFilter'
+import { useMyStayBookings } from '../hooks/useMyStayBookings'
 const BookingWorkspace = lazy(() => import('../components/booking/BookingWorkspace'))
 import { formatHeadingDate, toDateKey } from '../lib/bookingUi'
 import { calendarTodayKey, addDaysToKey, daysUntilKey } from '../lib/calendarDate'
@@ -137,11 +141,22 @@ export default function BookingHistory() {
   const navigate = useNavigate()
   const location = useLocation()
   const bookingId = searchParams.get('booking')
+  const vertical: DashboardVertical = searchParams.get('tab') === 'stays' && !bookingId
+    ? 'stays'
+    : 'tours'
+  const setVertical = (next: DashboardVertical) => {
+    const nextParams = new URLSearchParams(searchParams)
+    if (next === 'stays') nextParams.set('tab', 'stays')
+    else nextParams.delete('tab')
+    nextParams.delete('booking')
+    setSearchParams(nextParams, { replace: false })
+  }
   const listScrollRef = useRef(0)
   const user = useAuthUser()
 
   const [bucket, setBucket] = useState<Bucket>('upcoming')
   const [query, setQuery] = useState('')
+  const [stayQuery, setStayQuery] = useState('')
   const [refundBooking, setRefundBooking] = useState<Booking | null>(null)
 
   const { data: bookings = [], isLoading, isError, error, refetch } = useMyExpeditionBookings(
@@ -149,6 +164,13 @@ export default function BookingHistory() {
     undefined,
     100
   )
+  const {
+    data: stayBookings = [],
+    isLoading: staysLoading,
+    isError: staysError,
+    error: staysErrorObj,
+    refetch: refetchStays,
+  } = useMyStayBookings(Boolean(user))
 
   // Curated "ways to explore" chips for the zero-bookings state (same source
   // as the homepage mood rail — each keyword has live tours behind it).
@@ -288,6 +310,21 @@ export default function BookingHistory() {
     return c
   }, [bookings])
 
+  const filteredStayBookings = useMemo(() => {
+    const q = stayQuery.trim().toLowerCase()
+    if (!q) return stayBookings
+    return stayBookings.filter((booking) => {
+      const haystack = [
+        booking.propertyName,
+        booking.roomName || booking.room,
+        booking.bookingNumber,
+        booking.guestName,
+        booking.checkIn,
+      ].filter(Boolean).join(' ').toLowerCase()
+      return haystack.includes(q)
+    })
+  }, [stayBookings, stayQuery])
+
   const upcomingGroups = useMemo(() => {
     const groups: { key: string; label: string; items: ExpeditionBookingSummary[] }[] = []
     for (const b of filtered) {
@@ -326,6 +363,81 @@ export default function BookingHistory() {
           className={`bk-pane bk-pane-list${bookingId ? ' off' : ' on'}`}
           aria-hidden={!!bookingId}
         >
+          <ToursStaysFilter
+            active={vertical}
+            onChange={setVertical}
+            tourCount={bookings.length}
+            stayCount={stayBookings.length}
+          />
+
+          {vertical === 'stays' ? (
+            <div className="space-y-5">
+              <div className="bk-toolbar">
+                <label className="bk-search">
+                  <Search size={15} />
+                  <input
+                    type="search"
+                    value={stayQuery}
+                    onChange={(e) => setStayQuery(e.target.value)}
+                    placeholder="Search by property, room or booking reference"
+                    aria-label="Search stay bookings"
+                  />
+                </label>
+              </div>
+
+              {staysLoading ? (
+                <div className="bk-list" aria-busy="true">
+                  {[0, 1].map((i) => (
+                    <div key={i} className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
+                      <div className="h-4 w-28 animate-pulse rounded bg-slate-100" />
+                      <div className="mt-3 h-6 w-52 animate-pulse rounded bg-slate-100" />
+                      <div className="mt-4 grid gap-3 sm:grid-cols-3">
+                        <div className="h-10 animate-pulse rounded bg-slate-50" />
+                        <div className="h-10 animate-pulse rounded bg-slate-50" />
+                        <div className="h-10 animate-pulse rounded bg-slate-50" />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : staysError ? (
+                <div className="bk-state">
+                  <AlertTriangle size={26} />
+                  <h3>Couldn&apos;t load your stay bookings</h3>
+                  <p>{staysErrorObj instanceof Error ? staysErrorObj.message : 'Something went wrong while fetching your stay bookings.'}</p>
+                  <button type="button" className="bk-btn bk-btn-primary" onClick={() => void refetchStays()}>
+                    Try again
+                  </button>
+                </div>
+              ) : filteredStayBookings.length === 0 ? (
+                stayQuery.trim() ? (
+                  <div className="bk-state">
+                    <BedDouble size={26} />
+                    <h3>No stay bookings match your search</h3>
+                    <p>Try a different property name, room or booking reference.</p>
+                    <div className="bk-state-actions">
+                      <button type="button" className="bk-btn bk-btn-secondary" onClick={() => setStayQuery('')}>
+                        Clear search
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <StaysEmptyState context="bookings" />
+                )
+              ) : (
+                <>
+                  <div className="space-y-4">
+                    {filteredStayBookings.map((booking) => (
+                      <StayBookingCard key={booking.id} booking={booking} />
+                    ))}
+                  </div>
+                  <p className="bk-list-foot">
+                    Showing {filteredStayBookings.length} stay booking{filteredStayBookings.length === 1 ? '' : 's'}.
+                  </p>
+                </>
+              )}
+            </div>
+          ) : (
+          <>
           {/* Welcome banner */}
           {bookings.length > 0 && (
             <motion.div
@@ -649,6 +761,8 @@ export default function BookingHistory() {
                 </div>
               </section>
             ))
+          )}
+          </>
           )}
         </section>
 

@@ -43,6 +43,33 @@ describe('chatApi', () => {
     expect(result).toEqual([conversation])
   })
 
+  it('getConversations scopes to the requested product domain', async () => {
+    mockFetchWithAuth.mockResolvedValueOnce(jsonResponse({ conversations: [] }))
+    await getConversations('STAYS')
+    expect(mockFetchWithAuth).toHaveBeenCalledWith('/travioghana/chat/conversations?domain=STAYS')
+  })
+
+  it('getOrCreateConversation includes Stays context fields', async () => {
+    mockFetchWithAuth.mockResolvedValueOnce(jsonResponse({ conversation }))
+    await getOrCreateConversation('supplier-1', 'SUPPLIER_CUSTOMER', {
+      domain: 'STAYS',
+      stayBookingId: 'stay-booking-1',
+      propertyId: 'prop-1',
+      tourTitle: 'Test Stay',
+    })
+    expect(mockFetchWithAuth).toHaveBeenCalledWith('/travioghana/chat/conversations', {
+      method: 'POST',
+      body: JSON.stringify({
+        recipientId: 'supplier-1',
+        type: 'SUPPLIER_CUSTOMER',
+        domain: 'STAYS',
+        tourTitle: 'Test Stay',
+        stayBookingId: 'stay-booking-1',
+        propertyId: 'prop-1',
+      }),
+    })
+  })
+
   it('getOrCreateConversation posts recipient + type and returns the conversation', async () => {
     mockFetchWithAuth.mockResolvedValueOnce(jsonResponse({ conversation }))
     const result = await getOrCreateConversation('supplier-1', 'SUPPLIER_CUSTOMER')
@@ -91,6 +118,12 @@ describe('chatApi', () => {
   it('getUnreadCount returns the count', async () => {
     mockFetchWithAuth.mockResolvedValueOnce(jsonResponse({ unreadCount: 3 }))
     expect(await getUnreadCount()).toBe(3)
+  })
+
+  it('getUnreadCount scopes to the requested product domain', async () => {
+    mockFetchWithAuth.mockResolvedValueOnce(jsonResponse({ unreadCount: 2 }))
+    expect(await getUnreadCount('STAYS')).toBe(2)
+    expect(mockFetchWithAuth).toHaveBeenCalledWith('/travioghana/chat/conversations/unread-count?domain=STAYS')
   })
 
   it('getSupportUserId returns the expedition identity (falls back from admin support)', async () => {

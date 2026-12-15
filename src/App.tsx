@@ -68,6 +68,7 @@ const DashboardSettingsPage = lazy(() => import('./pages/restaurants/dashboard/D
 const RestaurantInvitePage = lazy(() => import('./pages/restaurants/dashboard/RestaurantInvitePage'))
 const StayCheckoutPage = lazy(() => import('./pages/StayCheckoutPage'))
 const StayBookingsPage = lazy(() => import('./pages/StayBookingsPage'))
+const StayReviewPage = lazy(() => import('./pages/StayReviewPage'))
 const StayBookingPage = lazy(() => import('./pages/StayBookingPage'))
 const StayPaymentLinkPage = lazy(() => import('./pages/StayPaymentLinkPage'))
 const StayPaypalReturnPage = lazy(() => import('./pages/StayPaypalReturnPage'))
@@ -425,6 +426,7 @@ function AppContent() {
             }
           />
           <Route path="/stays/bookings" element={<StayBookingsPage />} />
+          <Route path="/stays/bookings/:id/review" element={<StayReviewPage />} />
           <Route path="/stays/bookings/:id" element={<StayBookingPage />} />
           {/* PayPal appends its own token/PayerID to the backend return URL. */}
           <Route path="/stays/payment/paypal/return" element={<StayPaypalReturnPage />} />

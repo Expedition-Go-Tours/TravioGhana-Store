@@ -1,11 +1,13 @@
 import { useState, type ReactNode } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import {
-  ArrowLeft, CalendarDays, CheckCircle2, Clock3, Copy, Loader2, MapPin, Users, XCircle,
+  ArrowLeft, CalendarDays, CheckCircle2, Clock3, Copy, Loader2, MapPin, MessageCircle, Star, Users, XCircle,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import type { ApiStayBooking } from '../../lib/staysApi'
 import { cancelStayBooking } from '../../lib/staysApi'
+import { getOrCreateConversation } from '../../chat/chatApi'
+import { canReviewStayBooking } from '../../lib/stayReviews'
 import StayPaymentPanel from './StayPaymentPanel'
 import {
   bookingStatusTone,
@@ -42,12 +44,38 @@ interface StayBookingManageViewProps {
 }
 
 export default function StayBookingManageView({ booking, onRefresh, banner }: StayBookingManageViewProps) {
+  const navigate = useNavigate()
   const [cancelling, setCancelling] = useState(false)
+  const [chatLoading, setChatLoading] = useState(false)
   const paid = booking.paymentStatus === 'SUCCEEDED'
   const cancelled = String(booking.status || '').toLowerCase() === 'cancelled'
   const canCancel = !cancelled && !['completed', 'checked in', 'no show'].includes(String(booking.status || '').toLowerCase())
+  const reviewable = canReviewStayBooking(booking)
   const refunds = booking.refunds || []
   const total = Number(booking.amount) || 0
+
+  const handleMessageProperty = async () => {
+    if (!booking.supplierId || chatLoading) return
+    setChatLoading(true)
+    try {
+      const conversation = await getOrCreateConversation(
+        booking.supplierId,
+        'SUPPLIER_CUSTOMER',
+        {
+          domain: 'STAYS',
+          stayBookingId: booking.id,
+          propertyId: booking.propertyId,
+          tourTitle: booking.propertyName || 'Stay',
+          bookingNumber: booking.bookingNumber,
+        },
+      )
+      navigate(`/dashboard/chat?conversation=${encodeURIComponent(conversation.id)}&tab=stays`)
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Could not start a conversation with the property.')
+    } finally {
+      setChatLoading(false)
+    }
+  }
 
   const handleCancel = async () => {
     if (!canCancel) return
@@ -211,6 +239,27 @@ export default function StayBookingManageView({ booking, onRefresh, banner }: St
                       : undefined
                 }
               />
+            )}
+
+            {booking.supplierId && !cancelled && (
+              <button
+                type="button"
+                onClick={() => void handleMessageProperty()}
+                disabled={chatLoading}
+                className="flex w-full items-center justify-center gap-2 rounded-full border border-slate-300 bg-white px-4 py-3 text-sm font-semibold text-slate-700 transition hover:border-slate-400 disabled:opacity-60"
+              >
+                {chatLoading ? <Loader2 size={16} className="animate-spin" /> : <MessageCircle size={16} />}
+                Message property
+              </button>
+            )}
+
+            {reviewable && (
+              <Link
+                to={`/stays/bookings/${encodeURIComponent(booking.id)}/review`}
+                className="flex w-full items-center justify-center gap-2 rounded-full border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800 transition hover:bg-emerald-100"
+              >
+                <Star size={16} /> Write a review
+              </Link>
             )}
 
             <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700">

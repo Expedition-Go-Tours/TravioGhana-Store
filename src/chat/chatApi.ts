@@ -9,7 +9,7 @@
  * clients never have to (and must not) assert their own brand.
  */
 import { fetchWithAuth } from '../lib/api'
-import type { ChatConversation, ChatMessage, ConversationType } from './types'
+import type { ChatConversation, ChatMessage, ConversationDomain, ConversationType } from './types'
 
 const CHAT_BASE = '/travioghana/chat'
 
@@ -18,20 +18,26 @@ interface ApiEnvelope<T> {
   data: T
 }
 
-export async function getConversations(): Promise<ChatConversation[]> {
-  const res = await fetchWithAuth(`${CHAT_BASE}/conversations`)
+export async function getConversations(domain?: ConversationDomain): Promise<ChatConversation[]> {
+  const query = domain ? `?domain=${encodeURIComponent(domain)}` : ''
+  const res = await fetchWithAuth(`${CHAT_BASE}/conversations${query}`)
   if (!res.ok) throw new Error(`Failed to load conversations (${res.status})`)
   const payload = (await res.json().catch(() => ({}))) as ApiEnvelope<{ conversations: ChatConversation[] }>
   return payload.data?.conversations ?? []
 }
 
 export interface ChatStartContext {
+  /** Product vertical for the new conversation. */
+  domain?: ConversationDomain
   /** id of the Booking this conversation is about (when started from one) */
   bookingId?: string
   /** booking.bookingNumber, e.g. EXP-12345678-2026-09 */
   bookingNumber?: string
   /** tour/experience title so emails show "About: <tour> · Ref <booking>" */
   tourTitle?: string
+  /** Stays conversation context. */
+  stayBookingId?: string
+  propertyId?: string
 }
 
 export async function getOrCreateConversation(
@@ -41,9 +47,12 @@ export async function getOrCreateConversation(
 ): Promise<ChatConversation> {
   const body: Record<string, unknown> = { recipientId, type }
   if (context) {
+    if (context.domain) body.domain = context.domain
     if (context.bookingId) body.bookingId = context.bookingId
     if (context.bookingNumber) body.bookingNumber = context.bookingNumber
     if (context.tourTitle) body.tourTitle = context.tourTitle
+    if (context.stayBookingId) body.stayBookingId = context.stayBookingId
+    if (context.propertyId) body.propertyId = context.propertyId
   }
   const res = await fetchWithAuth(`${CHAT_BASE}/conversations`, {
     method: 'POST',
@@ -108,8 +117,9 @@ export async function markConversationAsRead(conversationId: string): Promise<vo
   await fetchWithAuth(`${CHAT_BASE}/conversations/${conversationId}/read`, { method: 'PATCH' })
 }
 
-export async function getUnreadCount(): Promise<number> {
-  const res = await fetchWithAuth(`${CHAT_BASE}/conversations/unread-count`)
+export async function getUnreadCount(domain?: ConversationDomain): Promise<number> {
+  const query = domain ? `?domain=${encodeURIComponent(domain)}` : ''
+  const res = await fetchWithAuth(`${CHAT_BASE}/conversations/unread-count${query}`)
   if (!res.ok) return 0
   const payload = (await res.json().catch(() => ({}))) as ApiEnvelope<{ unreadCount: number }>
   return payload.data?.unreadCount ?? 0

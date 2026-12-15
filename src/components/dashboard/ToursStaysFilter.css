@@ -1,0 +1,17 @@
+.tours-stays-filter {
+  margin: 0 0 20px;
+}
+
+.tours-stays-filter__option {
+  border: 0;
+  cursor: pointer;
+  min-width: 0;
+  flex: 0 0 auto;
+}
+
+@media (max-width: 640px) {
+  .tours-stays-filter {
+    width: 100%;
+    justify-content: flex-start;
+  }
+}

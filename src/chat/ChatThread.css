@@ -902,3 +902,28 @@
     min-width: 380px;
   }
 }
+
+/* Stays / Tours entity filter on the dashboard chat list */
+.dash-chat-entity-filter {
+  padding: 0 12px;
+}
+
+.dash-chat-entity-filter .tours-stays-filter {
+  margin: 0 0 10px;
+  max-width: 100%;
+}
+
+.dash-chat-conv-context {
+  margin: 1px 0 0;
+  overflow: hidden;
+  color: var(--bv-accent-strong, #15803d);
+  font-size: 10.5px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dash-chat-stays-empty {
+  margin: 8px 12px 12px;
+  border-radius: 16px;
+}

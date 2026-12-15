@@ -1,5 +1,5 @@
 ﻿import { useCallback, useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Bell, CheckCheck, Trash2, Settings, Info, CalendarCheck, CalendarX2,
@@ -10,6 +10,8 @@ import { toast } from "sonner";
 import { fetchWithAuth } from "@/lib/api";
 import { useChat } from "@/chat/ChatContext";
 import { useComingSoon } from "@/hooks/useComingSoon";
+import ToursStaysFilter, { type DashboardVertical } from "@/components/dashboard/ToursStaysFilter";
+import StaysEmptyState from "@/components/dashboard/StaysEmptyState";
 import "./NotificationsPage.css";
 
 /* ── Types ──────────────────────────────────────────────────────── */
@@ -18,6 +20,7 @@ interface BackendNotification {
   type: string;
   title: string;
   message: string;
+  domain?: "STAYS" | "EXPERIENCES";
   data?: {
     conversationId?: string;
     senderId?: string;
@@ -36,6 +39,16 @@ interface BackendNotification {
     reviewId?: string;
     venueId?: string;
     venueSlug?: string;
+    stayBookingId?: string;
+    propertyId?: string;
+    propertyName?: string;
+    bookingNumber?: string;
+    paymentLink?: string | null;
+    paymentDueAt?: string | null;
+    checkIn?: string | null;
+    checkOut?: string | null;
+    refundAmount?: number;
+    refundStatus?: string | null;
   } | null;
   read: boolean;
   readAt?: string | null;
@@ -69,6 +82,12 @@ const typeConfig: Record<
     colorClass: "booking-cancelled",
     iconClass: "",
     label: "Booking",
+  },
+  STAY_PAYMENT_DUE: {
+    icon: CreditCard,
+    colorClass: "payment",
+    iconClass: "",
+    label: "Stay payment",
   },
   PAYMENT_RECEIVED: {
     icon: CreditCard,
@@ -156,6 +175,10 @@ function matchesFilter(n: BackendNotification, filter: FilterKey): boolean {
   return true;
 }
 
+function isStayNotification(n: BackendNotification): boolean {
+  return n.domain === "STAYS" || Boolean(n.data?.stayBookingId);
+}
+
 /* ── Helpers ────────────────────────────────────────────────────── */
 function timeAgo(dateStr: string): string {
   const now = new Date();
@@ -204,7 +227,17 @@ type NavTarget = { path: string; state?: Record<string, unknown> } | { url: stri
 
 function getNotificationTarget(n: BackendNotification): NavTarget {
   if (n.type === "NEW_MESSAGE" && n.data?.conversationId) {
-    return { path: `/dashboard/chat?conversation=${n.data.conversationId}` };
+    return { path: `/dashboard/chat?conversation=${n.data.conversationId}${isStayNotification(n) ? "&tab=stays" : ""}` };
+  }
+  if (isStayNotification(n)) {
+    if (n.type === "STAY_PAYMENT_DUE" && n.data?.paymentLink) {
+      return { url: n.data.paymentLink };
+    }
+    const stayBookingId = n.data?.stayBookingId || n.data?.bookingId;
+    if (stayBookingId) {
+      return { path: `/stays/bookings/${encodeURIComponent(stayBookingId)}` };
+    }
+    return { path: "/stays/bookings" };
   }
   if (
     (n.type === "BOOKING_CONFIRMED" || n.type === "BOOKING_CANCELLED") &&
@@ -258,6 +291,9 @@ function getNotificationTarget(n: BackendNotification): NavTarget {
 
 function getActionLabel(n: BackendNotification): string | null {
   if (n.type === "NEW_MESSAGE") return "Open Chat";
+  if (isStayNotification(n)) {
+    return n.type === "STAY_PAYMENT_DUE" ? "Complete payment" : "View stay booking";
+  }
   if (n.type === "BOOKING_CONFIRMED" || n.type === "BOOKING_CANCELLED") return "View Booking";
   if (n.type === "PAYMENT_RECEIVED") return "View Booking";
   if (n.type === "REVIEW_RECEIVED") return "View Reviews";
@@ -274,8 +310,16 @@ function getActionLabel(n: BackendNotification): string | null {
 /* ── Component ──────────────────────────────────────────────────── */
 export default function NotificationsPage() {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const comingSoon = useComingSoon();
   const chat = useChat();
+  const vertical: DashboardVertical = searchParams.get("tab") === "stays" ? "stays" : "tours";
+  const setVertical = (next: DashboardVertical) => {
+    const params = new URLSearchParams(searchParams);
+    if (next === "stays") params.set("tab", "stays");
+    else params.delete("tab");
+    setSearchParams(params, { replace: true });
+  };
   const [notifications, setNotifications] = useState<BackendNotification[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<FilterKey>("all");
@@ -293,11 +337,24 @@ export default function NotificationsPage() {
   /* ── Fetch ─────────────────────────────────────────────────────── */
   const fetchNotifications = useCallback(async () => {
     try {
-      const res = await fetchWithAuth("/notifications?page=1&limit=50");
-      if (!res.ok) return;
-      const payload = await res.json().catch(() => ({}));
-      const data = (payload.data ?? payload) as NotificationPageData;
-      setNotifications(data.notifications ?? []);
+      const fetchDomain = async (domain: "EXPERIENCES" | "STAYS") => {
+        const res = await fetchWithAuth(`/notifications?page=1&limit=50&domain=${domain}`);
+        if (!res.ok) return [];
+        const payload = await res.json().catch(() => ({}));
+        const data = (payload.data ?? payload) as NotificationPageData;
+        return (data.notifications ?? []).map((n) => ({
+          ...n,
+          domain: n.domain || domain,
+        }));
+      };
+      const [experiences, stays] = await Promise.all([
+        fetchDomain("EXPERIENCES"),
+        fetchDomain("STAYS"),
+      ]);
+      const merged = [...experiences, ...stays].sort(
+        (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+      );
+      setNotifications(merged);
     } catch {
       /* transient */
     } finally {
@@ -313,20 +370,26 @@ export default function NotificationsPage() {
   }, [fetchNotifications, chat.unreadCount]);
 
   /* ── Actions ────────────────────────────────────────────────────── */
-  const markRead = async (id: string) => {
-    setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, read: true } : n)));
-    fetchWithAuth(`/notifications/${id}/read`, { method: "PATCH" }).catch(() => {});
+  const domainQuery = (n: BackendNotification) =>
+    n.domain ? `?domain=${encodeURIComponent(n.domain)}` : "";
+
+  const markRead = async (n: BackendNotification) => {
+    setNotifications((prev) => prev.map((item) => (item.id === n.id ? { ...item, read: true } : item)));
+    fetchWithAuth(`/notifications/${encodeURIComponent(n.id)}/read${domainQuery(n)}`, { method: "PATCH" }).catch(() => {});
   };
 
   const markAllRead = async () => {
     setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
     toast.success("All notifications marked as read");
-    fetchWithAuth("/notifications/mark-all-read", { method: "PATCH" }).catch(() => {});
+    Promise.all([
+      fetchWithAuth("/notifications/mark-all-read?domain=EXPERIENCES", { method: "PATCH" }),
+      fetchWithAuth("/notifications/mark-all-read?domain=STAYS", { method: "PATCH" }),
+    ]).catch(() => {});
   };
 
-  const removeOne = async (id: string) => {
-    setNotifications((prev) => prev.filter((n) => n.id !== id));
-    fetchWithAuth(`/notifications/${id}`, { method: "DELETE" }).catch(() => {});
+  const removeOne = async (n: BackendNotification) => {
+    setNotifications((prev) => prev.filter((item) => item.id !== n.id));
+    fetchWithAuth(`/notifications/${encodeURIComponent(n.id)}${domainQuery(n)}`, { method: "DELETE" }).catch(() => {});
   };
 
   const activate = (target: NavTarget) => {
@@ -339,36 +402,50 @@ export default function NotificationsPage() {
   };
 
   const handleCardClick = (n: BackendNotification) => {
-    if (!n.read) markRead(n.id);
+    if (!n.read) void markRead(n);
     activate(getNotificationTarget(n));
   };
 
   /* ── Derived ────────────────────────────────────────────────────── */
-  const unreadCount = notifications.filter((n) => !n.read).length;
+  const tourNotifications = useMemo(
+    () => notifications.filter((n) => !isStayNotification(n)),
+    [notifications],
+  );
+  const stayNotifications = useMemo(
+    () => notifications.filter(isStayNotification),
+    [notifications],
+  );
+  const verticalNotifications = vertical === "stays" ? stayNotifications : tourNotifications;
+  const unreadCount = verticalNotifications.filter((n) => !n.read).length;
 
   const filtered = useMemo(
-    () => notifications.filter((n) => matchesFilter(n, filter)),
-    [notifications, filter],
+    () => verticalNotifications.filter((n) => matchesFilter(n, filter)),
+    [verticalNotifications, filter],
   );
 
   const filterCounts = useMemo(() => {
     const counts: Record<FilterKey, number> = {
-      all: notifications.length,
+      all: verticalNotifications.length,
       unread: 0,
       booking: 0,
       message: 0,
       payment: 0,
       review: 0,
     };
-    for (const n of notifications) {
+    for (const n of verticalNotifications) {
       if (!n.read) counts.unread++;
       if (n.type === "BOOKING_CONFIRMED" || n.type === "BOOKING_CANCELLED") counts.booking++;
       if (n.type === "NEW_MESSAGE") counts.message++;
-      if (n.type === "PAYMENT_RECEIVED") counts.payment++;
-      if (n.type === "REVIEW_RECEIVED" || n.type === "REVIEW_REQUEST") counts.review++;
+      if (n.type === "PAYMENT_RECEIVED" || n.type === "STAY_PAYMENT_DUE") counts.payment++;
+      if (
+        n.type === "REVIEW_RECEIVED" ||
+        n.type === "REVIEW_REQUEST" ||
+        n.type === "REVIEW_STATUS_UPDATE" ||
+        n.type === "REVIEW_REMOVED"
+      ) counts.review++;
     }
     return counts;
-  }, [notifications]);
+  }, [verticalNotifications]);
 
   const grouped = useMemo(() => {
     const groups: Record<string, BackendNotification[]> = {};
@@ -405,47 +482,6 @@ export default function NotificationsPage() {
               </div>
             </div>
           ))}
-        </div>
-      </div>
-    );
-  }
-
-  /* ── Empty state ────────────────────────────────────────────────── */
-  if (notifications.length === 0) {
-    return (
-      <div className="w-full mx-auto">
-        <div className="notif-header">
-          <div className="notif-header-left">
-            <div className="notif-header-icon"><Bell size={22} /></div>
-            <div className="notif-header-text">
-              <h1>Updates</h1>
-              <p className="notif-header-subtitle">You're all caught up</p>
-            </div>
-          </div>
-        </div>
-        <div className="notif-empty">
-          <div className="notif-empty-icon">
-            <Bell size={32} />
-          </div>
-          <h2 className="notif-empty-title">All Clear!</h2>
-          <p className="notif-empty-text">
-            You have no notifications yet. We'll let you know when there's booking
-            updates, messages from operators, or payment confirmations.
-          </p>
-          <div className="notif-empty-features">
-            <span className="notif-empty-feature">
-              <CalendarCheck size={14} /> Booking updates
-            </span>
-            <span className="notif-empty-feature">
-              <MessageCircle size={14} /> Operator messages
-            </span>
-            <span className="notif-empty-feature">
-              <CreditCard size={14} /> Payment confirmations
-            </span>
-            <span className="notif-empty-feature">
-              <Star size={14} /> Review reminders
-            </span>
-          </div>
         </div>
       </div>
     );
@@ -501,6 +537,15 @@ export default function NotificationsPage() {
         </button>
       </div>
 
+      <div className="notif-entity-filter">
+        <ToursStaysFilter
+          active={vertical}
+          onChange={setVertical}
+          tourCount={tourNotifications.length}
+          stayCount={stayNotifications.length}
+        />
+      </div>
+
       {/* Filter tabs */}
       <div className="notif-filters" role="tablist" aria-label="Filter notifications">
         {filters.map((f) => (
@@ -520,152 +565,185 @@ export default function NotificationsPage() {
         ))}
       </div>
 
-      {/* Notification list */}
-      <div role="list" aria-label="Notifications">
-        {grouped.map((group) => (
-          <div key={group.label} style={{ marginBottom: 24 }}>
-            <div className="notif-date-group">
-              <span className="notif-date-group-label">{group.label}</span>
-              <div className="notif-date-group-line" />
+      {/* Notification list / entity empty state */}
+      {verticalNotifications.length === 0 ? (
+        vertical === "stays" ? (
+          <StaysEmptyState context="notifications" />
+        ) : (
+          <div className="notif-empty">
+            <div className="notif-empty-icon">
+              <Bell size={32} />
             </div>
-            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-              <AnimatePresence>
-                {group.items.map((notification) => {
-                  const config = typeConfig[notification.type] ?? DEFAULT_CONFIG;
-                  const Icon = config.icon;
-                  const isUnread = !notification.read;
-                  const isUrgent = notification.type === "BOOKING_CANCELLED";
-                  const target = getNotificationTarget(notification);
-                  const actionLabel = getActionLabel(notification);
-                  const tourName = notification.data?.tourName;
-                  const travelDate = notification.data?.travelDate;
-                  const amount = notification.data?.amount;
-                  const currency = notification.data?.currency;
+            <h2 className="notif-empty-title">All Clear!</h2>
+            <p className="notif-empty-text">
+              You have no notifications yet. We'll let you know when there's booking
+              updates, messages from operators, or payment confirmations.
+            </p>
+            <div className="notif-empty-features">
+              <span className="notif-empty-feature">
+                <CalendarCheck size={14} /> Booking updates
+              </span>
+              <span className="notif-empty-feature">
+                <MessageCircle size={14} /> Operator messages
+              </span>
+              <span className="notif-empty-feature">
+                <CreditCard size={14} /> Payment confirmations
+              </span>
+              <span className="notif-empty-feature">
+                <Star size={14} /> Review reminders
+              </span>
+            </div>
+          </div>
+        )
+      ) : (
+        <>
+          <div role="list" aria-label="Notifications">
+            {grouped.map((group) => (
+              <div key={group.label} style={{ marginBottom: 24 }}>
+                <div className="notif-date-group">
+                  <span className="notif-date-group-label">{group.label}</span>
+                  <div className="notif-date-group-line" />
+                </div>
+                <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                  <AnimatePresence>
+                    {group.items.map((notification) => {
+                      const config = typeConfig[notification.type] ?? DEFAULT_CONFIG;
+                      const Icon = config.icon;
+                      const isUnread = !notification.read;
+                      const isUrgent = notification.type === "BOOKING_CANCELLED";
+                      const target = getNotificationTarget(notification);
+                      const actionLabel = getActionLabel(notification);
+                      const tourName = notification.data?.propertyName || notification.data?.tourName;
+                      const travelDate = notification.data?.checkIn || notification.data?.travelDate;
+                      const amount = notification.data?.amount;
+                      const currency = notification.data?.currency;
 
-                  return (
-                    <motion.div
-                      key={notification.id}
-                      layout
-                      initial={{ opacity: 0, y: 6 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, x: -20, height: 0, marginBottom: 0 }}
-                      transition={{ duration: 0.18 }}
-                      className={`notif-card ${isUnread ? "unread" : ""} ${isUrgent ? "urgent" : ""}`}
-                      onClick={() => handleCardClick(notification)}
-                      role="listitem"
-                      aria-label={`${config.label}: ${notification.title}. ${
-                        isUnread ? "Unread." : ""
-                      } ${timeAgo(notification.createdAt)}`}
-                      tabIndex={0}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter" || e.key === " ") {
-                          e.preventDefault();
-                          handleCardClick(notification);
-                        }
-                      }}
-                    >
-                      {isUnread && <span className="notif-unread-dot" />}
+                      return (
+                        <motion.div
+                          key={notification.id}
+                          layout
+                          initial={{ opacity: 0, y: 6 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={{ opacity: 0, x: -20, height: 0, marginBottom: 0 }}
+                          transition={{ duration: 0.18 }}
+                          className={`notif-card ${isUnread ? "unread" : ""} ${isUrgent ? "urgent" : ""}`}
+                          onClick={() => handleCardClick(notification)}
+                          role="listitem"
+                          aria-label={`${config.label}: ${notification.title}. ${
+                            isUnread ? "Unread." : ""
+                          } ${timeAgo(notification.createdAt)}`}
+                          tabIndex={0}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter" || e.key === " ") {
+                              e.preventDefault();
+                              handleCardClick(notification);
+                            }
+                          }}
+                        >
+                          {isUnread && <span className="notif-unread-dot" />}
 
-                      <div className={`notif-icon ${config.colorClass}`}>
-                        <Icon size={20} />
-                      </div>
-
-                      <div className="notif-content">
-                        <div className="notif-title-row">
-                          <h3 className="notif-title">{notification.title}</h3>
-                          <span className="notif-time">{timeAgo(notification.createdAt)}</span>
-                        </div>
-
-                        <p className="notif-message">{notification.message}</p>
-
-                        {/* Rich metadata chips */}
-                        {(tourName || travelDate || amount != null) && (
-                          <div className="notif-meta">
-                            {tourName && (
-                              <span className="notif-meta-chip">
-                                <MapPin size={12} />
-                                {tourName}
-                              </span>
-                            )}
-                            {travelDate && (
-                              <span className="notif-meta-chip date">
-                                <Clock size={12} />
-                                {formatDate(travelDate)}
-                              </span>
-                            )}
-                            {amount != null && (
-                              <span className="notif-meta-chip amount">
-                                <DollarSign size={12} />
-                                {formatCurrency(amount, currency)}
-                              </span>
-                            )}
+                          <div className={`notif-icon ${config.colorClass}`}>
+                            <Icon size={20} />
                           </div>
-                        )}
 
-                        {/* Card actions */}
-                        <div className="notif-card-actions">
-                          {target && actionLabel && (
-                            <button
-                              className="notif-action-link primary"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                activate(target);
-                              }}
-                            >
-                              {actionLabel}
-                              <ExternalLink size={12} />
-                            </button>
-                          )}
-                          {!isUnread && (
-                            <button
-                              className="notif-action-link subtle"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                removeOne(notification.id);
-                              }}
-                            >
-                              <Trash2 size={12} />
-                              Dismiss
-                            </button>
-                          )}
-                          {isUnread && (
-                            <button
-                              className="notif-action-link subtle"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                markRead(notification.id);
-                              }}
-                            >
-                              <CheckCheck size={12} />
-                              Mark read
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                    </motion.div>
-                  );
-                })}
-              </AnimatePresence>
+                          <div className="notif-content">
+                            <div className="notif-title-row">
+                              <h3 className="notif-title">{notification.title}</h3>
+                              <span className="notif-time">{timeAgo(notification.createdAt)}</span>
+                            </div>
+
+                            <p className="notif-message">{notification.message}</p>
+
+                            {/* Rich metadata chips */}
+                            {(tourName || travelDate || amount != null) && (
+                              <div className="notif-meta">
+                                {tourName && (
+                                  <span className="notif-meta-chip">
+                                    <MapPin size={12} />
+                                    {tourName}
+                                  </span>
+                                )}
+                                {travelDate && (
+                                  <span className="notif-meta-chip date">
+                                    <Clock size={12} />
+                                    {formatDate(travelDate)}
+                                  </span>
+                                )}
+                                {amount != null && (
+                                  <span className="notif-meta-chip amount">
+                                    <DollarSign size={12} />
+                                    {formatCurrency(amount, currency)}
+                                  </span>
+                                )}
+                              </div>
+                            )}
+
+                            {/* Card actions */}
+                            <div className="notif-card-actions">
+                              {target && actionLabel && (
+                                <button
+                                  className="notif-action-link primary"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    activate(target);
+                                  }}
+                                >
+                                  {actionLabel}
+                                  <ExternalLink size={12} />
+                                </button>
+                              )}
+                              {!isUnread && (
+                                <button
+                                  className="notif-action-link subtle"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    void removeOne(notification);
+                                  }}
+                                >
+                                  <Trash2 size={12} />
+                                  Dismiss
+                                </button>
+                              )}
+                              {isUnread && (
+                                <button
+                                  className="notif-action-link subtle"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    void markRead(notification);
+                                  }}
+                                >
+                                  <CheckCheck size={12} />
+                                  Mark read
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        </motion.div>
+                      );
+                    })}
+                  </AnimatePresence>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Empty filtered state */}
+          {filtered.length === 0 && verticalNotifications.length > 0 && (
+            <div className="notif-empty" style={{ padding: "48px 24px" }}>
+              <div className="notif-empty-icon" style={{ width: 56, height: 56 }}>
+                <Bell size={24} />
+              </div>
+              <h2 className="notif-empty-title" style={{ fontSize: 16 }}>
+                No {filter !== "all" ? filters.find((f) => f.key === filter)?.label.toLowerCase() : ""} notifications
+              </h2>
+              <p className="notif-empty-text" style={{ fontSize: 13, maxWidth: 260 }}>
+                {filter === "unread"
+                  ? "All notifications have been read. Nice work!"
+                  : "No notifications match this filter."}
+              </p>
             </div>
-          </div>
-        ))}
-      </div>
-
-      {/* Empty filtered state */}
-      {filtered.length === 0 && notifications.length > 0 && (
-        <div className="notif-empty" style={{ padding: "48px 24px" }}>
-          <div className="notif-empty-icon" style={{ width: 56, height: 56 }}>
-            <Bell size={24} />
-          </div>
-          <h2 className="notif-empty-title" style={{ fontSize: 16 }}>
-            No {filter !== "all" ? filters.find((f) => f.key === filter)?.label.toLowerCase() : ""} notifications
-          </h2>
-          <p className="notif-empty-text" style={{ fontSize: 13, maxWidth: 260 }}>
-            {filter === "unread"
-              ? "All notifications have been read. Nice work!"
-              : "No notifications match this filter."}
-          </p>
-        </div>
+          )}
+        </>
       )}
 
       {/* Preferences modal */}

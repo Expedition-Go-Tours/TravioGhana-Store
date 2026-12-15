@@ -144,6 +144,8 @@ export type ApiStayBooking = {
   guestName?: string
   guestEmail?: string
   guestPhone?: string
+  supplierId?: string | null
+  propertySlug?: string | null
   room?: string
   roomId?: string | null
   roomName?: string | null
@@ -184,6 +186,36 @@ export type ApiStayBooking = {
   } | null
   paymentLink?: string | null
   refunds?: ApiStayRefund[]
+  review?: {
+    id: string
+    rating: number
+    text: string
+    status: string
+    createdAt?: string
+    updatedAt?: string
+  } | null
+  createdAt?: string
+  updatedAt?: string
+}
+
+export type ApiStayReview = {
+  id: string
+  propertyId: string
+  propertyName: string
+  propertySlug?: string | null
+  propertyPhoto?: string | null
+  bookingId?: string | null
+  bookingNumber?: string | null
+  roomName?: string | null
+  checkIn?: string | null
+  checkOut?: string | null
+  nights?: number | null
+  guestName?: string
+  rating: number
+  text: string
+  status: string
+  reply?: string | null
+  repliedAt?: string | null
   createdAt?: string
   updatedAt?: string
 }
@@ -277,6 +309,49 @@ export async function listMyStayBookings(): Promise<ApiStayBooking[]> {
   const res = await staysFetch('/travioghana/stays/bookings')
   const data = await read<{ bookings: ApiStayBooking[] }>(res)
   return data.bookings || []
+}
+
+export async function listMyStayReviews(): Promise<ApiStayReview[]> {
+  const res = await staysFetch('/travioghana/stays/reviews/mine')
+  const data = await read<{ reviews: ApiStayReview[] }>(res)
+  return data.reviews || []
+}
+
+export async function createStayReview(
+  bookingId: string,
+  payload: { rating: number; text?: string },
+): Promise<ApiStayReview> {
+  const res = await staysFetch(
+    `/travioghana/stays/bookings/${encodeURIComponent(bookingId)}/review`,
+    {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    },
+  )
+  const data = await read<{ review: ApiStayReview }>(res)
+  return data.review
+}
+
+export type ApiSavedStay = ApiStay & { addedAt?: string }
+
+export async function listSavedStays(): Promise<ApiSavedStay[]> {
+  const res = await staysFetch('/travioghana/stays/wishlist')
+  const data = await read<{ stays: ApiSavedStay[] }>(res)
+  return data.stays || []
+}
+
+export async function addSavedStay(propertyId: string): Promise<void> {
+  const res = await staysFetch(`/travioghana/stays/wishlist/${encodeURIComponent(propertyId)}`, {
+    method: 'POST',
+  })
+  await read(res)
+}
+
+export async function removeSavedStay(propertyId: string): Promise<void> {
+  const res = await staysFetch(`/travioghana/stays/wishlist/${encodeURIComponent(propertyId)}`, {
+    method: 'DELETE',
+  })
+  await read(res)
 }
 
 export async function createStayPaymentIntent(bookingId: string): Promise<{

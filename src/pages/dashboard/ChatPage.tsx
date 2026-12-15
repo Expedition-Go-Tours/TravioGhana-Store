@@ -11,9 +11,12 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { useChat, otherParticipant } from "@/chat/ChatContext";
+import type { ChatConversation } from "@/chat/types";
 import { useAuthUser } from "@/hooks/useAuthUser";
 import ChatThread from "@/chat/ChatThread";
 import { uploadChatImage } from "@/chat/chatApi";
+import ToursStaysFilter, { type DashboardVertical } from "@/components/dashboard/ToursStaysFilter";
+import StaysEmptyState from "@/components/dashboard/StaysEmptyState";
 
 /* Support-thread conversation types. The fixed "Admin Support" entry at the
    top of the list is their single entry point — support threads are never
@@ -21,6 +24,11 @@ import { uploadChatImage } from "@/chat/chatApi";
    row underneath. */
 function isSupportConversation(conversation: { type?: string }): boolean {
   return conversation.type === "USER_SUPPORT" || conversation.type === "EXPEDITION_CUSTOMER";
+}
+
+function isStayConversation(conversation: ChatConversation): boolean {
+  return conversation.domain === "STAYS"
+    || Boolean(conversation.stayBookingId || conversation.propertyId);
 }
 
 /* ── Smart relative date labels ────────────────────────────────── */
@@ -69,6 +77,9 @@ export default function ChatPage() {
   const myUserId = user?.id || user?._id || user?.uid || user?.firebaseUid;
   const [searchParams, setSearchParams] = useSearchParams();
   const [mobileThread, setMobileThread] = useState(() => !!searchParams.get("conversation"));
+  const [vertical, setVertical] = useState<DashboardVertical>(() =>
+    searchParams.get("tab") === "stays" ? "stays" : "tours",
+  );
   const [searchQuery, setSearchQuery] = useState("");
   const [filter, setFilter] = useState<"all" | "unread">("all");
 
@@ -97,12 +108,15 @@ export default function ChatPage() {
       return;
     }
     if (processedDeepLink.current === id) return;
-    if (chat.conversations.some((c) => c.id === id)) {
+    const match = chat.conversations.find((c) => c.id === id);
+    if (match) {
       processedDeepLink.current = id;
+      const stay = isStayConversation(match);
       chat.openConversation(id);
       setSearchParams({}, { replace: true });
+      if (stay) window.setTimeout(() => setVertical("stays"), 0);
     }
-  }, [searchParams, chat.conversations]);
+  }, [searchParams, chat, setSearchParams]);
 
   const goSupportChat = async () => {
     try {
@@ -119,8 +133,18 @@ export default function ChatPage() {
   };
 
   /* ── Filtered + searched conversations ─────────────────────────── */
+  const tourConversations = useMemo(
+    () => chat.conversations.filter((c) => !isSupportConversation(c) && !isStayConversation(c)),
+    [chat.conversations],
+  );
+  const stayConversations = useMemo(
+    () => chat.conversations.filter((c) => !isSupportConversation(c) && isStayConversation(c)),
+    [chat.conversations],
+  );
+  const entityConversations = vertical === "stays" ? stayConversations : tourConversations;
+  const entityUnread = entityConversations.reduce((sum, c) => sum + (c.unreadCount ?? 0), 0);
   const filteredConversations = useMemo(() => {
-    let list = chat.conversations.filter((c) => !isSupportConversation(c));
+    let list = entityConversations;
     if (filter === "unread") {
       list = list.filter((c) => (c.unreadCount ?? 0) > 0);
     }
@@ -130,18 +154,19 @@ export default function ChatPage() {
         const otherUser = otherParticipant(c, myUserId);
         const name = (otherUser?.name || c.title || "").toLowerCase();
         const lastMsg = c.messages?.[0]?.content?.toLowerCase() ?? "";
-        return name.includes(q) || lastMsg.includes(q);
+        const context = `${c.tourTitle || ""} ${c.bookingNumber || ""}`.toLowerCase();
+        return name.includes(q) || lastMsg.includes(q) || context.includes(q);
       });
     }
     return list;
-  }, [chat.conversations, filter, searchQuery, myUserId]);
+  }, [entityConversations, filter, searchQuery, myUserId]);
 
   const totalUnread = chat.conversations.reduce((sum, c) => sum + (c.unreadCount ?? 0), 0);
   const supportUnread = chat.conversations.reduce(
     (sum, c) => sum + (isSupportConversation(c) ? (c.unreadCount ?? 0) : 0),
     0,
   );
-  const hasSupplierConversations = chat.conversations.some((c) => !isSupportConversation(c));
+  const hasSupplierConversations = entityConversations.length > 0;
 
   return (
     <div className="dash-chat-shell">
@@ -181,6 +206,15 @@ export default function ChatPage() {
           </div>
         </div>
 
+        <div className="dash-chat-entity-filter">
+          <ToursStaysFilter
+            active={vertical}
+            onChange={setVertical}
+            tourCount={tourConversations.length}
+            stayCount={stayConversations.length}
+          />
+        </div>
+
         {/* Filter tabs */}
         <div className="dash-chat-filters">
           <button
@@ -194,8 +228,8 @@ export default function ChatPage() {
             onClick={() => setFilter("unread")}
           >
             {t("supportChat.unread", "Unread")}
-            {totalUnread > 0 && (
-              <span className="ml-1.5 text-[11px] opacity-70">{totalUnread}</span>
+            {entityUnread > 0 && (
+              <span className="ml-1.5 text-[11px] opacity-70">{entityUnread}</span>
             )}
           </button>
         </div>
@@ -219,16 +253,20 @@ export default function ChatPage() {
           </button>
 
           {/* Empty state — no conversations */}
-          {filteredConversations.length === 0 && !hasSupplierConversations && (
-            <div className="dash-chat-empty" style={{ padding: "32px 16px" }}>
-              <MessageCircle size={28} className="text-[var(--bv-faint)]" />
-              <p className="dash-chat-empty-title">{t("supportChat.noConversations")}</p>
-              <p className="dash-chat-empty-text">{t("supportChat.noConversationsSub")}</p>
-            </div>
+          {filteredConversations.length === 0 && !hasSupplierConversations && !searchQuery && filter === "all" && (
+            vertical === "stays" ? (
+              <StaysEmptyState context="chat" compact className="dash-chat-stays-empty" />
+            ) : (
+              <div className="dash-chat-empty" style={{ padding: "32px 16px" }}>
+                <MessageCircle size={28} className="text-[var(--bv-faint)]" />
+                <p className="dash-chat-empty-title">{t("supportChat.noConversations")}</p>
+                <p className="dash-chat-empty-text">{t("supportChat.noConversationsSub")}</p>
+              </div>
+            )
           )}
 
           {/* Empty state — no search results */}
-          {filteredConversations.length === 0 && hasSupplierConversations && searchQuery && (
+          {filteredConversations.length === 0 && searchQuery && (
             <div className="dash-chat-empty" style={{ padding: "32px 16px" }}>
               <Search size={24} className="text-[var(--bv-faint)]" />
               <p className="dash-chat-empty-title">{t("supportChat.noResults", "No results")}</p>
@@ -239,7 +277,7 @@ export default function ChatPage() {
           )}
 
           {/* Empty state — no unread */}
-          {filteredConversations.length === 0 && hasSupplierConversations && filter === "unread" && !searchQuery && (
+          {filteredConversations.length === 0 && filter === "unread" && !searchQuery && (
             <div className="dash-chat-empty" style={{ padding: "32px 16px" }}>
               <MessageCircle size={24} className="text-[var(--bv-faint)]" />
               <p className="dash-chat-empty-title">{t("supportChat.allRead", "All caught up")}</p>
@@ -270,6 +308,11 @@ export default function ChatPage() {
                 </div>
                 <div className="dash-chat-conv-info">
                   <p className="dash-chat-conv-name">{name}</p>
+                  {(conv.tourTitle || conv.bookingNumber) && (
+                    <p className="dash-chat-conv-context">
+                      {[conv.tourTitle, conv.bookingNumber].filter(Boolean).join(" · ")}
+                    </p>
+                  )}
                   <p className="dash-chat-conv-preview">
                     {last
                       ? last.attachmentUrl

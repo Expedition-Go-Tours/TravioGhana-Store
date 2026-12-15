@@ -821,3 +821,12 @@
     padding: 2px 6px;
   }
 }
+
+/* Stays / Tours entity filter on the notifications page */
+.notif-entity-filter {
+  margin-bottom: 12px;
+}
+
+.notif-entity-filter .tours-stays-filter {
+  margin-bottom: 0;
+}
