@@ -25,7 +25,6 @@ import {
   Phone,
   Share2,
   ShieldCheck,
-  Sparkles,
   Sun,
   Users,
   UtensilsCrossed,
@@ -56,7 +55,6 @@ import {
 import { useMyRestaurantClaim } from '../../hooks/useRestaurantActions'
 import {
   displayLabel,
-  formatDate,
   formatHourValue,
   locationText,
   priceLabel,
@@ -210,14 +208,6 @@ function formatHours(hours: Record<string, unknown> | null): { day: string; valu
     .filter((row) => row.value)
 }
 
-const EXTERNAL_SOURCE_LABELS: Record<string, string> = {
-  TRIPADVISOR: 'Tripadvisor',
-  GOOGLE_MAPS: 'Google Maps',
-}
-
-function externalSourceLabel(source: string | null | undefined): string {
-  return EXTERNAL_SOURCE_LABELS[source || ''] || 'Web review'
-}
 
 export default function RestaurantDetailPage() {
   const { slug = '' } = useParams<{ slug: string }>()
@@ -344,7 +334,6 @@ export default function RestaurantDetailPage() {
   useEffect(() => prefetchLightboxImages(images), [images])
   const firstReviewsPage = reviewsQuery.data?.pages?.[0] ?? null
   const externalReviews = firstReviewsPage?.externalReviews ?? []
-  const highlightReview = firstReviewsPage?.highlight ?? null
   const reviews = useMemo(
     () => [
       ...(reviewsQuery.data?.pages.flatMap((page) => page.reviews) ?? []),
@@ -362,10 +351,6 @@ export default function RestaurantDetailPage() {
   const todayHours = hours.find((row) => row.day === todayLabel) ?? null
   const isManager = Boolean(claimQuery.data?.membership)
 
-  const recentLoved = useMemo(
-    () => reviews.filter((review) => review.rating != null && review.rating >= 4).slice(0, 3),
-    [reviews],
-  )
 
   const reviewPhotos = useMemo(() => {
     const seen = new Set<string>()
@@ -386,7 +371,6 @@ export default function RestaurantDetailPage() {
     return rows.filter((row) => row.id !== venue?.id).slice(0, 4)
   }, [nearbyQuery.data, venue?.id])
 
-  const external = venue?.externalStats[0] ?? null
   if (venueQuery.isPending) {
     return <RestaurantDetailSkeleton />
   }
@@ -427,7 +411,6 @@ export default function RestaurantDetailPage() {
     setSearchParams(next, { replace: true })
   }
 
-  const externalLabel = external ? sourceLabel(external.source) : ''
   return (
     <div className="restaurants-page">
       <SEO
@@ -830,72 +813,6 @@ export default function RestaurantDetailPage() {
               </section>
             )}
 
-            <section className="rvd-section rvd-love" aria-labelledby="why-love">
-              <div className="rvd-section__heading">
-                <h2 id="why-love">Why diners love this</h2>
-              </div>
-
-              {recentLoved.length > 0 ? (
-                <div className="rvd-love__rail">
-                  {recentLoved.map((review) => (
-                    <article key={review.id} className="rvd-love__card">
-                      <StarRating value={review.rating ?? 0} size={14} />
-                      <h3>{review.title || 'A recent visit'}</h3>
-                      <p>{review.body}</p>
-                      <span>{review.author.name ?? 'Travio diner'}</span>
-                    </article>
-                  ))}
-                </div>
-              ) : highlightReview ? (
-                <div className="rvd-love__rail rvd-love__rail--highlight">
-                  <article className="rvd-love__card rvd-love__card--highlight">
-                    <span className="rvd-love__tag">
-                      {highlightReview.isSample
-                        ? 'Highlight'
-                        : `Highlight · ${externalSourceLabel(highlightReview.externalSource)}`}
-                    </span>
-                    {highlightReview.rating != null && (
-                      <StarRating value={highlightReview.rating} size={14} />
-                    )}
-                    <h3>{highlightReview.title || 'A diner highlight'}</h3>
-                    <p>{highlightReview.body}</p>
-                    <span>
-                      {highlightReview.isSample
-                        ? `${highlightReview.author.name || 'Diner'}${formatDate(highlightReview.visitedAt || highlightReview.createdAt) ? ` · ${formatDate(highlightReview.visitedAt || highlightReview.createdAt)}` : ''}`
-                        : externalSourceLabel(highlightReview.externalSource)}
-                    </span>
-                  </article>
-                </div>
-              ) : external ? (
-                <div className="rvd-love__external">
-                  <div className="rvd-love__score">
-                    <strong>{external.rating?.toFixed(1) ?? '—'}</strong>
-                    <StarRating value={external.rating ?? 0} size={18} />
-                    <span>{external.reviewCount.toLocaleString()} reviews on {externalLabel}</span>
-                  </div>
-                  <div>
-                    <h3>A local favourite, according to {externalLabel}</h3>
-                    <p>
-                      We keep outside scores separate from Travio ratings. Read the full review history on{' '}
-                      {externalLabel} while our own diner reviews build.
-                    </p>
-                    {external.productUrl && (
-                      <a href={external.productUrl} target="_blank" rel="noreferrer">
-                        Read on {externalLabel} <ExternalLink size={13} aria-hidden="true" />
-                      </a>
-                    )}
-                  </div>
-                </div>
-              ) : (
-                <div className="rvd-love__empty">
-                  <Sparkles size={20} aria-hidden="true" />
-                  <div>
-                    <h3>Be the first to put this place on the map</h3>
-                    <p>Share a visit and help the next diner choose well.</p>
-                  </div>
-                </div>
-              )}
-            </section>
 
             <section className="rvd-section" id="location">
               <div className="rvd-section__heading">

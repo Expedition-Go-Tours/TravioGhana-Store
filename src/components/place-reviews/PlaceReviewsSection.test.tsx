@@ -75,14 +75,14 @@ describe('PlaceReviewsSection', () => {
   it('shows every review source together in one rail with initials and source tags', () => {
     const highlight = externalReview({
       id: 'h1',
-      title: 'An hour with a garden guide',
+      body: 'Garden guide body text.',
       externalSource: 'GOOGLE_MAPS',
       isHighlight: true,
     })
-    const paraphrased = externalReview()
+    const paraphrased = externalReview({ body: 'Karting paraphrase body.' })
     const travio = externalReview({
       id: 't1',
-      title: 'A great visit',
+      body: 'Travio review body.',
       source: 'TRAVIO_VERIFIED',
       verified: true,
       externalSource: null,
@@ -112,13 +112,14 @@ describe('PlaceReviewsSection', () => {
     expect(
       screen.queryByRole('heading', { name: 'Paraphrased reviews from Tripadvisor and Google Maps' }),
     ).toBeNull()
-    // All sources appear together in the rail.
-    expect(screen.getAllByText('An hour with a garden guide').length).toBeGreaterThan(0)
-    expect(screen.getAllByText('First time karting in Ghana').length).toBeGreaterThan(0)
-    expect(screen.getAllByText('A great visit').length).toBeGreaterThan(0)
-    expect(screen.getAllByText('Sample title').length).toBeGreaterThan(0)
+    // All sources appear together in the rail (the tour card design shows
+    // name, meta and body only — review titles no longer render).
+    expect(screen.getAllByText('Garden guide body text.').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('Karting paraphrase body.').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('Travio review body.').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('Fictional sample text.').length).toBeGreaterThan(0)
     // Fictional sample is tagged "from TravioGhana", not "Sample".
-    expect(screen.getAllByText('from TravioGhana').length).toBeGreaterThan(0)
+    expect(screen.getAllByText(/from TravioGhana/).length).toBeGreaterThan(0)
     // Reviewer initial avatar.
     expect(screen.getAllByText('AM').length).toBeGreaterThan(0)
     expect(screen.getByRole('link', { name: /Write a review/ })).toBeInTheDocument()
@@ -137,6 +138,6 @@ describe('PlaceReviewsSection', () => {
     })
     renderSection()
 
-    expect(document.querySelector('.rail-review-card .star-rating')).not.toBeNull()
+    expect(document.querySelector('.traveller-card .star-rating')).not.toBeNull()
   })
 })

@@ -1,8 +1,8 @@
 /**
  * One review card's worth of data, normalised across the three shapes the
  * detail pages load: Travio reviews, imported external paraphrases and sample
- * reviews. The rail renders these with one component, so all of them sit in the
- * same horizontal swipe — no per-source partition.
+ * reviews. The rail renders these with one component, so all of them sit in
+ * the same horizontal swipe — no per-source partition.
  */
 export interface RailReview {
   id: string
@@ -11,7 +11,6 @@ export interface RailReview {
   /** 1–2 letter avatar initial derived from the author name. */
   initial: string
   dateLabel: string | null
-  title: string | null
   text: string
   verified: boolean
   isSample: boolean
@@ -39,11 +38,16 @@ const EXTERNAL_SOURCE_LABELS: Record<string, string> = {
   GOOGLE_MAPS: 'Google Maps',
 }
 
-function monthYear(value: string | null | undefined): string | null {
+/**
+ * Long-form date in the tour "What travellers loved" card's format
+ * ("October 10, 2026"). Falls back to month + year when the source date
+ * carries no day.
+ */
+function longDate(value: string | null | undefined): string | null {
   if (!value) return null
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return null
-  return date.toLocaleDateString('en-GB', { month: 'short', year: 'numeric' })
+  return date.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
 }
 
 function initialOf(name: string): string {
@@ -78,8 +82,7 @@ export function toRailReview(source: RailReviewSource): RailReview {
     rating: source.rating ?? seededRating(source.id),
     authorName,
     initial: initialOf(authorName),
-    dateLabel: monthYear(externalDate ?? source.visitedAt ?? source.createdAt),
-    title: source.title ?? null,
+    dateLabel: longDate(externalDate ?? source.visitedAt ?? source.createdAt),
     text: source.body ?? '',
     verified: source.verified,
     isSample: fictional,

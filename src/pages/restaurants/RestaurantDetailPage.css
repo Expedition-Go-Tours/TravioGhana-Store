@@ -400,146 +400,23 @@ a.rvd-meta-item:hover {
   color: var(--bv-forest, #065f46);
 }
 
-.rvd-love__rail {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-}
 
-.rvd-love__card {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  gap: 8px;
-  padding: 15px;
-  border-radius: 14px;
-  background: #fff;
-  box-shadow: 0 10px 24px -22px rgb(16 24 40 / 40%), inset 0 0 0 1px #f0f3f1;
-}
 
-.rvd-love__card h3 {
-  margin: 0;
-  color: var(--bv-ink, #101828);
-  font-family: var(--font-heading, 'Manrope', sans-serif);
-  font-size: 14.5px;
-  font-weight: 800;
-  line-height: 1.25;
-}
 
-.rvd-love__card p {
-  display: -webkit-box;
-  overflow: hidden;
-  margin: 0;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-  color: var(--bv-text, #344054);
-  font-size: 12.5px;
-  line-height: 1.55;
-}
 
-.rvd-love__card > span {
-  margin-top: auto;
-  color: var(--bv-muted, #667085);
-  font-size: 11px;
-  font-weight: 700;
-}
 
-.rvd-love__external {
-  display: grid;
-  grid-template-columns: 220px minmax(0, 1fr);
-  align-items: center;
-  gap: 24px;
-  padding: 10px 4px 2px;
-}
 
-.rvd-love__score {
-  display: grid;
-  justify-items: start;
-  gap: 5px;
-  padding: 20px;
-  border-radius: 16px;
-  background: var(--bv-forest, #065f46);
-  color: #fff;
-}
 
-.rvd-love__score strong {
-  font-family: var(--font-heading, 'Manrope', sans-serif);
-  font-size: 46px;
-  font-weight: 800;
-  line-height: 1;
-  letter-spacing: -0.05em;
-}
 
-.rvd-love__score span {
-  color: rgb(255 255 255 / 76%);
-  font-size: 11.5px;
-}
 
-.rvd-love__external h3,
-.rvd-love__empty h3 {
-  margin: 0 0 6px;
-  color: var(--bv-ink, #101828);
-  font-family: var(--font-heading, 'Manrope', sans-serif);
-  font-size: 18px;
-  font-weight: 800;
-  line-height: 1.2;
-}
 
-.rvd-love__external p,
-.rvd-love__empty p {
-  margin: 0 0 10px;
-  color: var(--bv-muted, #667085);
-  font-size: 13px;
-  line-height: 1.6;
-}
 
-.rvd-love__external a,
-.rvd-love__empty a {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  color: var(--bv-forest, #065f46);
-  font-size: 12.5px;
-  font-weight: 900;
-}
 
-.rvd-love__empty {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 14px 4px 2px;
-}
 
-.rvd-love__empty > svg {
-  flex: 0 0 auto;
-  color: var(--bv-accent, #16a34a);
-}
 
-.rvd-love__empty a {
-  margin-left: auto;
-}
 
-.rvd-love__rail--highlight {
-  grid-template-columns: minmax(0, 1fr);
-}
 
-.rvd-love__card--highlight {
-  background: #f7fdf9;
-  box-shadow: 0 10px 24px -22px rgb(16 24 40 / 40%), inset 0 0 0 1px #cdebd7;
-}
 
-.rvd-love__card > .rvd-love__tag {
-  margin-top: 0;
-  align-self: flex-start;
-  padding: 3px 9px;
-  border-radius: 999px;
-  background: #e7f6ec;
-  color: var(--bv-forest, #065f46);
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-}
 
 /* Imported saved guest excerpts — a separate block so outside scores never
    read as Travio's own reviews. */
@@ -1566,13 +1443,7 @@ a.rvd-meta-item:hover {
     grid-column: 1 / -1;
   }
 
-  .rvd-love__rail {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 
-  .rvd-love__card:last-child {
-    display: none;
-  }
 }
 
 @media (max-width: 680px) {
@@ -1639,48 +1510,13 @@ a.rvd-meta-item:hover {
     grid-template-columns: 1fr;
   }
 
-  .rvd-love {
-    padding: 18px;
-  }
 
-  .rvd-love__rail {
-    display: flex;
-    overflow-x: auto;
-    margin-right: -10px;
-    padding-right: 10px;
-    scroll-snap-type: x mandatory;
-    scrollbar-width: none;
-  }
 
-  .rvd-love__rail::-webkit-scrollbar {
-    display: none;
-  }
 
-  .rvd-love__card,
-  .rvd-love__card:last-child {
-    display: flex;
-    min-width: 78vw;
-    scroll-snap-align: start;
-  }
 
-  .rvd-love__external {
-    grid-template-columns: 1fr;
-    gap: 14px;
-  }
 
-  .rvd-love__score {
-    justify-items: center;
-    text-align: center;
-  }
 
-  .rvd-love__empty {
-    align-items: flex-start;
-    flex-wrap: wrap;
-  }
 
-  .rvd-love__empty a {
-    margin-left: 0;
-  }
 
   .rvd-review-summary {
     grid-template-columns: 1fr;
@@ -1882,28 +1718,9 @@ a.rvd-meta-item:hover {
   border-left: 1px solid var(--bv-border-strong, #d8dce3);
 }
 
-.rvd-love {
-  padding: 0;
-  background: none;
-  box-shadow: none;
-}
 
-.rvd-love .rvd-section__heading {
-  padding-bottom: 13px;
-  border-bottom: 1px solid var(--bv-border, #eceef2);
-}
 
-.rvd-love__card {
-  border: 1px solid var(--bv-border, #eceef2);
-  box-shadow: none;
-}
 
-.rvd-love__external {
-  padding: 18px;
-  border: 1px solid var(--bv-border, #eceef2);
-  border-radius: 12px;
-  background: #fff;
-}
 
 .rvd-side-card--cta h2 {
   margin-bottom: 6px;

@@ -248,7 +248,7 @@ describe('RestaurantDetailPage', () => {
     expect(document.querySelector('.review-rail__text')?.textContent).toContain('1 review')
     expect(screen.getByRole('heading', { name: 'Ratings from other sites' })).toBeInTheDocument()
     expect(screen.getAllByText('Google').length).toBeGreaterThan(0)
-    expect(screen.getAllByText('Good jollof').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('The jollof was excellent and the service was quick.').length).toBeGreaterThan(0)
     expect(screen.getByRole('link', { name: 'Claim this restaurant' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Menu & meal service' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /View the menu/ })).toHaveAttribute(
@@ -257,11 +257,11 @@ describe('RestaurantDetailPage', () => {
     )
     expect(screen.getByTitle('Map showing The Place')).toBeInTheDocument()
 
-    const card = document.querySelector('.rail-review-card') as HTMLElement
-    expect(card.querySelector('.rail-review-card__avatar')).toHaveTextContent('A')
-    expect(card.querySelector('.rail-review-card__date')).toHaveTextContent('Feb 2026')
-    expect(card.querySelector('.rail-review-card__badge--verified')).toHaveTextContent('Verified visit')
-    expect(card.querySelector('.rail-review-card__stars .star-rating')).toHaveAttribute(
+    const card = document.querySelector('.traveller-card') as HTMLElement
+    expect(card.querySelector('.traveller-avatar')).toHaveTextContent('A')
+    expect(card.querySelector('.traveller-meta')).toHaveTextContent('February 10, 2026')
+    expect(card.querySelector('.traveller-verified')).toHaveTextContent('Verified visit')
+    expect(card.querySelector('.traveller-stars .star-rating')).toHaveAttribute(
       'aria-label',
       '5 out of 5 stars',
     )
@@ -335,12 +335,14 @@ describe('RestaurantDetailPage', () => {
         name: 'Saved guest comments from Tripadvisor and Google Maps',
       }),
     ).toBeNull()
-    expect(screen.getAllByText('Live music and sound').length).toBeGreaterThan(0)
-    expect(screen.getAllByText('Guest impression').length).toBeGreaterThan(0)
-    expect(screen.getAllByText('Tripadvisor').length).toBeGreaterThan(0)
+    expect(
+      screen.getAllByText('The band and singers were worth the entrance fee 150').length,
+    ).toBeGreaterThan(0)
+    expect(screen.getAllByText('No score recorded.').length).toBeGreaterThan(0)
+    expect(screen.getAllByText(/Tripadvisor/).length).toBeGreaterThan(0)
     // The unrated comment still gets stars (seeded) instead of "No rating recorded".
     expect(screen.queryByText('No rating recorded')).toBeNull()
-    expect(document.querySelector('.rail-review-card .star-rating')).not.toBeNull()
+    expect(document.querySelector('.traveller-card .star-rating')).not.toBeNull()
   })
 
   it('matches the TripAdvisor photo mosaic and opens the lightbox', async () => {

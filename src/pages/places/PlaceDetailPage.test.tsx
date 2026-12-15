@@ -63,29 +63,6 @@ vi.mock('../../hooks/usePlaces', () => ({
   usePlaceDetail: () => ({ data: mockDetail, isLoading: false, isError: false }),
 }))
 
-let mockPlaceReviews: Array<{
-  id: string
-  rating: number
-  title: string | null
-  body: string | null
-  author: { name: string }
-}> = []
-
-let mockHighlight: {
-  id: string
-  rating: number
-  title: string | null
-  body: string | null
-  externalSource: 'TRIPADVISOR' | 'GOOGLE_MAPS'
-  externalPublishedOn: string | null
-  visitedAt: string | null
-  isHighlight: boolean
-  author: { name: string }
-} | null = null
-
-vi.mock('../../hooks/usePlaceReviews', () => ({
-  usePlaceReviews: () => ({ data: { pages: [{ reviews: mockPlaceReviews, highlight: mockHighlight }] } }),
-}))
 
 vi.mock('../../hooks/useHomepageSections', () => ({
   useAttractionTours: () => ({ data: mockAttractionTours }),
@@ -282,117 +259,13 @@ describe('PlaceDetailPage', () => {
     expect(screen.queryByText('Website')).toBeNull()
   })
 
-  it('shows the attributed Tripadvisor score while Travio reviews build', () => {
-    mockPlaceReviews = []
-    mockDetail = {
-      ...detail,
-      place: {
-        ...detail.place,
-        visit: {
-          phone: null, email: null, website: null, address: null, postalCode: null,
-          hours: null, alternativeHours: null, hoursAdvisory: null, hoursStatus: null,
-          background: null, visitorNotes: null, accessNote: null, bookingNotes: null,
-          mapsUrl: null, social: null,
-          tripadvisor: {
-            rating: 4.4,
-            reviews: 447,
-            url: 'https://www.tripadvisor.com/Attraction_Review-g293797-d123-Reviews-Kakum.html',
-          },
-        },
-      },
-    }
+  it('keeps one reviews section and drops the look-alike love section', () => {
     renderPage()
 
-    expect(screen.getByRole('heading', { name: 'Why travellers love this' })).toBeInTheDocument()
-    expect(screen.getByText('4.4')).toBeInTheDocument()
-    expect(screen.getByText('447 reviews on Tripadvisor')).toBeInTheDocument()
-    expect(screen.getByText('A traveller favourite, according to Tripadvisor')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /Read on Tripadvisor/ })).toHaveAttribute(
-      'href',
-      'https://www.tripadvisor.com/Attraction_Review-g293797-d123-Reviews-Kakum.html',
-    )
-  })
-
-  it('does not render a Tripadvisor link when the directory has no listing URL', () => {
-    mockPlaceReviews = []
-    mockDetail = {
-      ...detail,
-      place: {
-        ...detail.place,
-        visit: {
-          phone: null, email: null, website: null, address: null, postalCode: null,
-          hours: null, alternativeHours: null, hoursAdvisory: null, hoursStatus: null,
-          background: null, visitorNotes: null, accessNote: null, bookingNotes: null,
-          mapsUrl: null, social: null,
-          tripadvisor: { rating: 4.4, reviews: 447, url: null },
-        },
-      },
-    }
-    renderPage()
-
-    expect(screen.getByText('447 reviews on Tripadvisor')).toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: /Read on Tripadvisor/ })).toBeNull()
-  })
-
-  it('prefers recent Travio reviews over the Tripadvisor block', () => {
-    mockPlaceReviews = [{
-      id: 'r1',
-      rating: 5,
-      title: 'The canopy walk is worth the climb',
-      body: 'Went early, had the walkway almost to ourselves.',
-      author: { name: 'Ama' },
-    }]
-    mockDetail = {
-      ...detail,
-      place: {
-        ...detail.place,
-        visit: {
-          phone: null, email: null, website: null, address: null, postalCode: null,
-          hours: null, alternativeHours: null, hoursAdvisory: null, hoursStatus: null,
-          background: null, visitorNotes: null, accessNote: null, bookingNotes: null,
-          mapsUrl: null, social: null,
-          tripadvisor: { rating: 4.4, reviews: 447, url: 'https://www.tripadvisor.com/x' },
-        },
-      },
-    }
-    renderPage()
-
-    expect(screen.getByText('The canopy walk is worth the climb')).toBeInTheDocument()
-    expect(screen.queryByText('447 reviews on Tripadvisor')).toBeNull()
-    mockPlaceReviews = []
-  })
-
-  it('features the imported highlight when there are no Travio reviews yet', () => {
-    mockPlaceReviews = []
-    mockHighlight = {
-      id: 'h1',
-      rating: 5,
-      title: 'An hour with a garden guide',
-      body: 'The guide explained the main sights and left time to wander.',
-      externalSource: 'TRIPADVISOR',
-      externalPublishedOn: '2023-10-30T00:00:00.000Z',
-      visitedAt: '2023-08-01T00:00:00.000Z',
-      isHighlight: true,
-      author: { name: 'Tripadvisor reviewer' },
-    }
-    mockDetail = detail
-    renderPage()
-
-    expect(screen.getByText('Highlight · Tripadvisor')).toBeInTheDocument()
-    expect(screen.getByText('An hour with a garden guide')).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Why travellers love this' })).toBeNull()
     expect(screen.queryByText('Be the first to put this place on the map')).toBeNull()
-    mockHighlight = null
-  })
-
-  it('invites the first review when there are neither Travio reviews nor Tripadvisor data', () => {
-    mockPlaceReviews = []
-    mockDetail = detail
-    renderPage()
-
-    expect(screen.getByText('Be the first to put this place on the map')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Write a review' })).toHaveAttribute(
-      'href',
-      '/places/kakum-national-park/review',
-    )
+    expect(screen.queryByText('A traveller favourite, according to Tripadvisor')).toBeNull()
+    // The merged review rail is the single traveller-voice section now.
+    expect(screen.getByTestId('place-reviews')).toBeInTheDocument()
   })
 })
