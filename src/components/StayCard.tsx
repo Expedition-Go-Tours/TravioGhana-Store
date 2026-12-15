@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { BedDouble, ExternalLink, Heart, MapPin, Star } from 'lucide-react'
 import { toast } from 'sonner'
@@ -7,7 +8,7 @@ import { stayPriceUsd } from '../data/stays'
 import type { Stay } from '../data/stays'
 import { stayCardLocation } from '../lib/staysScope'
 import { allowsBookingCom, lookupStayBookingMatch } from '../lib/stayBookingMatch'
-import { useSavedStays } from '../hooks/useSavedStays'
+import { hydrateSavedStay, useSavedStays } from '../hooks/useSavedStays'
 import './TourCard.css'
 import './StayCard.css'
 
@@ -61,6 +62,9 @@ interface StayCardProps {
 export default function StayCard({ stay, badge, priority = false }: StayCardProps) {
   const { isSaved, toggle } = useSavedStays()
   const saved = isSaved(stay.id)
+  useEffect(() => {
+    if (saved) hydrateSavedStay(stay)
+  }, [saved, stay])
   const to = `/stays/${stay.slug}`
   const features = stay.features.slice(0, 3)
   // Live TravioGhana inventory is supplier-owned. Only the curated reference
@@ -82,7 +86,7 @@ export default function StayCard({ stay, badge, priority = false }: StayCardProp
   const handleWishlist = (event: React.MouseEvent) => {
     event.preventDefault()
     event.stopPropagation()
-    const nowSaved = toggle(stay.id)
+    const nowSaved = toggle(stay)
     toast.success(nowSaved ? 'Saved to your stays' : 'Removed from saved stays')
   }
 

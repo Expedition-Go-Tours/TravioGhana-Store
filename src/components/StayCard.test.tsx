@@ -3,6 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { createMemoryRouter, MemoryRouter, RouterProvider } from 'react-router-dom'
 import StayCard from './StayCard'
 import { STAYS } from '../data/stays'
+import { readGated } from '../lib/consentGatedStorage'
 
 vi.mock('sonner', () => ({ toast: { success: vi.fn() } }))
 vi.mock('./FormattedPrice', () => ({
@@ -118,5 +119,30 @@ describe('StayCard', () => {
     )
     expect(router.state.location.pathname).toBe('/stays')
     expect(open).not.toHaveBeenCalled()
+  })
+
+  it('stores a full snapshot when saving a live stay so the wishlist can render it', () => {
+    const live = {
+      ...stay,
+      id: 'live-wishlist-card-test',
+      slug: 'live-wishlist-card-test',
+      name: 'Live Wishlist Lodge',
+      source: 'live-api' as const,
+    }
+    render(
+      <MemoryRouter>
+        <StayCard stay={live} />
+      </MemoryRouter>,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: `Save ${live.name}` }))
+
+    const raw = readGated('expedition_go_saved_stays')
+    const rows = raw ? JSON.parse(raw) as Array<{ id: string; stay?: { name?: string; source?: string } }> : []
+    const saved = rows.find((entry) => entry.id === live.id)
+    expect(saved?.stay?.name).toBe('Live Wishlist Lodge')
+    expect(saved?.stay?.source).toBe('live-api')
+
+    fireEvent.click(screen.getByRole('button', { name: `Remove ${live.name} from saved stays` }))
   })
 })

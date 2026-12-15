@@ -31,7 +31,7 @@ import StayLocation from './stay-detail/StayLocation'
 import StayFaqSection from './stay-detail/StayFaqSection'
 import { useStay } from '../hooks/useStays'
 import { useStayBooking } from '../hooks/useStayBooking'
-import { useSavedStays } from '../hooks/useSavedStays'
+import { hydrateSavedStay, useSavedStays } from '../hooks/useSavedStays'
 import { useBackNavigation } from '../hooks/useBackNavigation'
 import useDebouncedValue from '../hooks/useDebouncedValue'
 import useMediaQuery from '../hooks/useMediaQuery'
@@ -218,6 +218,9 @@ export default function StayDetailPage() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const { isSaved, toggle } = useSavedStays()
+  useEffect(() => {
+    if (stay && isSaved(stay.id)) hydrateSavedStay(stay)
+  }, [stay, isSaved])
   const handleBack = useBackNavigation('/stays')
   // The booking card only needs its Lenis opt-out while it is the scrollable
   // sticky sidebar. Below 1024px it is relative and overflow-visible.
@@ -413,7 +416,7 @@ export default function StayDetailPage() {
   const schemaFaqs = getStayFaqs(stay, null, stay.rating, 5)
 
   const handleSave = () => {
-    const nowSaved = toggle(stay.id)
+    const nowSaved = toggle(stay)
     toast.success(
       nowSaved
         ? 'Stay saved on this device'

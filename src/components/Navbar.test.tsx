@@ -71,9 +71,11 @@ vi.mock('../hooks/useSavedStays', () => ({
   useSavedStays: () => ({
     saved: state.savedStayItems.map((item) => item.id),
     items: state.savedStayItems,
+    stays: state.savedStayItems,
     isSaved: () => false,
     toggle: () => true,
   }),
+  hydrateSavedStay: vi.fn(),
 }))
 
 vi.mock('../hooks/useMyStayBookings', async (importOriginal) => {

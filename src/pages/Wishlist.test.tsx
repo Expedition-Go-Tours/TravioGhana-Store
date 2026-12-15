@@ -3,6 +3,8 @@ import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/re
 import type { WishlistItem } from '../context/WishlistContext'
 import type { PlaceSummary } from '../hooks/usePlaces'
 import type { SpecialOfferData } from '../hooks/useExpeditionTours'
+import { toggleSavedStay } from '../hooks/useSavedStays'
+import { STAYS } from '../data/stays'
 
 /**
  * The wishlist page renders the very same TourCard the home page does, so a
@@ -609,6 +611,42 @@ describe('Wishlist page — places tab', () => {
  * horizontal .cp-card Continue Planning card — not the vertical grid card —
  * with the wishlist heart as the removal control.
  */
+describe('Wishlist page — stays tab', () => {
+  beforeEach(() => {
+    cleanup()
+    setMobileViewport(false)
+    state.items = [savedTour()]
+    state.restaurantItems = []
+    state.placeItems = []
+    state.tab = 'stays'
+    state.liveOffers = []
+    state.catalogue = []
+    state.removeFromWishlist.mockReset()
+    state.addToWishlist.mockReset()
+  })
+
+  it('shows a saved live stay and counts it under Stays instead of Tours', () => {
+    const liveStay = {
+      ...STAYS[0],
+      id: 'live-wishlist-page-test',
+      slug: 'live-wishlist-page-test',
+      name: 'Live Wishlist Lodge',
+      source: 'live-api' as const,
+    }
+    toggleSavedStay(liveStay)
+    try {
+      render(<Wishlist />)
+
+      expect(screen.getByText('1 stay saved')).toBeInTheDocument()
+      expect(screen.getByText('Live Wishlist Lodge')).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: /Stays/ }).textContent).toContain('1')
+      expect(screen.getByRole('button', { name: /Tours/ }).textContent).toContain('1')
+    } finally {
+      toggleSavedStay(liveStay)
+    }
+  })
+})
+
 describe('Wishlist page — mobile restaurant cards', () => {
   beforeEach(() => {
     cleanup()

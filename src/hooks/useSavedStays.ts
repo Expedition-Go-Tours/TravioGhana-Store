@@ -8,7 +8,7 @@ import {
   removeSavedStay,
 } from '../lib/staysApi'
 import { readGated, writeGated } from '../lib/consentGatedStorage'
-import { mapApiStay } from './useStays'
+import { getKnownStayById, mapApiStay } from './useStays'
 
 /**
  * Saved stays wishlist.
@@ -47,11 +47,15 @@ function isStay(value: unknown): value is Stay {
   )
 }
 
+function resolveKnownStay(id: string): Stay | undefined {
+  return STAYS_BY_ID.get(id) ?? getKnownStayById(id)
+}
+
 function normaliseEntry(value: unknown): SavedStayItem | null {
   if (typeof value === 'string') {
     return {
       id: value,
-      stay: STAYS_BY_ID.get(value),
+      stay: resolveKnownStay(value),
       // Legacy saves had no timestamp. Keep their array order; this date only
       // needs to sort below newly synced server rows.
       addedDate: new Date(0).toISOString(),
@@ -65,7 +69,7 @@ function normaliseEntry(value: unknown): SavedStayItem | null {
 
   return {
     id,
-    stay: isStay(entry.stay) ? entry.stay : STAYS_BY_ID.get(id),
+    stay: isStay(entry.stay) ? entry.stay : resolveKnownStay(id),
     addedDate: typeof entry.addedDate === 'string' && entry.addedDate
       ? entry.addedDate
       : new Date(0).toISOString(),
@@ -221,7 +225,7 @@ async function reconcileWithAccount(userId: string): Promise<void> {
     const finalIds = new Set(final.map((item) => item.id))
     const referenceOnly = items.filter((item) => item.stay && !isLiveStay(item.stay))
     const stillPending = items.filter(
-      (item) => !finalIds.has(item.id) && isLiveStay(item.stay),
+      (item) => !finalIds.has(item.id) && (!item.stay || isLiveStay(item.stay)),
     )
 
     persist([...final, ...referenceOnly, ...stillPending])
@@ -281,7 +285,7 @@ export function toggleSavedStay(stayOrId: Stay | string): boolean {
   if (existing) {
     persist(items.filter((item) => item.id !== id))
     const userId = currentUserId
-    if (userId && isLiveStay(existing.stay ?? stay)) {
+    if (userId && isLiveStay(existing.stay ?? stay ?? resolveKnownStay(id))) {
       pushStayOp(id, 'remove').catch((err) => {
         if (err instanceof ApiError && err.status === 404) return
         enqueuePending(userId, id, 'remove')
@@ -290,7 +294,7 @@ export function toggleSavedStay(stayOrId: Stay | string): boolean {
     return false
   }
 
-  const snapshotStay = stay ?? STAYS_BY_ID.get(id)
+  const snapshotStay = stay ?? resolveKnownStay(id)
   persist([
     { id, stay: snapshotStay, addedDate: new Date().toISOString() },
     ...items,
@@ -308,6 +312,30 @@ export function toggleSavedStay(stayOrId: Stay | string): boolean {
   return true
 }
 
+/**
+ * Repair an existing ID-only save once its full property has loaded (for
+ * example a live stay saved before the snapshot was persisted).
+ */
+export function hydrateSavedStay(stay: Stay): void {
+  const index = items.findIndex((item) => item.id === stay.id)
+  if (index === -1) return
+  const existing = items[index]
+  if (existing.stay) return
+  const next = items.slice()
+  next[index] = { ...existing, stay }
+  persist(next)
+  const userId = currentUserId
+  if (userId && isLiveStay(stay)) {
+    pushStayOp(stay.id, 'add').catch((err) => {
+      if (err instanceof ApiError && err.status === 404) {
+        persist(items.filter((item) => item.id !== stay.id))
+        return
+      }
+      enqueuePending(userId, stay.id, 'add')
+    })
+  }
+}
+
 export function useSavedStays() {
   const savedItems = useSyncExternalStore(
     subscribe,
@@ -320,9 +348,16 @@ export function useSavedStays() {
   }, [])
 
   const saved = useMemo(() => savedItems.map((item) => item.id), [savedItems])
+  const stays = useMemo(
+    () => savedItems.flatMap((item) => {
+      const stay = item.stay ?? resolveKnownStay(item.id)
+      return stay ? [stay] : []
+    }),
+    [savedItems],
+  )
   const savedIds = useMemo(() => new Set(saved), [saved])
   const isSaved = useCallback((id: string) => savedIds.has(id), [savedIds])
   const toggle = useCallback((stayOrId: Stay | string) => toggleSavedStay(stayOrId), [])
 
-  return { saved, items: savedItems, isSaved, toggle }
+  return { saved, items: savedItems, stays, isSaved, toggle }
 }

@@ -177,7 +177,7 @@ export default function Navbar({ onOpenAuth }: NavbarProps) {
   const { t } = useTranslation()
   const { currency } = useCurrency()
   const { tourWishlistCount, restaurantWishlistCount, placeWishlistCount } = useWishlist()
-  const { items: savedStayItems } = useSavedStays()
+  const { stays: savedStays } = useSavedStays()
   const { searchValue: navSearchValue, setSearchValue: setNavSearchValue } = useSearchInput()
   const [showNavDropdown, setShowNavDropdown] = useState(false)
   const [navHighlightedIndex, setNavHighlightedIndex] = useState(-1)
@@ -220,7 +220,7 @@ export default function Navbar({ onOpenAuth }: NavbarProps) {
   // browsing: on the tours side it opens (and counts) saved tours, on the
   // restaurant side saved restaurants. The page's toggle can still switch.
   const wishlistBadgeCount = isStaysPath
-    ? savedStayItems.length
+    ? savedStays.length
     : isPlacesPath
       ? placeWishlistCount
       : isRestaurantsPath

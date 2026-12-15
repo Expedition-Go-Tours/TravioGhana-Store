@@ -23,6 +23,7 @@ import { listStays, getStay, type ApiStay } from '../lib/staysApi'
 let cached: Stay[] | null = null
 let cacheLoaded = false
 const bySlug = new Map<string, Stay>()
+const knownById = new Map<string, Stay>()
 const listeners = new Set<() => void>()
 let staysSocket: Socket | null = null
 let socketTimer: ReturnType<typeof setTimeout> | null = null
@@ -41,7 +42,7 @@ function normalizedCategories(api: ApiStay): StayCategoryId[] {
 }
 
 export function mapApiStay(api: ApiStay): Stay {
-  return {
+  const stay: Stay = {
     id: api.id,
     slug: api.slug || api.id,
     name: api.name,
@@ -65,6 +66,13 @@ export function mapApiStay(api: ApiStay): Stay {
     createdAt: api.createdAt || undefined,
     updatedAt: api.updatedAt || undefined,
   }
+  knownById.set(stay.id, stay)
+  return stay
+}
+
+/** Last mapped snapshot of a live property, for ID-only wishlist saves. */
+export function getKnownStayById(id: string): Stay | undefined {
+  return knownById.get(id)
 }
 
 function notify() {

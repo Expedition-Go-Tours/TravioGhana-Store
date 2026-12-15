@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { BedDouble, Check, Heart, MapPin, Star } from 'lucide-react'
 import { toast } from 'sonner'
@@ -5,7 +6,7 @@ import FormattedPrice from './FormattedPrice'
 import OptimizedImage from './shared/OptimizedImage'
 import { stayPriceUsd, type Stay } from '../data/stays'
 import { stayCardLocation } from '../lib/staysScope'
-import { useSavedStays } from '../hooks/useSavedStays'
+import { hydrateSavedStay, useSavedStays } from '../hooks/useSavedStays'
 import './ContinuePlanningCard.css'
 import './StayContinueCard.css'
 
@@ -18,6 +19,9 @@ import './StayContinueCard.css'
 export default function StayContinueCard({ stay }: { stay: Stay }) {
   const { isSaved, toggle } = useSavedStays()
   const saved = isSaved(stay.id)
+  useEffect(() => {
+    if (saved) hydrateSavedStay(stay)
+  }, [saved, stay])
   const to = `/stays/${stay.slug}`
   const features = stay.features.slice(0, 3)
 
@@ -33,7 +37,7 @@ export default function StayContinueCard({ stay }: { stay: Stay }) {
   const handleWishlist = (event: React.MouseEvent) => {
     event.preventDefault()
     event.stopPropagation()
-    const nowSaved = toggle(stay.id)
+    const nowSaved = toggle(stay)
     toast.success(nowSaved ? 'Saved to your stays' : 'Removed from saved stays')
   }
 

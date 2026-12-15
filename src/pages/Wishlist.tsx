@@ -138,11 +138,7 @@ export default function Wishlist() {
   // One wishlist, one tab per vertical. Saved stays use their own local/account
   // store (see useSavedStays) so they never mix with the tour wishlist counts.
   const { wishlist: allItems, tourItems, restaurantItems, placeItems } = useWishlist()
-  const { items: savedStayEntries } = useSavedStays()
-  const stayItems = useMemo(
-    () => savedStayEntries.flatMap((entry) => (entry.stay ? [entry.stay] : [])),
-    [savedStayEntries],
-  )
+  const { stays: stayItems } = useSavedStays()
   const totalSavedItems = allItems.length + stayItems.length
   const [searchParams, setSearchParams] = useSearchParams()
   const tabParam = searchParams.get('tab')
