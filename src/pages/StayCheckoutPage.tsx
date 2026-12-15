@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import {
   ArrowLeft, CalendarDays, Check, ChevronRight, Loader2, Lock, ShieldCheck, Sparkles, Users,
@@ -71,8 +71,25 @@ export default function StayCheckoutPage() {
   const [paymentTiming, setPaymentTiming] = useState<'now' | 'later'>('now')
   const [provider, setProvider] = useState<'STRIPE' | 'PAYPAL'>('STRIPE')
   const [specialRequests, setSpecialRequests] = useState('')
+  const [guestFirstName, setGuestFirstName] = useState('')
+  const [guestLastName, setGuestLastName] = useState('')
+  const [guestEmail, setGuestEmail] = useState('')
   const [guestPhone, setGuestPhone] = useState('')
   const [submitting, setSubmitting] = useState(false)
+  const prefilledGuest = useRef(false)
+
+  useEffect(() => {
+    if (!user || prefilledGuest.current) return
+    const timeoutId = window.setTimeout(() => {
+      if (prefilledGuest.current) return
+      prefilledGuest.current = true
+      const parts = String(user.name || '').trim().split(/\s+/).filter(Boolean)
+      setGuestFirstName((current) => current || parts[0] || '')
+      setGuestLastName((current) => current || parts.slice(1).join(' ') || '')
+      setGuestEmail((current) => current || user.email || '')
+    }, 0)
+    return () => window.clearTimeout(timeoutId)
+  }, [user])
 
   useEffect(() => {
     if (!slug) return
@@ -169,6 +186,17 @@ export default function StayCheckoutPage() {
       toast.error('Choose an available room and dates first.')
       return
     }
+    const first = guestFirstName.trim()
+    const last = guestLastName.trim()
+    const email = guestEmail.trim()
+    if (!first || !last) {
+      toast.error('Enter the guest first and last name.')
+      return
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      toast.error('Enter a valid email address.')
+      return
+    }
     if (!user) {
       promptSignIn(`${window.location.pathname}${window.location.search}`)
       return
@@ -188,8 +216,11 @@ export default function StayCheckoutPage() {
         valueAddIds: [],
         paymentTiming,
         paymentProvider: paymentTiming === 'now' ? provider : 'STRIPE',
-        specialRequests: specialRequests.trim() || undefined,
+        guestFirstName: first,
+        guestLastName: last,
+        guestEmail: email,
         guestPhone: guestPhone.trim() || undefined,
+        specialRequests: specialRequests.trim() || undefined,
       })
       toast.success('Room held — complete payment to confirm your stay.')
       navigate(
@@ -339,6 +370,43 @@ export default function StayCheckoutPage() {
             </section>
 
             <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
+              <h2 className="text-lg font-semibold text-slate-900">Guest details</h2>
+              <p className="mt-1 text-sm text-slate-600">
+                We&apos;ll use these details for your reservation and confirmation.
+              </p>
+              <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                <label className="block">
+                  <span className="text-sm font-semibold text-slate-800">First name *</span>
+                  <input
+                    value={guestFirstName}
+                    onChange={(event) => setGuestFirstName(event.target.value)}
+                    autoComplete="given-name"
+                    className="mt-2 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"
+                  />
+                </label>
+                <label className="block">
+                  <span className="text-sm font-semibold text-slate-800">Last name *</span>
+                  <input
+                    value={guestLastName}
+                    onChange={(event) => setGuestLastName(event.target.value)}
+                    autoComplete="family-name"
+                    className="mt-2 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"
+                  />
+                </label>
+                <label className="block sm:col-span-2">
+                  <span className="text-sm font-semibold text-slate-800">Email address *</span>
+                  <input
+                    type="email"
+                    value={guestEmail}
+                    onChange={(event) => setGuestEmail(event.target.value)}
+                    autoComplete="email"
+                    className="mt-2 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"
+                  />
+                </label>
+              </div>
+            </section>
+
+            <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
               <h2 className="text-lg font-semibold text-slate-900">Payment timing</h2>
               <div className="mt-4 grid gap-3 sm:grid-cols-2">
                 <button
@@ -398,7 +466,7 @@ export default function StayCheckoutPage() {
               )}
 
               <label className="mt-5 block">
-                <span className="text-sm font-semibold text-slate-800">Contact phone (optional)</span>
+                <span className="text-sm font-semibold text-slate-800">Contact phone number (optional)</span>
                 <input
                   type="tel"
                   value={guestPhone}

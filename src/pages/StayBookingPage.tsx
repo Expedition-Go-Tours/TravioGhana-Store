@@ -9,6 +9,7 @@ import { useStaysVersion } from '../hooks/useStays'
 import type { ApiStayBooking } from '../lib/staysApi'
 import { getStayBooking } from '../lib/staysApi'
 import { ApiError } from '../lib/api'
+import '../styles/StayAccountShell.css'
 
 export default function StayBookingPage() {
   const { id } = useParams<{ id: string }>()
@@ -95,33 +96,47 @@ export default function StayBookingPage() {
 
   if (!user) {
     return (
-      <div className="mx-auto max-w-xl px-4 py-16 text-center">
-        <Lock size={28} className="mx-auto text-slate-400" />
-        <h1 className="mt-3 text-2xl font-bold text-slate-900">Sign in to manage this booking</h1>
-        <p className="mt-2 text-sm text-slate-600">Your payment link and cancellation options are tied to your account.</p>
-        <button
-          type="button"
-          onClick={() => promptSignIn(window.location.pathname + window.location.search)}
-          className="mt-5 rounded-full bg-emerald-600 px-5 py-3 text-sm font-semibold text-white hover:bg-emerald-700"
-        >
-          Sign in
-        </button>
+      <div className="stay-account-shell">
+        <div className="stay-account-shell__inner">
+          <div className="mx-auto max-w-xl py-12 text-center">
+            <Lock size={28} className="mx-auto text-slate-400" />
+            <h1 className="mt-3 text-2xl font-bold text-slate-900">Sign in to manage this booking</h1>
+            <p className="mt-2 text-sm text-slate-600">Your payment link and cancellation options are tied to your account.</p>
+            <button
+              type="button"
+              onClick={() => promptSignIn(window.location.pathname + window.location.search)}
+              className="mt-5 rounded-full bg-emerald-600 px-5 py-3 text-sm font-semibold text-white hover:bg-emerald-700"
+            >
+              Sign in
+            </button>
+          </div>
+        </div>
       </div>
     )
   }
 
   if (loading && !booking) {
-    return <div className="flex min-h-[60vh] items-center justify-center"><Loader2 size={28} className="animate-spin text-emerald-600" /></div>
+    return (
+      <div className="stay-account-shell">
+        <div className="stay-account-shell__inner flex min-h-[50vh] items-center justify-center">
+          <Loader2 size={28} className="animate-spin text-emerald-600" />
+        </div>
+      </div>
+    )
   }
 
   if (error && !booking) {
     return (
-      <div className="mx-auto max-w-xl px-4 py-16 text-center">
-        <h1 className="text-2xl font-bold text-slate-900">Booking not available</h1>
-        <p className="mt-2 text-sm text-slate-600">{error}</p>
-        <Link to="/stays/bookings" className="mt-5 inline-flex items-center gap-2 rounded-full bg-emerald-600 px-5 py-3 text-sm font-semibold text-white">
-          <ArrowLeft size={16} /> My stay bookings
-        </Link>
+      <div className="stay-account-shell">
+        <div className="stay-account-shell__inner">
+          <div className="mx-auto max-w-xl py-12 text-center">
+            <h1 className="text-2xl font-bold text-slate-900">Booking not available</h1>
+            <p className="mt-2 text-sm text-slate-600">{error}</p>
+            <Link to="/stays/bookings" className="mt-5 inline-flex items-center gap-2 rounded-full bg-emerald-600 px-5 py-3 text-sm font-semibold text-white">
+              <ArrowLeft size={16} /> My stay bookings
+            </Link>
+          </div>
+        </div>
       </div>
     )
   }

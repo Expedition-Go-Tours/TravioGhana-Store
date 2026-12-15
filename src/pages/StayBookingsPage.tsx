@@ -10,6 +10,7 @@ import { listMyStayBookings } from '../lib/staysApi'
 import { ApiError } from '../lib/api'
 import StayBookingCard from '../components/stays/StayBookingCard'
 import StaysEmptyState from '../components/dashboard/StaysEmptyState'
+import '../styles/StayAccountShell.css'
 
 export default function StayBookingsPage() {
   const { promptSignIn } = useAuthContext()
@@ -45,8 +46,9 @@ export default function StayBookingsPage() {
   return (
     <>
       <SEO title="My stay bookings | Travio Ghana" robots="noindex,nofollow" />
-      <div className="mx-auto w-full max-w-5xl px-4 py-8 sm:px-6 lg:py-12">
-        <Link to="/stays" className="inline-flex items-center gap-2 text-sm font-semibold text-slate-600 hover:text-slate-900">
+      <div className="stay-account-shell">
+        <div className="stay-account-shell__inner">
+        <Link to="/stays" className="inline-flex min-h-10 items-center gap-2 py-1 text-sm font-semibold text-slate-600 hover:text-slate-900">
           <ArrowLeft size={16} /> All stays
         </Link>
         <div className="mt-4 flex flex-wrap items-end justify-between gap-3">
@@ -90,6 +92,7 @@ export default function StayBookingsPage() {
             ))}
           </div>
         )}
+        </div>
       </div>
     </>
   )

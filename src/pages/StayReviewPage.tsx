@@ -12,6 +12,7 @@ import { createStayReview, getStayBooking } from '../lib/staysApi'
 import { ApiError } from '../lib/api'
 import { formatStayDateRange } from '../lib/staysFormat'
 import { canReviewStayBooking } from '../lib/stayReviews'
+import '../styles/StayAccountShell.css'
 
 export default function StayReviewPage() {
   const { id = '' } = useParams<{ id: string }>()
@@ -107,10 +108,12 @@ export default function StayReviewPage() {
   return (
     <>
       <SEO title={`Review ${booking.propertyName || 'your stay'} | Travio Ghana`} robots="noindex,nofollow" />
-      <div className="mx-auto w-full max-w-2xl px-4 py-8 sm:px-6 lg:py-12">
+      <div className="stay-account-shell">
+        <div className="stay-account-shell__inner">
+        <div className="mx-auto w-full max-w-2xl">
         <Link
           to={`/stays/bookings/${encodeURIComponent(booking.id)}`}
-          className="inline-flex items-center gap-2 text-sm font-semibold text-slate-600 hover:text-slate-900"
+          className="inline-flex min-h-10 items-center gap-2 py-1 text-sm font-semibold text-slate-600 hover:text-slate-900"
         >
           <ArrowLeft size={16} /> Back to booking
         </Link>
@@ -178,6 +181,8 @@ export default function StayReviewPage() {
               </button>
             </form>
           )}
+        </div>
+        </div>
         </div>
       </div>
     </>

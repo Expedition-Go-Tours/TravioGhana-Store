@@ -9,6 +9,7 @@ import { useStaysVersion } from '../hooks/useStays'
 import type { ApiStayBooking } from '../lib/staysApi'
 import { getStayPaymentLink } from '../lib/staysApi'
 import { ApiError } from '../lib/api'
+import '../styles/StayAccountShell.css'
 
 export default function StayPaymentLinkPage() {
   const { token } = useParams<{ token: string }>()
@@ -45,43 +46,57 @@ export default function StayPaymentLinkPage() {
 
   if (!user) {
     return (
-      <div className="mx-auto max-w-xl px-4 py-16 text-center">
-        <Lock size={28} className="mx-auto text-slate-400" />
-        <h1 className="mt-3 text-2xl font-bold text-slate-900">Sign in to use this payment link</h1>
-        <p className="mt-2 text-sm text-slate-600">
-          Payment links are private to the guest who made the reservation.
-        </p>
-        <button
-          type="button"
-          onClick={() => promptSignIn(window.location.pathname + window.location.search)}
-          className="mt-5 rounded-full bg-emerald-600 px-5 py-3 text-sm font-semibold text-white hover:bg-emerald-700"
-        >
-          Sign in
-        </button>
+      <div className="stay-account-shell">
+        <div className="stay-account-shell__inner">
+          <div className="mx-auto max-w-xl py-12 text-center">
+            <Lock size={28} className="mx-auto text-slate-400" />
+            <h1 className="mt-3 text-2xl font-bold text-slate-900">Sign in to use this payment link</h1>
+            <p className="mt-2 text-sm text-slate-600">
+              Payment links are private to the guest who made the reservation.
+            </p>
+            <button
+              type="button"
+              onClick={() => promptSignIn(window.location.pathname + window.location.search)}
+              className="mt-5 rounded-full bg-emerald-600 px-5 py-3 text-sm font-semibold text-white hover:bg-emerald-700"
+            >
+              Sign in
+            </button>
+          </div>
+        </div>
       </div>
     )
   }
 
   if (loading && !booking) {
-    return <div className="flex min-h-[60vh] items-center justify-center"><Loader2 size={28} className="animate-spin text-emerald-600" /></div>
+    return (
+      <div className="stay-account-shell">
+        <div className="stay-account-shell__inner flex min-h-[50vh] items-center justify-center">
+          <Loader2 size={28} className="animate-spin text-emerald-600" />
+        </div>
+      </div>
+    )
   }
 
   if (error || !booking) {
     return (
-      <div className="mx-auto max-w-xl px-4 py-16 text-center">
-        <h1 className="text-2xl font-bold text-slate-900">Payment link unavailable</h1>
-        <p className="mt-2 text-sm text-slate-600">{error || 'This link may have expired or been paid already.'}</p>
-        <div className="mt-5 flex flex-wrap justify-center gap-3">
-          <Link to="/stays/bookings" className="inline-flex items-center gap-2 rounded-full bg-emerald-600 px-5 py-3 text-sm font-semibold text-white">
-            <ArrowLeft size={16} /> My stay bookings
-          </Link>
-          <button
-            type="button"
-            onClick={() => { setLoading(true); setRefreshKey((value) => value + 1) }}
-            className="rounded-full border border-slate-300 px-5 py-3 text-sm font-semibold text-slate-700"
-          >
-            Try again
-          </button>
+      <div className="stay-account-shell">
+        <div className="stay-account-shell__inner">
+          <div className="mx-auto max-w-xl py-12 text-center">
+            <h1 className="text-2xl font-bold text-slate-900">Payment link unavailable</h1>
+            <p className="mt-2 text-sm text-slate-600">{error || 'This link may have expired or been paid already.'}</p>
+            <div className="mt-5 flex flex-wrap justify-center gap-3">
+              <Link to="/stays/bookings" className="inline-flex items-center gap-2 rounded-full bg-emerald-600 px-5 py-3 text-sm font-semibold text-white">
+                <ArrowLeft size={16} /> My stay bookings
+              </Link>
+              <button
+                type="button"
+                onClick={() => { setLoading(true); setRefreshKey((value) => value + 1) }}
+                className="rounded-full border border-slate-300 px-5 py-3 text-sm font-semibold text-slate-700"
+              >
+                Try again
+              </button>
+            </div>
+          </div>
         </div>
       </div>
     )

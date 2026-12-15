@@ -140,8 +140,12 @@ export type ApiStayBooking = {
   reference?: string
   propertyId: string
   propertyName?: string
+  propertyAddress?: string | null
+  propertyCoverPhoto?: string | null
   guest?: string
   guestName?: string
+  guestFirstName?: string | null
+  guestLastName?: string | null
   guestEmail?: string
   guestPhone?: string
   supplierId?: string | null
@@ -157,6 +161,10 @@ export type ApiStayBooking = {
   checkOut: string
   nights: number
   guests: number
+  adults?: number
+  children?: number
+  childAges?: Array<number | null>
+  rooms?: number
   amount: number
   currency: string
   status: string

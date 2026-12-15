@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
-  ArrowLeft, CalendarDays, CheckCircle2, Clock3, Copy, Loader2, MapPin, MessageCircle, Star, Users, XCircle,
+  ArrowLeft, BedDouble, CalendarDays, CheckCircle2, Clock3, Copy, Loader2, Mail, MapPin, MessageCircle, Phone, Star, Users, XCircle,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import type { ApiStayBooking } from '../../lib/staysApi'
@@ -9,6 +9,7 @@ import { cancelStayBooking } from '../../lib/staysApi'
 import { getOrCreateConversation } from '../../chat/chatApi'
 import { canReviewStayBooking } from '../../lib/stayReviews'
 import StayPaymentPanel from './StayPaymentPanel'
+import '../../styles/StayAccountShell.css'
 import {
   bookingStatusTone,
   formatStayDate,
@@ -53,6 +54,21 @@ export default function StayBookingManageView({ booking, onRefresh, banner }: St
   const reviewable = canReviewStayBooking(booking)
   const refunds = booking.refunds || []
   const total = Number(booking.amount) || 0
+  const adults = Math.max(1, Number(booking.adults ?? booking.guests) || 1)
+  const children = Math.max(0, Number(booking.children) || 0)
+  const childAges = Array.isArray(booking.childAges) ? booking.childAges : []
+  const roomsCount = Math.max(1, Number(booking.rooms) || 1)
+  const guestFullName = booking.guestName
+    || [booking.guestFirstName, booking.guestLastName].filter(Boolean).join(' ')
+    || booking.guest
+    || 'Guest'
+  const paymentTimingLabel = booking.paymentTiming === 'later' ? 'Reserve & Pay Later' : 'Pay now'
+  const paymentProvider = String(booking.payment?.provider || '').toUpperCase()
+  const paymentProviderLabel = paymentProvider === 'PAYPAL'
+    ? 'PayPal'
+    : paymentProvider === 'STRIPE'
+      ? 'Card (Stripe)'
+      : null
 
   const handleMessageProperty = async () => {
     if (!booking.supplierId || chatLoading) return
@@ -112,30 +128,54 @@ export default function StayBookingManageView({ booking, onRefresh, banner }: St
   }
 
   return (
-    <div className="mx-auto w-full max-w-5xl px-4 py-8 sm:px-6 lg:py-12">
+    <div className="stay-account-shell">
+      <div className="stay-account-shell__inner">
       <Link
         to="/stays/bookings"
-        className="inline-flex items-center gap-2 text-sm font-semibold text-slate-600 transition hover:text-slate-900"
+        className="inline-flex min-h-10 items-center gap-2 py-1 text-sm font-semibold text-slate-600 transition hover:text-slate-900"
       >
-        <ArrowLeft size={16} /> My stay bookings
+        <ArrowLeft size={16} /> Back to stay bookings
       </Link>
 
       {banner}
 
       <div className="mt-5 overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
-        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 bg-gradient-to-r from-slate-50 to-white p-6">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
-              {booking.bookingNumber}
-            </p>
-            <h1 className="mt-1 text-2xl font-bold text-slate-900">{booking.propertyName || 'Stay booking'}</h1>
-            <p className="mt-1 flex items-center gap-2 text-sm text-slate-600">
-              <MapPin size={15} /> {booking.roomName || booking.room || 'Room'}
-            </p>
+        <div className="grid border-b border-slate-100 bg-gradient-to-r from-slate-50 to-white md:grid-cols-[240px_minmax(0,1fr)]">
+          <div className="relative h-48 w-full overflow-hidden bg-slate-100 md:h-auto md:min-h-[200px]">
+            {booking.propertyCoverPhoto ? (
+              <img
+                src={booking.propertyCoverPhoto}
+                alt={`${booking.propertyName || 'Stay'} cover photo`}
+                className="absolute inset-0 h-full w-full object-cover"
+                loading="lazy"
+              />
+            ) : (
+              <div className="flex h-full w-full items-center justify-center text-slate-400">
+                <BedDouble size={36} />
+              </div>
+            )}
           </div>
-          <div className="flex flex-wrap gap-2">
-            <Badge tone={bookingStatusTone(booking.status)}>{booking.status}</Badge>
-            <Badge tone={paymentStatusTone(booking.paymentStatus)}>{paymentStatusLabel(booking.paymentStatus)}</Badge>
+          <div className="flex flex-wrap items-start justify-between gap-4 p-6">
+            <div className="min-w-0">
+              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
+                {booking.bookingNumber}
+              </p>
+              <h1 className="mt-1 text-2xl font-bold text-slate-900">{booking.propertyName || 'Stay booking'}</h1>
+              {booking.propertyAddress ? (
+                <p className="mt-1 flex items-start gap-2 text-sm text-slate-600">
+                  <MapPin size={15} className="mt-0.5 shrink-0" />
+                  <span>{booking.propertyAddress}</span>
+                </p>
+              ) : null}
+              <p className="mt-1 flex items-center gap-2 text-sm text-slate-600">
+                <BedDouble size={15} /> {booking.roomName || booking.room || 'Room'}
+                {booking.ratePlanName ? ` · ${booking.ratePlanName}` : ''}
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Badge tone={bookingStatusTone(booking.status)}>{booking.status}</Badge>
+              <Badge tone={paymentStatusTone(booking.paymentStatus)}>{paymentStatusLabel(booking.paymentStatus)}</Badge>
+            </div>
           </div>
         </div>
 
@@ -153,11 +193,61 @@ export default function StayBookingManageView({ booking, onRefresh, banner }: St
               </div>
               <div className="rounded-2xl bg-slate-50 p-4">
                 <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
-                  <Users size={14} /> Guests
+                  <Users size={14} /> Guests &amp; rooms
                 </p>
-                <p className="mt-1 text-sm font-semibold text-slate-900">{booking.guests} guest{booking.guests === 1 ? '' : 's'}</p>
-                <p className="mt-1 text-xs text-slate-500">{booking.guestName || booking.guest || 'Guest'}</p>
+                <p className="mt-1 text-sm font-semibold text-slate-900">
+                  {adults} adult{adults === 1 ? '' : 's'}
+                  {children > 0 ? `, ${children} child${children === 1 ? '' : 'ren'}` : ''}
+                  {' · '}{roomsCount} room{roomsCount === 1 ? '' : 's'}
+                </p>
+                <p className="mt-1 text-xs text-slate-500">
+                  {adults + children} guest{adults + children === 1 ? '' : 's'} total
+                  {childAges.length > 0
+                    ? ` · child age${childAges.length === 1 ? '' : 's'}: ${childAges.map((age) => (age == null ? '—' : age)).join(', ')}`
+                    : ''}
+                </p>
               </div>
+            </div>
+
+            <div className="rounded-2xl border border-slate-200 p-4">
+              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Guest details</p>
+              <dl className="mt-2 grid gap-3 text-sm sm:grid-cols-2">
+                <div className="min-w-0">
+                  <dt className="text-xs text-slate-500">Full name</dt>
+                  <dd className="mt-0.5 break-words font-medium text-slate-900">{guestFullName}</dd>
+                </div>
+                <div className="min-w-0">
+                  <dt className="flex items-center gap-1.5 text-xs text-slate-500"><Mail size={12} /> Email</dt>
+                  <dd className="mt-0.5 break-all font-medium text-slate-900">
+                    {booking.guestEmail ? (
+                      <a href={`mailto:${booking.guestEmail}`} className="hover:text-emerald-700 hover:underline">
+                        {booking.guestEmail}
+                      </a>
+                    ) : (
+                      <span className="font-normal text-slate-400">Not provided</span>
+                    )}
+                  </dd>
+                </div>
+                <div className="min-w-0">
+                  <dt className="flex items-center gap-1.5 text-xs text-slate-500"><Phone size={12} /> Phone</dt>
+                  <dd className="mt-0.5 break-all font-medium text-slate-900">
+                    {booking.guestPhone ? (
+                      <a
+                        href={`tel:${booking.guestPhone.replace(/[^\d+]/g, '')}`}
+                        className="hover:text-emerald-700 hover:underline"
+                      >
+                        {booking.guestPhone}
+                      </a>
+                    ) : (
+                      <span className="font-normal text-slate-400">Not provided</span>
+                    )}
+                  </dd>
+                </div>
+                <div className="min-w-0">
+                  <dt className="text-xs text-slate-500">Booking reference</dt>
+                  <dd className="mt-0.5 break-all font-medium text-slate-900">{booking.bookingNumber}</dd>
+                </div>
+              </dl>
             </div>
 
             <div className="rounded-2xl border border-slate-200 p-4">
@@ -170,17 +260,42 @@ export default function StayBookingManageView({ booking, onRefresh, banner }: St
                   </span>
                 ) : null}
               </div>
-              {booking.ratePlanName ? (
-                <p className="mt-1 text-xs text-slate-500">Rate plan: {booking.ratePlanName}</p>
-              ) : null}
+              <dl className="mt-3 grid gap-2 text-xs text-slate-500 sm:grid-cols-2">
+                {booking.ratePlanName ? (
+                  <div>
+                    <dt>Rate plan</dt>
+                    <dd className="mt-0.5 font-medium text-slate-700">{booking.ratePlanName}</dd>
+                  </div>
+                ) : null}
+                <div>
+                  <dt>Payment timing</dt>
+                  <dd className="mt-0.5 font-medium text-slate-700">{paymentTimingLabel}</dd>
+                </div>
+                {paymentProviderLabel ? (
+                  <div>
+                    <dt>Payment method</dt>
+                    <dd className="mt-0.5 font-medium text-slate-700">{paymentProviderLabel}</dd>
+                  </div>
+                ) : null}
+                {booking.createdAt ? (
+                  <div>
+                    <dt>Booked on</dt>
+                    <dd className="mt-0.5 font-medium text-slate-700">
+                      {new Date(booking.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
+                    </dd>
+                  </div>
+                ) : null}
+              </dl>
             </div>
 
-            {booking.specialRequests ? (
-              <div className="rounded-2xl border border-slate-200 p-4">
-                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Special requests</p>
-                <p className="mt-1 text-sm text-slate-700">{booking.specialRequests}</p>
-              </div>
-            ) : null}
+            <div className="rounded-2xl border border-slate-200 p-4">
+              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Special requests</p>
+              {booking.specialRequests ? (
+                <p className="mt-1 whitespace-pre-line text-sm text-slate-700">{booking.specialRequests}</p>
+              ) : (
+                <p className="mt-1 text-sm text-slate-500">No special requests provided.</p>
+              )}
+            </div>
 
             {refunds.length > 0 && (
               <div className="rounded-2xl border border-slate-200 p-4">
@@ -307,6 +422,7 @@ export default function StayBookingManageView({ booking, onRefresh, banner }: St
             ) : null}
           </div>
         </div>
+      </div>
       </div>
     </div>
   )
