@@ -108,18 +108,18 @@ describe('shared Hero', () => {
   it('keeps the tours copy and active switch on the homepage', () => {
     renderHero('/')
 
-    expect(headingText()).toBe('Book Unforgettable Experiences in Ghana')
+    expect(headingText()).toBe('Discover the Best Things to Do in Ghana')
     expect(screen.getByPlaceholderText('Search cities, towns, attractions or regions')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Search' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Tours & Activities' })).toHaveAttribute('aria-current', 'page')
   })
 
-  it('changes only the copy, search text and active switch for restaurants', () => {
+  it('keeps one headline and changes the search text and active switch for restaurants', () => {
     renderHero('/restaurants')
 
-    expect(headingText()).toBe('Discover Your Next Favourite Table')
+    expect(headingText()).toBe('Discover the Best Things to Do in Ghana')
     expect(
-      screen.getByText('Reserve restaurants, rooftop spots and authentic local dining experiences.'),
+      screen.getByText('Book tours, explore attractions and find restaurants.'),
     ).toBeInTheDocument()
     expect(screen.getByPlaceholderText('Search restaurants, cities or cuisines')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Find a table' })).toBeInTheDocument()
@@ -127,11 +127,11 @@ describe('shared Hero', () => {
     expect(screen.getByRole('link', { name: 'Tours & Activities' })).not.toHaveAttribute('aria-current')
   })
 
-  it('changes only the copy, search text and active switch for places', () => {
+  it('keeps one headline and changes the search text and active switch for places', () => {
     renderHero('/places')
 
-    expect(headingText()).toBe('Find Your Next Unforgettable Place')
-    expect(screen.getByText('Check out the places that make Ghana worth the journey.')).toBeInTheDocument()
+    expect(headingText()).toBe('Discover the Best Things to Do in Ghana')
+    expect(screen.getByText('Book tours, explore attractions and find restaurants.')).toBeInTheDocument()
     expect(screen.getByPlaceholderText('Search a place or attraction')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Find places' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Places' })).toHaveAttribute('aria-current', 'page')
