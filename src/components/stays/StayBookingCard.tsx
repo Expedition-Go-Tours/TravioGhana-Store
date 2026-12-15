@@ -3,11 +3,12 @@ import { Link } from 'react-router-dom'
 import { ChevronRight, MapPin, Star } from 'lucide-react'
 import type { ApiStayBooking } from '../../lib/staysApi'
 import {
+  bookingPaymentBadgeLabel,
+  bookingStatusLabel,
   bookingStatusTone,
   formatStayDate,
   formatStayDateRange,
   formatUsd,
-  paymentStatusLabel,
   paymentStatusTone,
 } from '../../lib/staysFormat'
 import { canReviewStayBooking } from '../../lib/stayReviews'
@@ -40,6 +41,24 @@ export default function StayBookingCard({
   className = '',
 }: StayBookingCardProps) {
   const reviewable = canReviewStayBooking(booking)
+  const cancelled = String(booking.status || '').toLowerCase() === 'cancelled'
+  const statusLabel = bookingStatusLabel(booking.status)
+  const paymentBadge = bookingPaymentBadgeLabel(booking.status, booking.paymentStatus)
+  const paymentProvider = String(booking.payment?.provider || '').toUpperCase()
+  const paymentProviderLabel = paymentProvider === 'PAYPAL'
+    ? 'PayPal'
+    : paymentProvider === 'STRIPE'
+      ? 'Card (Stripe)'
+      : null
+  const paymentSummary = cancelled
+    ? '—'
+    : booking.paymentTiming === 'later' && booking.paymentDueAt && booking.paymentStatus !== 'SUCCEEDED'
+      ? `Due ${formatStayDate(String(booking.paymentDueAt).slice(0, 10))}`
+      : booking.paymentStatus === 'SUCCEEDED'
+        ? (paymentProviderLabel || 'Completed')
+        : booking.paymentTiming === 'later'
+          ? 'Pay later'
+          : 'Pay now'
   return (
     <article className={`rounded-3xl border border-slate-200 bg-white p-5 shadow-sm transition hover:shadow-md ${className}`.trim()}>
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -51,8 +70,10 @@ export default function StayBookingCard({
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Badge tone={bookingStatusTone(booking.status)}>{booking.status}</Badge>
-          <Badge tone={paymentStatusTone(booking.paymentStatus)}>{paymentStatusLabel(booking.paymentStatus)}</Badge>
+          <Badge tone={bookingStatusTone(booking.status)}>{statusLabel}</Badge>
+          {paymentBadge ? (
+            <Badge tone={paymentStatusTone(booking.paymentStatus)}>{paymentBadge}</Badge>
+          ) : null}
         </div>
       </div>
 
@@ -67,11 +88,7 @@ export default function StayBookingCard({
         </div>
         <div>
           <p className="text-xs text-slate-500">Payment</p>
-          <p className="font-medium text-slate-900">
-            {booking.paymentTiming === 'later' && booking.paymentDueAt && booking.paymentStatus !== 'SUCCEEDED'
-              ? `Due ${formatStayDate(String(booking.paymentDueAt).slice(0, 10))}`
-              : paymentStatusLabel(booking.paymentStatus)}
-          </p>
+          <p className="font-medium text-slate-900">{paymentSummary}</p>
         </div>
       </div>
 

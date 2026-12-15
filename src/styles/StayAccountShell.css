@@ -7,15 +7,15 @@
 
 .stay-account-shell__inner {
   width: 100%;
+  max-width: 1200px;
   margin: 0 auto;
-  padding: 28px max(16px, calc((100% - 1539px) / 2)) 56px;
+  padding: 28px 24px 56px;
+  box-sizing: border-box;
 }
 
 @media (min-width: 769px) {
   .stay-account-shell__inner {
     padding-top: 40px;
     padding-bottom: 72px;
-    padding-left: max(32px, calc((100% - 1539px) / 2));
-    padding-right: max(32px, calc((100% - 1539px) / 2));
   }
 }

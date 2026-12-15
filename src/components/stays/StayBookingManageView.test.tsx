@@ -1,8 +1,12 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import type { ApiStayBooking } from '../../lib/staysApi'
 import StayBookingManageView from './StayBookingManageView'
+
+vi.mock('./StayPaymentPanel', () => ({
+  default: () => <div>Payment panel</div>,
+}))
 
 const booking: ApiStayBooking = {
   id: 'booking-1',
@@ -76,5 +80,35 @@ describe('StayBookingManageView', () => {
     expect(screen.getByText('Pay now')).toBeInTheDocument()
     expect(screen.getByText('Card (Stripe)')).toBeInTheDocument()
     expect(screen.getByText('Deluxe Suite · Flexible rate')).toBeInTheDocument()
+  })
+
+  it('places cancellation terms at the bottom of the manage booking card', () => {
+    render(
+      <MemoryRouter>
+        <StayBookingManageView booking={booking} onRefresh={() => {}} />
+      </MemoryRouter>,
+    )
+
+    const cancelButton = screen.getByRole('button', { name: /Cancel booking/ })
+    const terms = screen.getByText('Cancellation terms')
+    expect(cancelButton.compareDocumentPosition(terms) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(screen.getByText('Standard cancellation policy')).toBeInTheDocument()
+    expect(screen.getByText(/Free cancellation up to 24 hours before check-in/)).toBeInTheDocument()
+  })
+
+  it('shows one cancelled status on the booking header card', () => {
+    render(
+      <MemoryRouter>
+        <StayBookingManageView
+          booking={{ ...booking, status: 'cancelled', paymentStatus: 'CANCELLED', reason: 'Payment hold expired' }}
+          onRefresh={() => {}}
+        />
+      </MemoryRouter>,
+    )
+
+    expect(screen.getAllByText('Cancelled')).toHaveLength(1)
+    expect(screen.queryByText('Payment cancelled')).not.toBeInTheDocument()
+    expect(screen.queryByText('Booking cancelled')).not.toBeInTheDocument()
+    expect(screen.getByText('Cancellation details')).toBeInTheDocument()
   })
 })

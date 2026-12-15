@@ -11,11 +11,12 @@ import { canReviewStayBooking } from '../../lib/stayReviews'
 import StayPaymentPanel from './StayPaymentPanel'
 import '../../styles/StayAccountShell.css'
 import {
+  bookingPaymentBadgeLabel,
+  bookingStatusLabel,
   bookingStatusTone,
   formatStayDate,
   formatStayDateRange,
   formatUsd,
-  paymentStatusLabel,
   paymentStatusTone,
   policyDetail,
   policyLabel,
@@ -62,6 +63,8 @@ export default function StayBookingManageView({ booking, onRefresh, banner }: St
     || [booking.guestFirstName, booking.guestLastName].filter(Boolean).join(' ')
     || booking.guest
     || 'Guest'
+  const statusLabel = bookingStatusLabel(booking.status)
+  const paymentBadge = bookingPaymentBadgeLabel(booking.status, booking.paymentStatus)
   const paymentTimingLabel = booking.paymentTiming === 'later' ? 'Reserve & Pay Later' : 'Pay now'
   const paymentProvider = String(booking.payment?.provider || '').toUpperCase()
   const paymentProviderLabel = paymentProvider === 'PAYPAL'
@@ -173,8 +176,10 @@ export default function StayBookingManageView({ booking, onRefresh, banner }: St
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
-              <Badge tone={bookingStatusTone(booking.status)}>{booking.status}</Badge>
-              <Badge tone={paymentStatusTone(booking.paymentStatus)}>{paymentStatusLabel(booking.paymentStatus)}</Badge>
+              <Badge tone={bookingStatusTone(booking.status)}>{statusLabel}</Badge>
+              {paymentBadge ? (
+                <Badge tone={paymentStatusTone(booking.paymentStatus)}>{paymentBadge}</Badge>
+              ) : null}
             </div>
           </div>
         </div>
@@ -318,9 +323,9 @@ export default function StayBookingManageView({ booking, onRefresh, banner }: St
             {cancelled && (
               <div className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">
                 <p className="flex items-center gap-2 font-semibold">
-                  <XCircle size={16} /> Booking cancelled
+                  <XCircle size={16} /> Cancellation details
                 </p>
-                <p className="mt-1">{booking.reason || 'This booking has been cancelled.'}</p>
+                <p className="mt-1">{booking.reason || 'This reservation is no longer active.'}</p>
                 {booking.refundAmount ? <p className="mt-1">Refund recorded: {formatUsd(booking.refundAmount)}</p> : null}
                 {String(booking.refundStatus || '').toUpperCase() === 'FAILED' ? (
                   <p className="mt-1 font-semibold">The refund could not be started. Our support team will follow up.</p>
@@ -377,12 +382,6 @@ export default function StayBookingManageView({ booking, onRefresh, banner }: St
               </Link>
             )}
 
-            <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700">
-              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Cancellation terms</p>
-              <p className="mt-1 font-semibold text-slate-900">{policyLabel(booking.cancellationPolicy)}</p>
-              <p className="mt-1 text-xs leading-relaxed text-slate-600">{policyDetail(booking.cancellationPolicy)}</p>
-            </div>
-
             {booking.paymentLink && !paid && !cancelled ? (
               <button
                 type="button"
@@ -420,6 +419,14 @@ export default function StayBookingManageView({ booking, onRefresh, banner }: St
                 Unpaid holds are released automatically when the payment deadline passes.
               </p>
             ) : null}
+          </div>
+        </div>
+
+        <div className="border-t border-slate-100 p-6">
+          <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700">
+            <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Cancellation terms</p>
+            <p className="mt-1 font-semibold text-slate-900">{policyLabel(booking.cancellationPolicy)}</p>
+            <p className="mt-1 text-xs leading-relaxed text-slate-600">{policyDetail(booking.cancellationPolicy)}</p>
           </div>
         </div>
       </div>

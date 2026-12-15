@@ -67,6 +67,14 @@ body:has(.ps-page) .navbar {
   padding-right: max(20px, calc((100% - 1200px) / 2));
 }
 
+/* Stays account pages (bookings list, manage booking, review, payment link):
+   align the navbar content with the same 1200px / 24px column used by the
+   dashboard Reviews and Wishlist pages. */
+body:has(.stay-account-shell) .navbar {
+  padding-left: max(24px, calc((100% - 1200px) / 2 + 24px));
+  padding-right: max(24px, calc((100% - 1200px) / 2 + 24px));
+}
+
 /* Hamburger - hidden on desktop */
 .nav-hamburger {
   display: none;

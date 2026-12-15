@@ -87,6 +87,27 @@ export function paymentStatusLabel(status: string | null | undefined): string {
   return status || 'Unknown'
 }
 
+export function bookingStatusLabel(status: string | null | undefined): string {
+  const value = String(status || '').trim().toLowerCase()
+  if (!value) return 'Unknown'
+  if (value === 'checked in') return 'Checked in'
+  if (value === 'no show') return 'No show'
+  return value.replace(/(^|\s)\S/g, (char) => char.toUpperCase())
+}
+
+/**
+ * Cancelled bookings already carry a clear "Cancelled" status; suppress the
+ * follow-on "Payment cancelled" badge so it is not repeated on the card.
+ */
+export function bookingPaymentBadgeLabel(
+  status: string | null | undefined,
+  paymentStatus: string | null | undefined,
+): string | null {
+  if (String(status || '').toLowerCase() === 'cancelled') return null
+  if (!paymentStatus) return null
+  return paymentStatusLabel(paymentStatus)
+}
+
 export function refundLabel(refund: ApiStayRefund | null | undefined): string {
   if (!refund) return ''
   const amount = formatUsd(refund.amount)
