@@ -123,6 +123,8 @@ describe('PlaceReviewsSection', () => {
     // Reviewer initial avatar.
     expect(screen.getAllByText('AM').length).toBeGreaterThan(0)
     expect(screen.getByRole('link', { name: /Write a review/ })).toBeInTheDocument()
+    // The place rail is a pure infinite swipe — no "See all reviews" button.
+    expect(screen.queryByText(/See all reviews/)).toBeNull()
   })
 
   it('shows the empty state when there are no reviews', () => {

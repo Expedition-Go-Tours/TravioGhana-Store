@@ -59,6 +59,7 @@
   display: flex;
   gap: var(--rail-gap);
   overflow-x: auto;
+  overscroll-behavior-x: contain;
   scroll-snap-type: x mandatory;
   -webkit-overflow-scrolling: touch;
   align-items: stretch;
@@ -104,6 +105,11 @@
   .review-rail__stats {
     gap: 8px;
     margin-bottom: 16px;
+  }
+
+  /* When the action wraps onto its own row on phones, keep it on the right. */
+  .review-rail__stats > :not(.review-rail__rating) {
+    margin-left: auto;
   }
 }
 

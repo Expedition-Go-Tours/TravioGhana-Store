@@ -63,6 +63,7 @@ export default function PlaceReviewsSection({ slug }: PlaceReviewsSectionProps) 
           reviews={railReviews}
           rating={summary?.rating ?? null}
           reviewCount={summary?.reviewCount ?? railReviews.length}
+          showSeeAll={false}
           action={
             <Link
               to={reviewHref}
