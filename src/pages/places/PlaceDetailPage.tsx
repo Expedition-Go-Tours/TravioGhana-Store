@@ -812,7 +812,7 @@ export default function PlaceDetailPage() {
                       {cityPlace
                         ? 'Nearby tours'
                         : usingNearbyFallback && includingTours.length > 0
-                          ? `Experiences near ${place.name}`
+                          ? `Tours and Experiences near ${place.name}`
                           : `Tours that include ${place.name}`}
                     </h2>
                   </div>
@@ -825,7 +825,7 @@ export default function PlaceDetailPage() {
               <PlaceReviewsSection slug={place.slug} />
 
               <NearbyExploreRail
-                title={`Places near ${place.name}`}
+                title={`More Places near ${place.name}`}
                 seeAll={{
                   label: place.region ? `See all places in ${place.region}` : 'See all places in Ghana',
                   to: place.region ? `/places?region=${encodeURIComponent(place.region)}` : '/places?view=all',

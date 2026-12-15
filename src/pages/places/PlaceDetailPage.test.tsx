@@ -261,7 +261,7 @@ describe('PlaceDetailPage', () => {
     mockDetail = detail
     renderPage()
 
-    expect(screen.getByRole('heading', { name: 'Experiences near Kakum National Park' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Tours and Experiences near Kakum National Park' })).toBeInTheDocument()
     expect(screen.getAllByTestId('tour-card').length).toBeGreaterThan(0)
 
     mockAttractionTours = defaultAttractionTours
@@ -335,7 +335,7 @@ describe('PlaceDetailPage', () => {
     ]
     renderPage()
 
-    expect(screen.getByRole('heading', { name: 'Places near Kakum National Park' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'More Places near Kakum National Park' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Restaurants near Kakum National Park' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'See all restaurants in Cape Coast' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Cape Coast Castle/ })).toBeInTheDocument()
