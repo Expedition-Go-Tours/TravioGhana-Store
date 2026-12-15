@@ -1312,6 +1312,7 @@
      place in the flow, between the tours rail and the reviews. */
   .place-detail__aside > .place-detail__side-card--location {
     order: 11;
+    margin-bottom: 24px;
   }
 
   /* Room for the sticky bottom CTA bar */

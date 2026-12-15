@@ -1439,9 +1439,7 @@
   }
 }
 
-/* ===== MOBILE RESULTS: horizontal cards, like the tours view-all page =====
-   One column of horizontal cards (image left, content right). Layout only —
-   no white card surface. */
+/* ===== MOBILE RESULTS: match the tours view-all mobile card exactly ===== */
 @media (max-width: 640px) {
   .restaurants-grid {
     grid-template-columns: minmax(0, 1fr);
@@ -1452,6 +1450,11 @@
     display: flex;
     flex-direction: row;
     align-items: stretch;
+    background: #fff;
+    border: 1px solid rgba(0, 0, 0, 0.125);
+    border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+    overflow: hidden;
   }
 
   .restaurants-grid .rv-card__photo {
@@ -1460,16 +1463,17 @@
     aspect-ratio: auto;
     align-self: stretch;
     min-height: 148px;
-    border-radius: 14px;
+    border-radius: 0;
   }
 
   .restaurants-grid .rv-card__caption {
     flex: 1;
     min-width: 0;
-    padding: 10px 2px 10px 12px;
+    padding: 10px 12px;
     display: flex;
     flex-direction: column;
     justify-content: center;
+    gap: 6px;
   }
 
   .restaurants-grid .rv-card__row {
@@ -1477,9 +1481,9 @@
   }
 
   .restaurants-grid .rv-card__name {
-    font-size: 15px;
-    line-height: 1.22;
-    letter-spacing: -0.02em;
+    font-size: 13px;
+    line-height: 1.35;
+    letter-spacing: -0.01em;
     display: -webkit-box;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
@@ -1493,19 +1497,19 @@
 
   .restaurants-grid .rv-card__rate-count {
     margin-left: 2px;
-    font-size: 10.5px;
+    font-size: 11px;
   }
 
   .restaurants-grid .rv-card__meta {
-    margin-top: 4px;
+    margin-top: 0;
     font-size: 12px;
   }
 
   .restaurants-grid .rv-card__heart {
     top: 8px;
     right: 8px;
-    width: 31px;
-    height: 31px;
+    width: 30px;
+    height: 30px;
   }
 
   .restaurants-grid .rv-card__heart svg {
@@ -1535,7 +1539,9 @@
 
   .restaurants-grid > .restaurant-skeleton {
     min-height: 148px;
-    border-radius: 14px;
+    border-radius: 8px;
+    border: 1px solid rgba(0, 0, 0, 0.125);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
   }
 }
 
