@@ -381,6 +381,32 @@ export function useAttractionTours(attractionName: string | null, limit = 12) {
 /**
  * Mood Keywords — dynamic keywords for "What do you want to do?"
  */
+/**
+ * Tours canonically linked to a place (GET /places/:slug/tours → TourPlace).
+ * Same HomepageTour shape as useAttractionTours so mapToTourCard renders it.
+ */
+export function usePlaceTours(placeSlug: string | null | undefined, limit = 12) {
+  return useQuery({
+    queryKey: ['places', 'tours', placeSlug, limit],
+    queryFn: async () => {
+      const res = await fetchWithAuth(
+        `/places/${encodeURIComponent(placeSlug!)}/tours?limit=${limit}`,
+      )
+      const payload = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(payload.message || `Request failed (${res.status})`)
+      const data = payload.data ?? {}
+      const tours = Array.isArray(data.tours) ? data.tours : []
+      return {
+        ...data,
+        tours: await mergeOffersIntoTours(await enrichTourBadgeFields(tours)),
+      }
+    },
+    staleTime: 5 * 60 * 1000,
+    select: (data) => data.tours as HomepageTour[],
+    enabled: !!placeSlug,
+  })
+}
+
 export function useMoodKeywords(limit = 8, enabled = true) {
   return useQuery({
     queryKey: ['homepage', 'mood', limit],
