@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-15T00:52:09.290Z",
+  "generatedAt": "2026-12-16T02:10:18.700Z",
   "stats": {
     "totalReviews": 1204,
     "averageRating": 4.9,
@@ -164,7 +164,7 @@
       "tourTitle": "Boti Falls, Umbrella Rock, Aburi Gardens & Cocoa Farm Tour",
       "tourUrl": "https://www.getyourguide.com/accra-l506/boti-falls-umbrella-rock-aburi-gardens-cocoa-farm-tour-t866545/",
       "rating": 4.4,
-      "reviewCount": 145,
+      "reviewCount": 146,
       "distribution": null,
       "mappedTourTitle": "From Accra : Waterfalls, Aburi Gardens & Cocoa Farm Tour"
     },
@@ -185,7 +185,8 @@
       "tourUrl": "https://www.getyourguide.com/accra-l506/kotoka-domestic-airport-transfer-with-mini-accra-city-tour-t1243777/",
       "rating": 3.8,
       "reviewCount": 3,
-      "distribution": null
+      "distribution": null,
+      "mappedTourTitle": "Private Accra International Airport Pickup & Dropoff"
     },
     {
       "id": "getyourguide-accra-sankofa-gallery-art-tour-candle-making-workshop-t1404702",
