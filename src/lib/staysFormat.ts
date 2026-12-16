@@ -34,6 +34,35 @@ export function formatStayDateRange(from: string | null | undefined, to: string 
   return `${formatStayDate(from)} → ${formatStayDate(to)}`
 }
 
+/**
+ * Compact date range for tight card layouts: "20–22 Dec 2026",
+ * "30 Dec – 2 Jan 2027", or "30 Dec 2026 – 2 Jan 2027".
+ */
+export function formatStayDateRangeCompact(
+  from: string | null | undefined,
+  to: string | null | undefined,
+): string {
+  if (!from || !to) return formatStayDateRange(from, to)
+  const start = new Date(`${from.slice(0, 10)}T00:00:00`)
+  const end = new Date(`${to.slice(0, 10)}T00:00:00`)
+  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
+    return formatStayDateRange(from, to)
+  }
+  const startDay = start.getDate()
+  const endDay = end.getDate()
+  const startMonth = start.toLocaleDateString('en-GB', { month: 'short' })
+  const endMonth = end.toLocaleDateString('en-GB', { month: 'short' })
+  const startYear = start.getFullYear()
+  const endYear = end.getFullYear()
+  if (startYear === endYear && start.getMonth() === end.getMonth()) {
+    return `${startDay}–${endDay} ${endMonth} ${endYear}`
+  }
+  if (startYear === endYear) {
+    return `${startDay} ${startMonth} – ${endDay} ${endMonth} ${endYear}`
+  }
+  return `${startDay} ${startMonth} ${startYear} – ${endDay} ${endMonth} ${endYear}`
+}
+
 export function policyLabel(policy: Record<string, unknown> | null | undefined): string {
   if (!policy) return 'Standard cancellation policy'
   const type = String(policy.cancellation || policy.type || 'Free cancellation')

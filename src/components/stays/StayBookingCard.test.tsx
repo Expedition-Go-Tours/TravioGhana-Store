@@ -48,16 +48,17 @@ function renderCard(overrides: Partial<ApiStayBooking> = {}) {
 }
 
 describe('StayBookingCard', () => {
-  it('shows a single paid status for a confirmed paid booking', () => {
+  it('shows a confirmed paid booking with a single Paid indicator', () => {
     renderCard()
 
     expect(screen.getByText('Confirmed')).toBeInTheDocument()
-    expect(screen.getAllByText('Paid')).toHaveLength(1)
-    expect(screen.getByText('Card (Stripe)')).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: 'Paid' })).toBeInTheDocument()
+    expect(screen.queryByText('Paid')).not.toBeInTheDocument()
     expect(screen.getByRole('img', { name: 'Test Stay cover photo' })).toHaveAttribute(
       'src',
       'https://cdn.example/cover.jpg',
     )
+    expect(screen.getByText('20–22 Dec 2026')).toBeInTheDocument()
   })
 
   it('shows one cancelled status without repeating payment cancellation', () => {
@@ -79,13 +80,13 @@ describe('StayBookingCard', () => {
     renderCard()
 
     expect(screen.queryByRole('link', { name: /Manage booking/i })).not.toBeInTheDocument()
-    const toggle = screen.getByRole('button', { name: /View details/ })
+    const toggle = screen.getByRole('button', { name: 'Show booking details' })
     expect(toggle).toHaveAttribute('aria-expanded', 'false')
     expect(screen.queryByRole('heading', { name: 'Guest details' })).not.toBeInTheDocument()
 
     fireEvent.click(toggle)
 
-    expect(screen.getByRole('button', { name: /Hide details/ })).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByRole('button', { name: 'Hide booking details' })).toHaveAttribute('aria-expanded', 'true')
     expect(screen.getByRole('heading', { name: 'Stay details' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Guest details' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Price & payment' })).toBeInTheDocument()
@@ -94,10 +95,10 @@ describe('StayBookingCard', () => {
     expect(screen.getByText('High floor please')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'ama@example.com' })).toHaveAttribute('href', 'mailto:ama@example.com')
     expect(screen.getByRole('link', { name: '+233 24 123 4567' })).toHaveAttribute('href', 'tel:+233241234567')
-    expect(screen.getAllByText('Card (Stripe)').length).toBeGreaterThan(0)
-    expect(screen.getAllByText('Free cancellation · free until 24h before check-in').length).toBeGreaterThan(0)
+    expect(screen.getByText('Card (Stripe)')).toBeInTheDocument()
+    expect(screen.getByText('Free cancellation · free until 24h before check-in')).toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole('button', { name: /Hide details/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Hide booking details' }))
     expect(screen.queryByRole('heading', { name: 'Guest details' })).not.toBeInTheDocument()
   })
 
@@ -109,7 +110,7 @@ describe('StayBookingCard', () => {
       refundAmount: 100,
     })
 
-    fireEvent.click(screen.getByRole('button', { name: /View details/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Show booking details' }))
 
     expect(screen.getAllByText('Cancelled')).toHaveLength(1)
     expect(screen.getByText('Cancellation details')).toBeInTheDocument()
@@ -129,7 +130,7 @@ describe('StayBookingCard', () => {
       payment: { ...booking.payment!, status: 'PENDING', paidAt: null },
     })
 
-    fireEvent.click(screen.getByRole('button', { name: /View details/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Show booking details' }))
 
     expect(screen.getByRole('button', { name: /Message property/ })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Complete payment/ })).toHaveAttribute(
