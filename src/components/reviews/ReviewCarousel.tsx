@@ -231,8 +231,7 @@ export default function ReviewCarousel({
             </>
           )}
           <span className="review-rail__text">
-            <span className="review-rail__from">From </span>
-            <strong>{reviewCount.toLocaleString()}</strong>{' '}
+            From <strong>{reviewCount.toLocaleString()}</strong>{' '}
             {reviewCount === 1 ? 'review' : 'reviews'}
           </span>
         </div>
