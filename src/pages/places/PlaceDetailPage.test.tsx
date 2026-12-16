@@ -103,6 +103,7 @@ vi.mock('../../hooks/useRestaurantVenues', () => ({
 
 vi.mock('../../hooks/useHomepageSections', () => ({
   useAttractionTours: () => ({ data: mockAttractionTours }),
+  usePlaceTours: () => ({ data: mockAttractionTours }),
   mapToTourCard: (tour: Record<string, unknown>) => ({
     id: tour.id,
     title: tour.title,

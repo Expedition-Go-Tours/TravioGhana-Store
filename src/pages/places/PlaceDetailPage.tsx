@@ -22,7 +22,7 @@ import PlaceDetailSkeleton from '../../components/places/PlaceDetailSkeleton'
 import TourCard from '../../components/TourCard'
 import NotFoundPage from '../NotFoundPage'
 import { usePlaceDetail, type PlaceDetail, type PlaceSummary } from '../../hooks/usePlaces'
-import { useAttractionTours, mapToTourCard } from '../../hooks/useHomepageSections'
+import { usePlaceTours, mapToTourCard } from '../../hooks/useHomepageSections'
 import { useRestaurantVenues } from '../../hooks/useRestaurantVenues'
 import { useAllExpeditionTours, useNearbyTours } from '../../hooks/useExpeditionTours'
 import type { TourCardData } from '../../hooks/useExpeditionTours'
@@ -374,7 +374,7 @@ export default function PlaceDetailPage() {
   }, [place])
 
   // Attractions use the direct "tours that include this place" association.
-  const { data: attractionTours } = useAttractionTours(!cityPlace && place ? place.name : null, 12)
+  const { data: attractionTours } = usePlaceTours(!cityPlace && place ? place.slug : null, 12)
   // Memoised so the rail below does not rebuild on every render while the
   // request is still in flight (`?? []` would hand out a fresh array each time).
   const directTours = useMemo(() => attractionTours ?? [], [attractionTours])
