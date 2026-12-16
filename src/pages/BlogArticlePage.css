@@ -117,3 +117,15 @@
   .explorer-article .article-body h2 { font-size: 24px; }
   .explorer-article .article-body h3 { font-size: 21px; }
 }
+
+@media (max-width: 768px) {
+  .explorer-article .article-body pre {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  .explorer-article .article-body pre::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+}

@@ -408,135 +408,94 @@
   margin-top: 1px;
 }
 
-/* Pickup — intentionally stands apart from the other checkout blocks:
-   shared pickup is required before payment, so it gets a highlighted
-   green/gold surface, accent stripe, status pill and a focal search panel. */
-.dc-pickup-block {
-  position: relative;
-  border: 1.5px solid rgba(21, 122, 68, 0.32);
-  background:
-    radial-gradient(120% 120% at 100% 0%, rgba(240, 184, 31, 0.18) 0%, rgba(240, 184, 31, 0) 48%),
-    linear-gradient(180deg, #eef9f2 0%, #ffffff 68%);
-  box-shadow: 0 18px 36px -28px rgba(12, 53, 40, 0.45);
-}
-
-.dc-pickup-block::before {
-  content: '';
-  position: absolute;
-  inset: 0 0 auto 0;
-  height: 5px;
-  border-radius: 20px 20px 0 0;
-  background: linear-gradient(90deg, var(--dc-green) 0%, var(--dc-gold) 100%);
-  pointer-events: none;
-}
-
-.dc-pickup-block.is-ready {
-  border-color: rgba(21, 122, 68, 0.52);
-}
-
-.dc-pickup-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 12px;
-  flex-wrap: wrap;
-  margin-bottom: 4px;
-}
-
-.dc-pickup-head .dc-block-title {
-  margin: 0;
-}
-
-.dc-pickup-block .dc-block-title > span {
-  background: linear-gradient(135deg, var(--dc-green) 0%, var(--dc-green-dark) 100%);
-  box-shadow: 0 0 0 3px rgba(240, 184, 31, 0.38);
-}
-
-.dc-pickup-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 5px 10px;
-  border-radius: 999px;
-  font-size: 0.72rem;
-  font-weight: 800;
-  line-height: 1.2;
-  white-space: nowrap;
-}
-
-.dc-pickup-pill.is-required {
-  background: rgba(240, 184, 31, 0.22);
-  border: 1px solid rgba(240, 184, 31, 0.5);
-  color: #6b4e00;
-}
-
-.dc-pickup-pill.is-ready {
-  background: rgba(21, 122, 68, 0.12);
-  border: 1px solid rgba(21, 122, 68, 0.28);
-  color: var(--dc-green-dark);
-}
-
+/* Pickup — neutral card matching the other checkout blocks (pickup can be
+   chosen now or deferred until after booking). */
 .dc-pickup-block .dc-block-sub {
   margin-bottom: 14px;
 }
 
+.dc-pickup-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.dc-pickup-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 11px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--dc-line);
+  background: #fff;
+  cursor: pointer;
+}
+
+.dc-pickup-option.is-selected {
+  border-color: rgba(12, 53, 40, 0.32);
+  background: #fbfcfb;
+}
+
+.dc-pickup-option:has(input:focus-visible) {
+  box-shadow: 0 0 0 3px rgba(21, 122, 68, 0.14);
+}
+
+.dc-pickup-option-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.dc-pickup-option-copy strong {
+  font-size: 0.86rem;
+  font-weight: 800;
+  color: var(--dc-deep);
+}
+
+.dc-pickup-option-copy > span {
+  font-size: 0.76rem;
+  line-height: 1.45;
+  color: var(--dc-muted);
+}
+
 .dc-pickup-field {
-  margin-top: 0;
+  margin-top: 2px;
 }
 
 .dc-pickup-field-label {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: 0 0 7px;
-  font-size: 0.72rem;
-  font-weight: 800;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--dc-green-dark);
+  display: block;
+  margin: 0 0 6px;
 }
 
 .dc-pickup-picker {
   padding: 12px;
-  border-radius: 16px;
-  border: 1px solid rgba(21, 122, 68, 0.24);
+  border-radius: 14px;
+  border: 1px solid var(--dc-line);
   background: #fff;
-  box-shadow: 0 12px 24px -22px rgba(12, 53, 40, 0.4);
 }
 
 .dc-pickup-picker .relative > svg {
-  color: var(--dc-green);
+  color: var(--dc-muted);
 }
 
 .dc-pickup-picker input[type='text'] {
-  height: 50px;
-  border-width: 1.5px;
-  border-color: rgba(21, 122, 68, 0.36);
-  border-radius: 12px;
-  background: #fbfefc;
+  height: 44px;
+  border-width: 1px;
+  border-color: var(--dc-line);
+  border-radius: 10px;
+  background: #fff;
   color: var(--dc-ink);
-  font-size: 0.94rem;
-  font-weight: 500;
+  font-size: 0.9rem;
+  font-weight: 400;
   box-shadow: none;
 }
 
 .dc-pickup-picker input[type='text']:focus {
   border-color: var(--dc-green);
   background: #fff;
-  box-shadow: 0 0 0 4px rgba(21, 122, 68, 0.14);
-}
-
-/* "Use my current location" — the LocationPicker root's direct button. */
-.dc-pickup-picker > div > button {
-  border-color: rgba(21, 122, 68, 0.3);
-  background: rgba(21, 122, 68, 0.06);
-  color: var(--dc-green-dark);
-}
-
-.dc-pickup-picker > div > button:hover:not(:disabled) {
-  border-color: var(--dc-green);
-  background: rgba(21, 122, 68, 0.11);
-  color: var(--dc-green-dark);
+  box-shadow: 0 0 0 3px rgba(21, 122, 68, 0.14);
 }
 
 .dc-pickup-tip {
@@ -547,13 +506,13 @@
 }
 
 .dc-pickup-tip strong {
-  color: var(--dc-green-dark);
+  color: var(--dc-deep);
   font-weight: 800;
 }
 
 .dc-pickup-status-list {
   list-style: none;
-  margin: 14px 0 0;
+  margin: 12px 0 0;
   padding: 0;
   display: flex;
   flex-direction: column;
@@ -566,9 +525,8 @@
   gap: 9px;
   padding: 9px 11px;
   border: 1px solid var(--dc-line);
-  border-left-width: 3px;
   border-radius: 10px;
-  background: #fff;
+  background: var(--dc-soft);
   font-size: 0.78rem;
   line-height: 1.4;
 }
@@ -580,7 +538,7 @@
   height: 21px;
   margin-top: 1px;
   border-radius: 50%;
-  background: var(--dc-soft);
+  background: #fff;
   color: var(--dc-muted);
   flex-shrink: 0;
 }
@@ -601,53 +559,35 @@
   color: var(--dc-muted);
 }
 
-.dc-pickup-status.is-in_area {
-  border-left-color: var(--dc-green);
-  background: #f4fbf6;
-}
-
 .dc-pickup-status.is-in_area .dc-pickup-status-icon {
-  background: rgba(21, 122, 68, 0.14);
   color: var(--dc-green);
 }
 
-.dc-pickup-status.is-outside {
-  border-left-color: var(--dc-gold);
-  background: #fffaf0;
-}
-
 .dc-pickup-status.is-outside .dc-pickup-status-icon {
-  background: rgba(240, 184, 31, 0.2);
   color: #946600;
 }
 
-.dc-pickup-status.is-excluded {
-  border-left-color: #c93b2e;
-  background: #fdf5f4;
-}
-
 .dc-pickup-status.is-excluded .dc-pickup-status-icon {
-  background: rgba(201, 59, 46, 0.14);
   color: #a22a1f;
 }
 
-.dc-pickup-helper {
+.dc-pickup-later-note {
   display: flex;
   align-items: flex-start;
-  gap: 7px;
-  margin: 12px 0 0;
-  padding: 9px 11px;
-  border-radius: 10px;
-  background: rgba(21, 122, 68, 0.07);
-  font-size: 0.76rem;
-  font-weight: 600;
-  line-height: 1.45;
-  color: var(--dc-green-dark);
+  gap: 8px;
+  margin: 0;
+  padding: 11px 13px;
+  border: 1px solid var(--dc-line);
+  border-radius: 12px;
+  background: var(--dc-soft);
+  font-size: 0.8rem;
+  line-height: 1.55;
+  color: var(--dc-muted);
 }
 
-.dc-pickup-helper svg {
+.dc-pickup-later-note svg {
   flex-shrink: 0;
-  margin-top: 1px;
+  margin-top: 2px;
 }
 
 /* Contact */
@@ -1325,20 +1265,12 @@
     border-radius: 16px;
   }
 
-  .dc-pickup-block::before {
-    border-radius: 16px 16px 0 0;
-  }
-
-  .dc-pickup-head {
-    align-items: flex-start;
+  .dc-pickup-options {
+    grid-template-columns: 1fr;
   }
 
   .dc-pickup-picker {
     padding: 10px;
-  }
-
-  .dc-pickup-pill {
-    font-size: 0.7rem;
   }
 
   .dc-tour-fields,

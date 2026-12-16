@@ -1,0 +1,334 @@
+/* Combo checkout arrival skeleton — self-contained so it paints correctly as
+   the lazy route's Suspense fallback, before ComboCheckoutPage.css loads. */
+
+.dc-skel-page {
+  --dcs-soft: #f4f7f4;
+  --dcs-card: #ffffff;
+  --dcs-line: #dfe7e1;
+  --dcs-bar: #e9efeb;
+  --dcs-bar-strong: #dfe8e2;
+  padding-top: var(--navbar-offset, 64px);
+  min-height: 100vh;
+  background: var(--dcs-soft);
+  color: #11201a;
+  font-family: var(--font-body, 'DM Sans'), system-ui, sans-serif;
+}
+
+.dc-skel-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.dc-skel-topbar {
+  position: sticky;
+  top: var(--navbar-offset, 64px);
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 24px;
+  background: #fff;
+  border-bottom: 1px solid var(--dcs-line);
+}
+
+.dc-skel-shell {
+  width: min(1180px, calc(100% - 48px));
+  margin: 0 auto;
+  padding: 34px 0 64px;
+}
+
+.dc-skel-head {
+  max-width: 720px;
+  margin-bottom: 26px;
+}
+
+.dc-skel-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 380px;
+  gap: 26px;
+  align-items: start;
+}
+
+.dc-skel-main {
+  min-width: 0;
+}
+
+.dc-skel-card {
+  padding: 24px;
+  border-radius: 20px;
+  border: 1px solid var(--dcs-line);
+  background: var(--dcs-card);
+  margin-bottom: 18px;
+}
+
+.dc-skel-summary {
+  position: sticky;
+  top: 120px;
+  padding: 22px;
+  border-radius: 20px;
+  border: 1px solid var(--dcs-line);
+  background: var(--dcs-card);
+  box-shadow: 0 16px 40px rgba(12, 53, 40, 0.08);
+}
+
+.dc-skel-bar {
+  display: block;
+  border-radius: 8px;
+  background: var(--dcs-bar);
+}
+
+/* One compositor-only sweep per card/summary rather than animating every bar. */
+.dc-skel-sweep {
+  position: relative;
+  overflow: hidden;
+}
+
+.dc-skel-sweep::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transform: translateX(-100%);
+  background: linear-gradient(
+    100deg,
+    rgba(255, 255, 255, 0) 20%,
+    rgba(255, 255, 255, 0.55) 50%,
+    rgba(255, 255, 255, 0) 80%
+  );
+  animation: dc-skel-sweep 1.5s ease-in-out infinite;
+  will-change: transform;
+}
+
+@keyframes dc-skel-sweep {
+  to { transform: translateX(100%); }
+}
+
+/* Top bar */
+.dc-skel-topbar-back { width: 116px; height: 14px; }
+.dc-skel-topbar-title { width: 96px; height: 16px; }
+.dc-skel-topbar-step { width: 128px; height: 14px; }
+
+/* Heading */
+.dc-skel-eyebrow { width: 150px; height: 12px; margin-bottom: 12px; }
+.dc-skel-title { width: min(430px, 78%); height: 42px; margin-bottom: 14px; border-radius: 10px; }
+.dc-skel-lead { width: 100%; height: 13px; margin-bottom: 9px; }
+.dc-skel-lead-short { width: 68%; }
+
+/* Card heading */
+.dc-skel-card-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.dc-skel-badge {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--dcs-bar-strong);
+  flex-shrink: 0;
+}
+
+.dc-skel-heading { width: 190px; height: 20px; }
+.dc-skel-heading-short { width: 140px; }
+.dc-skel-sub { width: min(520px, 88%); height: 12px; margin-bottom: 16px; }
+
+/* Tour cards */
+.dc-skel-tours {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.dc-skel-tour {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 16px;
+  border: 1px solid var(--dcs-line);
+  background: #fbfcfb;
+}
+
+.dc-skel-thumb {
+  width: 72px;
+  height: 72px;
+  border-radius: 12px;
+  flex-shrink: 0;
+}
+
+.dc-skel-tour-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.dc-skel-kicker { width: 92px; height: 10px; }
+.dc-skel-tour-title { width: min(290px, 82%); height: 16px; }
+.dc-skel-tour-meta { width: min(210px, 58%); height: 11px; }
+
+.dc-skel-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.dc-skel-field { height: 44px; border-radius: 10px; }
+
+/* Travelers */
+.dc-skel-travelers {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.dc-skel-traveler-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 13px;
+  border-radius: 12px;
+  border: 1px solid var(--dcs-line);
+  background: #fbfcfb;
+}
+
+.dc-skel-traveler-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.dc-skel-traveler-label { width: 88px; height: 13px; }
+.dc-skel-traveler-age { width: 160px; height: 10px; }
+.dc-skel-stepper { width: 112px; height: 34px; border-radius: 999px; }
+
+/* Pickup / contact */
+.dc-skel-input { width: 100%; height: 50px; border-radius: 12px; margin-bottom: 12px; }
+
+.dc-skel-contact-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+/* Summary */
+.dc-skel-sum-kicker { width: 86px; height: 11px; margin-bottom: 8px; }
+.dc-skel-sum-title { width: 150px; height: 24px; }
+
+.dc-skel-sum-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 16px 0;
+}
+
+.dc-skel-sum-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 64px;
+  gap: 6px 10px;
+}
+
+.dc-skel-sum-name { width: 88%; height: 13px; }
+.dc-skel-sum-meta { width: 58%; height: 11px; }
+.dc-skel-sum-price { grid-row: 1 / span 2; grid-column: 2; height: 16px; align-self: center; }
+
+.dc-skel-divider {
+  display: block;
+  height: 1px;
+  background: var(--dcs-line);
+  margin: 4px 0 14px;
+}
+
+.dc-skel-sum-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.dc-skel-sum-label { width: 128px; height: 12px; }
+.dc-skel-sum-label-short { width: 92px; }
+.dc-skel-sum-value { width: 56px; height: 12px; }
+
+.dc-skel-sum-total {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 16px 0 18px;
+}
+
+.dc-skel-sum-total-value { width: 86px; height: 22px; }
+.dc-skel-cta { width: 100%; height: 48px; border-radius: 999px; background: var(--dcs-bar-strong); }
+.dc-skel-note { width: 92%; height: 11px; margin: 12px auto 0; }
+
+@media (max-width: 980px) {
+  .dc-skel-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .dc-skel-summary {
+    position: static;
+  }
+}
+
+@media (max-width: 640px) {
+  .dc-skel-topbar {
+    padding: 10px 14px;
+  }
+
+  .dc-skel-topbar-title {
+    display: none;
+  }
+
+  .dc-skel-shell {
+    width: calc(100% - 28px);
+    padding-top: 20px;
+  }
+
+  .dc-skel-card {
+    padding: 16px;
+    border-radius: 16px;
+  }
+
+  .dc-skel-summary {
+    padding: 18px;
+    border-radius: 16px;
+  }
+
+  .dc-skel-title {
+    height: 34px;
+  }
+
+  .dc-skel-fields,
+  .dc-skel-contact-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .dc-skel-thumb {
+    width: 62px;
+    height: 62px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dc-skel-sweep::after {
+    animation: none;
+    display: none;
+  }
+}

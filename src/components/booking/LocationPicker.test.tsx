@@ -4,7 +4,7 @@ import LocationPicker from './LocationPicker'
 import { useLocationAutocomplete } from '../../hooks/useLocationAutocomplete'
 import type { LocationResult } from '../../hooks/useLocationAutocomplete'
 import { reverseGeocode } from '../../lib/locations'
-import { searchGhanaLocations } from '../../lib/serpApiMapsSearch'
+import { searchFallbackLocations, searchGhanaLocations } from '../../lib/serpApiMapsSearch'
 
 vi.mock('../../hooks/useLocationAutocomplete', () => ({
   useLocationAutocomplete: vi.fn(() => ({
@@ -23,11 +23,13 @@ vi.mock('../../lib/locations', () => ({
 
 vi.mock('../../lib/serpApiMapsSearch', () => ({
   searchGhanaLocations: vi.fn(),
+  searchFallbackLocations: vi.fn(),
 }))
 
 const mockAutocomplete = vi.mocked(useLocationAutocomplete)
 const mockReverseGeocode = vi.mocked(reverseGeocode)
 const mockSearchGhana = vi.mocked(searchGhanaLocations)
+const mockSearchFallback = vi.mocked(searchFallbackLocations)
 
 const sample: LocationResult = {
   formatted: 'Accra, Ghana',
@@ -311,6 +313,43 @@ describe('LocationPicker', () => {
     expect(onChange).toHaveBeenLastCalledWith('Kaneshie Market')
     expect(onCoordsChange).toHaveBeenCalledWith(5.5735, -0.2456)
     expect(mockSearchGhana).toHaveBeenCalledWith('Kaneshie Market', { lat: 5.57, lng: -0.24 })
+  })
+
+  it('falls back to other location results when Google Maps is out of quota', async () => {
+    mockAutocomplete.mockReturnValue({
+      search: vi.fn(),
+      retry: vi.fn(),
+      clear: vi.fn(),
+      results: [],
+      loading: false,
+      error: null,
+    })
+    mockSearchGhana.mockResolvedValueOnce({ status: 'quota', results: [] })
+    mockSearchFallback.mockResolvedValueOnce({
+      status: 'ok',
+      results: [
+        {
+          title: 'Kaneshie Market',
+          address: 'Accra, Ghana',
+          lat: 5.5735,
+          lng: -0.2456,
+          placeId: null,
+        },
+      ],
+    })
+    const onChange = vi.fn()
+    const onCoordsChange = vi.fn()
+    renderPicker({ onChange, onCoordsChange })
+
+    fireEvent.change(screen.getByPlaceholderText('e.g. Accra, Ghana'), {
+      target: { value: 'Kaneshie Market' },
+    })
+    fireEvent.click(screen.getByText(/Search Google Maps/))
+
+    expect(await screen.findByText('Other location results · Ghana')).toBeInTheDocument()
+    fireEvent.click(screen.getByText('Kaneshie Market'))
+    expect(onChange).toHaveBeenLastCalledWith('Kaneshie Market')
+    expect(onCoordsChange).toHaveBeenCalledWith(5.5735, -0.2456)
   })
 
   it('does not offer the Google Maps search when a suggestion matches what was typed', () => {

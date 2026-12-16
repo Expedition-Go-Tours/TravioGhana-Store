@@ -95,3 +95,17 @@
   .tp-page .vertical-story { min-height: 0; }
   .tp-page .vertical-stops { grid-auto-rows: 250px; }
 }
+
+.tp-page .service-window,
+.tp-page .journey-route,
+.tp-page .vertical-stops {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.tp-page .service-window::-webkit-scrollbar,
+.tp-page .journey-route::-webkit-scrollbar,
+.tp-page .vertical-stops::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}

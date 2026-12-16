@@ -15,6 +15,7 @@ import NewsletterSection from './components/NewsletterSection'
 import LocationSearchSkeleton from './components/LocationSearchSkeleton'
 import HomeSectionSkeleton from './components/HomeSectionSkeleton'
 import SupportPageSkeleton from './components/support/SupportPageSkeleton'
+import ComboCheckoutSkeleton, { comboCheckoutTourCountFromSearch } from './pages/december-deals/ComboCheckoutSkeleton'
 import HistorySections from './components/HistorySections'
 import PreviousSearchSections from './components/PreviousSearchSections'
 import ConnectivityToaster from './components/ConnectivityToaster'
@@ -463,7 +464,20 @@ function AppContent() {
               PRERENDER_ROUTES and the sitemap's STATIC_PAGES; checkout and
               confirmation are app-only and noindexed. */}
           <Route path="/december-deals" element={<DecemberDealsPage />} />
-          <Route path="/december-deals/checkout" element={<ComboCheckoutPage />} />
+          <Route
+            path="/december-deals/checkout"
+            element={
+              <Suspense
+                fallback={
+                  <ComboCheckoutSkeleton
+                    tourCount={comboCheckoutTourCountFromSearch(location.search)}
+                  />
+                }
+              >
+                <ComboCheckoutPage />
+              </Suspense>
+            }
+          />
           <Route path="/december-deals/confirmation" element={<ComboConfirmationPage />} />
           <Route path="/about-us" element={<AboutUsPage />} />
           <Route path="/careers" element={<CareersPage />} />

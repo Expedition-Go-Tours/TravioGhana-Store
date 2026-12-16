@@ -1738,10 +1738,14 @@ function buildTourDetailFromRawTour(rawTour: any): TourDetailData {
   }
 }
 
-export function useExpeditionTour(slug: string | undefined) {
-  return useQuery({
-    queryKey: ['expedition', 'tour', slug],
-    enabled: !!slug,
+/**
+ * Shared query options for a single tour detail record. Used by
+ * `useExpeditionTour` and by the checkout prefetcher so both read/write the
+ * exact same cache entry with the same freshness rules.
+ */
+export function expeditionTourQueryOptions(slug: string) {
+  return {
+    queryKey: ['expedition', 'tour', slug] as const,
     // Pricing (tiers, group-size bands, uniform price, etc.) is set by the
     // supplier and can change at any time on the supplier platform. The
     // global queryClient default (staleTime: 5min) would let the booking
@@ -1758,19 +1762,30 @@ export function useExpeditionTour(slug: string | undefined) {
     // detail page must stay fresh even while the tab sits in the background
     // (e.g. an admin just approved a supplier's update), so refetch on focus.
     refetchOnWindowFocus: true,
-    queryFn: async () => {
+    queryFn: () => fetchExpeditionTourDetail(slug),
+  }
+}
+
+export function useExpeditionTour(slug: string | undefined) {
+  return useQuery({
+    ...expeditionTourQueryOptions(slug ?? ''),
+    enabled: !!slug,
+  })
+}
+
+async function fetchExpeditionTourDetail(slug: string): Promise<TourDetailData> {
       // Try the curated (homepage) endpoint — it's cached and includes a few
       // pre-computed fields — while fetching the raw public record in parallel.
       // If the tour hasn't been curated (e.g. it was just created by a supplier,
       // or found via search) we build from the raw record. Running both at once
       // means the first paint waits on one round trip instead of two sequential
       // ones; the raw record is reused below for enrichment when it matches.
-      const rawBySlugPromise = fetchRawTourBySlugOrId(slug!, true)
+      const rawBySlugPromise = fetchRawTourBySlugOrId(slug, true)
 
       let payload: any
       let curatedError: unknown = null
       try {
-        payload = await expeditionFetchRaw(`/travioghana/tours/${encodeURIComponent(slug!)}`, true)
+        payload = await expeditionFetchRaw(`/travioghana/tours/${encodeURIComponent(slug)}`, true)
       } catch (e: any) {
         curatedError = e
       }
@@ -2030,8 +2045,6 @@ export function useExpeditionTour(slug: string | undefined) {
         specialOffers: rawSpecialOffers ?? mapSpecialOffers(rawTourPayload),
       }
       return result
-    },
-  })
 }
 
 export function mapRawTourToListing(t: any): TourCardData {

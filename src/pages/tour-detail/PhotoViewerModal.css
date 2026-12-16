@@ -269,3 +269,17 @@
     padding: 24px 48px;
   }
 }
+
+/* Mobile photo viewer: keep the bottom thumbnail strip swipeable without
+   drawing a horizontal scrollbar across the bottom of the screen. */
+@media (max-width: 768px) {
+  .photo-viewer-thumbnails {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  .photo-viewer-thumbnails::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+}

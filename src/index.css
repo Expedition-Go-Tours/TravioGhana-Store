@@ -119,6 +119,7 @@ html {
   /* Clip horizontal overflow so a fixed-position overlay (dropdown panel)
      can never introduce a horizontal scrollbar that jolts the page. */
   overflow-x: clip;
+  overscroll-behavior-x: none;
 }
 
 body {
@@ -128,6 +129,7 @@ body {
   overflow-anchor: none;
   /* Prevent any horizontal shift from dropdown portals */
   overflow-x: clip;
+  overscroll-behavior-x: none;
 }
 
 #root {
@@ -136,6 +138,16 @@ body {
   margin: 0;
   min-height: 100svh;
   overflow-x: clip;
+}
+
+/* Older mobile WebViews/Safari that don't understand `overflow: clip` still
+   get a hard guard against page-level horizontal scrolling. */
+@supports not (overflow: clip) {
+  html,
+  body,
+  #root {
+    overflow-x: hidden;
+  }
 }
 
 /* ContactCard Component Styles */

@@ -8,6 +8,8 @@
  * (or re-opening the dropdown) never spends another SerpApi credit.
  */
 
+import { fetchWithAuth } from './api'
+
 export interface GhanaMapPlace {
   title: string
   address: string
@@ -25,10 +27,12 @@ export interface GhanaSearchOutcome {
 
 const MAX_CACHE_SIZE = 50
 const cache = new Map<string, GhanaMapPlace[]>()
+const fallbackCache = new Map<string, GhanaMapPlace[]>()
 
 /** Clears the in-memory cache (tests, sign-out, forced refresh). */
 export function clearSerpApiMapsCache(): void {
   cache.clear()
+  fallbackCache.clear()
 }
 
 function cacheKey(query: string, origin?: { lat: number; lng: number } | null): string {
@@ -115,4 +119,56 @@ export async function searchGhanaLocations(
   const results = Array.isArray(body.results) ? body.results.filter(isPlace) : []
   setCached(key, results)
   return { status: results.length > 0 ? 'ok' : 'empty', results }
+}
+
+interface BackendLocationRow {
+  formatted?: string
+  name?: string
+  street?: string
+  city?: string
+  region?: string
+  country?: string
+  latitude?: number | string
+  longitude?: number | string
+}
+
+/**
+ * Secondary location lookup used when the Google Maps proxy is temporarily
+ * unavailable (quota exhausted / upstream error). Uses the backend's existing
+ * autocomplete chain (Geoapify → Nominatim → Photon) and maps matches into the
+ * same place shape so the picker can still select and pin a location.
+ */
+export async function searchFallbackLocations(query: string): Promise<GhanaSearchOutcome> {
+  const q = query.trim()
+  if (q.length < 3) return { status: 'empty', results: [] }
+
+  const key = q.toLowerCase()
+  const cached = fallbackCache.get(key)
+  if (cached) return { status: cached.length > 0 ? 'ok' : 'empty', results: cached }
+
+  try {
+    const response = await fetchWithAuth(`/locations/autocomplete?q=${encodeURIComponent(q)}&limit=5`)
+    if (!response.ok) return { status: 'unavailable', results: [] }
+    const body = (await response.json().catch(() => null)) as
+      | { data?: { results?: unknown }; results?: unknown }
+      | null
+    const rawRows = body?.data?.results ?? body?.results
+    const rows = Array.isArray(rawRows) ? (rawRows as BackendLocationRow[]) : []
+    const results: GhanaMapPlace[] = []
+    for (const row of rows) {
+      const title = String(row.formatted || row.name || '').trim()
+      const lat = Number(row.latitude)
+      const lng = Number(row.longitude)
+      if (!title || !Number.isFinite(lat) || !Number.isFinite(lng)) continue
+      const address = [row.street, row.city, row.region, row.country]
+        .filter((value): value is string => typeof value === 'string' && value.trim().length > 0)
+        .join(', ')
+      results.push({ title, address, lat, lng, placeId: null })
+      if (results.length >= 5) break
+    }
+    fallbackCache.set(key, results)
+    return { status: results.length > 0 ? 'ok' : 'empty', results }
+  } catch {
+    return { status: 'unavailable', results: [] }
+  }
 }

@@ -19,6 +19,7 @@ import SEO from '../../components/SEO'
 import CheckoutElements, { type CheckoutElementsHandle } from '../../components/booking/CheckoutElements'
 import LocationPicker from '../../components/booking/LocationPicker'
 import { CalendarPicker } from '../../components/ui/apple-calendar-picker'
+import ComboCheckoutSkeleton from './ComboCheckoutSkeleton'
 import { useAuthUser } from '../../hooks/useAuthUser'
 import { useExpeditionTour, type TourDetailData } from '../../hooks/useExpeditionTours'
 import { useTourAvailability } from '../../hooks/useExpeditionBookings'
@@ -43,6 +44,7 @@ import {
 } from '../../lib/decemberDeals'
 import { setGuestToken } from '../../lib/guestSession'
 import PhoneNumberField from '../../components/booking/PhoneNumberField'
+import OptimizedImage from '../../components/shared/OptimizedImage'
 import { buildE164Phone, isValidPhoneInput } from '../../lib/phone'
 import { distanceMeters, pickupZoneStatus } from '../../lib/pickupZone'
 import { pickupSearchOriginFor } from '../../lib/pickupSearchOrigin'
@@ -337,11 +339,10 @@ function ComboCheckoutBuilder({ config }: { config: DecemberDealsConfig }) {
       )
     }
     return (
-      <div className="dc-page dc-loading-page" role="status" aria-live="polite">
+      <>
         <SEO title="December Deals checkout" robots="noindex, nofollow" />
-        <Loader2 size={26} className="dc-spin" aria-hidden="true" />
-        <p>Loading your December combo…</p>
-      </div>
+        <ComboCheckoutSkeleton tourCount={tourIds.length} />
+      </>
     )
   }
   return <ComboCheckoutForm tours={tours} classification={classification} config={config} />
@@ -370,6 +371,7 @@ function ComboCheckoutForm({
   const [email, setEmail] = useState(() => user?.email || '')
   const [phoneCode, setPhoneCode] = useState('+233')
   const [phone, setPhone] = useState('')
+  const [pickupChoice, setPickupChoice] = useState<'now' | 'later'>('now')
   const [pickupAddress, setPickupAddress] = useState('')
   const [pickupCoords, setPickupCoords] = useState<{ lat: number; lng: number } | null>(null)
   const [submitError, setSubmitError] = useState<string | null>(null)
@@ -400,8 +402,10 @@ function ComboCheckoutForm({
 
   const excludedTours = pickupTours.filter((tour) => pickupStatuses[tour.id] === 'excluded')
   const outsideTours = pickupTours.filter((tour) => pickupStatuses[tour.id] === 'outside')
+  const pickupDeferred = pickupTours.length > 0 && pickupChoice === 'later'
   const pickupReady =
     pickupTours.length === 0 ||
+    pickupDeferred ||
     (pickupAddress.trim().length >= 3 && pickupCoords != null && excludedTours.length === 0)
 
   const selectableOptions = (tour: TourDetailData): TourOption[] =>
@@ -436,7 +440,7 @@ function ComboCheckoutForm({
     [tours, dates, optionIds, travelersPayload],
   )
 
-  const quoteEnabled = allDatesChosen && datesWithinCampaign && travelersOk && pickupReady
+  const quoteEnabled = allDatesChosen && datesWithinCampaign && travelersOk
   const quote = useComboQuote(quoteItems, quoteEnabled)
   const quoteData: ComboCalculateResult | undefined = quote.data
   const quoteLoading = quote.isFetching
@@ -454,23 +458,26 @@ function ComboCheckoutForm({
     !quoteLoading &&
     !quoteError &&
     contactReady &&
+    pickupReady &&
     !confirmCombo.isPending
 
   const pickupPayload = pickupTours.length === 0
     ? undefined
-    : pickupCoords
-      ? {
-          address: {
-            name: pickupAddress.trim(),
-            address: pickupAddress.trim(),
-            lat: pickupCoords.lat,
-            lng: pickupCoords.lng,
-          },
-          ...(outsideTours.length > 0 || pickupTours.some((t) => pickupStatuses[t.id] !== 'in_area')
-            ? { skipValidation: true }
-            : {}),
-        }
-      : undefined
+    : pickupDeferred
+      ? { pickupLater: true }
+      : pickupCoords
+        ? {
+            address: {
+              name: pickupAddress.trim(),
+              address: pickupAddress.trim(),
+              lat: pickupCoords.lat,
+              lng: pickupCoords.lng,
+            },
+            ...(outsideTours.length > 0 || pickupTours.some((t) => pickupStatuses[t.id] !== 'in_area')
+              ? { skipValidation: true }
+              : {}),
+          }
+        : undefined
 
   const handleContinue = async () => {
     if (!canPay || !quoteData || !phoneE164 || confirmCombo.isPending) return
@@ -478,7 +485,7 @@ function ComboCheckoutForm({
     const travelersWithDetails = {
       ...travelersPayload,
       phoneNumber: phoneE164,
-      ...(pickupAddress.trim() ? { location: pickupAddress.trim() } : {}),
+      ...(!pickupDeferred && pickupAddress.trim() ? { location: pickupAddress.trim() } : {}),
       details: [{ name: fullName.trim(), ageGroup: 'adult' }],
     }
     try {
@@ -527,8 +534,8 @@ function ComboCheckoutForm({
           <p className="dc-eyebrow">Massive December Deals</p>
           <h1 className="dc-title">Plan your December combo</h1>
           <p className="dc-lead">
-            Pick a date for each tour, confirm your travelers and one shared pickup location, then
-            pay once for the whole combo. Combo savings are applied on top of each tour’s existing
+            Pick a date for each tour, confirm your travelers and pickup (now or later), then pay
+            once for the whole combo. Combo savings are applied on top of each tour’s existing
             December Sale price.
           </p>
         </div>
@@ -555,7 +562,19 @@ function ComboCheckoutForm({
                     <article className="dc-tour-card" key={tour.id}>
                       <div className="dc-tour-head">
                         <div className="dc-tour-thumb">
-                          {img ? <img src={img} alt="" loading="lazy" /> : null}
+                          {img ? (
+                            <OptimizedImage
+                              src={img}
+                              alt=""
+                              width={72}
+                              height={72}
+                              widths={[72, 144]}
+                              fit="crop"
+                              gravity="auto"
+                              sizes="72px"
+                              loading="lazy"
+                            />
+                          ) : null}
                         </div>
                         <div className="dc-tour-info">
                           <p className="dc-tour-kicker">
@@ -658,88 +677,120 @@ function ComboCheckoutForm({
 
             {/* Shared pickup */}
             {pickupTours.length > 0 && (
-              <section
-                className={`dc-block dc-pickup-block${pickupReady ? ' is-ready' : ''}`}
-                aria-labelledby="dc-pickup-title"
-              >
-                <div className="dc-pickup-head">
-                  <h2 className="dc-block-title" id="dc-pickup-title">
-                    <span>3</span> Pickup location
-                  </h2>
-                  <span className={`dc-pickup-pill ${pickupReady ? 'is-ready' : 'is-required'}`}>
-                    {pickupReady ? (
-                      <Check size={13} strokeWidth={3} aria-hidden="true" />
-                    ) : (
-                      <MapPin size={13} aria-hidden="true" />
-                    )}
-                    {pickupReady ? 'Pickup confirmed' : 'Required to continue'}
-                  </span>
-                </div>
+              <section className="dc-block dc-pickup-block" aria-labelledby="dc-pickup-title">
+                <h2 className="dc-block-title" id="dc-pickup-title">
+                  <span>3</span> Pickup location
+                </h2>
                 <p className="dc-block-sub">
-                  Confirm one pickup location for the whole combo before booking. We check that
-                  address against the pickup area of every pickup-enabled tour in your selection.
+                  Choose one pickup location for the whole combo now, or choose later and add it
+                  before your tour. We check a chosen address against the pickup area of every
+                  pickup-enabled tour in your selection.
                 </p>
-                <div className="dc-pickup-field">
-                  <p className="dc-pickup-field-label">
-                    <MapPin size={14} aria-hidden="true" /> Pickup address
-                  </p>
-                  <div className="dc-pickup-picker">
-                    <LocationPicker
-                      value={pickupAddress}
-                      onChange={(value) => {
-                        setPickupAddress(value)
-                        if (!value.trim()) setPickupCoords(null)
+                <div className="dc-pickup-options" role="radiogroup" aria-label="Pickup timing">
+                  <label className={`dc-pickup-option${pickupChoice === 'now' ? ' is-selected' : ''}`}>
+                    <input
+                      type="radio"
+                      name="dc-pickup-choice"
+                      className="pickup-radio"
+                      checked={pickupChoice === 'now'}
+                      onChange={() => {
+                        setPickupChoice('now')
+                        setSubmitError(null)
                       }}
-                      onCoordsChange={(lat, lng) => {
-                        setPickupCoords(lat != null && lng != null ? { lat, lng } : null)
-                      }}
-                      placeholder="Search your hotel or pickup address"
-                      valid={pickupReady && outsideTours.length === 0}
-                      outOfZone={outsideTours.length > 0}
-                      error={
-                        excludedTours.length > 0
-                          ? 'This address is in an excluded pickup area for one of your tours. Please choose another pickup location.'
-                          : pickupAddress.trim().length >= 3 && !pickupCoords
-                            ? 'Choose an address from the suggestions so we can check it against each tour’s pickup area.'
-                            : undefined
-                      }
-                      confirmed={pickupTours.every((tour) => pickupStatuses[tour.id] === 'in_area')}
-                      searchOrigin={pickupSearchOrigin}
-                      alwaysShowGoogleSearch
+                      disabled={confirmCombo.isPending}
                     />
-                  </div>
-                  <p className="dc-pickup-tip">
-                    Can’t find your hotel or landmark? Type at least 3 characters, then choose{' '}
-                    <strong>Search Google Maps</strong> in the suggestion list.
-                  </p>
+                    <span className="dc-pickup-option-copy">
+                      <strong>Choose now</strong>
+                      <span>Find your hotel or pickup address and check it against every pickup-enabled tour.</span>
+                    </span>
+                  </label>
+                  <label className={`dc-pickup-option${pickupChoice === 'later' ? ' is-selected' : ''}`}>
+                    <input
+                      type="radio"
+                      name="dc-pickup-choice"
+                      className="pickup-radio"
+                      checked={pickupChoice === 'later'}
+                      onChange={() => {
+                        setPickupChoice('later')
+                        setPickupAddress('')
+                        setPickupCoords(null)
+                        setSubmitError(null)
+                      }}
+                      disabled={confirmCombo.isPending}
+                    />
+                    <span className="dc-pickup-option-copy">
+                      <strong>Choose later</strong>
+                      <span>Add your pickup location before your tour from your booking.</span>
+                    </span>
+                  </label>
                 </div>
-                <ul className="dc-pickup-status-list">
-                  {pickupTours.map((tour) => {
-                    const status = pickupStatuses[tour.id]
-                    const label = status === 'in_area'
-                      ? 'Address is inside the pickup area'
-                      : status === 'outside'
-                        ? 'Outside the usual pickup area — your confirmed address will be shared with the operator'
-                        : status === 'excluded'
-                          ? 'This address is excluded from pickup for this tour'
-                          : 'Choose a pickup address to confirm'
-                    return (
-                      <li key={tour.id} className={`dc-pickup-status is-${status}`}>
-                        <span className="dc-pickup-status-icon" aria-hidden="true">
-                          {status === 'in_area' ? <Check size={13} strokeWidth={3} /> : <MapPin size={13} />}
-                        </span>
-                        <span className="dc-pickup-status-copy">
-                          <span className="dc-pickup-status-tour">{tour.title}</span>
-                          <span className="dc-pickup-status-text">{label}</span>
-                        </span>
-                      </li>
-                    )
-                  })}
-                </ul>
-                <p className="dc-pickup-helper">
-                  <MapPin size={14} aria-hidden="true" /> Pickup cannot be left until after booking on combo
-                  orders — please confirm it here to continue.
-                </p>
+                {pickupChoice === 'now' ? (
+                  <>
+                    <div className="dc-pickup-field">
+                      <p className="dc-field-label dc-pickup-field-label">Pickup address</p>
+                      <div className="dc-pickup-picker">
+                        <LocationPicker
+                          value={pickupAddress}
+                          onChange={(value) => {
+                            setPickupAddress(value)
+                            if (!value.trim()) setPickupCoords(null)
+                          }}
+                          onCoordsChange={(lat, lng) => {
+                            setPickupCoords(lat != null && lng != null ? { lat, lng } : null)
+                          }}
+                          placeholder="Search your hotel or pickup address"
+                          valid={pickupReady && outsideTours.length === 0}
+                          outOfZone={outsideTours.length > 0}
+                          error={
+                            excludedTours.length > 0
+                              ? 'This address is in an excluded pickup area for one of your tours. Please choose another pickup location.'
+                              : pickupAddress.trim().length >= 3 && !pickupCoords
+                                ? 'Choose an address from the suggestions so we can check it against each tour’s pickup area.'
+                                : undefined
+                          }
+                          confirmed={pickupTours.every((tour) => pickupStatuses[tour.id] === 'in_area')}
+                          searchOrigin={pickupSearchOrigin}
+                          alwaysShowGoogleSearch
+                        />
+                      </div>
+                      <p className="dc-pickup-tip">
+                        Can’t find your hotel or landmark? Type at least 3 characters, then choose{' '}
+                        <strong>Search Google Maps</strong> in the suggestion list.
+                      </p>
+                    </div>
+                    <ul className="dc-pickup-status-list">
+                      {pickupTours.map((tour) => {
+                        const status = pickupStatuses[tour.id]
+                        const label = status === 'in_area'
+                          ? 'Address is inside the pickup area'
+                          : status === 'outside'
+                            ? 'Outside the usual pickup area — your confirmed address will be shared with the operator'
+                            : status === 'excluded'
+                              ? 'This address is excluded from pickup for this tour'
+                              : 'Choose a pickup address to confirm'
+                        return (
+                          <li key={tour.id} className={`dc-pickup-status is-${status}`}>
+                            <span className="dc-pickup-status-icon" aria-hidden="true">
+                              {status === 'in_area' ? <Check size={13} strokeWidth={3} /> : <MapPin size={13} />}
+                            </span>
+                            <span className="dc-pickup-status-copy">
+                              <span className="dc-pickup-status-tour">{tour.title}</span>
+                              <span className="dc-pickup-status-text">{label}</span>
+                            </span>
+                          </li>
+                        )
+                      })}
+                    </ul>
+                  </>
+                ) : (
+                  <p className="dc-pickup-later-note" role="status">
+                    <Clock size={15} aria-hidden="true" />
+                    <span>
+                      Add your pickup location 24 hours before your activity (ideally sooner) so each
+                      operator can accommodate you. You can add it from your booking after payment.
+                    </span>
+                  </p>
+                )}
               </section>
             )}
 
@@ -840,12 +891,14 @@ function ComboCheckoutForm({
               {allDatesChosen && datesWithinCampaign && !travelersOk && (
                 <p className="dc-summary-hint">Fix the traveler selection to continue.</p>
               )}
-              {allDatesChosen && datesWithinCampaign && travelersOk && !pickupReady && (
-                <p className="dc-summary-hint">Confirm your pickup address to see the final price and continue.</p>
-              )}
-              {quoteLoading && allDatesChosen && datesWithinCampaign && travelersOk && pickupReady && (
+              {quoteLoading && allDatesChosen && datesWithinCampaign && travelersOk && (
                 <p className="dc-summary-hint dc-summary-loading">
                   <Loader2 size={14} className="dc-spin" aria-hidden="true" /> Updating live price…
+                </p>
+              )}
+              {allDatesChosen && datesWithinCampaign && travelersOk && !pickupReady && (
+                <p className="dc-summary-hint">
+                  Choose a pickup address or select “Choose later” to continue.
                 </p>
               )}
               {quoteError && (

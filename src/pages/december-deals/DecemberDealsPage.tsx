@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useQueryClient } from '@tanstack/react-query'
 import { AnimatePresence, motion } from 'framer-motion'
 import { toast } from 'sonner'
 import {
@@ -23,6 +24,7 @@ import SEO, {
 } from '../../components/SEO'
 import Footer from '../../components/Footer'
 import BookingTransition, { warmBookingTransition } from '../../components/BookingTransition'
+import OptimizedImage from '../../components/shared/OptimizedImage'
 import DecemberHeroCard from './DecemberHeroCard'
 import { useCountdown } from '../../hooks/useCountdown'
 import {
@@ -43,6 +45,8 @@ import {
   useDecemberTourSummary,
 } from '../../hooks/useDecemberDeals'
 import type { TourCardData } from '../../hooks/useExpeditionTours'
+import { prefetchComboCheckout } from '../../lib/prefetchComboCheckout'
+import { shouldIdlePrefetch } from '../../lib/perfProfile'
 import { scrollToSection } from '../../lib/scrollToSection'
 import './DecemberDealsPage.css'
 
@@ -115,7 +119,15 @@ function HeroMosaic({ tours }: { tours: TourCardData[] }) {
       {tiles.map((tour, index) => (
         <div className={`dd-mosaic-tile dd-mosaic-tile-${index + 1}`} key={tour?.id || index}>
           {tour?.image ? (
-            <img src={tour.image} alt="" loading={index === 0 ? 'eager' : 'lazy'} decoding="async" />
+            <OptimizedImage
+              src={tour.image}
+              alt=""
+              width={320}
+              widths={[160, 240, 320, 480, 640]}
+              sizes="(max-width: 760px) 45vw, (max-width: 1080px) 300px, 260px"
+              loading={index === 0 ? 'eager' : 'lazy'}
+              priority={index === 0}
+            />
           ) : (
             <span className="dd-mosaic-placeholder" />
           )}
@@ -162,6 +174,7 @@ function readComboParamFromLocation(): string | null {
 
 export default function DecemberDealsPage() {
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
   const { config, isFallback } = useDecemberDealsConfig()
   const { tours: heroTours, isLoading: heroLoading } = useDecemberHeroTours(config.heroTourIds)
   const { data: catalogue = [] } = useDecemberCatalogue()
@@ -346,12 +359,22 @@ export default function DecemberDealsPage() {
     if (target) navigate(target)
   }, [navigate])
 
+  // Warm the animation AND the destination (route chunk + selected tours) so
+  // the checkout paints on the first frame after the transition ends.
+  const warmCheckout = useCallback(
+    (ids: readonly string[]) => {
+      warmComboCheckoutTransition()
+      void prefetchComboCheckout(queryClient, ids)
+    },
+    [queryClient],
+  )
+
   const handleCheckout = () => {
     if (!classification.ok || checkoutIds.length === 0 || !config.checkoutEnabled || showCheckoutTransition) return
     const encoded = encodeComboSelection(checkoutIds, config)
     pendingCheckoutUrl.current = `/december-deals/checkout?tours=${encoded}`
     checkoutTransitionCommittedRef.current = false
-    warmComboCheckoutTransition()
+    warmCheckout(checkoutIds)
     setShowCheckoutTransition(true)
   }
 
@@ -391,6 +414,23 @@ export default function DecemberDealsPage() {
   const live = isCampaignLive(config)
   const canCheckout = classification.ok && config.checkoutEnabled && live && selectedEntries.length >= 2 && !showCheckoutTransition
   const canShareCombo = classification.ok && checkoutIds.length > 0 && Boolean(classification.tier)
+
+  // Once a combo is checkout-ready, warm the destination during idle time on
+  // fast connections so the button click has no cold-start work left.
+  useEffect(() => {
+    if (!canCheckout || typeof window === 'undefined' || !shouldIdlePrefetch()) return
+    const run = () => warmCheckout(checkoutIds)
+    const idleWindow = window as Window & {
+      requestIdleCallback?: (callback: () => void, options?: { timeout: number }) => number
+      cancelIdleCallback?: (handle: number) => void
+    }
+    if (typeof idleWindow.requestIdleCallback === 'function') {
+      const id = idleWindow.requestIdleCallback(run, { timeout: 1800 })
+      return () => idleWindow.cancelIdleCallback?.(id)
+    }
+    const timer = window.setTimeout(run, 900)
+    return () => window.clearTimeout(timer)
+  }, [canCheckout, checkoutIds, warmCheckout])
 
   const handleShareCombo = async () => {
     if (!canShareCombo || typeof window === 'undefined') return
@@ -555,7 +595,7 @@ export default function DecemberDealsPage() {
                   tour={tour}
                   label={HERO_TOUR_LABELS[tour.id] || 'Hero tour'}
                   index={index}
-                  priority={index === 0}
+                  priority={false}
                 />
               ))}
             </div>
@@ -761,7 +801,19 @@ export default function DecemberDealsPage() {
                                         >
                                           <button type="button" className="dd-picker-item" onClick={() => pickExtraTour(tour.id)}>
                                             <span className="dd-picker-thumb">
-                                              {tour.image ? <img src={tour.image} alt="" loading="lazy" /> : null}
+                                              {tour.image ? (
+                                                <OptimizedImage
+                                                  src={tour.image}
+                                                  alt=""
+                                                  width={88}
+                                                  height={88}
+                                                  widths={[88, 176]}
+                                                  fit="crop"
+                                                  gravity="auto"
+                                                  sizes="44px"
+                                                  loading="lazy"
+                                                />
+                                              ) : null}
                                             </span>
                                             <span className="dd-picker-info">
                                               <span className="dd-picker-title">{tour.title}</span>
@@ -860,9 +912,9 @@ export default function DecemberDealsPage() {
                     className="dd-btn dd-btn-gold dd-summary-cta"
                     disabled={!canCheckout}
                     onClick={handleCheckout}
-                    onPointerEnter={warmComboCheckoutTransition}
-                    onFocus={warmComboCheckoutTransition}
-                    onTouchStart={warmComboCheckoutTransition}
+                    onPointerEnter={() => warmCheckout(checkoutIds)}
+                    onFocus={() => warmCheckout(checkoutIds)}
+                    onTouchStart={() => warmCheckout(checkoutIds)}
                   >
                     {!live
                       ? 'December deals have ended'

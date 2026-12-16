@@ -6,7 +6,13 @@ import path from 'path'
 import { copyFileSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { resolve } from 'node:path'
-import { searchGhanaPlaces } from './middleware.ts'
+import {
+  configureSerpApiEnv,
+  handleMapsSearch,
+  handleMapsSearchStatus,
+  SERPAPI_STATUS_PATH,
+  startSerpApiUsageMonitor,
+} from './middleware.ts'
 import { noClientSerpKeyPlugin } from './server/noClientSerpKey.ts'
 
 // mapbox-gl's ESM worker (`dist/esm/worker.js`) must be served VERBATIM with
@@ -36,6 +42,24 @@ function copyMapboxWorker(): Plugin {
       mkdirSync(outDir, { recursive: true })
       for (const f of files) {
         copyFileSync(resolve(import.meta.dirname, 'node_modules/mapbox-gl/dist/esm', f), resolve(outDir, f))
+      }
+    },
+  }
+}
+
+// Self-host the flag SVGs used by the phone country picker (CSP blocks the
+// library's default Twemoji CDN). Generated, never committed — served from
+// public/flags/4x3 in both dev and production builds.
+function copyFlagIcons(): Plugin {
+  return {
+    name: 'copy-flag-icons',
+    configResolved() {
+      const srcDir = resolve(import.meta.dirname, 'node_modules/flag-icons/flags/4x3')
+      const outDir = resolve(import.meta.dirname, 'public/flags/4x3')
+      mkdirSync(outDir, { recursive: true })
+      for (const file of readdirSync(srcDir)) {
+        if (!file.endsWith('.svg')) continue
+        copyFileSync(resolve(srcDir, file), resolve(outDir, file))
       }
     },
   }
@@ -113,46 +137,44 @@ function copyMaplibreWorker(): Plugin {
 // shell and the pickup picker's "Search Google Maps" option would be dead in
 // local development.
 function serpApiMapsDevRoute(): Plugin {
-  let apiKey = ''
   return {
     name: 'serpapi-maps-dev-route',
     configResolved(config) {
       // `loadEnv` with an empty prefix reads every variable (VITE_-prefixed or
       // not) into this dev-server process only — the client bundle is governed
       // by Vite's own env handling, and the no-client-serp-key guard makes the
-      // key impossible to inline there. Falls back to the original
-      // SERPAPI_API_KEY alias.
+      // keys impossible to inline there. Supports primary + backup keys.
       const env = loadEnv(config.mode, config.envDir, '')
-      apiKey =
-        env.VITE_SERP_API_KEY ||
-        env.SERPAPI_API_KEY ||
-        process.env.VITE_SERP_API_KEY ||
-        process.env.SERPAPI_API_KEY ||
-        ''
+      configureSerpApiEnv({
+        ...process.env,
+        ...env,
+      })
     },
     configureServer(server) {
+      const stopMonitor = startSerpApiUsageMonitor({ intervalMs: 5 * 60_000 })
+      server.httpServer?.once('close', stopMonitor)
       server.middlewares.use((req, res, next) => {
         const url = new URL(req.url || '/', 'http://localhost')
-        if (url.pathname !== '/api/maps-search') {
+        if (url.pathname !== '/api/maps-search' && url.pathname !== SERPAPI_STATUS_PATH) {
           next()
           return
         }
         void (async () => {
-          const q = (url.searchParams.get('q') || '').trim()
-          const latRaw = url.searchParams.get('lat')
-          const lngRaw = url.searchParams.get('lng')
-          let result: unknown
-          if (q.length < 3 || q.length > 120 || (latRaw != null) !== (lngRaw != null)) {
-            res.statusCode = 400
-            result = { ok: false, reason: 'invalid' }
-          } else {
-            const lat = latRaw == null ? NaN : Number(latRaw)
-            const lng = lngRaw == null ? NaN : Number(lngRaw)
-            const origin = Number.isFinite(lat) && Number.isFinite(lng) ? { lat, lng } : null
-            result = await searchGhanaPlaces(q, origin, apiKey)
+          try {
+            const request = new Request(url.toString(), { method: req.method || 'GET' })
+            const response = url.pathname === SERPAPI_STATUS_PATH
+              ? await handleMapsSearchStatus(request)
+              : await handleMapsSearch(request)
+            res.statusCode = response.status
+            response.headers.forEach((value, key) => res.setHeader(key, value))
+            res.end(await response.text())
+          } catch {
+            if (!res.headersSent) {
+              res.statusCode = 500
+              res.setHeader('Content-Type', 'application/json; charset=utf-8')
+            }
+            res.end(JSON.stringify({ ok: false, reason: 'upstream' }))
           }
-          res.setHeader('Content-Type', 'application/json; charset=utf-8')
-          res.end(JSON.stringify(result))
         })()
       })
     },
@@ -173,6 +195,7 @@ export default defineConfig({
   plugins: [
     react(),
     babel({ presets: [reactCompilerPreset()] }),
+    copyFlagIcons(),
     copyMapboxWorker(),
     copyMaplibreWorker(),
     serpApiMapsDevRoute(),

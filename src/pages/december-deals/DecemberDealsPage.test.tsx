@@ -13,6 +13,9 @@ const mocks = vi.hoisted(() => ({
   scrollToSection: vi.fn(),
   navigate: vi.fn(),
   warmTransition: vi.fn(),
+  prefetchCheckout: vi.fn(),
+  idlePrefetch: false,
+  queryClient: { prefetchQuery: vi.fn() },
   transitionProps: null as null | {
     onDone: () => void
     caption?: string
@@ -29,6 +32,19 @@ vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual<typeof import('react-router-dom')>('react-router-dom')
   return { ...actual, useNavigate: () => mocks.navigate }
 })
+
+vi.mock('@tanstack/react-query', async () => {
+  const actual = await vi.importActual<typeof import('@tanstack/react-query')>('@tanstack/react-query')
+  return { ...actual, useQueryClient: () => mocks.queryClient }
+})
+
+vi.mock('../../lib/prefetchComboCheckout', () => ({
+  prefetchComboCheckout: (...args: unknown[]) => mocks.prefetchCheckout(...args),
+}))
+
+vi.mock('../../lib/perfProfile', () => ({
+  shouldIdlePrefetch: () => mocks.idlePrefetch,
+}))
 
 vi.mock('../../hooks/useDecemberDeals', () => ({
   useDecemberDealsConfig: () => ({
@@ -123,6 +139,9 @@ beforeEach(() => {
   mocks.scrollToSection.mockReset()
   mocks.navigate.mockReset()
   mocks.warmTransition.mockReset()
+  mocks.prefetchCheckout.mockReset()
+  mocks.idlePrefetch = false
+  mocks.queryClient.prefetchQuery.mockReset()
   mocks.transitionProps = null
   mocks.configLoading = false
   mocks.heroTours = [
@@ -254,6 +273,9 @@ describe('DecemberDealsPage shareable combo links', () => {
     await waitFor(() => {
       expect(mocks.warmTransition).toHaveBeenCalledWith('/animations/santaringsthebell.lottie')
     })
+    // The checkout chunk + selected tour queries are warmed while the Santa
+    // transition plays, so the checkout paints on the first frame after it.
+    expect(mocks.prefetchCheckout).toHaveBeenCalledWith(mocks.queryClient, [capeCoast, accraCity])
 
     act(() => {
       mocks.transitionProps?.onDone()
@@ -262,6 +284,19 @@ describe('DecemberDealsPage shareable combo links', () => {
     expect(mocks.navigate).toHaveBeenCalledWith(
       `/december-deals/checkout?tours=${capeCoast},${accraCity}`,
     )
+  })
+
+  it('prefetches the checkout route and selected tours on checkout-button hover/focus', async () => {
+    renderPage()
+
+    fireEvent.click(screen.getByRole('button', { name: /Cape Coast & Kakum/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Accra City Tour/ }))
+
+    const checkoutButton = screen.getByRole('button', { name: /Continue to combo checkout/i })
+    await waitFor(() => expect(checkoutButton).not.toBeDisabled())
+    fireEvent.pointerEnter(checkoutButton)
+
+    expect(mocks.prefetchCheckout).toHaveBeenCalledWith(mocks.queryClient, [capeCoast, accraCity])
   })
 
   it('copies a shareable builder link for the selected combo', async () => {

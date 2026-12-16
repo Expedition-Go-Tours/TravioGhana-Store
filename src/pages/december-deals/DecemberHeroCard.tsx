@@ -100,11 +100,13 @@ export default function DecemberHeroCard({ tour, label, index, priority = false 
           <OptimizedImage
             src={tour.image}
             alt={tour.title}
-            width={640}
-            height={860}
+            width={320}
+            height={430}
+            widths={[320, 480, 640, 960, 1080]}
             fit="crop"
             gravity="auto"
             sizes="(max-width: 760px) 92vw, (max-width: 1080px) 47vw, 300px"
+            loading={priority ? 'eager' : 'lazy'}
             priority={priority}
             className="dh-img"
           />

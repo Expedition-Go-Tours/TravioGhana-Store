@@ -47,6 +47,20 @@ describe('PhoneNumberField', () => {
     expect(input).toHaveAttribute('inputmode', 'tel')
   })
 
+  it('uses self-hosted flag SVGs rather than the blocked Twemoji CDN', () => {
+    const { container } = render(<ControlledPhoneField />)
+
+    fireEvent.click(screen.getByRole('combobox', { name: /Country calling code/i }))
+    const flags = Array.from(container.querySelectorAll('img'))
+    expect(flags.length).toBeGreaterThan(0)
+    for (const flag of flags) {
+      const src = flag.getAttribute('src') || ''
+      expect(src).not.toContain('cdnjs.cloudflare.com')
+      expect(src).toMatch(/^\/flags\/4x3\/[a-z]{2}\.svg$/)
+    }
+    expect(flags.some((flag) => flag.getAttribute('src') === '/flags/4x3/gh.svg')).toBe(true)
+  })
+
   it('opens the country list and emits the selected calling code', () => {
     const onChange = vi.fn()
     render(<ControlledPhoneField onChange={onChange} />)

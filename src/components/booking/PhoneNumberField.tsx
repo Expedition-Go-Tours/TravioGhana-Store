@@ -6,10 +6,33 @@ import {
   parseCountry,
   usePhoneInput,
   type CountryIso2,
+  type CustomFlagImage,
   type ParsedCountry,
 } from 'react-international-phone'
 import 'react-international-phone/style.css'
 import './PhoneNumberField.css'
+
+// Self-hosted flags: the library defaults to Twemoji images on cdnjs, which
+// our production CSP blocks. Vite copies the flag-icons SVGs into
+// public/flags/4x3 (see vite.config.ts) so they load from our own origin.
+function localFlagUrl(iso2: string): string {
+  return `/flags/4x3/${iso2}.svg`
+}
+
+const LOCAL_FLAGS: CustomFlagImage[] = (() => {
+  const seen = new Set<string>()
+  const flags: CustomFlagImage[] = []
+  for (const raw of defaultCountries) {
+    const country = parseCountry(raw)
+    if (seen.has(country.iso2)) continue
+    seen.add(country.iso2)
+    flags.push({ iso2: country.iso2, src: localFlagUrl(country.iso2) })
+  }
+  return flags
+})()
+
+const FLAG_STYLE = { width: 20, height: 15, borderRadius: 3, objectFit: 'cover' as const }
+const DROPDOWN_FLAG_STYLE = { width: 18, height: 14, borderRadius: 2, objectFit: 'cover' as const }
 
 /** Popular markets pinned to the top of the library's country list. */
 const PREFERRED_COUNTRIES: CountryIso2[] = [
@@ -136,8 +159,13 @@ export default function PhoneNumberField({
             selectedCountry={country.iso2}
             onSelect={(next) => setCountry(next.iso2, { focusOnInput: true })}
             preferredCountries={PREFERRED_COUNTRIES}
+            flags={LOCAL_FLAGS}
             disabled={disabled}
-            dropdownStyleProps={{ className: 'phone-country-dropdown' }}
+            flagStyle={FLAG_STYLE}
+            dropdownStyleProps={{
+              className: 'phone-country-dropdown',
+              listItemFlagStyle: DROPDOWN_FLAG_STYLE,
+            }}
             renderButtonWrapper={({ children, rootProps }) => (
               <button
                 {...rootProps}

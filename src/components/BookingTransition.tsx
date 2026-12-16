@@ -203,9 +203,12 @@ export default function BookingTransition({
 }: BookingTransitionProps) {
   const showLottie = !REDUCED_MOTION
   const [selectedAnimation] = useState(() => animationSrc || DEFAULT_ANIMATION)
-  const totalMs = typeof durationMs === 'number' && Number.isFinite(durationMs) && durationMs > 0
+  const requestedMs = typeof durationMs === 'number' && Number.isFinite(durationMs) && durationMs > 0
     ? durationMs
     : TOTAL_MS
+  // Reduced-motion users get the static CSS loader — no need to hold them for
+  // the full custom animation cycle.
+  const totalMs = REDUCED_MOTION ? Math.min(requestedMs, 800) : requestedMs
   // Reuse the player warmed for this exact animation (already decoded → the
   // animation shows immediately). Falls back to the lazy player if warmup
   // never ran or warmed a different source.
@@ -255,8 +258,11 @@ export default function BookingTransition({
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
-      releaseWarmedPlayer()
       onDoneRef.current()
+      // Destroy the warmed player after the navigation commit replaces the
+      // overlay — tearing it down before onDone could show a blank final frame.
+      // Left un-cancelled on unmount so navigation can't leave it paused forever.
+      window.setTimeout(releaseWarmedPlayer, 0)
     }, totalMs)
     const prevOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'

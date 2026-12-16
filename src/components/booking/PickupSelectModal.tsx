@@ -13,7 +13,7 @@ import LocationMap from './LocationMap'
 import MapErrorBoundary from './MapErrorBoundary'
 import PasteMapsLinkPanel, { type PastedPinLocation } from './PasteMapsLinkPanel'
 import LocationFallbackActions from './LocationFallbackActions'
-import { searchGhanaLocations, type GhanaMapPlace } from '@/lib/serpApiMapsSearch'
+import { searchFallbackLocations, searchGhanaLocations, type GhanaMapPlace } from '@/lib/serpApiMapsSearch'
 import { hasRelevantLocationSuggestion, isClearlyOutsideGhana } from '@/lib/locationRelevance'
 
 export interface PickupSelectModalTour {
@@ -132,6 +132,7 @@ function PickupSelectModalContent({
       means the server has no SerpApi key configured — the option hides. */
   const [googleState, setGoogleState] = useState<'idle' | 'loading' | 'done' | 'error' | 'off'>('idle')
   const [googleResults, setGoogleResults] = useState<GhanaMapPlace[]>([])
+  const [googleSource, setGoogleSource] = useState<'google' | 'fallback' | null>(null)
   const [googleNote, setGoogleNote] = useState<string | null>(null)
   /** True when the searched address falls outside the supplier's pickup zone. */
   const [searchOutOfRange, setSearchOutOfRange] = useState(false)
@@ -315,6 +316,7 @@ function PickupSelectModalContent({
   const resetGoogleSearch = (): void => {
     setGoogleState('idle')
     setGoogleResults([])
+    setGoogleSource(null)
     setGoogleNote(null)
   }
 
@@ -325,10 +327,21 @@ function PickupSelectModalContent({
     const q = searchQuery.trim()
     if (q.length < 3 || googleState === 'loading') return
     setGoogleState('loading')
+    setGoogleSource(null)
     setGoogleNote(null)
-    const { status, results: places } = await searchGhanaLocations(q, googleSearchOrigin)
+    let { status, results: places } = await searchGhanaLocations(q, googleSearchOrigin)
+    let source: 'google' | 'fallback' = 'google'
+    if (status === 'quota' || status === 'unavailable') {
+      const fallback = await searchFallbackLocations(q)
+      if (fallback.status === 'ok') {
+        status = 'ok'
+        places = fallback.results
+        source = 'fallback'
+      }
+    }
     if (status === 'ok') {
       setGoogleResults(places)
+      setGoogleSource(source)
       setGoogleState('done')
       return
     }
@@ -815,7 +828,7 @@ function PickupSelectModalContent({
               {googleState === 'done' && googleResults.length > 0 && (
                 <>
                   <li className="border-t border-slate-100 px-4 pb-1 pt-2.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                    Google Maps · Ghana
+                    {googleSource === 'fallback' ? 'Other location results · Ghana' : 'Google Maps · Ghana'}
                   </li>
                   {googleResults.map((place, index) => (
                     <li
@@ -834,7 +847,7 @@ function PickupSelectModalContent({
                           {place.address && <div className="truncate text-xs text-slate-400">{place.address}</div>}
                         </div>
                         <span className="shrink-0 rounded-full bg-blue-50 px-1.5 py-0.5 text-[10px] font-semibold text-blue-600">
-                          Google Maps
+                          {googleSource === 'fallback' ? 'Location' : 'Google Maps'}
                         </span>
                       </div>
                     </li>

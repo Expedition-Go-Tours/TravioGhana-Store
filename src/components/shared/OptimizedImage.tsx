@@ -16,6 +16,8 @@ interface OptimizedImageProps extends Omit<React.ImgHTMLAttributes<HTMLImageElem
   gravity?: 'auto' | 'face' | 'center' | 'north' | 'south' | 'east' | 'west'
   /** Override the responsive `sizes` descriptor (e.g. an exact tile width). */
   sizes?: string
+  /** Custom Cloudinary srcSet width ladder (e.g. [320, 480, 640, 960]). */
+  widths?: number[]
   /** Mark as above-the-fold / LCP image: loading="eager" + fetchpriority="high". */
   priority?: boolean
   /** Show a tiny blurred LQIP while the full image loads. Off by default — the
@@ -55,6 +57,7 @@ export default function OptimizedImage({
   crop,
   gravity,
   sizes: sizesProp,
+  widths,
   priority = false,
   lqip = false,
   onLoad,
@@ -147,7 +150,12 @@ export default function OptimizedImage({
     ...(gravity ? { gravity } : {}),
   }
 
-  const srcSetWidths = width ? buildBreakpoints(width) : undefined
+  const customWidths = Array.isArray(widths)
+    ? Array.from(new Set(widths.filter((value) => Number.isFinite(value) && value > 0))).sort((a, b) => a - b)
+    : []
+  const srcSetWidths = width
+    ? (customWidths.length > 0 ? customWidths : buildBreakpoints(width))
+    : undefined
   const transformed = transformImage(src, transformOpts)
   const srcSet = srcSetWidths ? getSrcSet(src, srcSetWidths, transformOpts) : undefined
   const sizes = sizesProp ?? (width ? widthToSizes(width) : undefined)

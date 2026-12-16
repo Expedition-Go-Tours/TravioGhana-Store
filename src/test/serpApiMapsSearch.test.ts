@@ -1,10 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import middleware, {
   DEFAULT_GHANA_ORIGIN,
+  getSerpApiPoolStatus,
   handleMapsSearch,
   normalizeResults,
+  refreshSerpApiUsage,
+  resetSerpApiKeyPool,
   searchGhanaPlaces,
+  SERPAPI_ACCOUNT_ENDPOINT,
   SERPAPI_SEARCH_ENDPOINT,
+  SERPAPI_STATUS_PATH,
 } from '../../middleware'
 
 const fetchMock = vi.fn()
@@ -16,17 +21,57 @@ function jsonResponse(body: unknown, status = 200): Response {
   })
 }
 
+function clearSerpEnv() {
+  delete process.env.VITE_SERP_API_KEY
+  delete process.env.SERPAPI_API_KEY
+  delete process.env.SERP_API_KEY
+  for (let n = 2; n <= 10; n += 1) {
+    delete process.env[`VITE_SERP_API_KEY_${n}`]
+    delete process.env[`SERP_API_KEY_${n}`]
+    delete process.env[`SERPAPI_API_KEY_${n}`]
+  }
+  delete process.env.SERP_API_LOW_QUOTA_THRESHOLD
+  delete process.env.SERP_API_ALERT_WEBHOOK_URL
+}
+
+function accountResponse(left: number, limit = 250, status = left > 0 ? 'active' : 'Your account has run out of searches.') {
+  return jsonResponse({
+    total_searches_left: left,
+    plan_searches_left: left,
+    searches_per_month: limit,
+    this_month_usage: Math.max(0, limit - left),
+    plan_renewal_date: '2026-12-19',
+    account_status: status,
+  })
+}
+
+function mapsSuccess(key = 'primary') {
+  return jsonResponse({
+    local_results: [
+      {
+        title: `Result via ${key}`,
+        address: 'Accra, Ghana',
+        country: 'Ghana',
+        gps_coordinates: { latitude: 5.5735, longitude: -0.2456 },
+        place_id: `place-${key}`,
+      },
+    ],
+  })
+}
+
 beforeEach(() => {
   fetchMock.mockReset()
   vi.stubGlobal('fetch', fetchMock)
+  clearSerpEnv()
+  resetSerpApiKeyPool()
   process.env.VITE_SERP_API_KEY = 'test-key'
-  delete process.env.SERPAPI_API_KEY
 })
 
 afterEach(() => {
   vi.unstubAllGlobals()
-  delete process.env.VITE_SERP_API_KEY
-  delete process.env.SERPAPI_API_KEY
+  vi.restoreAllMocks()
+  resetSerpApiKeyPool()
+  clearSerpEnv()
 })
 
 describe('searchGhanaPlaces', () => {
@@ -248,5 +293,140 @@ describe('GET /api/maps-search', () => {
 
     const url = new URL(fetchMock.mock.calls[0][0] as string)
     expect(url.searchParams.get('api_key')).toBe('legacy-key')
+  })
+})
+
+describe('SerpApi key pool, usage monitor and failover', () => {
+  it('warns when the primary key is low and routes searches to the backup key', async () => {
+    process.env.VITE_SERP_API_KEY = 'primary-key'
+    process.env.VITE_SERP_API_KEY_2 = 'backup-key'
+    resetSerpApiKeyPool()
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const searchKeys: string[] = []
+    fetchMock.mockImplementation(async (input: RequestInfo | URL) => {
+      const url = new URL(String(input))
+      if (url.href.startsWith(SERPAPI_ACCOUNT_ENDPOINT)) {
+        return url.searchParams.get('api_key') === 'primary-key'
+          ? accountResponse(5)
+          : accountResponse(240)
+      }
+      const key = url.searchParams.get('api_key') || ''
+      searchKeys.push(key)
+      return mapsSuccess(key)
+    })
+
+    const response = await middleware(
+      new Request('https://www.travioghana.com/api/maps-search?q=Kaneshie'),
+    )
+    const body = await response!.json()
+
+    expect(body.ok).toBe(true)
+    expect(body.results[0].title).toBe('Result via backup-key')
+    expect(searchKeys).toEqual(['backup-key'])
+    expect(warn).toHaveBeenCalledWith(expect.stringMatching(/primary.*running low/i))
+    warn.mockRestore()
+  })
+
+  it('rotates to the backup key in the same request when the primary returns quota', async () => {
+    process.env.VITE_SERP_API_KEY = 'primary-key'
+    process.env.VITE_SERP_API_KEY_2 = 'backup-key'
+    resetSerpApiKeyPool()
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const searchKeys: string[] = []
+    fetchMock.mockImplementation(async (input: RequestInfo | URL) => {
+      const url = new URL(String(input))
+      if (url.href.startsWith(SERPAPI_ACCOUNT_ENDPOINT)) {
+        return jsonResponse({ error: 'account unavailable' }, 500)
+      }
+      const key = url.searchParams.get('api_key') || ''
+      searchKeys.push(key)
+      if (key === 'primary-key') return jsonResponse({ error: 'run out of searches' }, 429)
+      return mapsSuccess(key)
+    })
+
+    const response = await middleware(
+      new Request('https://www.travioghana.com/api/maps-search?q=Kaneshie'),
+    )
+    const body = await response!.json()
+
+    expect(body.ok).toBe(true)
+    expect(body.results[0].title).toBe('Result via backup-key')
+    expect(searchKeys).toEqual(['primary-key', 'backup-key'])
+  })
+
+  it('returns quota only when all configured keys are exhausted', async () => {
+    process.env.VITE_SERP_API_KEY = 'primary-key'
+    process.env.VITE_SERP_API_KEY_2 = 'backup-key'
+    resetSerpApiKeyPool()
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    let searchCalls = 0
+    fetchMock.mockImplementation(async (input: RequestInfo | URL) => {
+      const url = new URL(String(input))
+      if (url.href.startsWith(SERPAPI_ACCOUNT_ENDPOINT)) return accountResponse(0)
+      searchCalls += 1
+      return mapsSuccess('never')
+    })
+
+    const response = await middleware(
+      new Request('https://www.travioghana.com/api/maps-search?q=Kaneshie'),
+    )
+    const body = await response!.json()
+
+    expect(body).toEqual({ ok: false, reason: 'quota' })
+    expect(searchCalls).toBe(0)
+    expect(warn).toHaveBeenCalledWith(expect.stringMatching(/run out of searches/i))
+    warn.mockRestore()
+  })
+
+  it('supports SERP_API_KEY_2 alias and exposes sanitized pool status', async () => {
+    clearSerpEnv()
+    process.env.SERP_API_KEY = 'primary-alias'
+    process.env.SERP_API_KEY_2 = 'backup-alias'
+    resetSerpApiKeyPool()
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    fetchMock.mockImplementation(async (input: RequestInfo | URL) => {
+      const url = new URL(String(input))
+      if (url.href.startsWith(SERPAPI_ACCOUNT_ENDPOINT)) {
+        return url.searchParams.get('api_key') === 'primary-alias'
+          ? accountResponse(4)
+          : accountResponse(200)
+      }
+      return mapsSuccess('fallback')
+    })
+
+    const response = await middleware(
+      new Request(`https://www.travioghana.com${SERPAPI_STATUS_PATH}?refresh=1`),
+    )
+    const body = await response!.json()
+
+    expect(body.ok).toBe(true)
+    expect(body.activeKey).toBe('backup-1')
+    expect(body.keys.map((k: { state: string }) => k.state)).toEqual(['low', 'healthy'])
+    expect(JSON.stringify(body)).not.toContain('primary-alias')
+    expect(JSON.stringify(body)).not.toContain('backup-alias')
+  })
+
+  it('deduplicates low-quota notifications across refresh checks', async () => {
+    process.env.VITE_SERP_API_KEY = 'primary-key'
+    process.env.VITE_SERP_API_KEY_2 = 'backup-key'
+    resetSerpApiKeyPool()
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    fetchMock.mockImplementation(async (input: RequestInfo | URL) => {
+      const url = new URL(String(input))
+      if (!url.href.startsWith(SERPAPI_ACCOUNT_ENDPOINT)) return mapsSuccess('backup-key')
+      return url.searchParams.get('api_key') === 'primary-key'
+        ? accountResponse(5)
+        : accountResponse(240)
+    })
+
+    await refreshSerpApiUsage({ force: true })
+    await refreshSerpApiUsage({ force: true })
+    const lowCalls = warn.mock.calls.filter((args) => String(args[0]).includes('running low'))
+    expect(lowCalls).toHaveLength(1)
+    warn.mockRestore()
+
+    const status = await getSerpApiPoolStatus()
+    expect(status.keys.find((k) => k.label === 'primary')?.state).toBe('low')
+    expect(status.keys.find((k) => k.label === 'backup-1')?.state).toBe('healthy')
   })
 })

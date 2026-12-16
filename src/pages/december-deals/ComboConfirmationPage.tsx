@@ -126,6 +126,7 @@ export default function ComboConfirmationPage() {
 
   const tierName = (group.tier && TIER_LABEL[group.tier]) || 'December combo'
   const leadEmail = group.leadTraveler?.email || null
+  const pickupDeferred = Boolean(group.pickup?.pickupLater)
   const pickupAddress = group.pickup?.address
     ? [group.pickup.address.name, group.pickup.address.address].filter(Boolean).find((v, i, arr) => v && arr.indexOf(v) === i)
     : null
@@ -198,7 +199,9 @@ export default function ComboConfirmationPage() {
             )}
             <div className="dc-confirm-meta-item">
               <span>Pickup</span>
-              <strong>{pickupAddress || 'Shown on each tour booking'}</strong>
+              <strong>
+                {pickupDeferred ? 'To be chosen later' : pickupAddress || 'Shown on each tour booking'}
+              </strong>
             </div>
           </div>
         </section>

@@ -4,7 +4,7 @@ import { toast } from 'sonner'
 import { useLocationAutocomplete, type LocationSuggestion } from '../../hooks/useLocationAutocomplete'
 import { useLocationSharing } from '../../hooks/useLocationSharing'
 import { reverseGeocode } from '../../lib/locations'
-import { searchGhanaLocations, type GhanaMapPlace } from '../../lib/serpApiMapsSearch'
+import { searchFallbackLocations, searchGhanaLocations, type GhanaMapPlace } from '../../lib/serpApiMapsSearch'
 import { hasRelevantLocationSuggestion, isClearlyOutsideGhana } from '../../lib/locationRelevance'
 import PasteMapsLinkPanel, { type PastedPinLocation } from './PasteMapsLinkPanel'
 import LocationFallbackActions from './LocationFallbackActions'
@@ -77,6 +77,7 @@ export default function LocationPicker({
       means the server has no SerpApi key configured — the option hides. */
   const [googleState, setGoogleState] = useState<'idle' | 'loading' | 'done' | 'error' | 'off'>('idle')
   const [googleResults, setGoogleResults] = useState<GhanaMapPlace[]>([])
+  const [googleSource, setGoogleSource] = useState<'google' | 'fallback' | null>(null)
   const [googleNote, setGoogleNote] = useState<string | null>(null)
 
   const containerRef = useRef<HTMLDivElement>(null)
@@ -118,6 +119,7 @@ export default function LocationPicker({
   const resetGoogleSearch = useCallback(() => {
     setGoogleState('idle')
     setGoogleResults([])
+    setGoogleSource(null)
     setGoogleNote(null)
   }, [])
 
@@ -214,10 +216,21 @@ export default function LocationPicker({
     const q = query.trim()
     if (q.length < 3 || googleState === 'loading') return
     setGoogleState('loading')
+    setGoogleSource(null)
     setGoogleNote(null)
-    const { status, results: places } = await searchGhanaLocations(q, searchOrigin)
+    let { status, results: places } = await searchGhanaLocations(q, searchOrigin)
+    let source: 'google' | 'fallback' = 'google'
+    if (status === 'quota' || status === 'unavailable') {
+      const fallback = await searchFallbackLocations(q)
+      if (fallback.status === 'ok') {
+        status = 'ok'
+        places = fallback.results
+        source = 'fallback'
+      }
+    }
     if (status === 'ok') {
       setGoogleResults(places)
+      setGoogleSource(source)
       setGoogleState('done')
       return
     }
@@ -494,7 +507,7 @@ export default function LocationPicker({
             {googleState === 'done' && googleResults.length > 0 && (
               <>
                 <li className="border-t border-slate-100 px-4 pb-1 pt-2.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                  Google Maps · Ghana
+                  {googleSource === 'fallback' ? 'Other location results · Ghana' : 'Google Maps · Ghana'}
                 </li>
                 {googleResults.map((place, index) => (
                   <li
@@ -513,7 +526,7 @@ export default function LocationPicker({
                         {place.address && <div className="truncate text-xs text-slate-400">{place.address}</div>}
                       </div>
                       <span className="shrink-0 rounded-full bg-blue-50 px-1.5 py-0.5 text-[10px] font-semibold text-blue-600">
-                        Google Maps
+                        {googleSource === 'fallback' ? 'Location' : 'Google Maps'}
                       </span>
                     </div>
                   </li>

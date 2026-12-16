@@ -143,6 +143,12 @@ export type MapsSearchResult =
   | { ok: false; reason: MapsSearchFailure }
 
 export const SERPAPI_SEARCH_ENDPOINT = 'https://serpapi.com/search.json'
+export const SERPAPI_ACCOUNT_ENDPOINT = 'https://serpapi.com/account'
+export const SERPAPI_STATUS_PATH = '/api/maps-search/status'
+
+const SERPAPI_STATUS_TTL_MS = 5 * 60_000
+const SERPAPI_ACCOUNT_TIMEOUT_MS = 3000
+const SERPAPI_DEFAULT_LOW_THRESHOLD = 10
 
 /** Fallback search origin (Accra) when a tour has no coordinates of its own. */
 export const DEFAULT_GHANA_ORIGIN = { lat: 5.6037, lng: -0.187 } as const
@@ -202,9 +208,9 @@ export function normalizeResults(body: SerpApiResponse | null | undefined): Ghan
   return places
 }
 
-async function fetchWithTimeout(url: string): Promise<Response> {
+async function fetchWithTimeout(url: string, timeoutMs = MAPS_TIMEOUT_MS): Promise<Response> {
   const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), MAPS_TIMEOUT_MS)
+  const timer = setTimeout(() => controller.abort(), timeoutMs)
   try {
     return await fetch(url, { signal: controller.signal })
   } finally {
@@ -258,29 +264,456 @@ export async function searchGhanaPlaces(
 }
 
 /* --------------------------------------------------------------------------
+ * SerpApi key pool, usage monitor and automatic failover
+ *
+ * The primary key is VITE_SERP_API_KEY (or legacy aliases). Additional keys
+ * can be supplied as VITE_SERP_API_KEY_2, VITE_SERP_API_KEY_3, ... (or
+ * SERP_API_KEY_2 / SERPAPI_API_KEY_2). We check each key's /account usage,
+ * warn before it runs out, and transparently retry the Google Maps request
+ * with the next healthy key.
+ * ------------------------------------------------------------------------ */
+
+export interface SerpApiKeySpec {
+  label: string
+  key: string
+}
+
+type SerpApiKeyStateName = 'healthy' | 'low' | 'exhausted' | 'invalid' | 'unknown'
+
+interface SerpApiKeyRuntime extends SerpApiKeySpec {
+  priority: number
+  remaining: number | null
+  limit: number | null
+  used: number | null
+  renewalDate: string | null
+  accountStatus: string | null
+  checkedAt: number
+  invalid: boolean
+  exhausted: boolean
+  lowNotified: boolean
+  exhaustedNotified: boolean
+  invalidNotified: boolean
+}
+
+interface SerpApiAccountResponse {
+  account_status?: string
+  total_searches_left?: number
+  plan_searches_left?: number
+  searches_per_month?: number
+  this_month_usage?: number
+  plan_renewal_date?: string
+  error?: string
+}
+
+interface SerpApiAccountCheck {
+  remaining: number | null
+  limit: number | null
+  used: number | null
+  renewalDate: string | null
+  accountStatus: string | null
+  invalid: boolean
+  exhausted: boolean
+}
+
+let serpApiEnvOverride: Record<string, string | undefined> | null = null
+let serpApiPoolCache: { signature: string; entries: SerpApiKeyRuntime[] } | null = null
+let lastSerpApiStatusCheckAt = 0
+let serpApiStatusInFlight: Promise<void> | null = null
+let serpApiMonitorTimer: ReturnType<typeof setInterval> | null = null
+
+function getRuntimeEnv(): Record<string, string | undefined> {
+  const proc = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env || {}
+  return serpApiEnvOverride ? { ...proc, ...serpApiEnvOverride } : proc
+}
+
+/** Dev/test hook: inject `.env` values loaded by Vite into the server helper. */
+export function configureSerpApiEnv(env: Record<string, string | undefined> | null): void {
+  serpApiEnvOverride = env ? { ...env } : null
+  serpApiPoolCache = null
+  lastSerpApiStatusCheckAt = 0
+}
+
+function readSerpApiKeySpecs(): SerpApiKeySpec[] {
+  const env = getRuntimeEnv()
+  const specs: SerpApiKeySpec[] = []
+  const seen = new Set<string>()
+  const add = (label: string, value: string | undefined) => {
+    const key = typeof value === 'string' ? value.trim() : ''
+    if (!key || seen.has(key)) return
+    seen.add(key)
+    specs.push({ label, key })
+  }
+  add('primary', env.VITE_SERP_API_KEY || env.SERPAPI_API_KEY || env.SERP_API_KEY)
+  for (let n = 2; n <= 10; n += 1) {
+    add(
+      `backup-${n - 1}`,
+      env[`VITE_SERP_API_KEY_${n}`] ||
+        env[`SERP_API_KEY_${n}`] ||
+        env[`SERPAPI_API_KEY_${n}`],
+    )
+  }
+  return specs
+}
+
+function getSerpApiPool(): SerpApiKeyRuntime[] {
+  const specs = readSerpApiKeySpecs()
+  const signature = specs.map((spec) => `${spec.label}:${spec.key}`).join('\n')
+  if (serpApiPoolCache && serpApiPoolCache.signature === signature) return serpApiPoolCache.entries
+
+  const previous = new Map<string, SerpApiKeyRuntime>()
+  for (const entry of serpApiPoolCache?.entries || []) {
+    previous.set(`${entry.label}:${entry.key}`, entry)
+  }
+  serpApiPoolCache = {
+    signature,
+    entries: specs.map((spec, priority) => {
+      const existing = previous.get(`${spec.label}:${spec.key}`)
+      return existing || {
+        ...spec,
+        priority,
+        remaining: null,
+        limit: null,
+        used: null,
+        renewalDate: null,
+        accountStatus: null,
+        checkedAt: 0,
+        invalid: false,
+        exhausted: false,
+        lowNotified: false,
+        exhaustedNotified: false,
+        invalidNotified: false,
+      }
+    }),
+  }
+  lastSerpApiStatusCheckAt = 0
+  return serpApiPoolCache.entries
+}
+
+function lowQuotaThreshold(): number {
+  const raw = Number(getRuntimeEnv().SERP_API_LOW_QUOTA_THRESHOLD)
+  if (Number.isFinite(raw) && raw >= 0) return Math.floor(raw)
+  return SERPAPI_DEFAULT_LOW_THRESHOLD
+}
+
+function serpApiKeyState(entry: SerpApiKeyRuntime): SerpApiKeyStateName {
+  if (entry.invalid) return 'invalid'
+  if (entry.exhausted || (entry.remaining != null && entry.remaining <= 0)) return 'exhausted'
+  if (entry.remaining == null) return 'unknown'
+  if (entry.remaining <= lowQuotaThreshold()) return 'low'
+  return 'healthy'
+}
+
+function notifySerpApiAlert(message: string, payload: Record<string, unknown>): void {
+  console.warn(message)
+  const webhookUrl = getRuntimeEnv().SERP_API_ALERT_WEBHOOK_URL?.trim()
+  if (!webhookUrl) return
+  try {
+    void fetch(webhookUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text: message, ...payload }),
+    }).catch(() => { /* alert delivery is best-effort */ })
+  } catch {
+    /* ignore malformed webhook URL */
+  }
+}
+
+function notifySerpApiKeyState(entry: SerpApiKeyRuntime): void {
+  const state = serpApiKeyState(entry)
+  if (state === 'invalid') {
+    if (entry.invalidNotified) return
+    entry.invalidNotified = true
+    notifySerpApiAlert(
+      `[serpapi-key-pool] ${entry.label} key is invalid or unauthorized; it will be skipped.`,
+      { event: 'serpapi_key_invalid', key: entry.label },
+    )
+    return
+  }
+  if (state === 'exhausted') {
+    entry.lowNotified = true
+    if (entry.exhaustedNotified) return
+    entry.exhaustedNotified = true
+    notifySerpApiAlert(
+      `[serpapi-key-pool] ${entry.label} key has run out of searches` +
+        (entry.renewalDate ? ` (renews ${entry.renewalDate})` : '') +
+        '. Switching to the next available key.',
+      {
+        event: 'serpapi_key_exhausted',
+        key: entry.label,
+        remaining: entry.remaining,
+        renewalDate: entry.renewalDate,
+      },
+    )
+    return
+  }
+  if (state === 'low') {
+    if (entry.lowNotified) return
+    entry.lowNotified = true
+    notifySerpApiAlert(
+      `[serpapi-key-pool] ${entry.label} key is running low: ${entry.remaining ?? '?'}` +
+        `${entry.limit != null ? `/${entry.limit}` : ''} searches left` +
+        (entry.renewalDate ? ` (renews ${entry.renewalDate})` : '') +
+        '. Preferring the next available key before it runs out.',
+      {
+        event: 'serpapi_key_low_quota',
+        key: entry.label,
+        remaining: entry.remaining,
+        limit: entry.limit,
+        renewalDate: entry.renewalDate,
+      },
+    )
+    return
+  }
+  // Recovered / renewed: allow future threshold alerts again.
+  if (entry.remaining != null && entry.remaining > lowQuotaThreshold()) {
+    entry.lowNotified = false
+    entry.exhaustedNotified = false
+    entry.invalidNotified = false
+  }
+}
+
+async function fetchSerpApiAccount(entry: SerpApiKeyRuntime): Promise<SerpApiAccountCheck | null> {
+  let response: Response
+  try {
+    response = await fetchWithTimeout(
+      `${SERPAPI_ACCOUNT_ENDPOINT}?api_key=${encodeURIComponent(entry.key)}`,
+      SERPAPI_ACCOUNT_TIMEOUT_MS,
+    )
+  } catch {
+    return null
+  }
+  if (response.status === 401 || response.status === 403) {
+    return {
+      remaining: 0,
+      limit: entry.limit,
+      used: entry.used,
+      renewalDate: entry.renewalDate,
+      accountStatus: 'Invalid API key',
+      invalid: true,
+      exhausted: false,
+    }
+  }
+  if (!response.ok) return null
+  const body = (await response.json().catch(() => null)) as SerpApiAccountResponse | null
+  if (!body) return null
+  const remaining =
+    typeof body.total_searches_left === 'number'
+      ? body.total_searches_left
+      : typeof body.plan_searches_left === 'number'
+        ? body.plan_searches_left
+        : null
+  const statusText = typeof body.account_status === 'string' ? body.account_status : null
+  return {
+    remaining,
+    limit: typeof body.searches_per_month === 'number' ? body.searches_per_month : entry.limit,
+    used: typeof body.this_month_usage === 'number' ? body.this_month_usage : entry.used,
+    renewalDate: typeof body.plan_renewal_date === 'string' ? body.plan_renewal_date : entry.renewalDate,
+    accountStatus: statusText,
+    invalid: false,
+    exhausted:
+      (remaining != null && remaining <= 0) ||
+      /run out of searches/i.test(statusText || ''),
+  }
+}
+
+/**
+ * Refresh usage for every configured key from SerpApi's free `/account`
+ * endpoint. Cached for SERPAPI_STATUS_TTL_MS; force=true bypasses the cache.
+ * Emits low-quota warnings before a key runs out.
+ */
+export async function refreshSerpApiUsage(options: { force?: boolean } = {}): Promise<void> {
+  const entries = getSerpApiPool()
+  if (entries.length === 0) return
+  const now = Date.now()
+  if (!options.force && now - lastSerpApiStatusCheckAt < SERPAPI_STATUS_TTL_MS) return
+  if (serpApiStatusInFlight) return serpApiStatusInFlight
+
+  const run = (async () => {
+    await Promise.all(
+      entries.map(async (entry) => {
+        const result = await fetchSerpApiAccount(entry)
+        if (!result) return
+        entry.checkedAt = Date.now()
+        if (result.remaining != null) {
+          entry.remaining = Math.max(0, result.remaining)
+          entry.exhausted = result.exhausted || entry.remaining <= 0
+        }
+        if (result.limit != null) entry.limit = result.limit
+        if (result.used != null) entry.used = result.used
+        if (result.renewalDate != null) entry.renewalDate = result.renewalDate
+        if (result.accountStatus != null) entry.accountStatus = result.accountStatus
+        if (result.invalid) {
+          entry.invalid = true
+          entry.exhausted = false
+        } else if (result.remaining != null && result.remaining > 0 && !result.exhausted) {
+          entry.invalid = false
+          entry.exhausted = false
+        }
+        notifySerpApiKeyState(entry)
+      }),
+    )
+    lastSerpApiStatusCheckAt = Date.now()
+  })()
+
+  serpApiStatusInFlight = run
+    .catch(() => { /* status polling must never break search */ })
+    .finally(() => {
+      serpApiStatusInFlight = null
+    })
+  return serpApiStatusInFlight
+}
+
+function selectSerpApiKeyOrder(): SerpApiKeyRuntime[] {
+  const entries = getSerpApiPool().filter((entry) => !entry.invalid)
+  if (entries.length === 0) return []
+  const threshold = lowQuotaThreshold()
+  const aboveThreshold = entries
+    .filter((entry) => (entry.remaining == null ? entry.checkedAt === 0 : entry.remaining > threshold))
+    .sort((a, b) => a.priority - b.priority)
+  if (aboveThreshold.length > 0) return aboveThreshold
+  return entries
+    .filter((entry) => entry.remaining == null || entry.remaining > 0)
+    .sort((a, b) => (b.remaining ?? 0) - (a.remaining ?? 0))
+}
+
+async function waitAtMost(promise: Promise<unknown>, ms: number): Promise<void> {
+  let timer: ReturnType<typeof setTimeout> | null = null
+  try {
+    await Promise.race([
+      promise.catch(() => {}),
+      new Promise<void>((resolve) => {
+        timer = setTimeout(resolve, ms)
+      }),
+    ])
+  } finally {
+    if (timer != null) clearTimeout(timer)
+  }
+}
+
+/**
+ * Run a Ghana Google Maps search with key-pool failover. Shells out to
+ * searchGhanaPlaces with the best key and retries the next key on quota/auth/
+ * upstream failure so one exhausted key can never take the fallback down.
+ */
+export async function searchGhanaPlacesWithPool(
+  query: string,
+  origin: { lat: number; lng: number } | null | undefined,
+): Promise<MapsSearchResult> {
+  const entries = getSerpApiPool()
+  if (query.trim().length < 3) return { ok: true, results: [] }
+  if (entries.length === 0) return { ok: false, reason: 'not_configured' }
+
+  // With multiple keys, refresh cached usage first (bounded so a slow account
+  // endpoint can never delay a user's search for long).
+  if (entries.length > 1) {
+    await waitAtMost(refreshSerpApiUsage(), 1800)
+  }
+
+  const order = selectSerpApiKeyOrder()
+  if (order.length === 0) {
+    const allInvalid = entries.every((entry) => entry.invalid)
+    return { ok: false, reason: allInvalid ? 'not_configured' : 'quota' }
+  }
+
+  let sawQuota = false
+  let sawInvalid = false
+  let sawUpstream = false
+  for (const entry of order) {
+    const result = await searchGhanaPlaces(query, origin, entry.key)
+    if (result.ok) {
+      entry.checkedAt = Date.now()
+      if (entry.remaining != null) {
+        entry.remaining = Math.max(0, entry.remaining - 1)
+        if (entry.used != null) entry.used += 1
+        if (entry.remaining <= 0) entry.exhausted = true
+        notifySerpApiKeyState(entry)
+      }
+      return result
+    }
+    if (result.reason === 'quota') {
+      sawQuota = true
+      entry.remaining = 0
+      entry.exhausted = true
+      notifySerpApiKeyState(entry)
+    } else if (result.reason === 'not_configured') {
+      sawInvalid = true
+      entry.invalid = true
+      notifySerpApiKeyState(entry)
+    } else {
+      sawUpstream = true
+    }
+  }
+  return {
+    ok: false,
+    reason: sawQuota ? 'quota' : sawInvalid && !sawUpstream ? 'not_configured' : 'upstream',
+  }
+}
+
+/** Sanitized pool status (never exposes key values). */
+export async function getSerpApiPoolStatus(options: { refresh?: boolean } = {}) {
+  if (options.refresh) await refreshSerpApiUsage({ force: true })
+  const entries = getSerpApiPool()
+  const active = selectSerpApiKeyOrder()[0] || null
+  return {
+    activeKey: active ? active.label : null,
+    keys: entries.map((entry) => ({
+      label: entry.label,
+      state: serpApiKeyState(entry),
+      remaining: entry.remaining,
+      limit: entry.limit,
+      used: entry.used,
+      renewalDate: entry.renewalDate,
+      active: active === entry,
+    })),
+  }
+}
+
+/**
+ * Start a periodic usage monitor (dev server / long-lived Node process).
+ * Returns a stop function. Timers are unref'd so they never keep Node alive.
+ */
+export function startSerpApiUsageMonitor(options: { intervalMs?: number } = {}): () => void {
+  if (serpApiMonitorTimer) return () => {}
+  const interval = Math.max(30_000, options.intervalMs ?? 5 * 60_000)
+  const tick = () => {
+    void refreshSerpApiUsage({ force: true }).catch(() => {})
+  }
+  tick()
+  const timer = setInterval(tick, interval) as unknown as ReturnType<typeof setInterval> & {
+    unref?: () => void
+  }
+  timer.unref?.()
+  serpApiMonitorTimer = timer
+  return () => {
+    clearInterval(timer)
+    if (serpApiMonitorTimer === timer) serpApiMonitorTimer = null
+  }
+}
+
+/** Clears module-level pool state (tests). */
+export function resetSerpApiKeyPool(): void {
+  if (serpApiMonitorTimer) {
+    clearInterval(serpApiMonitorTimer)
+    serpApiMonitorTimer = null
+  }
+  serpApiEnvOverride = null
+  serpApiPoolCache = null
+  lastSerpApiStatusCheckAt = 0
+  serpApiStatusInFlight = null
+}
+
+/* --------------------------------------------------------------------------
  * `/api/maps-search` route
  * ------------------------------------------------------------------------ */
 
 const MAPS_SEARCH_PATH = '/api/maps-search'
 const MAX_QUERY_LENGTH = 120
 
-/**
- * Reads the server-side SerpApi key without referencing a Node `process`
- * global by name — this file is also type-checked against DOM typings (the
- * app project pulls it in via its tests), where `process` is not declared.
- *
- * The key is stored under its VITE_-prefixed deployment name (tooling
- * convention), but this is the SERVER runtime: it never reaches the browser.
- * A Vite build guard (`server/noClientSerpKey.ts`) fails the build if any
- * client code references it or the bare `import.meta.env` object.
- * `SERPAPI_API_KEY` is still accepted as a legacy alias.
- */
-function getSerpApiKey(): string {
-  const env = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env
-  return env?.VITE_SERP_API_KEY?.trim() || env?.SERPAPI_API_KEY?.trim() || ''
-}
-
-function jsonResponse(body: unknown, status = 200): Response {
+function jsonResponse(
+  body: unknown,
+  status = 200,
+  cacheControl = 'public, max-age=300, s-maxage=3600',
+): Response {
   return new Response(JSON.stringify(body), {
     status,
     headers: {
@@ -288,7 +721,7 @@ function jsonResponse(body: unknown, status = 200): Response {
       // SerpApi caches identical searches for one hour (those repeats are
       // free); letting the CDN reuse the response for the same window means
       // repeated searches never even reach the upstream API.
-      'Cache-Control': 'public, max-age=300, s-maxage=3600',
+      'Cache-Control': cacheControl,
     },
   })
 }
@@ -327,8 +760,23 @@ export async function handleMapsSearch(request: Request): Promise<Response> {
     origin = { lat, lng }
   }
 
-  const result = await searchGhanaPlaces(q, origin, getSerpApiKey())
+  const result = await searchGhanaPlacesWithPool(q, origin)
   return jsonResponse(result)
+}
+
+/** `GET /api/maps-search/status[?refresh=1]` — sanitized SerpApi key-pool health. */
+export async function handleMapsSearchStatus(request: Request): Promise<Response> {
+  if (request.method !== 'GET' && request.method !== 'HEAD') {
+    return jsonResponse({ ok: false, reason: 'method' }, 405, 'no-store')
+  }
+  const url = new URL(request.url)
+  const refresh = url.searchParams.get('refresh') === '1' || url.searchParams.get('refresh') === 'true'
+  const status = await getSerpApiPoolStatus({ refresh })
+  return jsonResponse(
+    { ok: true, ...status, checkedAt: new Date().toISOString() },
+    200,
+    'no-store',
+  )
 }
 
 export default async function middleware(request: Request) {
@@ -338,6 +786,7 @@ export default async function middleware(request: Request) {
 
   // SerpApi-backed Google Maps search proxy — handled before every rewrite so
   // it can never be SPA-rewritten or served the bot prerender.
+  if (pathname === SERPAPI_STATUS_PATH) return handleMapsSearchStatus(request)
   if (pathname === MAPS_SEARCH_PATH) return handleMapsSearch(request)
 
   // Vercel's Image Optimization endpoint carries every parameter in the query

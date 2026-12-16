@@ -137,7 +137,9 @@ export interface ComboCalculateResult {
 }
 
 export interface ComboPickupInput {
-  address: { name: string; address: string; lat: number; lng: number }
+  /** Deferred choice: the customer will add their pickup location after booking. */
+  pickupLater?: boolean
+  address?: { name: string; address: string; lat: number; lng: number }
   areaName?: string
   skipValidation?: boolean
 }
