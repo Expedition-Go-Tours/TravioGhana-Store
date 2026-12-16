@@ -215,7 +215,7 @@ export default function ReviewCarousel({
         disableRight={!canScrollRight}
       />
 
-      <div className="review-rail__stats">
+      <div className={`review-rail__stats${action ? ' review-rail__stats--with-action' : ''}`}>
         <div className="review-rail__rating">
           {rating != null && (
             <>
@@ -231,7 +231,8 @@ export default function ReviewCarousel({
             </>
           )}
           <span className="review-rail__text">
-            From <strong>{reviewCount.toLocaleString()}</strong>{' '}
+            <span className="review-rail__from">From </span>
+            <strong>{reviewCount.toLocaleString()}</strong>{' '}
             {reviewCount === 1 ? 'review' : 'reviews'}
           </span>
         </div>
