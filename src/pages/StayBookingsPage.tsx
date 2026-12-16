@@ -19,6 +19,7 @@ export default function StayBookingsPage() {
   const [bookings, setBookings] = useState<ApiStayBooking[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [refreshTick, setRefreshTick] = useState(0)
 
   useEffect(() => {
     if (!user) return
@@ -41,7 +42,7 @@ export default function StayBookingsPage() {
         if (active) setLoading(false)
       })
     return () => { active = false }
-  }, [user, liveVersion, promptSignIn])
+  }, [user, liveVersion, promptSignIn, refreshTick])
 
   return (
     <>
@@ -88,7 +89,11 @@ export default function StayBookingsPage() {
         ) : (
           <div className="mt-8 space-y-4">
             {bookings.map((booking) => (
-              <StayBookingCard key={booking.id} booking={booking} />
+              <StayBookingCard
+                key={booking.id}
+                booking={booking}
+                onRefresh={() => setRefreshTick((value) => value + 1)}
+              />
             ))}
           </div>
         )}

@@ -1,0 +1,20 @@
+.stay-booking-card__details {
+  animation: stay-booking-card-reveal 220ms ease-out;
+}
+
+@keyframes stay-booking-card-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stay-booking-card__details {
+    animation: none;
+  }
+}

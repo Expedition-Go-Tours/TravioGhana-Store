@@ -434,7 +434,11 @@ export default function BookingHistory() {
                 <>
                   <div className="space-y-4">
                     {filteredStayBookings.map((booking) => (
-                      <StayBookingCard key={booking.id} booking={booking} />
+                      <StayBookingCard
+                        key={booking.id}
+                        booking={booking}
+                        onRefresh={() => { void refetchStays() }}
+                      />
                     ))}
                   </div>
                   <p className="bk-list-foot">
