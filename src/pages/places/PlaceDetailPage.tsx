@@ -803,7 +803,7 @@ export default function PlaceDetailPage() {
                 </section>
               )}
 
-              <section className="place-detail__side-card">
+              <section className="place-detail__side-card place-detail__side-card--good-to-know">
                 <h2>Good to know</h2>
                 <dl className="place-detail__side-rows">
                   {place.category && (

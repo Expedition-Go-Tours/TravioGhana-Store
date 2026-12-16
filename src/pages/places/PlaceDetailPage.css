@@ -1310,22 +1310,35 @@
     order: 9;
   }
 
-  #place-tours {
+  /* Practical cards follow Plan your visit, before the tours, map and reviews. */
+  .place-detail__aside > .place-detail__side-card--good-to-know {
+    order: 9;
+  }
+
+  .place-detail__aside > #hours {
     order: 10;
   }
 
-  .place-detail__location {
+  .place-detail__aside > .place-detail__side-card--trust {
     order: 11;
+  }
+
+  #place-tours {
+    order: 12;
+  }
+
+  .place-detail__location {
+    order: 13;
   }
 
   /* Reviews and the cross-vertical explore rails are direct children of
      `.place-detail__main`, which is `display: contents` here. Without their own
      order they defaulted to 0 and jumped to the top of the page; they now sit
-     after the core journey (about → tours → location → reviews), before the
-     sidebar cards. Sharing one order keeps their DOM sequence. */
+     after the core journey (about → plan → practical cards → tours → location
+     → reviews). Sharing one order keeps their DOM sequence. */
   #place-reviews,
   .place-detail .nearby-rail {
-    order: 13;
+    order: 14;
   }
 
   /* The sticky bottom bar already carries "Tours from / View tours", so the
@@ -1334,17 +1347,17 @@
     display: none;
   }
 
-  /* The sidebar flattens into the page flow here: its practical cards follow
-     the location card, before reviews and nearby rails. */
+  /* The sidebar flattens into the page flow here: its practical cards need
+     the spacing the desktop grid gave them. */
   .place-detail__aside > * {
-    order: 12;
+    order: 15;
     margin-bottom: 14px;
   }
 
   /* The location card is a sidebar card on desktop; on phones it keeps its
-     place in the flow, between the tours rail and the reviews. */
+     place in the flow after the tours rail and practical cards, before reviews. */
   .place-detail__aside > .place-detail__side-card--location {
-    order: 11;
+    order: 13;
     margin-bottom: 24px;
   }
 
