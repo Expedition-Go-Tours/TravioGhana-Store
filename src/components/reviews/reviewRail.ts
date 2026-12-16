@@ -1,3 +1,5 @@
+import { toCalendarDate } from '../../lib/calendarDate'
+
 /**
  * One review card's worth of data, normalised across the three shapes the
  * detail pages load: Travio reviews, imported external paraphrases and sample
@@ -40,13 +42,17 @@ const EXTERNAL_SOURCE_LABELS: Record<string, string> = {
 
 /**
  * Long-form date in the tour "What travellers loved" card's format
- * ("October 10, 2026"). Falls back to month + year when the source date
- * carries no day.
+ * ("October 10, 2026"). Visit and publication dates are day-level calendar
+ * dates stored at UTC midnight, so they are re-anchored with toCalendarDate
+ * rather than shifted back a day for viewers west of UTC.
  */
-function longDate(value: string | null | undefined): string | null {
+function longDate(
+  value: string | null | undefined,
+  calendarDay = false,
+): string | null {
   if (!value) return null
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return null
+  const date = calendarDay ? toCalendarDate(value) : new Date(value)
+  if (!date || Number.isNaN(date.getTime())) return null
   return date.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
 }
 
@@ -76,13 +82,14 @@ export function toRailReview(source: RailReviewSource): RailReview {
   const authorName =
     source.author.name?.trim() || (externalLabel ? `${externalLabel} reviewer` : 'Travio traveller')
   const externalDate = source.externalPublishedOn ?? null
+  const reviewedOn = externalDate ?? source.visitedAt ?? null
 
   return {
     id: source.id,
     rating: source.rating ?? seededRating(source.id),
     authorName,
     initial: initialOf(authorName),
-    dateLabel: longDate(externalDate ?? source.visitedAt ?? source.createdAt),
+    dateLabel: longDate(reviewedOn ?? source.createdAt, Boolean(reviewedOn)),
     text: source.body ?? '',
     verified: source.verified,
     isSample: fictional,
