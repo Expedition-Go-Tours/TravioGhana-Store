@@ -2,6 +2,7 @@ import { useState, useRef, useEffect, useCallback, lazy, Suspense } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 import { bookingPath } from '../../lib/tourPath'
+import { isHeroTourId, isHolidayDecorLive } from '../../lib/decemberDeals'
 import type { TourDetailData, SpecialOfferData } from '../../hooks/useExpeditionTours'
 import { bestOfferDiscountAmount, filterActiveOffers } from '../../hooks/useExpeditionTours'
 import { buildBookingTour } from '../../lib/bookingTour'
@@ -62,6 +63,7 @@ interface PricingResult {
   fees: number
   discounts: number
   total: number
+  superSaleReward?: { discountPercent: number; discount: number } | null
 }
 
 /** Validated promo code result from POST /tours/offers/validate-promo. */
@@ -259,6 +261,7 @@ export default function BookingWidget({ tour, getAvailability: propGetAvailabili
           fees: Number(data.pricing.fees) || 0,
           discounts: Number(data.pricing.discounts) || 0,
           total: Number(data.pricing.total) || 0,
+          superSaleReward: data.pricing.superSaleReward || null,
         })
         // Remember exactly what this quote was for, so the summary only shows
         // server figures while they still match the current selection.
@@ -795,6 +798,9 @@ export default function BookingWidget({ tour, getAvailability: propGetAvailabili
   const displayTotal = quoteMatchesSelection && pricingResult ? pricingResult.total : clientEstimateTotal
   // Server-side offer/promo figures only apply alongside a matching quote.
   const savedAmount = quoteMatchesSelection && pricingResult ? pricingResult.discounts : 0
+  const superSaleReward = quoteMatchesSelection && pricingResult ? pricingResult.superSaleReward : null
+  const superSaleRewardDiscount = Number(superSaleReward?.discount) || 0
+  const regularSavedAmount = Math.max(0, savedAmount - superSaleRewardDiscount)
   const subtotalAmount = quoteMatchesSelection && pricingResult ? pricingResult.subtotal : clientSubtotal
   // Keep the original selection subtotal struck through next to the live
   // total. This is what preserves the "was $90, now $79" headline when the
@@ -872,8 +878,10 @@ export default function BookingWidget({ tour, getAvailability: propGetAvailabili
     setPromoError(t('booking.promoNoLongerApplies', 'This promo code no longer applies to the selected date and travelers'))
   }
 
+  const festiveGlow = isHeroTourId(tour.id) && isHolidayDecorLive()
+
   return (
-    <div className="booking-widget-desktop">
+    <div className={`booking-widget-desktop${festiveGlow ? ' booking-widget-desktop--festive' : ''}`}>
       <div className="booking-widget-card">
           <div className="booking-price-section">
           {/* Raised only while the tour carries a live supplier offer. */}
@@ -1348,14 +1356,22 @@ export default function BookingWidget({ tour, getAvailability: propGetAvailabili
                     <span>{t('booking.subtotal', 'Subtotal')}</span>
                     <span className="booking-savings-strike">{formatMoney(subtotalAmount)}</span>
                   </div>
-                  <div className="booking-savings-row booking-savings-discount">
-                    <span>
-                      {promoApplied && appliedPromo
-                        ? t('booking.promoDiscountNamed', 'Promo discount ({{name}})', { name: appliedPromo.name })
-                        : t('booking.specialOfferApplied', 'Special offer applied')}
-                    </span>
-                    <span className="booking-savings-amount">-{formatMoney(savedAmount)}</span>
-                  </div>
+                  {regularSavedAmount > 0 && (
+                    <div className="booking-savings-row booking-savings-discount">
+                      <span>
+                        {promoApplied && appliedPromo
+                          ? t('booking.promoDiscountNamed', 'Promo discount ({{name}})', { name: appliedPromo.name })
+                          : t('booking.specialOfferApplied', 'Special offer applied')}
+                      </span>
+                      <span className="booking-savings-amount">-{formatMoney(regularSavedAmount)}</span>
+                    </div>
+                  )}
+                  {superSaleRewardDiscount > 0 && (
+                    <div className="booking-savings-row booking-savings-discount">
+                      <span>Super Sale reward ({superSaleReward?.discountPercent ?? 3}%)</span>
+                      <span className="booking-savings-amount">-{formatMoney(superSaleRewardDiscount)}</span>
+                    </div>
+                  )}
                 </div>
               )}
               <div className="booking-total">

@@ -1602,6 +1602,56 @@ body:has(.supplier-page) .navbar {
   padding-right: max(20px, calc((100% - 1200px) / 2));
 }
 
+/* December Deals landing (/december-deals): content column is
+   min(1200px, 100% - 48px) — 24px gutters below 1248px and 16px gutters at
+   ≤760px (DecemberDealsPage.css). Align the navbar logo and action cluster to
+   the same edges as the page content. Scoped to the exact landing route via
+   the body class set in App.tsx. */
+@media (min-width: 761px) {
+  .page-december-deals .navbar {
+    padding-left: max(24px, calc((100% - 1200px) / 2));
+    padding-right: max(24px, calc((100% - 1200px) / 2));
+  }
+}
+
+@media (max-width: 760px) {
+  .page-december-deals .navbar {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+}
+
+/* December combo checkout (/december-deals/checkout): builder/payment column
+   is min(1180px, 100% - 48px) with 14px gutters ≤640px; the payment step
+   narrows to .dc-pay-shell (max 1040px). Confirmation is centered on the
+   860px .dc-confirm-shell column. Match the same bounds so all December
+   pages' nav content lines up with their page content. */
+@media (min-width: 641px) {
+  .page-december-checkout .navbar {
+    padding-left: max(24px, calc((100% - 1180px) / 2));
+    padding-right: max(24px, calc((100% - 1180px) / 2));
+  }
+
+  body.page-december-checkout:has(.dc-payment-page) .navbar {
+    padding-left: max(24px, calc((100% - 1040px) / 2));
+    padding-right: max(24px, calc((100% - 1040px) / 2));
+  }
+
+  .page-december-confirmation .navbar {
+    padding-left: max(24px, calc((100% - 860px) / 2));
+    padding-right: max(24px, calc((100% - 860px) / 2));
+  }
+}
+
+@media (max-width: 640px) {
+  .page-december-checkout .navbar,
+  body.page-december-checkout:has(.dc-payment-page) .navbar,
+  .page-december-confirmation .navbar {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+}
+
 /* Tour detail (/tour/:id/:slug): the content column is
    `.tour-detail-container` — max-width 1520px with 32px gutters, 24px at
    640–1023px, 16px below 640 (below that the base navbar already matches).

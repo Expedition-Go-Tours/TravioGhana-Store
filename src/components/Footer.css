@@ -63,6 +63,46 @@
 /* All Tours (/tours) uses the default homepage column now (see
    AllToursPage.css), so the footer needs no page-family rule for it. */
 
+/* December Deals landing: content column is min(1200px, 100% - 48px) with
+   16px gutters ≤760px (DecemberDealsPage.css). */
+.page-december-deals .footer-container {
+  max-width: none;
+  padding-inline: max(24px, calc((100% - 1200px) / 2));
+}
+
+/* December combo checkout: .dc-shell is min(1180px, 100% - 48px) with 14px
+   gutters ≤640px; the payment step narrows to .dc-pay-shell (max 1040px).
+   Confirmation uses the 860px .dc-confirm-shell column. */
+.page-december-checkout .footer-container {
+  max-width: none;
+  padding-inline: max(24px, calc((100% - 1180px) / 2));
+}
+
+body.page-december-checkout:has(.dc-payment-page) .footer-container {
+  padding-inline: max(24px, calc((100% - 1040px) / 2));
+}
+
+.page-december-confirmation .footer-container {
+  max-width: none;
+  padding-inline: max(24px, calc((100% - 860px) / 2));
+}
+
+@media (max-width: 760px) {
+  .page-december-deals .footer-container {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+}
+
+@media (max-width: 640px) {
+  .page-december-checkout .footer-container,
+  body.page-december-checkout:has(.dc-payment-page) .footer-container,
+  .page-december-confirmation .footer-container {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+}
+
 /* List an Experience, the supplier application (/supplier/list-experience,
    /supplier/register) and Payment and Security (/payments-and-security): the
    content column is `.wrap` — min(1200px, 100% - 40px) — the same column the

@@ -1,0 +1,24 @@
+/* TravioGhana wordmark + seasonal Santa hat overlay */
+
+.travio-logo {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  line-height: 0;
+}
+
+.travio-logo-hat {
+  position: absolute;
+  /* Percentages are relative to the wordmark box, so the hat scales with the
+     logo in the navbar (38/30px), booking page (38/30px), checkout (38/30px)
+     and dashboard topbar (40/30px). Perched on the "T" of Travio. */
+  top: -31%;
+  left: 0%;
+  width: 21%;
+  height: auto;
+  pointer-events: none;
+  z-index: 2;
+  transform: rotate(-8deg);
+  transform-origin: 28% 92%;
+  filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.22));
+}

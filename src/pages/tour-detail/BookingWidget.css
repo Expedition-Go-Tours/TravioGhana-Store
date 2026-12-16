@@ -41,6 +41,103 @@
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
 }
 
+/* Massive December Deals: red / gold / green glow around the four hero tour
+   booking widgets. Two layered pseudo-elements behind the opaque white card:
+   a blurred halo (::before) and a crisp gradient rim (::after). Sits behind
+   card content and popovers (negative z-index inside an isolated wrapper) and
+   never intercepts pointer events. */
+.booking-widget-desktop--festive {
+  position: relative;
+  isolation: isolate;
+}
+
+.booking-widget-desktop--festive::before,
+.booking-widget-desktop--festive::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  border-radius: 14px;
+}
+
+@property --booking-festive-angle {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 210deg;
+}
+
+.booking-widget-desktop--festive::before {
+  inset: -4px;
+  z-index: -2;
+  background: linear-gradient(
+    135deg,
+    #c93b2e 0%,
+    #f0b81f 25%,
+    #157a44 50%,
+    #f0b81f 75%,
+    #c93b2e 100%
+  );
+  background-size: 200% 200%;
+  filter: blur(11px);
+  opacity: 0.62;
+  animation:
+    booking-festive-halo 7s ease-in-out infinite alternate,
+    booking-festive-glow 3.8s ease-in-out infinite alternate;
+}
+
+.booking-widget-desktop--festive::after {
+  inset: -2px;
+  z-index: -1;
+  background: conic-gradient(
+    from var(--booking-festive-angle, 210deg),
+    #c93b2e 0deg,
+    #f0b81f 95deg,
+    #179237 185deg,
+    #f0b81f 275deg,
+    #c93b2e 360deg
+  );
+  opacity: 0.95;
+  animation: booking-festive-spin 8s linear infinite;
+}
+
+@keyframes booking-festive-glow {
+  from {
+    opacity: 0.46;
+  }
+  to {
+    opacity: 0.8;
+  }
+}
+
+@keyframes booking-festive-halo {
+  from {
+    background-position: 0% 50%;
+  }
+  to {
+    background-position: 100% 50%;
+  }
+}
+
+@keyframes booking-festive-spin {
+  from {
+    --booking-festive-angle: 210deg;
+  }
+  to {
+    --booking-festive-angle: 570deg;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .booking-widget-desktop--festive::before {
+    animation: none;
+    opacity: 0.62;
+    background-position: 35% 50%;
+  }
+
+  .booking-widget-desktop--festive::after {
+    animation: none;
+  }
+}
+
 @media (min-width: 1024px) {
   .booking-widget-card {
     padding: 22px;

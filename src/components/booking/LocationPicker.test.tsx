@@ -322,6 +322,43 @@ describe('LocationPicker', () => {
     expect(screen.queryByText(/Search Google Maps/)).not.toBeInTheDocument()
   })
 
+  it('keeps the Google Maps search available alongside matching suggestions when alwaysShowGoogleSearch is set', async () => {
+    mockSearchGhana.mockResolvedValueOnce({
+      status: 'ok',
+      results: [
+        {
+          title: 'Kempinski Hotel Gold Coast City',
+          address: 'Gamel Abdul Nasser Ave, Accra, Ghana',
+          lat: 5.556,
+          lng: -0.176,
+          placeId: 'ChIJKempinski',
+        },
+      ],
+    })
+    const onChange = vi.fn()
+    const onCoordsChange = vi.fn()
+    renderPicker({
+      onChange,
+      onCoordsChange,
+      searchOrigin: { lat: 5.55, lng: -0.2 },
+      alwaysShowGoogleSearch: true,
+    })
+
+    const input = screen.getByPlaceholderText('e.g. Accra, Ghana')
+    fireEvent.change(input, { target: { value: 'Acc' } })
+
+    // The regular suggestion stays visible and the Google fallback row is
+    // offered alongside it (rather than being hidden by a weak match).
+    expect(screen.getByText('Accra, Ghana')).toBeInTheDocument()
+    fireEvent.click(screen.getByText(/Search Google Maps/))
+    expect(screen.getByText('Searching Google Maps…')).toBeInTheDocument()
+
+    fireEvent.click(await screen.findByText('Kempinski Hotel Gold Coast City'))
+    expect(onChange).toHaveBeenLastCalledWith('Kempinski Hotel Gold Coast City')
+    expect(onCoordsChange).toHaveBeenCalledWith(5.556, -0.176)
+    expect(mockSearchGhana).toHaveBeenCalledWith('Acc', { lat: 5.55, lng: -0.2 })
+  })
+
   it('offers the Google Maps search when suggestions do not match what was typed', async () => {
     mockSearchGhana.mockResolvedValueOnce({
       status: 'ok',

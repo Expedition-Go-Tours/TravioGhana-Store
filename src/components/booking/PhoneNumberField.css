@@ -1,0 +1,260 @@
+/* International phone field: country calling-code selector + national number
+   input on a single horizontal row, aligned with the form's input height. */
+
+.phone-number-field {
+  --pn-height: 46px;
+  --pn-radius: 12px;
+  --pn-font-size: 0.875rem;
+  --pn-line-height: 1.25rem;
+  --pn-border: #e2e8f0;
+  --pn-text: #0f172a;
+  --pn-muted: #94a3b8;
+  width: 100%;
+  min-width: 0;
+}
+
+.phone-number-field--compact {
+  --pn-height: 44px;
+  --pn-radius: 10px;
+  --pn-font-size: 0.9rem;
+}
+
+.phone-input-shell {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  width: 100%;
+  min-width: 0;
+  height: var(--pn-height);
+  border: 1px solid var(--pn-border);
+  border-radius: var(--pn-radius);
+  background: #fff;
+  box-sizing: border-box;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.phone-input-shell:focus-within {
+  border-color: #179237;
+  box-shadow: 0 0 0 3px rgba(23, 146, 55, 0.15);
+}
+
+.phone-number-field.is-error .phone-input-shell {
+  border-color: #fda4af;
+}
+
+.phone-number-field.is-error .phone-input-shell:focus-within {
+  border-color: #fb7185;
+  box-shadow: 0 0 0 3px #ffe4e6;
+}
+
+.phone-number-field.is-valid .phone-input-shell {
+  border-color: #6ee7b7;
+}
+
+.phone-number-field.is-valid .phone-input-shell:focus-within {
+  border-color: #34d399;
+  box-shadow: 0 0 0 3px #d1fae5;
+}
+
+.phone-number-field.is-disabled .phone-input-shell {
+  background: #f8fafc;
+}
+
+/* ── Country calling-code picker (react-international-phone) ─────────── */
+
+.phone-country-selector,
+.phone-number-field .react-international-phone-country-selector {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  height: 100%;
+  flex: 0 0 auto;
+}
+
+.phone-country-trigger {
+  display: inline-flex;
+  align-items: center;
+  height: 100%;
+  margin: 0;
+  padding: 0 10px 0 12px;
+  border: 0;
+  border-right: 1px solid var(--pn-border);
+  border-radius: var(--pn-radius) 0 0 var(--pn-radius);
+  background: transparent;
+  color: var(--pn-text);
+  font: inherit;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.phone-country-trigger:hover:not(:disabled) {
+  background: rgba(23, 146, 55, 0.06);
+}
+
+.phone-country-trigger:focus-visible {
+  outline: 2px solid #179237;
+  outline-offset: -2px;
+}
+
+.phone-country-trigger:disabled {
+  cursor: not-allowed;
+  opacity: 0.75;
+}
+
+.phone-country-trigger-content {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  line-height: 1;
+}
+
+.phone-number-field .react-international-phone-flag-emoji {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  flex: 0 0 auto;
+  border-radius: 3px;
+  object-fit: cover;
+}
+
+.phone-number-field .react-international-phone-country-selector-button__dropdown-arrow {
+  margin: 0 0 0 1px;
+  --react-international-phone-country-selector-arrow-size: 3.5px;
+  border-top-color: #64748b;
+}
+
+.phone-valid-icon {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  width: 16px;
+  height: 16px;
+  transform: translateY(-50%);
+  color: #10b981;
+  pointer-events: none;
+}
+
+.phone-number-field.is-valid .phone-input-shell .phone-national-input {
+  padding-right: 34px;
+}
+
+.phone-dial-code {
+  font-size: var(--pn-font-size);
+  font-weight: 600;
+  line-height: var(--pn-line-height);
+  color: var(--pn-text);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── National number input ───────────────────────────────────────────── */
+
+.phone-number-field .phone-input-shell .phone-national-input,
+.phone-number-field .phone-input-shell .phone-national-input:focus {
+  flex: 1 1 auto;
+  width: 1%;
+  min-width: 0;
+  height: 100%;
+  margin: 0;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 0 var(--pn-radius) var(--pn-radius) 0;
+  background: transparent;
+  box-shadow: none;
+  outline: none;
+  font-family: inherit;
+  font-size: var(--pn-font-size);
+  line-height: var(--pn-line-height);
+  color: var(--pn-text);
+}
+
+.phone-number-field .phone-input-shell .phone-national-input::placeholder {
+  color: var(--pn-muted);
+  opacity: 1;
+}
+
+.phone-number-field .phone-input-shell .phone-national-input:disabled {
+  cursor: not-allowed;
+  color: #94a3b8;
+}
+
+.phone-field-error {
+  margin: 6px 0 0;
+  font-size: 0.75rem;
+  line-height: 1.35;
+  color: #f43f5e;
+}
+
+/* ── Country dropdown list ───────────────────────────────────────────── */
+
+.phone-number-field .react-international-phone-country-selector-dropdown {
+  top: calc(100% + 8px);
+  left: 0;
+  width: min(340px, calc(100vw - 32px));
+  max-height: 290px;
+  padding: 6px 0;
+  border: 1px solid var(--pn-border);
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 18px 44px rgba(15, 23, 42, 0.18);
+  color: var(--pn-text);
+  z-index: 120;
+}
+
+.phone-number-field .react-international-phone-country-selector-dropdown__list-item {
+  display: flex;
+  align-items: center;
+  min-height: 38px;
+  padding: 7px 13px;
+  font-size: 0.84rem;
+  cursor: pointer;
+}
+
+.phone-number-field .react-international-phone-country-selector-dropdown__list-item:hover,
+.phone-number-field .react-international-phone-country-selector-dropdown__list-item--focused,
+.phone-number-field .react-international-phone-country-selector-dropdown__list-item--selected {
+  background: #eef7f1;
+}
+
+.phone-number-field .react-international-phone-country-selector-dropdown__list-item-flag-emoji {
+  width: 18px;
+  height: 18px;
+  margin-right: 9px;
+  flex: 0 0 auto;
+  border-radius: 2px;
+  object-fit: cover;
+}
+
+.phone-number-field .react-international-phone-country-selector-dropdown__list-item-country-name {
+  flex: 1 1 auto;
+  margin-right: 10px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.phone-number-field .react-international-phone-country-selector-dropdown__list-item-dial-code {
+  flex: 0 0 auto;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  color: #64748b;
+}
+
+.phone-number-field .react-international-phone-country-selector-dropdown__preferred-list-divider {
+  margin: 6px 0;
+  height: 1px;
+  border: 0;
+  background: var(--pn-border);
+}
+
+@media (max-width: 420px) {
+  .phone-country-trigger {
+    padding: 0 8px 0 10px;
+  }
+
+  .phone-number-field .react-international-phone-country-selector-dropdown__list-item {
+    min-height: 42px;
+    padding: 8px 11px;
+  }
+}

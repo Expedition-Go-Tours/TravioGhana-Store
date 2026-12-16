@@ -21,7 +21,7 @@ import { useAuthModal } from "@/context/AuthModalContext";
 import { useAuthUser } from "@/hooks/useAuthUser";
 import { useChat } from "@/chat/ChatContext";
 import VerifyEmailBanner from "@/components/account/VerifyEmailBanner";
-import logoSrc from "../../assets/TravioGhana_Logo.svg";
+import TravioLogo from "@/components/TravioLogo";
 import "../../components/booking/bookingTheme.css";
 import "./DashboardLayout.css";
 
@@ -280,11 +280,7 @@ function TopBar() {
                 navigate("/");
               }}
             >
-              <img
-                src={logoSrc}
-                alt="Travio Ghana"
-                className="dash-topbar-logo-img"
-              />
+              <TravioLogo className="dash-topbar-logo-img" />
             </a>
           </div>
 

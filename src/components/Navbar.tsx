@@ -9,7 +9,7 @@ import i18n from '../i18n/config'
 import { resolveLanguage } from '../i18n/languages'
 import { useCurrency } from '../contexts/CurrencyContext'
 import OptimizedImage from './shared/OptimizedImage'
-import logoSrc from '../assets/TravioGhana_Logo.svg'
+import TravioLogo from './TravioLogo'
 import { subscribeToAuthState, signOutUser, getStoredAuthUser, type AuthUser } from '../lib/auth'
 import { readBookingsSeen, writeBookingsSeen } from '../lib/bookingsBadge'
 import { shouldIdlePrefetch } from '../lib/perfProfile'
@@ -551,7 +551,7 @@ export default function Navbar({ onOpenAuth }: NavbarProps) {
       <div className="nav-left">
         <div className="nav-logo">
           <a href="/" onClick={(e) => { e.preventDefault(); navigate('/') }}>
-            <img src={logoSrc} alt="Travio Ghana" className="nav-logo-img" />
+            <TravioLogo className="nav-logo-img" />
           </a>
         </div>
       </div>

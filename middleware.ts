@@ -41,6 +41,9 @@ const BOT_AGENTS = [
 const SKIP_PATHS = [
   '/dashboard', '/booking', '/auth', '/login', '/api/',
   '/payment-methods', '/supplier/register', '/supplier/list-experience',
+  // Combo checkout and confirmation are per-session app pages (noindex);
+  // serve them the SPA shell rather than asking the backend prerenderer.
+  '/december-deals/checkout', '/december-deals/confirmation',
   // A shared wishlist is a per-user document (noindex) whose preview has to
   // come from the SPA shell: the backend prerenderer has no rendering for it
   // and answered WhatsApp/Facebook unfurls with a 404 card.
@@ -65,7 +68,7 @@ const SKIP_PATHS = [
 const PRERENDER_ROUTES = new Set([
   '/', '/about-us', '/blog', '/reviews', '/foundation', '/careers',
   '/partnerships', '/press', '/partner-resources', '/faq', '/help-centre', '/contact-us',
-  '/payments-and-security', '/transport',
+  '/payments-and-security', '/transport', '/december-deals',
   '/content-creators', '/hotels', '/transport-providers', '/travel-agents',
   '/refund-policy', '/privacy-policy', '/cookies-policy',
   '/terms-and-conditions', '/supplier-terms',

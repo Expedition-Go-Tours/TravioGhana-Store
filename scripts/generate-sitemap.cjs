@@ -275,6 +275,8 @@ const STATIC_PAGES = [
   // Payment trust page. People search for payment security and refunds by name,
   // and it is the page the checkout questions are answered on.
   { path: '/payments-and-security', priority: 0.5, changefreq: 'monthly' },
+  // Seasonal campaign page — live until 10 January 2027.
+  { path: '/december-deals', priority: 0.9, changefreq: 'daily' },
   // Service and trade landing pages — all prerendered, but they were only
   // reachable by internal links, so nothing told Google to crawl them.
   { path: '/transport', priority: 0.7, changefreq: 'weekly' },

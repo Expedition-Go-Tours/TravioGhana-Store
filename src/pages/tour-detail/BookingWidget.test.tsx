@@ -1,8 +1,9 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { fireEvent, render, screen, cleanup } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { TourDetailData, SpecialOfferData } from '../../hooks/useExpeditionTours'
+import { HERO_TOUR_IDS } from '../../lib/decemberDeals'
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
@@ -125,5 +126,41 @@ describe('BookingWidget live estimate with a supplier offer', () => {
     // The headline keeps the original price crossed out next to the discount.
     expect(container.querySelector('.booking-price-amount--strike')).toHaveTextContent('$90')
     expect(container.querySelector('.booking-price-amount--live')).toHaveTextContent('$81')
+  })
+})
+
+/**
+ * Massive December Deals: only the four hero tour widgets get the seasonal
+ * red/gold/green edge glow, and only while the campaign window is live.
+ */
+describe('BookingWidget December Deals hero glow', () => {
+  let nowSpy: ReturnType<typeof vi.spyOn>
+
+  beforeEach(() => {
+    cleanup()
+    nowSpy = vi.spyOn(Date, 'now').mockReturnValue(new Date('2026-12-16T12:00:00.000Z').getTime())
+  })
+
+  afterEach(() => {
+    nowSpy.mockRestore()
+  })
+
+  it('adds the festive glow for each of the four hero tours during the campaign', () => {
+    for (const id of HERO_TOUR_IDS) {
+      const { container, unmount } = renderWidget(makeTour({ id }))
+      expect(container.querySelector('.booking-widget-desktop--festive')).not.toBeNull()
+      unmount()
+    }
+  })
+
+  it('does not add the glow for a non-hero tour', () => {
+    const { container } = renderWidget(makeTour({ id: 'some-other-tour' }))
+    expect(container.querySelector('.booking-widget-desktop--festive')).toBeNull()
+  })
+
+  it('does not add the glow after the campaign ends', () => {
+    nowSpy.mockReturnValue(new Date('2027-01-11T00:00:01.000Z').getTime())
+    const { container } = renderWidget(makeTour({ id: HERO_TOUR_IDS[0] }))
+    expect(container.querySelector('.booking-widget-desktop--festive')).toBeNull()
   })
 })

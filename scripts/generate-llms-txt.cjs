@@ -57,6 +57,7 @@ const CITY_ALIASES = {
 const PAGE_LINKS = [
   // Money pages: the surfaces that take a booking.
   { path: '/tours', section: 'book', label: 'All Ghana tours', note: 'The full catalogue with live prices, dates and availability.' },
+  { path: '/december-deals', section: 'book', label: 'Massive December Deals', note: 'Seasonal December Sale offers on four signature tours, plus combo deals with extra savings on 3 or all 4.' },
   { path: '/transport', section: 'book', label: 'Transport and airport transfers', note: 'Private drivers, airport pickups and intercity transfers across Ghana.' },
   { path: '/hotels', section: 'book', label: 'Hotels and stays', note: 'Partner hotels that pair with the tour catalogue.' },
   { path: '/travel-agents', section: 'book', label: 'Travel agent programme', note: 'Trade bookings and support for travel agents selling Ghana.' },

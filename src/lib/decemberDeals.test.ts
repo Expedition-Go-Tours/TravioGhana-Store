@@ -1,0 +1,190 @@
+import { describe, expect, it } from 'vitest'
+import {
+  CAMPAIGN_END,
+  HERO_TOUR_IDS,
+  canonicalComboTourIds,
+  classifyComboSelection,
+  computeComboDiscountPreview,
+  dealPriceSummary,
+  encodeComboSelection,
+  formatUsd,
+  isCampaignLive,
+  isHeroTourId,
+  isHolidayDecorLive,
+  normalizeDecemberConfig,
+  parseComboSelection,
+  FALLBACK_DECEMBER_CONFIG,
+} from './decemberDeals'
+import type { SpecialOfferData } from '../hooks/useExpeditionTours'
+
+const [capeCoast, accraCity, shaiHills, botiFalls] = HERO_TOUR_IDS
+const OTHER = 'other-tour-id'
+
+const offer = (overrides: Partial<SpecialOfferData> = {}): SpecialOfferData => ({
+  id: 'offer-1',
+  name: 'December Sale',
+  offerType: 'LIMITED_TIME',
+  discountType: 'PERCENTAGE',
+  discountPercentage: 20,
+  fixedDiscountValue: null,
+  startDate: '2026-12-01T00:00:00.000Z',
+  endDate: '2027-02-01T00:00:00.000Z',
+  promoCode: null,
+  timeSlotMode: 'ALL_DAYS',
+  specificWeekdays: [],
+  capacityType: 'UNLIMITED',
+  maxSpots: null,
+  spotsSold: 0,
+  minQuantity: null,
+  minSpendAmount: null,
+  maxRedemptionsPerCustomer: null,
+  stackable: false,
+  earlyBirdAdvanceDays: null,
+  lastMinuteWindowHours: null,
+  targets: [],
+  ...overrides,
+})
+
+describe('December Deals combo rules', () => {
+  it('classifies two heroes as Combo Deal', () => {
+    const result = classifyComboSelection([capeCoast, accraCity])
+    expect(result.ok).toBe(true)
+    expect(result.tier?.key).toBe('COMBO')
+    expect(result.tier?.name).toBe('Combo Deal')
+    const discount = computeComboDiscountPreview(result, [
+      { tourId: capeCoast, afterOfferTotal: 74.7 },
+      { tourId: accraCity, afterOfferTotal: 25.2 },
+    ])
+    expect(discount.discount).toBe(0)
+  })
+
+  it('classifies 3 heroes + a fourth chosen tour as TravioGhana Special and discounts only that tour', () => {
+    const result = classifyComboSelection([capeCoast, accraCity, shaiHills, OTHER])
+    expect(result.ok).toBe(true)
+    expect(result.tier?.name).toBe('TravioGhana Special')
+    expect(result.extraTourId).toBe(OTHER)
+    const discount = computeComboDiscountPreview(result, [
+      { tourId: capeCoast, afterOfferTotal: 74.7 },
+      { tourId: accraCity, afterOfferTotal: 25.2 },
+      { tourId: shaiHills, afterOfferTotal: 64.8 },
+      { tourId: OTHER, afterOfferTotal: 100 },
+    ])
+    expect(discount.discount).toBe(1.5)
+    expect(discount.shares[OTHER]).toBe(1.5)
+    expect(discount.shares[capeCoast]).toBe(0)
+  })
+
+  it('classifies all 4 heroes as TravioGhana Super Sale with no discount on the four — it unlocks a 3% next-tour reward', () => {
+    const result = classifyComboSelection([capeCoast, accraCity, shaiHills, botiFalls])
+    expect(result.ok).toBe(true)
+    expect(result.tier?.name).toBe('TravioGhana Super Sale')
+    expect(result.tier?.discountPct).toBe(0)
+    expect(result.tier?.nextTourDiscountPct).toBe(3)
+    const discount = computeComboDiscountPreview(result, [
+      { tourId: capeCoast, afterOfferTotal: 74.7 },
+      { tourId: accraCity, afterOfferTotal: 25.2 },
+      { tourId: shaiHills, afterOfferTotal: 64.8 },
+      { tourId: botiFalls, afterOfferTotal: 64.8 },
+    ])
+    expect(discount.discount).toBe(0)
+    expect(Object.values(discount.shares).every((value) => value === 0)).toBe(true)
+  })
+
+  it('rejects three heroes alone, duplicates and unknown mixes', () => {
+    expect(classifyComboSelection([capeCoast, accraCity, shaiHills]).ok).toBe(false)
+    expect(classifyComboSelection([capeCoast, capeCoast]).ok).toBe(false)
+    expect(classifyComboSelection([capeCoast, accraCity, OTHER]).ok).toBe(false)
+  })
+
+  it('uses the 10 January 2027 campaign window', () => {
+    expect(isCampaignLive(FALLBACK_DECEMBER_CONFIG, new Date('2026-12-16T12:00:00Z').getTime())).toBe(true)
+    expect(isCampaignLive(FALLBACK_DECEMBER_CONFIG, new Date('2027-01-10T23:59:00Z').getTime())).toBe(true)
+    expect(isCampaignLive(FALLBACK_DECEMBER_CONFIG, new Date('2027-01-11T00:00:01Z').getTime())).toBe(false)
+    expect(CAMPAIGN_END).toBe('2027-01-10T23:59:59.999Z')
+  })
+
+  it('gates seasonal decorations to the campaign window', () => {
+    expect(isHolidayDecorLive(new Date('2026-11-30T23:59:59Z').getTime())).toBe(false)
+    expect(isHolidayDecorLive(new Date('2026-12-16T12:00:00Z').getTime())).toBe(true)
+    expect(isHolidayDecorLive(new Date('2027-01-10T23:59:00Z').getTime())).toBe(true)
+    expect(isHolidayDecorLive(new Date('2027-01-11T00:00:01Z').getTime())).toBe(false)
+  })
+
+  it('recognises exactly the four hero tour IDs', () => {
+    for (const id of HERO_TOUR_IDS) expect(isHeroTourId(id)).toBe(true)
+    expect(isHeroTourId(OTHER)).toBe(false)
+    expect(isHeroTourId('')).toBe(false)
+    expect(isHeroTourId(null)).toBe(false)
+    expect(isHeroTourId(undefined)).toBe(false)
+  })
+
+  it('applies active offers but ignores expired ones for card previews', () => {
+    expect(dealPriceSummary({
+      priceValue: 90,
+      price: '$90',
+      specialOffers: [offer({ discountPercentage: 20 })],
+    })).toEqual({ original: 90, saleDiscount: 18, afterOffer: 72, hasOffer: true })
+
+    expect(dealPriceSummary({
+      priceValue: 90,
+      price: '$90',
+      specialOffers: [offer({ endDate: '2020-01-01T00:00:00.000Z' })],
+    })).toEqual({ original: 90, saleDiscount: 0, afterOffer: 90, hasOffer: false })
+  })
+
+  it('canonicalizes combo tour order for links and checkout', () => {
+    expect(canonicalComboTourIds([OTHER, botiFalls, capeCoast])).toEqual([capeCoast, botiFalls, OTHER])
+    expect(canonicalComboTourIds([shaiHills, accraCity, capeCoast, OTHER])).toEqual([
+      capeCoast,
+      accraCity,
+      shaiHills,
+      OTHER,
+    ])
+    expect(canonicalComboTourIds([OTHER, capeCoast, OTHER])).toEqual([capeCoast, OTHER])
+    expect(encodeComboSelection([OTHER, accraCity, shaiHills, capeCoast])).toBe(
+      `${capeCoast},${accraCity},${shaiHills},${OTHER}`,
+    )
+  })
+
+  it('parses shared combo links for all three tiers', () => {
+    const combo = parseComboSelection(`${accraCity},${capeCoast}`)
+    expect(combo?.classification.tier?.key).toBe('COMBO')
+    expect(combo?.heroTourIds).toEqual([capeCoast, accraCity])
+    expect(combo?.extraTourId).toBeNull()
+    expect(combo?.tourIds).toEqual([capeCoast, accraCity])
+
+    const special = parseComboSelection(`${botiFalls},${OTHER},${capeCoast},${accraCity}`)
+    expect(special?.classification.tier?.key).toBe('SPECIAL')
+    expect(special?.heroTourIds).toEqual([capeCoast, accraCity, botiFalls])
+    expect(special?.extraTourId).toBe(OTHER)
+    expect(special?.tourIds).toEqual([capeCoast, accraCity, botiFalls, OTHER])
+
+    const superSale = parseComboSelection(HERO_TOUR_IDS.join(','))
+    expect(superSale?.classification.tier?.key).toBe('SUPER_SALE')
+    expect(superSale?.heroTourIds).toEqual([...HERO_TOUR_IDS])
+  })
+
+  it('round-trips encoded combo selections and rejects malformed links', () => {
+    const encoded = encodeComboSelection([OTHER, shaiHills, capeCoast, accraCity])
+    expect(parseComboSelection(encoded)?.tourIds).toEqual([capeCoast, accraCity, shaiHills, OTHER])
+
+    expect(parseComboSelection(null)).toBeNull()
+    expect(parseComboSelection('')).toBeNull()
+    expect(parseComboSelection(`${capeCoast},${capeCoast}`)).toBeNull()
+    expect(parseComboSelection(`${capeCoast},${accraCity},${shaiHills}`)).toBeNull()
+    expect(parseComboSelection(`${capeCoast},${accraCity},${OTHER}`)).toBeNull()
+    expect(parseComboSelection(`${capeCoast},does-not-exist`)).toBeNull()
+  })
+
+  it('normalizes partial backend configs with defaults', () => {
+    const config = normalizeDecemberConfig({ checkoutEnabled: false, campaign: { endDate: CAMPAIGN_END } })
+    expect(config.checkoutEnabled).toBe(false)
+    expect(config.heroTourIds).toEqual([...HERO_TOUR_IDS])
+    expect(config.tiers.map((tier) => tier.name)).toEqual([
+      'Combo Deal',
+      'TravioGhana Special',
+      'TravioGhana Super Sale',
+    ])
+    expect(formatUsd(222.61)).toBe('$222.61')
+  })
+})

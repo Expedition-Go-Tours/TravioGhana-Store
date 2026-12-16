@@ -4,7 +4,7 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { motion, AnimatePresence, useAnimate } from 'framer-motion'
 import { toast } from 'sonner'
 import { Check, ArrowLeft, MapPin, Info, X, Phone, ShieldCheck, Clock, Globe, Loader2, Car, ExternalLink, Layers, CreditCard } from 'lucide-react'
-import logoSrc from '../assets/TravioGhana_Logo.svg'
+import TravioLogo from '../components/TravioLogo'
 import paypalMark from '../assets/icons/paypal2.svg'
 import paypalWordmark from '../assets/payments/paypal-wordmark.svg'
 import visaLogo from '../assets/payments/visa-mark.svg'
@@ -14,7 +14,8 @@ import discoverLogo from '../assets/payments/discover-mark.svg'
 import SEO from '../components/SEO'
 import Footer from '../components/Footer'
 import StepBadge from '../components/booking/StepBadge'
-import { FieldLabel, TextInput, SelectInput } from '../components/booking/FormFields'
+import { FieldLabel, TextInput } from '../components/booking/FormFields'
+import PhoneNumberField from '../components/booking/PhoneNumberField'
 import BookingTourCard from '../components/booking/BookingTourCard'
 import ChangeBookingModal from '../components/booking/ChangeBookingModal'
 import ExpiredHoldModal from '../components/booking/ExpiredHoldModal'
@@ -28,7 +29,7 @@ import type { CardElementHandle } from '../components/booking/CardField'
 import { fetchWithAuth } from '../lib/api'
 import { useCreateBooking, useCalculateCheckout, usePaymentCapabilities, useReleaseCheckoutDraft } from '../hooks/useExpeditionBookings'
 import { useAuthModal } from '../context/AuthModalContext'
-import { buildE164Phone, isValidPhoneInput, splitE164Phone, COUNTRY_CODES, formatPhoneDisplay } from '../lib/phone'
+import { buildE164Phone, isValidPhoneInput, splitE164Phone, formatPhoneDisplay } from '../lib/phone'
 import { SUPPORT_PHONE, SUPPORT_PHONE_DIGITS } from '../lib/support'
 import { getAccount } from '../features/account/api'
 import type { TourOption } from '../lib/tourTypes'
@@ -504,22 +505,23 @@ function ContactDetailsStep({
 
             <div>
               <FieldLabel required tooltip="The tour operator may use this to contact you about pickup or last-minute changes.">Phone Number</FieldLabel>
-              <div className="grid gap-3 sm:grid-cols-[1.2fr_2fr]">
-                <SelectInput value={data.countryCode} onChange={(e) => onChange('countryCode', e.target.value)} options={COUNTRY_CODES} />
-                <TextInput
-                  type="tel"
-                  value={data.phone}
-                  onChange={(e) => onChange('phone', e.target.value.replace(/\D/g, ''))}
-                  onBlur={() => handleBlur('phone')}
-                  placeholder="e.g. 024 123 4567"
-                  valid={valid.phone}
-                  error={
-                    touched.phone && !valid.phone
-                      ? 'Enter a valid phone number for the selected country, e.g. 024 123 4567'
-                      : undefined
-                  }
-                />
-              </div>
+              <PhoneNumberField
+                countryCode={data.countryCode}
+                phone={data.phone}
+                onChange={(next) => {
+                  onChange('countryCode', next.countryCode)
+                  onChange('phone', next.phone)
+                }}
+                onBlur={() => handleBlur('phone')}
+                placeholder="e.g. 024 123 4567"
+                valid={valid.phone}
+                error={
+                  touched.phone && !valid.phone
+                    ? 'Enter a valid phone number for the selected country, e.g. 024 123 4567'
+                    : undefined
+                }
+                ariaLabel="Phone number"
+              />
             </div>
 
             <div className="flex items-center gap-2.5 rounded-xl border border-slate-200/40 bg-slate-50/30 px-4 py-3">
@@ -2562,7 +2564,7 @@ export default function BookingPage() {
           <ArrowLeft className="size-4" />
         </motion.button>
         <a href="/" className="inline-flex items-center gap-2">
-          <img src={logoSrc} alt="Travio Ghana" className="h-[30px] w-auto sm:h-[38px]" />
+          <TravioLogo className="h-[30px] w-auto sm:h-[38px]" />
         </a>
       </div>
 

@@ -202,6 +202,7 @@ interface CalculateCheckoutResponse {
     discounts: number
     total: number
     currency: string
+    superSaleReward?: { discountPercent: number; discount: number } | null
   }
   travelerSummary: {
     adults: number
@@ -336,6 +337,7 @@ export interface CheckoutDraftSummary {
   promoCode: string | null
   currency: string
   pricing: { subtotal: number; total: number; discount: number; fees: number; taxes: number }
+  superSaleReward?: { discountPercent: number; discount: number } | null
   paymentIntentId: string | null
   clientSecret: string | null
   customerSessionClientSecret: string | null

@@ -4,6 +4,7 @@ import { MotionConfig } from 'framer-motion'
 import { Toaster } from 'sonner'
 import Navbar from './components/Navbar'
 import Hero from './components/Hero'
+import DecemberDealsBanner from './components/DecemberDealsBanner'
 import RouteErrorBoundary from './components/RouteErrorBoundary'
 import ContinuePlanningSection from './components/ContinuePlanningSection'
 import MoodSection from './components/MoodSection'
@@ -98,6 +99,9 @@ const HotelsProviderPage = lazy(() => import('./pages/HotelsProviderPage'))
 const TransportPage = lazy(() => import('./pages/TransportPage'))
 const TransportProviderPage = lazy(() => import('./pages/TransportProviderPage'))
 const BlogPage = lazy(() => import('./pages/BlogPage'))
+const DecemberDealsPage = lazy(() => import('./pages/december-deals/DecemberDealsPage'))
+const ComboCheckoutPage = lazy(() => import('./pages/december-deals/ComboCheckoutPage'))
+const ComboConfirmationPage = lazy(() => import('./pages/december-deals/ComboConfirmationPage'))
 const BlogArticlePage = lazy(() => import('./pages/BlogArticlePage'))
 const PressPage = lazy(() => import('./pages/PressPage'))
 const PartnerResourcesPage = lazy(() => import('./pages/PartnerResourcesPage'))
@@ -196,6 +200,7 @@ function HomePage() {
       />
       <GoogleOneTapPrompt />
       <Hero />
+      {!hasActiveSearch && <DecemberDealsBanner />}
       <ContinuePlanningSection />
       {/* Show history when no active search and user has previous locations */}
       {!hasActiveSearch && previousLocations.length > 0 && <HistorySections />}
@@ -363,6 +368,12 @@ function AppContent() {
     ]
     const match = classMap.find(([prefix]) => path.startsWith(prefix))
     const classes = (match?.[1] ?? '').split(' ').filter(Boolean)
+    // Exact-path December Deals classes: each step of the campaign has its
+    // own content column, so navbar/footer alignment follows the exact route.
+    const cleanPath = path.replace(/\/+$/, '') || '/'
+    if (cleanPath === '/december-deals') classes.push('page-december-deals')
+    else if (cleanPath === '/december-deals/checkout') classes.push('page-december-checkout')
+    else if (cleanPath === '/december-deals/confirmation') classes.push('page-december-confirmation')
 
     document.body.className = document.body.className
       .replace(/page-\S+/g, '')
@@ -447,6 +458,13 @@ function AppContent() {
           {/* Prerendered (scripts/prerender-static.mjs) — keep in step with
               middleware.ts PRERENDER_ROUTES and the sitemap's STATIC_PAGES. */}
           <Route path="/payments-and-security" element={<PaymentsSecurityPage />} />
+          {/* Massive December Deals campaign. The landing page is prerendered
+              (scripts/prerender-static.mjs) — keep in step with middleware.ts
+              PRERENDER_ROUTES and the sitemap's STATIC_PAGES; checkout and
+              confirmation are app-only and noindexed. */}
+          <Route path="/december-deals" element={<DecemberDealsPage />} />
+          <Route path="/december-deals/checkout" element={<ComboCheckoutPage />} />
+          <Route path="/december-deals/confirmation" element={<ComboConfirmationPage />} />
           <Route path="/about-us" element={<AboutUsPage />} />
           <Route path="/careers" element={<CareersPage />} />
           <Route path="/partnerships" element={<PartnershipsPage />} />

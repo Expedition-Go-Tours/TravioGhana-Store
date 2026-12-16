@@ -1,0 +1,303 @@
+.ddb {
+  /* Sticky directly beneath the fixed storefront navbar and above page cards.
+     The root clips horizontal overflow with `overflow-x: clip` (not a scroll
+     container), so sticky works; stays below modals/drawers/cookie UI.
+     Promoted to its own compositor layer so Lenis's fractional rAF scroll
+     moves it in lockstep with the fixed navbar instead of repainting/jittering
+     on every frame. No overflow clipping is needed — stripes and gradients
+     stay inside the box. */
+  position: sticky;
+  top: var(--navbar-height, 72px);
+  /* Keep the band clear of both the hero and the Continue Planning section. */
+  margin-top: clamp(16px, 2vw, 24px);
+  margin-bottom: clamp(8px, 1.5vw, 16px);
+  z-index: 40;
+  transform: translate3d(0, 0, 0);
+  will-change: transform;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  background:
+    radial-gradient(640px 260px at 88% 50%, rgba(240, 184, 31, 0.18), transparent 65%),
+    radial-gradient(520px 280px at 8% 0%, rgba(34, 163, 90, 0.18), transparent 68%),
+    #0c3528;
+  color: #fff;
+  box-shadow: 0 8px 24px rgba(12, 53, 40, 0.18);
+}
+
+.ddb::before,
+.ddb::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: repeating-linear-gradient(
+    90deg,
+    #f0b81f 0 24px,
+    #0c3528 24px 34px,
+    #22a35a 34px 50px,
+    #c93b2e 50px 60px,
+    #10201a 60px 68px
+  );
+}
+
+.ddb::before { top: 0; }
+.ddb::after { bottom: 0; }
+
+.ddb-inner {
+  width: min(1320px, calc(100% - 48px));
+  margin: 0 auto;
+  padding: 16px 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 22px;
+}
+
+.ddb-copy {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.ddb-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(240, 184, 31, 0.5);
+  background: rgba(240, 184, 31, 0.12);
+  color: #ffd66b;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  line-height: 1.4;
+}
+
+.ddb-title {
+  margin: 6px 0 0;
+  font-family: var(--font-heading, 'Manrope'), system-ui, sans-serif;
+  font-weight: 800;
+  font-size: clamp(1rem, 1.35vw, 1.24rem);
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  color: #fff;
+}
+
+.ddb-sub {
+  margin: 4px 0 0;
+  max-width: 80ch;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: rgba(255, 255, 255, 0.76);
+}
+
+/* ── Big countdown timer ─────────────────────────────────────── */
+
+.ddb-timer-wrap {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+.ddb-timer-kicker {
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  line-height: 1;
+  color: #ffd66b;
+}
+
+.ddb-timer {
+  display: grid;
+  grid-template-columns: repeat(4, 90px);
+  gap: 8px;
+}
+
+.ddb-timer-tile {
+  min-width: 0;
+  width: 100%;
+  padding: 8px 6px 7px;
+  border-radius: 12px;
+  border: 1px solid rgba(240, 184, 31, 0.45);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0.045));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+}
+
+.ddb-timer-value {
+  font-family: var(--font-heading, 'Manrope'), system-ui, sans-serif;
+  font-weight: 800;
+  font-size: clamp(2.4rem, 3.2vw, 3.2rem);
+  line-height: 0.95;
+  letter-spacing: -0.03em;
+  color: #f0b81f;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  text-shadow: 0 0 22px rgba(240, 184, 31, 0.32);
+}
+
+.ddb-timer-unit {
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  line-height: 1.2;
+  color: rgba(255, 255, 255, 0.66);
+}
+
+/* ── CTA ─────────────────────────────────────────────────────── */
+
+.ddb-cta {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 0 20px;
+  border-radius: 999px;
+  background: #f0b81f;
+  color: #1c1604;
+  font-size: 0.86rem;
+  font-weight: 800;
+  text-decoration: none;
+  white-space: nowrap;
+  box-shadow: 0 10px 24px rgba(240, 184, 31, 0.22);
+  transition: background 0.15s ease, transform 0.15s ease;
+}
+
+.ddb-cta:hover {
+  background: #ffd66b;
+  transform: translateY(-1px);
+}
+
+.ddb-cta-short {
+  display: none;
+}
+
+/* ── Tablet / small laptop: drop the sub-copy, tighten the band ── */
+
+@media (max-width: 1180px) {
+  .ddb-inner {
+    gap: 16px;
+    padding: 14px 0;
+  }
+
+  .ddb-sub {
+    display: none;
+  }
+
+  .ddb-title {
+    font-size: 1.05rem;
+  }
+
+  .ddb-timer {
+    grid-template-columns: repeat(4, 74px);
+    gap: 7px;
+  }
+
+  .ddb-timer-tile {
+    padding: 7px 4px 6px;
+  }
+
+  .ddb-timer-value {
+    font-size: clamp(2rem, 3.5vw, 2.6rem);
+  }
+
+  .ddb-cta {
+    min-height: 42px;
+    padding: 0 16px;
+    font-size: 0.8rem;
+  }
+}
+
+/* ── Mobile / narrow tablet: compact 2-row sticky band ───────── */
+
+@media (max-width: 900px) {
+  .ddb-inner {
+    width: calc(100% - 28px);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px 12px;
+    padding: 12px 0 11px;
+  }
+
+  .ddb-copy {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .ddb-badge {
+    padding: 2px 8px;
+    font-size: 0.6rem;
+    gap: 4px;
+  }
+
+  .ddb-title {
+    margin-top: 5px;
+    font-size: 0.93rem;
+    line-height: 1.2;
+  }
+
+  .ddb-cta {
+    grid-column: 2;
+    grid-row: 1;
+    min-height: 38px;
+    padding: 0 13px;
+    font-size: 0.75rem;
+    gap: 5px;
+  }
+
+  .ddb-cta-long {
+    display: none;
+  }
+
+  .ddb-cta-short {
+    display: inline;
+  }
+
+  .ddb-timer-wrap {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    align-items: stretch;
+    gap: 0;
+  }
+
+  .ddb-timer-kicker {
+    display: none;
+  }
+
+  .ddb-timer {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .ddb-timer-tile {
+    min-width: 0;
+    padding: 7px 4px 6px;
+    border-radius: 10px;
+  }
+
+  .ddb-timer-value {
+    font-size: clamp(1.9rem, 8.2vw, 2.5rem);
+  }
+
+  .ddb-timer-unit {
+    font-size: 0.56rem;
+    letter-spacing: 0.07em;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ddb-cta {
+    transition: none;
+  }
+}

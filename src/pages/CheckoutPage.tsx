@@ -15,7 +15,7 @@ import CheckoutElements, { type CheckoutElementsHandle } from '../components/boo
 import BookingTransition from '../components/BookingTransition'
 import { currencySymbol } from '../lib/currencySymbol'
 import OptimizedImage from '@/components/shared/OptimizedImage'
-import logoSrc from '../assets/TravioGhana_Logo.svg'
+import TravioLogo from '../components/TravioLogo'
 import SEO from '../components/SEO'
 import { formatHeadingDate, partyLabel } from '../lib/bookingUi'
 import { formatPhoneDisplay } from '../lib/phone'
@@ -89,6 +89,8 @@ function OrderSummary({
   expiresAt?: string | null
   light?: boolean
 }) {
+  const rewardDiscount = Number(draft.superSaleReward?.discount || 0)
+  const baseDiscount = Math.max(0, Number(draft.pricing.discount || 0) - rewardDiscount)
   return (
     <div className={light ? 'co-order co-order--light' : 'co-order'}>
       <div className="co-item">
@@ -131,10 +133,16 @@ function OrderSummary({
           <span>{formatMoney(draft.pricing.taxes, draft.currency)}</span>
         </div>
       )}
-      {draft.pricing.discount > 0 && (
+      {baseDiscount > 0 && (
         <div className="co-row co-row-discount">
           <span>{draft.promoCode ? `Discount (${draft.promoCode})` : 'Discount'}</span>
-          <span>-{formatMoney(draft.pricing.discount, draft.currency)}</span>
+          <span>-{formatMoney(baseDiscount, draft.currency)}</span>
+        </div>
+      )}
+      {rewardDiscount > 0 && (
+        <div className="co-row co-row-discount">
+          <span>{`Super Sale reward (${draft.superSaleReward?.discountPercent ?? 3}%)`}</span>
+          <span>-{formatMoney(rewardDiscount, draft.currency)}</span>
         </div>
       )}
 
@@ -438,7 +446,7 @@ export default function CheckoutPage() {
 
           <div className="co-left-inner">
             <div className="co-brand">
-              <img src={logoSrc} alt="Travio Ghana" className="co-logo" />
+              <TravioLogo className="co-logo" />
             </div>
 
             <div className="co-lockup">
@@ -461,7 +469,7 @@ export default function CheckoutPage() {
           <header className="co-mobile-top">
             <BackButton onClick={handleCancel} />
             <div className="co-brand">
-              <img src={logoSrc} alt="Travio Ghana" className="co-logo" />
+              <TravioLogo className="co-logo" />
             </div>
             <div className="co-header-spacer" />
           </header>

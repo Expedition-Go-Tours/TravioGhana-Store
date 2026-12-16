@@ -246,6 +246,45 @@ describe('CalendarPicker requireConfirmation (desktop two-step)', () => {
   })
 })
 
+describe('CalendarPicker min/max date range', () => {
+  it('disables days outside minDate/maxDate with the supplied message and never selects them', () => {
+    stubMatchMedia(false)
+    const minDate = new Date(openYear, openMonth, 10)
+    const maxDate = new Date(openYear, openMonth, 20)
+    const onDateSelect = vi.fn()
+    renderPicker({
+      minDate,
+      maxDate,
+      outOfRangeMessage: 'December Deals travel dates are 10 – 20',
+      onDateSelect,
+    })
+
+    const before = dayCell(9)
+    expect(before.tagName).toBe('DIV')
+    expect(before.getAttribute('data-status')).toBe('blocked')
+    expect(before.getAttribute('title')).toBe('December Deals travel dates are 10 – 20')
+    fireEvent.click(before)
+
+    const after = dayCell(21)
+    expect(after.tagName).toBe('DIV')
+    expect(after.getAttribute('data-status')).toBe('blocked')
+    fireEvent.click(after)
+    expect(onDateSelect).not.toHaveBeenCalled()
+
+    expect(dayCell(10).tagName).toBe('BUTTON')
+    expect(dayCell(20).tagName).toBe('BUTTON')
+    fireEvent.click(dayCell(10))
+    expect(onDateSelect).toHaveBeenCalledTimes(1)
+    expect(toKey(onDateSelect.mock.calls[0][0])).toBe(dayKey(10))
+  })
+
+  it('renders a range footer note alongside the calendar', () => {
+    stubMatchMedia(false)
+    renderPicker({ footer: <p>December Deals travel dates: 1 December 2026 – 10 January 2027</p> })
+    expect(screen.getByText(/December Deals travel dates/)).toBeInTheDocument()
+  })
+})
+
 describe('CalendarPicker year navigation', () => {
   it('reports the new year to onMonthChange so availability refetches', () => {
     stubMatchMedia(false)

@@ -1,0 +1,985 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { AnimatePresence, motion } from 'framer-motion'
+import { toast } from 'sonner'
+import {
+  ArrowRight,
+  CalendarDays,
+  Check,
+  Gift,
+  Search,
+  Share2,
+  ShieldCheck,
+  Sparkles,
+  Ticket,
+  Users,
+  X,
+} from 'lucide-react'
+import SEO, {
+  SITE_URL,
+  buildBreadcrumbSchema,
+  buildFAQSchema,
+  buildItemListSchema,
+} from '../../components/SEO'
+import Footer from '../../components/Footer'
+import BookingTransition, { warmBookingTransition } from '../../components/BookingTransition'
+import DecemberHeroCard from './DecemberHeroCard'
+import { useCountdown } from '../../hooks/useCountdown'
+import {
+  HERO_TOUR_LABELS,
+  classifyComboSelection,
+  computeComboDiscountPreview,
+  dealPriceSummary,
+  encodeComboSelection,
+  formatUsd,
+  isCampaignLive,
+  parseComboSelection,
+  type ComboClassification,
+} from '../../lib/decemberDeals'
+import {
+  useDecemberCatalogue,
+  useDecemberDealsConfig,
+  useDecemberHeroTours,
+  useDecemberTourSummary,
+} from '../../hooks/useDecemberDeals'
+import type { TourCardData } from '../../hooks/useExpeditionTours'
+import { scrollToSection } from '../../lib/scrollToSection'
+import './DecemberDealsPage.css'
+
+const SANTA_BELL_ANIMATION = '/animations/santaringsthebell.lottie'
+
+function warmComboCheckoutTransition(): void {
+  warmBookingTransition(SANTA_BELL_ANIMATION)
+}
+
+const FAQ_ITEMS = [
+  {
+    question: 'What are the hero tours in the Massive December Deals?',
+    answer:
+      'The four hero tours are Cape Coast Castle, Elmina Castle & Kakum National Park Tour; Accra Guided City Tour; Accra: Shai Hills Safari & Akosombo Boat Cruise Day Tour; and From Accra: Waterfalls, Aburi Gardens & Cocoa Farm Tour (Boti Falls). Each already carries its own December Sale discount.',
+  },
+  {
+    question: 'How do the combo deals work?',
+    answer:
+      'Combo Deal: pick any 2 hero tours and book them together at their December Sale prices. TravioGhana Special: pick any 3 hero tours and add any other tour of your choice — get 1.5% off that fourth tour. TravioGhana Super Sale: book all 4 hero tours at December Sale prices and unlock a one-time 3% reward on your next other tour, booked while signed in with the same email, valid until 10 January 2027.',
+  },
+  {
+    question: 'Can I pick different dates for each tour in a combo?',
+    answer:
+      'Yes. Each tour in your combo has its own date selector, so you can spread the experiences across December and January. All four hero tours run on different days, so you can plan them at your own pace.',
+  },
+  {
+    question: 'How does pickup work for a combo?',
+    answer:
+      'You confirm one shared pickup location for the whole combo before paying. We check that address against the pickup zone of every pickup-enabled tour in your combo. Tours that use a meeting point instead show their meeting point in the tour details.',
+  },
+  {
+    question: 'When does the sale end?',
+    answer:
+      'The Massive December Deals combo offers are available until 10 January 2027 at 23:59 GMT. Each tour’s own December Sale offer may have its own end date.',
+  },
+  {
+    question: 'How do I pay for a combo?',
+    answer:
+      'You pay once in a single secure Stripe checkout on this website. Every tour in your combo receives its own booking reference and confirmation email, and each booking follows that tour’s own cancellation policy.',
+  },
+]
+
+function Countdown({ endDate }: { endDate: string }) {
+  const { days, hours, minutes, seconds, ended } = useCountdown(endDate)
+  if (ended) {
+    return <p className="dd-countdown-ended">This December deal has ended — explore all our tours year-round.</p>
+  }
+  const tiles = [
+    { value: days, label: 'Days' },
+    { value: hours, label: 'Hours' },
+    { value: minutes, label: 'Mins' },
+    { value: seconds, label: 'Secs' },
+  ]
+  return (
+    <div className="dd-countdown" role="timer" aria-label="Time left in the December Deals sale">
+      {tiles.map((tile) => (
+        <div className="dd-countdown-tile" key={tile.label}>
+          <span className="dd-countdown-value">{String(tile.value).padStart(2, '0')}</span>
+          <span className="dd-countdown-label">{tile.label}</span>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+function HeroMosaic({ tours }: { tours: TourCardData[] }) {
+  const tiles = [0, 1, 2, 3].map((index) => tours[index] || null)
+  return (
+    <div className="dd-mosaic" aria-hidden="true">
+      {tiles.map((tour, index) => (
+        <div className={`dd-mosaic-tile dd-mosaic-tile-${index + 1}`} key={tour?.id || index}>
+          {tour?.image ? (
+            <img src={tour.image} alt="" loading={index === 0 ? 'eager' : 'lazy'} decoding="async" />
+          ) : (
+            <span className="dd-mosaic-placeholder" />
+          )}
+          <span className="dd-mosaic-caption">
+            {tour ? (HERO_TOUR_LABELS[tour.id] || tour.title) : ''}
+          </span>
+        </div>
+      ))}
+      <div className="dd-mosaic-stripe" />
+    </div>
+  )
+}
+
+interface SelectedEntry {
+  tourId: string
+  title: string
+  card: TourCardData
+  original: number
+  saleDiscount: number
+  afterOffer: number
+  hasOffer: boolean
+  isExtra?: boolean
+}
+
+function tierBadgeLabel(classification: ComboClassification): string {
+  if (!classification.ok || !classification.tier) return ''
+  if (classification.tier.key === 'COMBO') return 'No extra discount — December Sale prices'
+  if (classification.tier.key === 'SPECIAL') return '1.5% off your chosen fourth tour'
+  return 'Unlocks 3% off your next other tour with the same email'
+}
+
+function readComboParamFromLocation(): string | null {
+  if (typeof window === 'undefined') return null
+  try {
+    return new URLSearchParams(window.location.search).get('combo')
+  } catch {
+    return null
+  }
+}
+
+export default function DecemberDealsPage() {
+  const navigate = useNavigate()
+  const { config, isFallback } = useDecemberDealsConfig()
+  const { tours: heroTours, isLoading: heroLoading } = useDecemberHeroTours(config.heroTourIds)
+  const { data: catalogue = [] } = useDecemberCatalogue()
+
+  // A shared builder link restores its selection on the very first render so
+  // the builder never flashes an empty summary before hydrating.
+  const [initialLink] = useState(() => {
+    const raw = readComboParamFromLocation()
+    if (!raw) return { state: 'none' as const }
+    const parsed = parseComboSelection(raw, config)
+    return parsed
+      ? { state: 'valid' as const, combo: parsed }
+      : { state: 'invalid' as const }
+  })
+  const [selectedHeroIds, setSelectedHeroIds] = useState<string[]>(
+    () => (initialLink.state === 'valid' ? initialLink.combo.heroTourIds : []),
+  )
+  const [extraTourId, setExtraTourId] = useState<string | null>(
+    () => (initialLink.state === 'valid' ? initialLink.combo.extraTourId : null),
+  )
+  const [pickerOpen, setPickerOpen] = useState(false)
+  const [pickerQuery, setPickerQuery] = useState('')
+  const [shareState, setShareState] = useState<'idle' | 'copied'>('idle')
+  const [showCheckoutTransition, setShowCheckoutTransition] = useState(false)
+  const invalidToastShownRef = useRef(false)
+  const shareResetTimer = useRef<number | null>(null)
+  const pendingCheckoutUrl = useRef<string | null>(null)
+  const checkoutTransitionCommittedRef = useRef(false)
+  const extraSummary = useDecemberTourSummary(extraTourId)
+
+  useEffect(() => {
+    if (initialLink.state !== 'valid') return
+    const frame = window.requestAnimationFrame(() => {
+      scrollToSection('combo-builder', { updateHash: false })
+    })
+    return () => window.cancelAnimationFrame(frame)
+  }, [initialLink.state])
+
+  useEffect(() => {
+    if (initialLink.state !== 'invalid' || invalidToastShownRef.current) return
+    invalidToastShownRef.current = true
+    toast.error('That combo link is invalid or no longer available. Build a new combo below.')
+  }, [initialLink.state])
+
+  useEffect(() => () => {
+    if (shareResetTimer.current != null) window.clearTimeout(shareResetTimer.current)
+  }, [])
+
+  // Direct deep links (/december-deals#combo-builder) land on the section
+  // beneath the fixed navbar instead of hiding its top edge behind it.
+  useEffect(() => {
+    const id = window.location.hash.replace(/^#/, '')
+    if (!id || !['hero-products', 'combo-builder', 'december-deals-faq'].includes(id)) return
+    const frame = window.requestAnimationFrame(() => {
+      scrollToSection(id, { updateHash: false })
+    })
+    return () => window.cancelAnimationFrame(frame)
+  }, [])
+
+  const handleAnchorClick = (id: string) => (event: React.MouseEvent<HTMLAnchorElement>) => {
+    event.preventDefault()
+    scrollToSection(id)
+  }
+
+  const heroById = useMemo(() => new Map(heroTours.map((tour) => [tour.id, tour])), [heroTours])
+  const heroIdSet = useMemo(() => new Set(config.heroTourIds), [config.heroTourIds])
+
+  const extraCard = useMemo(() => {
+    if (!extraTourId) return null
+    if (extraSummary.card) return extraSummary.card
+    return catalogue.find((tour) => tour.id === extraTourId) || null
+  }, [extraTourId, extraSummary.card, catalogue])
+
+  const selectionIds = useMemo(
+    () => (selectedHeroIds.length === 3 && extraTourId ? [...selectedHeroIds, extraTourId] : selectedHeroIds),
+    [selectedHeroIds, extraTourId],
+  )
+  const classification = useMemo(
+    () => classifyComboSelection(selectionIds, config),
+    [selectionIds, config],
+  )
+
+  const selectedEntries = useMemo<SelectedEntry[]>(() => {
+    const entries: SelectedEntry[] = []
+    for (const id of selectedHeroIds) {
+      const card = heroById.get(id)
+      if (!card) continue
+      const price = dealPriceSummary(card)
+      entries.push({ tourId: id, title: card.title, card, ...price })
+    }
+    if (selectedHeroIds.length === 3 && extraTourId && extraCard) {
+      entries.push({
+        tourId: extraTourId,
+        title: extraCard.title,
+        card: extraCard,
+        ...dealPriceSummary(extraCard),
+        isExtra: true,
+      })
+    }
+    return entries
+  }, [selectedHeroIds, heroById, extraTourId, extraCard])
+
+  const pricingPreview = useMemo(() => {
+    const discountResult = computeComboDiscountPreview(
+      classification,
+      selectedEntries.map((entry) => ({ tourId: entry.tourId, afterOfferTotal: entry.afterOffer })),
+    )
+    const original = selectedEntries.reduce((sum, entry) => sum + entry.original, 0)
+    const saleDiscount = selectedEntries.reduce((sum, entry) => sum + entry.saleDiscount, 0)
+    const afterOffer = selectedEntries.reduce((sum, entry) => sum + entry.afterOffer, 0)
+    return {
+      original,
+      saleDiscount,
+      afterOffer,
+      comboDiscount: discountResult.discount,
+      shares: discountResult.shares,
+      total: Math.max(0, afterOffer - discountResult.discount),
+    }
+  }, [classification, selectedEntries])
+
+  const toggleHero = (id: string) => {
+    const next = selectedHeroIds.includes(id)
+      ? selectedHeroIds.filter((value) => value !== id)
+      : [...selectedHeroIds, id]
+    setSelectedHeroIds(next)
+    if (next.length !== 3) {
+      setExtraTourId(null)
+      setPickerOpen(false)
+    } else if (!extraTourId) {
+      setPickerOpen(true)
+    }
+  }
+
+  const pickExtraTour = (id: string) => {
+    setExtraTourId(id)
+    setPickerOpen(false)
+    setPickerQuery('')
+  }
+
+  const clearExtraTour = () => {
+    setExtraTourId(null)
+    setPickerQuery('')
+  }
+
+  const applyTierPreset = (tierKey: string) => {
+    const ids = config.heroTourIds
+    if (tierKey === 'COMBO') {
+      setSelectedHeroIds(ids.slice(0, 2))
+      setExtraTourId(null)
+      setPickerOpen(false)
+    } else if (tierKey === 'SPECIAL') {
+      setSelectedHeroIds(ids.slice(0, 3))
+      setExtraTourId(null)
+      setPickerOpen(true)
+    } else {
+      setSelectedHeroIds(ids.slice(0, 4))
+      setExtraTourId(null)
+      setPickerOpen(false)
+    }
+    window.requestAnimationFrame(() => {
+      scrollToSection('combo-builder')
+    })
+  }
+
+  const pickerCandidates = useMemo(() => {
+    const query = pickerQuery.trim().toLowerCase()
+    return catalogue
+      .filter((tour) => !heroIdSet.has(tour.id))
+      .filter((tour) => !selectedHeroIds.includes(tour.id))
+      .filter((tour) => !query || `${tour.title} ${tour.location || ''}`.toLowerCase().includes(query))
+  }, [catalogue, heroIdSet, selectedHeroIds, pickerQuery])
+
+  const checkoutIds = useMemo(() => {
+    if (!classification.ok) return []
+    const heroesInConfigOrder = config.heroTourIds.filter((id) => selectedHeroIds.includes(id))
+    return classification.extraTourId ? [...heroesInConfigOrder, classification.extraTourId] : heroesInConfigOrder
+  }, [classification, config.heroTourIds, selectedHeroIds])
+
+  const finishCheckoutTransition = useCallback(() => {
+    if (checkoutTransitionCommittedRef.current) return
+    checkoutTransitionCommittedRef.current = true
+    const target = pendingCheckoutUrl.current
+    pendingCheckoutUrl.current = null
+    if (target) navigate(target)
+  }, [navigate])
+
+  const handleCheckout = () => {
+    if (!classification.ok || checkoutIds.length === 0 || !config.checkoutEnabled || showCheckoutTransition) return
+    const encoded = encodeComboSelection(checkoutIds, config)
+    pendingCheckoutUrl.current = `/december-deals/checkout?tours=${encoded}`
+    checkoutTransitionCommittedRef.current = false
+    warmComboCheckoutTransition()
+    setShowCheckoutTransition(true)
+  }
+
+  // Safety net: if the lazy transition chunk or its animation stalls, keep the
+  // customer moving to checkout instead of stranding them on the transition.
+  useEffect(() => {
+    if (!showCheckoutTransition) return
+    const watchdog = window.setTimeout(finishCheckoutTransition, 6000)
+    return () => window.clearTimeout(watchdog)
+  }, [showCheckoutTransition, finishCheckoutTransition])
+
+  const comboParam = useMemo(
+    () => (classification.ok && checkoutIds.length > 0 ? encodeComboSelection(checkoutIds, config) : null),
+    [classification.ok, checkoutIds, config],
+  )
+
+  // Keep the address bar copyable as the customer builds: replaceState avoids
+  // polluting history and preserves unrelated params (UTM tags) and the hash.
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const url = new URL(window.location.href)
+    const current = url.searchParams.get('combo')
+    if (comboParam) {
+      if (current === comboParam) return
+      url.searchParams.set('combo', comboParam)
+    } else {
+      if (!url.searchParams.has('combo')) return
+      url.searchParams.delete('combo')
+    }
+    try {
+      window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`)
+    } catch {
+      /* history unavailable — sharing still builds the link from current selection */
+    }
+  }, [comboParam])
+
+  const live = isCampaignLive(config)
+  const canCheckout = classification.ok && config.checkoutEnabled && live && selectedEntries.length >= 2 && !showCheckoutTransition
+  const canShareCombo = classification.ok && checkoutIds.length > 0 && Boolean(classification.tier)
+
+  const handleShareCombo = async () => {
+    if (!canShareCombo || typeof window === 'undefined') return
+    const origin = window.location.origin === 'null' ? SITE_URL : window.location.origin
+    const url = new URL('/december-deals', origin)
+    url.searchParams.set('combo', encodeComboSelection(checkoutIds, config))
+    const tierName = classification.tier?.name || 'December combo'
+    const tourNames = selectedEntries.map((entry) =>
+      entry.isExtra ? entry.title : (HERO_TOUR_LABELS[entry.tourId] || entry.title),
+    )
+    const title = `${tierName} · TravioGhana Massive December Deals`
+    const text = tourNames.length > 0
+      ? `Check out this ${tierName} combo: ${tourNames.join(' + ')}`
+      : `Check out this ${tierName} on TravioGhana`
+
+    try {
+      if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+        try {
+          await navigator.share({ title, text, url: url.toString() })
+          return
+        } catch (error) {
+          if ((error as { name?: string } | null)?.name === 'AbortError') return
+          // Native share unavailable or blocked — fall through to clipboard.
+        }
+      }
+      if (typeof navigator === 'undefined' || !navigator.clipboard?.writeText) {
+        throw new Error('Clipboard unavailable')
+      }
+      await navigator.clipboard.writeText(url.toString())
+      setShareState('copied')
+      toast.success('Combo link copied — share it with your travel crew')
+      if (shareResetTimer.current != null) window.clearTimeout(shareResetTimer.current)
+      shareResetTimer.current = window.setTimeout(() => setShareState('idle'), 2500)
+    } catch {
+      toast.error('Could not share this combo link. Please try again.')
+    }
+  }
+
+  const faqSchema = useMemo(
+    () => buildFAQSchema(FAQ_ITEMS.map((item) => ({ question: item.question, answer: item.answer }))),
+    [],
+  )
+  const itemListSchema = useMemo(
+    () =>
+      buildItemListSchema(
+        heroTours.map((tour) => ({
+          name: tour.title,
+          url: `${SITE_URL}/tour/${encodeURIComponent(tour.id)}${tour.slug ? `/${encodeURIComponent(tour.slug)}` : ''}`,
+          image: tour.image,
+        })),
+      ),
+    [heroTours],
+  )
+
+  const endLabel = new Date(config.campaign.endDate).toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  })
+
+  return (
+    <div className="dd-page">
+      <SEO
+        title="TravioGhana Massive December Deals | Save on Ghana's Signature Tours"
+        appendSiteName
+        description="TravioGhana Massive December Deals: save on Cape Coast & Kakum, Accra City, Shai Hills and Boti Falls tours — plus combo deals, and unlock 3% off your next other tour when you book all 4 hero tours. Ends 10 January 2027."
+        keywords="TravioGhana December deals, Ghana tour deals, Cape Coast tour discount, Accra city tour offer, Shai Hills tour, Boti Falls tour, Ghana combo tour deals, Christmas travel Ghana"
+        canonical={`${SITE_URL}/december-deals`}
+        image={heroTours[0]?.image || `${SITE_URL}/search-logo.png`}
+        url={`${SITE_URL}/december-deals`}
+        jsonLd={[
+          buildBreadcrumbSchema([
+            { name: 'Home', url: `${SITE_URL}/` },
+            { name: 'Massive December Deals', url: `${SITE_URL}/december-deals` },
+          ]),
+          itemListSchema,
+          faqSchema,
+        ]}
+      />
+
+      <main>
+        {/* ── Hero ─────────────────────────────────────────────── */}
+        <section className="dd-hero">
+          <div className="dd-kente-bar" aria-hidden="true" />
+          <div className="dd-hero-inner">
+            <div className="dd-hero-copy">
+              <p className="dd-hero-kicker">
+                <span>TravioGhana</span> · 1 December – {endLabel}
+              </p>
+              <h1 className="dd-hero-title">
+                Massive
+                <br />
+                December
+                <br />
+                <span>Deals</span>
+              </h1>
+              <p className="dd-hero-lead">
+                Four of Ghana’s signature experiences at December Sale prices — and when you
+                bundle them, the savings go further. One December. Four stories to tell.
+              </p>
+              <div className="dd-countdown-row">
+                <span className="dd-countdown-label-top">Sale ends in</span>
+                <Countdown endDate={config.campaign.endDate} />
+              </div>
+              <div className="dd-hero-actions">
+                <a href="#hero-products" className="dd-btn dd-btn-gold" onClick={handleAnchorClick('hero-products')}>
+                  Explore the four tours
+                  <ArrowRight size={17} aria-hidden="true" />
+                </a>
+                <a href="#combo-builder" className="dd-btn dd-btn-ghost" onClick={handleAnchorClick('combo-builder')}>
+                  Build your combo
+                </a>
+              </div>
+            </div>
+            <HeroMosaic tours={heroTours} />
+          </div>
+        </section>
+
+        {/* ── Trust strip ──────────────────────────────────────── */}
+        <section className="dd-trust-strip" aria-label="Why book with TravioGhana">
+          <div className="dd-trust-item">
+            <ShieldCheck size={19} aria-hidden="true" />
+            <span>Secure checkout with Stripe</span>
+          </div>
+          <div className="dd-trust-item">
+            <CalendarDays size={19} aria-hidden="true" />
+            <span>Pick a different date for each tour</span>
+          </div>
+          <div className="dd-trust-item">
+            <Users size={19} aria-hidden="true" />
+            <span>Local, verified operators</span>
+          </div>
+          <div className="dd-trust-item">
+            <Ticket size={19} aria-hidden="true" />
+            <span>One payment, separate booking references</span>
+          </div>
+        </section>
+
+        {/* ── Hero products ────────────────────────────────────── */}
+        <section className="dd-section dd-hero-products" id="hero-products">
+          <div className="dd-section-head">
+            <p className="dd-eyebrow">The Hero Products</p>
+            <h2 className="dd-section-title">Four experiences worth December.</h2>
+            <p className="dd-section-lead">
+              From the castles of Cape Coast to the canopy of Kakum, the streets of Accra, the
+              savannah of Shai Hills and the waterfalls of Boti — each already reduced in the
+              December Sale.
+            </p>
+          </div>
+
+          {heroLoading && heroTours.length === 0 ? (
+            <div className="dd-hero-grid" aria-hidden="true">
+              {[0, 1, 2, 3].map((index) => (
+                <div className="dd-card-skeleton" key={index} />
+              ))}
+            </div>
+          ) : (
+            <div className="dd-hero-grid">
+              {heroTours.map((tour, index) => (
+                <DecemberHeroCard
+                  key={tour.id}
+                  tour={tour}
+                  label={HERO_TOUR_LABELS[tour.id] || 'Hero tour'}
+                  index={index}
+                  priority={index === 0}
+                />
+              ))}
+            </div>
+          )}
+        </section>
+
+        {/* ── Combo deals ──────────────────────────────────────── */}
+        <section className="dd-combo-section" id="combo-deals">
+          <div className="dd-section dd-combo-inner">
+            <div className="dd-section-head dd-section-head-light">
+              <p className="dd-eyebrow dd-eyebrow-gold">Combo Deals</p>
+              <h2 className="dd-section-title">The more you explore, the more you save.</h2>
+              <p className="dd-section-lead">
+                Mix and match the four hero tours. Special’s 1.5% stacks on top of the chosen
+                tour’s existing December Sale price, and Super Sale unlocks 3% off your next other
+                tour with the same email.
+              </p>
+            </div>
+
+            <div className="dd-tier-grid">
+              {config.tiers.map((tier) => {
+                const active = classification.ok && classification.tier?.key === tier.key
+                const icon = tier.key === 'COMBO' ? <Ticket size={22} /> : tier.key === 'SPECIAL' ? <Gift size={22} /> : <Sparkles size={22} />
+                const valueLabel = tier.key === 'COMBO'
+                  ? 'No extra discount'
+                  : tier.key === 'SPECIAL'
+                    ? `${tier.discountPct}% off your 4th tour`
+                    : `${tier.nextTourDiscountPct ?? 3}% off next tour`
+                const composition = tier.key === 'COMBO'
+                  ? 'Any 2 hero tours'
+                  : tier.key === 'SPECIAL'
+                    ? 'Any 3 hero tours + any tour of your choice'
+                    : 'All 4 hero tours'
+                return (
+                  <article className={`dd-tier-card${active ? ' is-active' : ''}`} key={tier.key}>
+                    <div className="dd-tier-top">
+                      <span className="dd-tier-icon">{icon}</span>
+                      <span className="dd-tier-value">{valueLabel}</span>
+                    </div>
+                    <h3 className="dd-tier-name">{tier.name}</h3>
+                    <p className="dd-tier-composition">{composition}</p>
+                    <p className="dd-tier-desc">{tier.description}</p>
+                    <button type="button" className="dd-tier-cta" onClick={() => applyTierPreset(tier.key)}>
+                      Build this combo
+                      <ArrowRight size={15} aria-hidden="true" />
+                    </button>
+                  </article>
+                )
+              })}
+            </div>
+
+            {/* Builder */}
+            <div className="dd-builder" id="combo-builder">
+              <div className="dd-builder-head">
+                <p className="dd-eyebrow dd-eyebrow-gold">Build your combo</p>
+                <h3 className="dd-builder-title">Choose your hero experiences</h3>
+                <p className="dd-builder-sub">
+                  Select 2 hero tours for the Combo Deal, 3 plus any other tour for TravioGhana
+                  Special, or all 4 to unlock TravioGhana Super Sale’s next-tour 3% reward.
+                </p>
+              </div>
+
+              <div className="dd-builder-layout">
+                <div className="dd-builder-main">
+                  <div className="dd-hero-select-grid">
+                    {heroTours.map((tour) => {
+                      const selected = selectedHeroIds.includes(tour.id)
+                      const price = dealPriceSummary(tour)
+                      return (
+                        <button
+                          type="button"
+                          key={tour.id}
+                          className={`dd-select-card${selected ? ' is-selected' : ''}`}
+                          aria-pressed={selected}
+                          onClick={() => toggleHero(tour.id)}
+                        >
+                          <span className="dd-select-media">
+                            {tour.image ? <img src={tour.image} alt="" loading="lazy" decoding="async" /> : null}
+                          </span>
+                          <span className="dd-select-body">
+                            <span className="dd-select-label">{HERO_TOUR_LABELS[tour.id] || 'Hero tour'}</span>
+                            <span className="dd-select-title">{tour.title}</span>
+                            <span className="dd-select-price">
+                              {price.original > 0 ? (
+                                <>
+                                  {price.hasOffer ? <s>{formatUsd(price.original)}</s> : null}
+                                  <strong>{formatUsd(price.afterOffer)}</strong>
+                                </>
+                              ) : (
+                                'See live price'
+                              )}
+                            </span>
+                          </span>
+                          <span className="dd-select-check" aria-hidden="true">
+                            {selected ? <Check size={14} strokeWidth={3} /> : null}
+                          </span>
+                        </button>
+                      )
+                    })}
+                  </div>
+
+                  {selectedHeroIds.length === 3 && (
+                    <div className="dd-extra-panel">
+                      <div className="dd-extra-head">
+                        <div>
+                          <p className="dd-extra-title">
+                            Add your fourth tour for <strong>TravioGhana Special</strong>
+                          </p>
+                          <p className="dd-extra-sub">
+                            Choose any other tour from our catalogue — you’ll get 1.5% off that
+                            fourth tour on top of its current offers. Or add the fourth hero tour
+                            above to unlock TravioGhana Super Sale.
+                          </p>
+                        </div>
+                      </div>
+
+                      {extraTourId && extraCard ? (
+                        <div className="dd-extra-selected">
+                          <div className="dd-extra-selected-info">
+                            <span className="dd-extra-tag">4th tour · 1.5% off</span>
+                            <span className="dd-extra-selected-title">{extraCard.title}</span>
+                            <span className="dd-extra-selected-meta">
+                              {extraCard.location} {extraCard.duration ? `· ${extraCard.duration}` : ''}
+                            </span>
+                          </div>
+                          <div className="dd-extra-selected-actions">
+                            <span className="dd-extra-selected-price">
+                              {formatUsd(dealPriceSummary(extraCard).afterOffer)}
+                            </span>
+                            <button type="button" className="dd-icon-btn" onClick={clearExtraTour} aria-label="Remove fourth tour">
+                              <X size={16} />
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        <>
+                          <button
+                            type="button"
+                            className="dd-picker-toggle"
+                            onClick={() => setPickerOpen((open) => !open)}
+                            aria-expanded={pickerOpen}
+                            aria-controls="dd-tour-picker"
+                          >
+                            <Search size={16} aria-hidden="true" />
+                            {pickerOpen ? 'Close tour picker' : 'Choose your fourth tour'}
+                          </button>
+                          <AnimatePresence initial={false}>
+                            {pickerOpen && (
+                              <motion.div
+                                key="fourth-tour-picker"
+                                id="dd-tour-picker"
+                                className="dd-picker"
+                                initial={{ opacity: 0, y: -8, scale: 0.985 }}
+                                animate={{ opacity: 1, y: 0, scale: 1 }}
+                                exit={{ opacity: 0, y: -6, scale: 0.985 }}
+                                transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                              >
+                                <label className="dd-picker-search">
+                                  <Search size={16} aria-hidden="true" />
+                                  <input
+                                    type="search"
+                                    value={pickerQuery}
+                                    onChange={(event) => setPickerQuery(event.target.value)}
+                                    placeholder="Search tours by name or destination"
+                                    autoFocus
+                                  />
+                                </label>
+                                {pickerCandidates.length > 0 && (
+                                  <p className="dd-picker-count" aria-live="polite">
+                                    {pickerQuery.trim()
+                                      ? `${pickerCandidates.length} matching tour${pickerCandidates.length === 1 ? '' : 's'}`
+                                      : `${pickerCandidates.length} tours available`}
+                                  </p>
+                                )}
+                                <ul
+                                  className="dd-picker-list"
+                                  data-lenis-prevent
+                                  aria-label="Tours you can add"
+                                >
+                                  {pickerCandidates.length === 0 ? (
+                                    <li className="dd-picker-empty">
+                                      {catalogue.length === 0 ? 'Loading tours…' : 'No matching tours found.'}
+                                    </li>
+                                  ) : (
+                                    pickerCandidates.map((tour, index) => {
+                                      const price = dealPriceSummary(tour)
+                                      return (
+                                        <motion.li
+                                          key={tour.id}
+                                          initial={{ opacity: 0, y: 6 }}
+                                          animate={{ opacity: 1, y: 0 }}
+                                          transition={{
+                                            duration: 0.22,
+                                            delay: Math.min(index, 7) * 0.035,
+                                            ease: 'easeOut',
+                                          }}
+                                        >
+                                          <button type="button" className="dd-picker-item" onClick={() => pickExtraTour(tour.id)}>
+                                            <span className="dd-picker-thumb">
+                                              {tour.image ? <img src={tour.image} alt="" loading="lazy" /> : null}
+                                            </span>
+                                            <span className="dd-picker-info">
+                                              <span className="dd-picker-title">{tour.title}</span>
+                                              <span className="dd-picker-meta">
+                                                {tour.location} {tour.duration ? `· ${tour.duration}` : ''}
+                                              </span>
+                                            </span>
+                                            <span className="dd-picker-price">{formatUsd(price.afterOffer)}</span>
+                                          </button>
+                                        </motion.li>
+                                      )
+                                    })
+                                  )}
+                                </ul>
+                              </motion.div>
+                            )}
+                          </AnimatePresence>
+                        </>
+                      )}
+                    </div>
+                  )}
+
+                  {selectedHeroIds.length === 3 && !extraTourId && (
+                    <p className="dd-builder-hint">
+                      Add any fourth tour of your choice to unlock TravioGhana Special — or select
+                      the fourth hero tour above to unlock TravioGhana Super Sale.
+                    </p>
+                  )}
+                </div>
+
+                {/* Summary */}
+                <aside className="dd-summary" aria-live="polite">
+                  <div className="dd-summary-top">
+                    <p className="dd-summary-kicker">Your combo</p>
+                    <h3 className="dd-summary-title">
+                      {classification.ok && classification.tier
+                        ? classification.tier.name
+                        : selectedHeroIds.length === 0
+                          ? 'Start with two hero tours'
+                          : 'Keep building your combo'}
+                    </h3>
+                    <p className="dd-summary-rule">
+                      {classification.ok
+                        ? tierBadgeLabel(classification)
+                        : classification.reason || 'Pick hero tours above to see your savings.'}
+                    </p>
+                  </div>
+
+                  {selectedEntries.length > 0 && (
+                    <ul className="dd-summary-items">
+                      {selectedEntries.map((entry) => (
+                        <li key={entry.tourId} className="dd-summary-item">
+                          <span className="dd-summary-item-name">
+                            {entry.isExtra
+                              ? entry.card.title
+                              : HERO_TOUR_LABELS[entry.tourId] || entry.card.title}
+                            {entry.isExtra ? <em> · 4th tour</em> : null}
+                          </span>
+                          <span className="dd-summary-item-price">
+                            {entry.hasOffer ? <s>{formatUsd(entry.original)}</s> : null}
+                            {formatUsd(entry.afterOffer)}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+
+                  <dl className="dd-summary-totals">
+                    <div>
+                      <dt>December Sale subtotal</dt>
+                      <dd>{formatUsd(pricingPreview.afterOffer)}</dd>
+                    </div>
+                    {pricingPreview.comboDiscount > 0 && (
+                      <div className="dd-summary-discount">
+                        <dt>{classification.tier?.name} discount</dt>
+                        <dd>−{formatUsd(pricingPreview.comboDiscount)}</dd>
+                      </div>
+                    )}
+                    <div className="dd-summary-total">
+                      <dt>Combo total</dt>
+                      <dd>{formatUsd(pricingPreview.total)}</dd>
+                    </div>
+                  </dl>
+
+                  {classification.ok && classification.tier?.key === 'SUPER_SALE' && (
+                    <p className="dd-summary-unlock">
+                      <Sparkles size={13} aria-hidden="true" />
+                      After payment, unlock a one-time 3% reward on your next other tour with the
+                      same signed-in email. Valid until 10 January 2027.
+                    </p>
+                  )}
+
+                  <button
+                    type="button"
+                    className="dd-btn dd-btn-gold dd-summary-cta"
+                    disabled={!canCheckout}
+                    onClick={handleCheckout}
+                    onPointerEnter={warmComboCheckoutTransition}
+                    onFocus={warmComboCheckoutTransition}
+                    onTouchStart={warmComboCheckoutTransition}
+                  >
+                    {!live
+                      ? 'December deals have ended'
+                      : config.checkoutEnabled
+                        ? 'Continue to combo checkout'
+                        : 'Combo checkout opens soon'}
+                    <ArrowRight size={17} aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    className="dd-summary-share"
+                    onClick={handleShareCombo}
+                    disabled={!canShareCombo}
+                    aria-label="Share this combo link"
+                  >
+                    {shareState === 'copied'
+                      ? <Check size={16} aria-hidden="true" />
+                      : <Share2 size={16} aria-hidden="true" />}
+                    <span aria-live="polite">
+                      {shareState === 'copied' ? 'Link copied' : 'Share this combo'}
+                    </span>
+                  </button>
+                  <p className="dd-summary-note">
+                    From-prices per adult, before your date and traveler selection. Final pricing,
+                    dates and one shared pickup location are confirmed at checkout. Offer ends{' '}
+                    {endLabel}.
+                  </p>
+                </aside>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ── How it works ─────────────────────────────────────── */}
+        <section className="dd-section dd-how">
+          <div className="dd-section-head">
+            <p className="dd-eyebrow">How it works</p>
+            <h2 className="dd-section-title">Three steps to a December to remember.</h2>
+          </div>
+          <ol className="dd-steps">
+            <li className="dd-step">
+              <span className="dd-step-num">01</span>
+              <h3>Pick your hero tours</h3>
+              <p>
+                Choose any two for the Combo Deal, three plus a fourth tour of your choice for
+                TravioGhana Special, or all four to unlock TravioGhana Super Sale’s next-tour 3%
+                reward.
+              </p>
+            </li>
+            <li className="dd-step">
+              <span className="dd-step-num">02</span>
+              <h3>Plan dates, travelers &amp; pickup</h3>
+              <p>
+                Give each tour its own date, set your travelers, and confirm one shared pickup
+                location for the whole combo before you pay.
+              </p>
+            </li>
+            <li className="dd-step">
+              <span className="dd-step-num">03</span>
+              <h3>Pay once, get every ticket</h3>
+              <p>
+                One secure Stripe checkout covers the whole combo. Each tour gets its own booking
+                reference and confirmation, with its own cancellation policy.
+              </p>
+            </li>
+          </ol>
+        </section>
+
+        {/* ── FAQ ──────────────────────────────────────────────── */}
+        <section className="dd-section dd-faq" id="december-deals-faq">
+          <div className="dd-section-head">
+            <p className="dd-eyebrow">Good to know</p>
+            <h2 className="dd-section-title">Massive December Deals — questions, answered.</h2>
+          </div>
+          <div className="dd-faq-list">
+            {FAQ_ITEMS.map((item) => (
+              <details className="dd-faq-item" key={item.question}>
+                <summary>{item.question}</summary>
+                <p>{item.answer}</p>
+              </details>
+            ))}
+          </div>
+          {isFallback && (
+            <p className="dd-fallback-note">
+              Live campaign details load from our booking system. Prices shown are based on the
+              latest available tour data and are confirmed at checkout.
+            </p>
+          )}
+        </section>
+
+        {/* ── Closing CTA ──────────────────────────────────────── */}
+        <section className="dd-closing">
+          <div className="dd-closing-inner">
+            <div>
+              <p className="dd-eyebrow dd-eyebrow-gold">Ready when you are</p>
+              <h2 className="dd-closing-title">Give yourself a Ghanaian December.</h2>
+              <p className="dd-closing-lead">
+                Four signature experiences, one easy combo checkout — and extra savings when you
+                book them together before {endLabel}.
+              </p>
+            </div>
+            <div className="dd-closing-actions">
+              <a href="#combo-builder" className="dd-btn dd-btn-gold" onClick={handleAnchorClick('combo-builder')}>
+                Build your combo
+                <ArrowRight size={17} aria-hidden="true" />
+              </a>
+              <a href="#hero-products" className="dd-btn dd-btn-ghost" onClick={handleAnchorClick('hero-products')}>
+                See the hero tours
+              </a>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <Footer />
+
+      <AnimatePresence>
+        {showCheckoutTransition && (
+          <BookingTransition
+            onDone={finishCheckoutTransition}
+            animationSrc={SANTA_BELL_ANIMATION}
+            durationMs={3000}
+            caption="Preparing your combo checkout"
+          />
+        )}
+      </AnimatePresence>
+    </div>
+  )
+}

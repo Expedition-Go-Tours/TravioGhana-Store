@@ -50,6 +50,11 @@ interface CalendarPickerProps {
   inline?: boolean
   /** Optional per-date availability lookup. When omitted, all future dates are treated as available. */
   getAvailability?: (date: Date) => DayAvailabilityStatus
+  /** Earliest and latest selectable calendar day (inclusive); days outside are disabled. */
+  minDate?: Date | null
+  maxDate?: Date | null
+  /** Tooltip shown for days outside minDate/maxDate. */
+  outOfRangeMessage?: string
   /** Optional remaining/capacity counts for a date (shown under the day number on available/limited days). */
   getDayCounts?: (date: Date) => {
     remaining: number | null
@@ -87,10 +92,21 @@ interface CalendarPickerProps {
   getKeepOpenOnSelect?: (date: Date) => boolean
 }
 
-export const CalendarPicker = ({ isOpen, onClose, onDateSelect, selectedDate, getAvailability, getDayCounts, loading, onMonthChange, requireConfirmation = false, footer, getKeepOpenOnSelect, inline = false }: CalendarPickerProps) => {
+export const CalendarPicker = ({ isOpen, onClose, onDateSelect, selectedDate, getAvailability, getDayCounts, loading, onMonthChange, requireConfirmation = false, footer, getKeepOpenOnSelect, inline = false, minDate = null, maxDate = null, outOfRangeMessage = 'Not available' }: CalendarPickerProps) => {
+  const minTs = minDate ? new Date(minDate.getFullYear(), minDate.getMonth(), minDate.getDate()).getTime() : null
+  const maxTs = maxDate ? new Date(maxDate.getFullYear(), maxDate.getMonth(), maxDate.getDate()).getTime() : null
+  const minMonthIndex = minDate ? minDate.getFullYear() * 12 + minDate.getMonth() : null
+  const maxMonthIndex = maxDate ? maxDate.getFullYear() * 12 + maxDate.getMonth() : null
+  const clampMonth = useCallback((year: number, month: number) => {
+    let idx = year * 12 + month
+    if (minMonthIndex != null && idx < minMonthIndex) idx = minMonthIndex
+    if (maxMonthIndex != null && idx > maxMonthIndex) idx = maxMonthIndex
+    return { year: Math.floor(idx / 12), month: idx % 12 }
+  }, [minMonthIndex, maxMonthIndex])
   const defaultDate = selectedDate || TODAY
-  const [currentYear, setCurrentYear] = useState(defaultDate.getFullYear())
-  const [currentMonth, setCurrentMonth] = useState(defaultDate.getMonth())
+  const initialMonth = clampMonth(defaultDate.getFullYear(), defaultDate.getMonth())
+  const [currentYear, setCurrentYear] = useState(initialMonth.year)
+  const [currentMonth, setCurrentMonth] = useState(initialMonth.month)
   const [selectedDay, setSelectedDay] = useState(defaultDate.getDate())
   const [showDropdown, setShowDropdown] = useState(false)
   const [direction, setDirection] = useState(0)
@@ -132,14 +148,16 @@ export const CalendarPicker = ({ isOpen, onClose, onDateSelect, selectedDate, ge
     const startOfDay = new Date(currentYear, currentMonth, day).getTime()
     const todayStart = new Date(TODAY.getFullYear(), TODAY.getMonth(), TODAY.getDate()).getTime()
     const isPast = startOfDay < todayStart
-    const isToday = !isPast && date.toDateString() === TODAY.toDateString()
-    const availability: DayAvailabilityStatus = isPast ? 'past' : (getAvailability ? getAvailability(date) : 'available')
-    const counts = getDayCounts ? getDayCounts(date) : null
+    const outOfRange = (minTs != null && startOfDay < minTs) || (maxTs != null && startOfDay > maxTs)
+    const isToday = !isPast && !outOfRange && date.toDateString() === TODAY.toDateString()
+    const availability: DayAvailabilityStatus = isPast ? 'past' : outOfRange ? 'blocked' : (getAvailability ? getAvailability(date) : 'available')
+    const counts = outOfRange ? null : (getDayCounts ? getDayCounts(date) : null)
     // A date with fewer remaining spots than its minimum party size can never
     // be booked (the backend refuses it), so treat it as unavailable instead
     // of offering a choice that dead-ends at checkout.
     const belowMinimum =
       !isPast &&
+      !outOfRange &&
       counts != null &&
       counts.minParticipants != null &&
       counts.minParticipants > 1 &&
@@ -175,23 +193,25 @@ export const CalendarPicker = ({ isOpen, onClose, onDateSelect, selectedDate, ge
     const cutoffTimeLabel = cutoffClosedAt && Number.isFinite(cutoffClosedAt.getTime())
       ? cutoffClosedAt.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
       : ''
-    const isSelected = day === selectedDay && !isPast
-    const isPending = loading && counts == null && !isPast
-    const selectable = !isPast && !isPending && (displayAvailability === 'available' || displayAvailability === 'limited')
-    const title = belowMinimum
-      ? `Minimum ${counts?.minParticipants} travelers per booking · ${counts?.remaining} spot${counts?.remaining === 1 ? '' : 's'} left`
-      : displayAvailability === 'limited'
-        ? `Limited availability${hasCounts ? ` · ${counts?.remaining} of ${counts?.capacity} ${countUnit} available` : ''}`
-        : hasCounts
-          ? `${counts?.remaining} of ${counts?.capacity} ${countUnit} available`
-          : displayAvailability === 'full'
-            ? 'Sold out'
-            : displayAvailability === 'blocked'
-              ? (cutoffClosed
-                  ? `Bookings closed${cutoffTimeLabel ? ` at ${cutoffTimeLabel}` : ''}`
-                  : 'Not available')
-              : 'Available'
-    const dotClass = !isPast && !isPending
+    const isSelected = day === selectedDay && !isPast && !outOfRange
+    const isPending = !outOfRange && loading && counts == null && !isPast
+    const selectable = !isPast && !outOfRange && !isPending && (displayAvailability === 'available' || displayAvailability === 'limited')
+    const title = outOfRange
+      ? outOfRangeMessage
+      : belowMinimum
+        ? `Minimum ${counts?.minParticipants} travelers per booking · ${counts?.remaining} spot${counts?.remaining === 1 ? '' : 's'} left`
+        : displayAvailability === 'limited'
+          ? `Limited availability${hasCounts ? ` · ${counts?.remaining} of ${counts?.capacity} ${countUnit} available` : ''}`
+          : hasCounts
+            ? `${counts?.remaining} of ${counts?.capacity} ${countUnit} available`
+            : displayAvailability === 'full'
+              ? 'Sold out'
+              : displayAvailability === 'blocked'
+                ? (cutoffClosed
+                    ? `Bookings closed${cutoffTimeLabel ? ` at ${cutoffTimeLabel}` : ''}`
+                    : 'Not available')
+                : 'Available'
+    const dotClass = !isPast && !isPending && !outOfRange
       ? displayAvailability === 'limited'
         ? 'bg-amber-400'
         : displayAvailability === 'full'
@@ -200,15 +220,21 @@ export const CalendarPicker = ({ isOpen, onClose, onDateSelect, selectedDate, ge
             ? 'bg-slate-300'
             : 'bg-[#179237]'
       : null
-    return { date, isPast, isToday, isFull, isBlocked, isSelected, isPending, selectable, displayAvailability, hasCounts, title, dotClass }
-  }, [currentYear, currentMonth, selectedDay, getAvailability, getDayCounts, loading])
+    return { date, isPast, outOfRange, isToday, isFull, isBlocked, isSelected, isPending, selectable, displayAvailability, hasCounts, title, dotClass }
+  }, [currentYear, currentMonth, selectedDay, getAvailability, getDayCounts, loading, minTs, maxTs, outOfRangeMessage])
 
   if (!isOpen) return null
 
   const daysInMonth = getDaysInMonth(currentYear, currentMonth)
   const firstDayIndex = getFirstDayOfMonth(currentYear, currentMonth)
+  const currentMonthIndex = currentYear * 12 + currentMonth
+  const prevDisabled = minMonthIndex != null && currentMonthIndex <= minMonthIndex
+  const nextDisabled = maxMonthIndex != null && currentMonthIndex >= maxMonthIndex
+  const prevYearDisabled = minDate != null && currentYear <= minDate.getFullYear()
+  const nextYearDisabled = maxDate != null && currentYear >= maxDate.getFullYear()
 
   const prevMonth = () => {
+    if (prevDisabled) return
     setDirection(-1)
     const y = currentMonth === 0 ? currentYear - 1 : currentYear
     const m = currentMonth === 0 ? 11 : currentMonth - 1
@@ -219,6 +245,7 @@ export const CalendarPicker = ({ isOpen, onClose, onDateSelect, selectedDate, ge
   }
 
   const nextMonth = () => {
+    if (nextDisabled) return
     setDirection(1)
     const y = currentMonth === 11 ? currentYear + 1 : currentYear
     const m = currentMonth === 11 ? 0 : currentMonth + 1
@@ -226,6 +253,23 @@ export const CalendarPicker = ({ isOpen, onClose, onDateSelect, selectedDate, ge
     setCurrentYear(y)
     setInspectDay(null)
     onMonthChange?.(y, m)
+  }
+
+  const selectYear = (nextYear: number) => {
+    const clamped = clampMonth(nextYear, currentMonth)
+    setCurrentYear(clamped.year)
+    setCurrentMonth(clamped.month)
+    setInspectDay(null)
+    onMonthChange?.(clamped.year, clamped.month)
+  }
+
+  const selectMonth = (monthIndex: number) => {
+    const clamped = clampMonth(currentYear, monthIndex)
+    setCurrentMonth(clamped.month)
+    setCurrentYear(clamped.year)
+    setShowDropdown(false)
+    setInspectDay(null)
+    onMonthChange?.(clamped.year, clamped.month)
   }
 
   const handleSelectDay = (day: number) => {
@@ -317,7 +361,8 @@ export const CalendarPicker = ({ isOpen, onClose, onDateSelect, selectedDate, ge
           </div>
         )
       } else if (meta.isBlocked) {
-        // Closed for online booking or blocked by the supplier — muted, NOT selectable.
+        // Closed for online booking, blocked by the supplier, or outside the
+        // campaign date window — muted, NOT selectable.
         days.push(
           <div
             key={`day-${day}`}
@@ -328,7 +373,7 @@ export const CalendarPicker = ({ isOpen, onClose, onDateSelect, selectedDate, ge
             className="relative w-9 h-9 text-[14px] font-medium rounded-full flex items-center justify-center bg-slate-50 text-slate-300 cursor-not-allowed"
           >
             {day}
-            {!meta.isSelected && (
+            {!meta.isSelected && !meta.outOfRange && (
               <span className="absolute bottom-[1px] left-1/2 -translate-x-1/2 w-[5px] h-[5px] rounded-full bg-red-400" />
             )}
           </div>
@@ -382,10 +427,26 @@ export const CalendarPicker = ({ isOpen, onClose, onDateSelect, selectedDate, ge
         </button>
 
         <div className="flex items-center gap-1.5">
-          <button onClick={prevMonth} className="p-1.5 text-gray-500 hover:text-[#179237] hover:bg-[#179237]/8 rounded-full transition-colors focus:outline-none">
+          <button
+            onClick={prevMonth}
+            disabled={prevDisabled}
+            className={`p-1.5 rounded-full transition-colors focus:outline-none ${
+              prevDisabled
+                ? 'text-gray-200 cursor-not-allowed'
+                : 'text-gray-500 hover:text-[#179237] hover:bg-[#179237]/8'
+            }`}
+          >
             <ChevronLeftIcon />
           </button>
-          <button onClick={nextMonth} className="p-1.5 text-gray-500 hover:text-[#179237] hover:bg-[#179237]/8 rounded-full transition-colors focus:outline-none">
+          <button
+            onClick={nextMonth}
+            disabled={nextDisabled}
+            className={`p-1.5 rounded-full transition-colors focus:outline-none ${
+              nextDisabled
+                ? 'text-gray-200 cursor-not-allowed'
+                : 'text-gray-500 hover:text-[#179237] hover:bg-[#179237]/8'
+            }`}
+          >
             <ChevronRightIcon />
           </button>
         </div>
@@ -426,11 +487,27 @@ export const CalendarPicker = ({ isOpen, onClose, onDateSelect, selectedDate, ge
         {showDropdown && (
           <div className="absolute inset-0 z-30 flex flex-col p-3 rounded-[16px] bg-white/98 backdrop-blur-md transition-all duration-200">
             <div className="flex items-center justify-between mb-3 border-b pb-2.5 border-black/5">
-              <button onClick={() => { const y = currentYear - 1; setCurrentYear(y); setInspectDay(null); onMonthChange?.(y, currentMonth) }} className="p-1.5 text-gray-500 hover:text-[#179237] hover:bg-[#179237]/8 rounded-full transition-colors">
+              <button
+                onClick={() => selectYear(currentYear - 1)}
+                disabled={prevYearDisabled}
+                className={`p-1.5 rounded-full transition-colors ${
+                  prevYearDisabled
+                    ? 'text-gray-200 cursor-not-allowed'
+                    : 'text-gray-500 hover:text-[#179237] hover:bg-[#179237]/8'
+                }`}
+              >
                 <ChevronLeftIcon />
               </button>
               <span className="font-bold text-[16px] text-gray-900">{currentYear}</span>
-              <button onClick={() => { const y = currentYear + 1; setCurrentYear(y); setInspectDay(null); onMonthChange?.(y, currentMonth) }} className="p-1.5 text-gray-500 hover:text-[#179237] hover:bg-[#179237]/8 rounded-full transition-colors">
+              <button
+                onClick={() => selectYear(currentYear + 1)}
+                disabled={nextYearDisabled}
+                className={`p-1.5 rounded-full transition-colors ${
+                  nextYearDisabled
+                    ? 'text-gray-200 cursor-not-allowed'
+                    : 'text-gray-500 hover:text-[#179237] hover:bg-[#179237]/8'
+                }`}
+              >
                 <ChevronRightIcon />
               </button>
             </div>
@@ -438,19 +515,21 @@ export const CalendarPicker = ({ isOpen, onClose, onDateSelect, selectedDate, ge
             <div className="grid grid-cols-3 gap-1.5 flex-1 overflow-y-auto">
               {MONTH_NAMES.map((m, idx) => {
                 const isSelected = idx === currentMonth
+                const monthIdx = currentYear * 12 + idx
+                const monthDisabled =
+                  (minMonthIndex != null && monthIdx < minMonthIndex) ||
+                  (maxMonthIndex != null && monthIdx > maxMonthIndex)
                 return (
                   <button
                     key={m}
-                    onClick={() => {
-                      setCurrentMonth(idx)
-                      setShowDropdown(false)
-                      setInspectDay(null)
-                      onMonthChange?.(currentYear, idx)
-                    }}
+                    onClick={() => selectMonth(idx)}
+                    disabled={monthDisabled}
                     className={`py-2 rounded-[10px] text-xs font-bold transition-all ${
-                      isSelected
-                        ? 'bg-[#179237] text-white shadow-sm'
-                        : 'text-gray-700 hover:bg-[#179237]/8'
+                      monthDisabled
+                        ? 'text-gray-200 cursor-not-allowed'
+                        : isSelected
+                          ? 'bg-[#179237] text-white shadow-sm'
+                          : 'text-gray-700 hover:bg-[#179237]/8'
                     }`}
                   >
                     {m.slice(0, 3)}

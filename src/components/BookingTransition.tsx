@@ -78,11 +78,14 @@ const DEFAULT_ANIMATION = CONSTRAINED
 
 let warmPlayer: WarmedPlayer | null = null
 let warmPromise: Promise<WarmedPlayer | null> | null = null
+let warmAnimationSrc: string | null = null
+let warmGeneration = 0
 
 interface WarmedPlayer {
   canvas: HTMLCanvasElement
   player: DotLottie
   ready: boolean
+  src: string
 }
 
 /**
@@ -91,9 +94,21 @@ interface WarmedPlayer {
  * overlay can adopt the already-decoded player the instant Book Now is
  * pressed — the Lottie is on screen from the first frame, with no CSS
  * fallback spinner and no late animation.
+ *
+ * Pass `animationSrc` when warming a custom overlay animation so the overlay
+ * only adopts a player decoded for the exact source it is about to show.
  */
-export function warmBookingTransition(): void {
-  if (REDUCED_MOTION || warmPromise) return
+export function warmBookingTransition(animationSrc: string = DEFAULT_ANIMATION): void {
+  if (REDUCED_MOTION) return
+  if (warmAnimationSrc === animationSrc && warmPromise) return
+
+  const generation = ++warmGeneration
+  warmAnimationSrc = animationSrc
+  if (warmPlayer) {
+    warmPlayer.player.destroy()
+    warmPlayer = null
+  }
+
   warmPromise = Promise.all([
     // The player class lives in the engine package — the React wrapper does
     // not re-export it at runtime, and `new` on an undefined export used to
@@ -102,6 +117,7 @@ export function warmBookingTransition(): void {
     import('@lottiefiles/dotlottie-web/dotlottie-player.wasm?url'),
   ])
     .then(([web, wasm]) => {
+      if (generation !== warmGeneration) return null
       web.DotLottie.setWasmUrl(wasm.default)
       // 2× the largest display box (320px) so the canvas stays crisp.
       const canvas = document.createElement('canvas')
@@ -109,11 +125,15 @@ export function warmBookingTransition(): void {
       canvas.height = 640
       const player = new web.DotLottie({
         canvas,
-        src: DEFAULT_ANIMATION,
+        src: animationSrc,
         autoplay: false,
         loop: true,
       })
-      const state: WarmedPlayer = { canvas, player, ready: false }
+      if (generation !== warmGeneration) {
+        player.destroy()
+        return null
+      }
+      const state: WarmedPlayer = { canvas, player, ready: false, src: animationSrc }
       player.addEventListener('load', () => {
         state.ready = true
       })
@@ -123,14 +143,15 @@ export function warmBookingTransition(): void {
     .catch(() => null)
 }
 
-/** Hand the warmed player to the overlay (null when warmup hasn't happened). */
-export function takeWarmedPlayer(): WarmedPlayer | null {
+/** Hand the warmed player to the overlay when it matches the requested source. */
+export function takeWarmedPlayer(animationSrc: string = DEFAULT_ANIMATION): WarmedPlayer | null {
+  if (!warmPlayer || warmPlayer.src !== animationSrc) return null
   return warmPlayer
 }
 
 /** True once the warmed animation has decoded its first frame. */
-function isWarmedPlayerReady(): boolean {
-  return !!warmPlayer?.ready
+function isWarmedPlayerReady(animationSrc: string): boolean {
+  return !!takeWarmedPlayer(animationSrc)?.ready
 }
 
 /** Move the warmed canvas into the overlay and start playback. */
@@ -162,21 +183,34 @@ function releaseWarmedPlayer(): void {
   warmPlayer?.player.destroy()
   warmPlayer = null
   warmPromise = null
+  warmAnimationSrc = null
+  warmGeneration += 1
 }
 
-interface BookingTransitionProps {
+export interface BookingTransitionProps {
   onDone: () => void
   caption?: string
   animationSrc?: string
+  /** Override how long the overlay stays up before calling `onDone`. */
+  durationMs?: number
 }
 
-export default function BookingTransition({ onDone, caption = 'Preparing your booking', animationSrc }: BookingTransitionProps) {
+export default function BookingTransition({
+  onDone,
+  caption = 'Preparing your booking',
+  animationSrc,
+  durationMs,
+}: BookingTransitionProps) {
   const showLottie = !REDUCED_MOTION
-  // Reuse the player warmed by BookingWidget (already decoded → the animation
-  // shows immediately). Falls back to the lazy player if warmup never ran.
-  const [warmMode] = useState(() => showLottie && !!takeWarmedPlayer())
-  const [ready, setReady] = useState(() => showLottie && isWarmedPlayerReady())
   const [selectedAnimation] = useState(() => animationSrc || DEFAULT_ANIMATION)
+  const totalMs = typeof durationMs === 'number' && Number.isFinite(durationMs) && durationMs > 0
+    ? durationMs
+    : TOTAL_MS
+  // Reuse the player warmed for this exact animation (already decoded → the
+  // animation shows immediately). Falls back to the lazy player if warmup
+  // never ran or warmed a different source.
+  const [warmMode] = useState(() => showLottie && !!takeWarmedPlayer(selectedAnimation))
+  const [ready, setReady] = useState(() => showLottie && isWarmedPlayerReady(selectedAnimation))
   const warmHostRef = useRef<HTMLDivElement | null>(null)
 
   // Move the warmed canvas into the overlay before the first paint so the
@@ -223,19 +257,19 @@ export default function BookingTransition({ onDone, caption = 'Preparing your bo
     const timer = window.setTimeout(() => {
       releaseWarmedPlayer()
       onDoneRef.current()
-    }, TOTAL_MS)
+    }, totalMs)
     const prevOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     return () => {
       window.clearTimeout(timer)
       document.body.style.overflow = prevOverflow
     }
-  }, [])
+  }, [totalMs])
 
   const overlay = (
     <motion.div
       className="bt-overlay"
-      style={{ '--bt-duration': `${TOTAL_MS}ms` } as CSSProperties}
+      style={{ '--bt-duration': `${totalMs}ms` } as CSSProperties}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
