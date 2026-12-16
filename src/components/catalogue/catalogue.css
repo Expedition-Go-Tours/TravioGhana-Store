@@ -789,7 +789,8 @@
   }
 
   .cat-head h1 {
-    font-size: 30px;
+    font-size: 26px;
+    line-height: 1.14;
   }
 
   .cat-search {
@@ -814,6 +815,66 @@
 
   .cat-active {
     margin-bottom: 14px;
+  }
+}
+
+@media (max-width: 640px) {
+  .cat-head {
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  .cat-head h1 {
+    font-size: 24px;
+    line-height: 1.16;
+    letter-spacing: -0.022em;
+  }
+
+  .cat-search {
+    gap: 6px;
+    padding: 4px 4px 4px 12px;
+  }
+
+  .cat-search > svg {
+    width: 15px;
+    height: 15px;
+  }
+
+  .cat-search input {
+    font-size: 13px;
+    line-height: 1.35;
+  }
+
+  .cat-search-clear {
+    width: 24px;
+    height: 24px;
+  }
+
+  .cat-search-submit {
+    padding: 8px 14px;
+    font-size: 12px;
+    line-height: 1.2;
+  }
+
+  .cat-filters-toggle {
+    align-self: flex-start;
+    gap: 6px;
+    min-height: 36px;
+    padding: 7px 12px;
+    font-size: 12px;
+    line-height: 1.2;
+  }
+
+  .cat-filters-toggle > svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  .cat-filters-toggle__count {
+    min-width: 17px;
+    height: 17px;
+    padding: 0 4px;
+    font-size: 10px;
   }
 }
 

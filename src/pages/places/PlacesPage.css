@@ -311,6 +311,11 @@
   margin-top: 12px;
 }
 
+.places-skeleton-card__result-badges,
+.places-skeleton-line--result-score {
+  display: none;
+}
+
 .places-skeleton-line--pill {
   width: 32%;
   height: 20px;
@@ -526,6 +531,60 @@
     min-width: 0;
     padding: 10px 12px;
     min-height: 0;
-    justify-content: center;
+    justify-content: flex-start;
+    gap: 6px;
+  }
+
+  .places-page .cat-grid .places-skeleton-line--place {
+    order: -1;
+    width: 44%;
+    height: 12px;
+    margin-top: 0;
+  }
+
+  .places-page .cat-grid .places-skeleton-line--title {
+    order: 0;
+    width: 82%;
+    height: 15px;
+  }
+
+  .places-page .cat-grid .places-skeleton-line--title-2 {
+    order: 0;
+    width: 56%;
+    margin-bottom: 0;
+  }
+
+  .places-page .cat-grid .places-skeleton-line--signature,
+  .places-page .cat-grid .places-skeleton-card__foot {
+    display: none;
+  }
+
+  .places-page .cat-grid .places-skeleton-card__result-badges {
+    display: flex;
+    flex-wrap: wrap;
+    order: 1;
+    gap: 4px;
+    margin-top: 0;
+  }
+
+  .places-page .cat-grid .places-skeleton-line--badge {
+    width: 42px;
+    height: 18px;
+    border-radius: 999px;
+  }
+
+  .places-page .cat-grid .places-skeleton-line--badge:nth-child(2) {
+    width: 58px;
+  }
+
+  .places-page .cat-grid .places-skeleton-line--badge:nth-child(3) {
+    width: 68px;
+  }
+
+  .places-page .cat-grid .places-skeleton-line--result-score {
+    display: block;
+    order: 2;
+    width: 66px;
+    height: 13px;
   }
 }

@@ -128,6 +128,12 @@ function PlaceCardSkeleton() {
           <span className="places-skeleton-line places-skeleton-line--pill" />
           <span className="places-skeleton-line places-skeleton-line--pill" />
         </div>
+        <div className="places-skeleton-card__result-badges">
+          <span className="places-skeleton-line places-skeleton-line--badge" />
+          <span className="places-skeleton-line places-skeleton-line--badge" />
+          <span className="places-skeleton-line places-skeleton-line--badge" />
+        </div>
+        <span className="places-skeleton-line places-skeleton-line--result-score" />
       </div>
     </div>
   )
