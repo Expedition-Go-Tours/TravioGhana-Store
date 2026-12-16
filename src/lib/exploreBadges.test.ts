@@ -120,4 +120,27 @@ describe('deriveRestaurantBadges', () => {
 
     expect(labels).toEqual(['Italian', 'Top rated', 'Upscale'])
   })
+
+  it('omits photo-badge promo signals when result cards already show one', () => {
+    const labels = deriveRestaurantBadges(
+      venue({
+        cuisines: ['Ghanaian'],
+        priceBand: 2,
+        highDemand: true,
+        offers: [
+          {
+            id: 'offer-1',
+            title: 'Deal',
+            discountType: 'PERCENTAGE',
+            discountValue: 10,
+            promoCode: null,
+            endsAt: null,
+          },
+        ],
+      }),
+      { includeProminence: false },
+    ).map((badge) => badge.label)
+
+    expect(labels).toEqual(['Ghanaian', 'Top rated', 'Mid-range'])
+  })
 })

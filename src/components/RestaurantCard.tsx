@@ -1,13 +1,15 @@
 import { RestaurantDetailPage } from '../lib/storefrontPages'
-import { useEffect, useRef, useState } from 'react'
+import { createElement, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import i18n from '../i18n/config'
 import OptimizedImage from './shared/OptimizedImage'
 import { trackRestaurantClick } from '../lib/analytics'
+import { deriveRestaurantBadges } from '../lib/exploreBadges'
 import type { RestaurantVenue } from '../hooks/useRestaurantVenues'
 import { useWishlist, toRestaurantWishlistItem } from '../context/WishlistContext'
 import './RestaurantCard.css'
+import './ContinueExploringCard.css'
 
 const MAX_PHOTO_DOTS = 5
 
@@ -80,6 +82,9 @@ export default function RestaurantCard({ venue, section, position }: RestaurantC
 
   const activeOffer = venue.offers?.[0]
   const meta = metaLabel(venue)
+  const metaPlace = venue.city || venue.region
+  const metaCuisine = venue.cuisines[0] ? displayLabel(venue.cuisines[0]) : null
+  const resultBadges = deriveRestaurantBadges(venue, { includeProminence: false })
 
   useEffect(() => {
     setCurrent(0)
@@ -304,7 +309,32 @@ export default function RestaurantCard({ venue, section, position }: RestaurantC
             </span>
           )}
         </span>
-        {meta && <span className="rv-card__meta">{meta}</span>}
+        {meta && (
+          <span className="rv-card__meta">
+            {metaPlace && <span className="rv-card__meta-place">{metaPlace}</span>}
+            {metaPlace && metaCuisine && (
+              <span className="rv-card__meta-sep"> · </span>
+            )}
+            {metaCuisine && <span className="rv-card__meta-cuisine">{metaCuisine}</span>}
+          </span>
+        )}
+        {resultBadges.length > 0 && (
+          <div className="rv-card__result-badges xp-card__badges">
+            {resultBadges.map((badge) => (
+              <span
+                key={badge.label}
+                className={`xp-card__badge xp-card__badge--${badge.tone}`}
+              >
+                {createElement(badge.icon, {
+                  size: 10,
+                  strokeWidth: 2.3,
+                  'aria-hidden': true,
+                })}
+                <span>{badge.label}</span>
+              </span>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   )

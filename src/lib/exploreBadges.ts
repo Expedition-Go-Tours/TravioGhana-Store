@@ -212,8 +212,20 @@ function displayedScore(venue: RestaurantVenue): number | null {
  * price band, offers, demand/featured flags and displayed score so every pill
  * is backed by data.
  */
-export function deriveRestaurantBadges(venue: RestaurantVenue): ExploreBadge[] {
+export interface RestaurantBadgeOptions {
+  /**
+   * Result cards already carry their own offer / demand badge on the photo,
+   * so they can ask for the remaining supporting badges only.
+   */
+  includeProminence?: boolean
+}
+
+export function deriveRestaurantBadges(
+  venue: RestaurantVenue,
+  options: RestaurantBadgeOptions = {},
+): ExploreBadge[] {
   const badges: ExploreBadge[] = []
+  const includeProminence = options.includeProminence ?? true
   const cuisines = (venue.cuisines || [])
     .map((cuisine) => titleCase(String(cuisine)))
     .filter(Boolean)
@@ -227,14 +239,16 @@ export function deriveRestaurantBadges(venue: RestaurantVenue): ExploreBadge[] {
     })
   }
 
-  if ((venue.offers?.length ?? 0) > 0) {
-    push(badges, { label: 'Special offer', tone: 'trending', icon: Sparkles })
-  }
-  if (venue.highDemand) {
-    push(badges, { label: 'Most visited', tone: 'trending', icon: TrendingUp })
-  }
-  if (venue.featured) {
-    push(badges, { label: 'Featured', tone: 'featured', icon: Flame })
+  if (includeProminence) {
+    if ((venue.offers?.length ?? 0) > 0) {
+      push(badges, { label: 'Special offer', tone: 'trending', icon: Sparkles })
+    }
+    if (venue.highDemand) {
+      push(badges, { label: 'Most visited', tone: 'trending', icon: TrendingUp })
+    }
+    if (venue.featured) {
+      push(badges, { label: 'Featured', tone: 'featured', icon: Flame })
+    }
   }
 
   const score = displayedScore(venue)

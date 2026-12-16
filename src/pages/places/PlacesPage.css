@@ -468,18 +468,25 @@
   }
 
   .places-page .cat-grid .place-card__facts {
+    display: none;
+  }
+
+  .places-page .cat-grid .place-card__result-badges {
+    display: flex;
     order: 1;
     margin-top: 0;
-    gap: 4px 6px;
+    gap: 4px;
   }
 
-  .places-page .cat-grid .place-card__category {
-    font-size: 10px;
-    padding: 3px 6px;
+  .places-page .cat-grid .place-card__result-badges .xp-card__badge {
+    gap: 3px;
+    padding: 2px 5px;
+    font-size: 9.5px;
   }
 
-  .places-page .cat-grid .place-card__tour-count {
-    font-size: 11px;
+  .places-page .cat-grid .place-card__result-badges .xp-card__badge svg {
+    width: 9px;
+    height: 9px;
   }
 
   .places-page .cat-grid .place-card__score {

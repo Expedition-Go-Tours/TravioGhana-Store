@@ -230,6 +230,11 @@
   white-space: nowrap;
 }
 
+/* Mobile-only result badges, mirroring the Continue Exploring cards. */
+.rv-card .rv-card__result-badges {
+  display: none;
+}
+
 @media (hover: none) {
   /* Touch devices have no hover to reveal the arrows; the dots and swipe do
      the job, so keep the photo clean. */
