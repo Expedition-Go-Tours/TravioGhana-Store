@@ -367,7 +367,9 @@ export default function StayBookingCard({
                   </div>
                   <div className="min-w-0">
                     <DetailLabel icon={Hash}>Booking reference</DetailLabel>
-                    <dd className="mt-1 break-all font-mono font-medium text-slate-900">{booking.bookingNumber}</dd>
+                    <dd className="mt-1 break-all font-mono text-base font-bold tracking-tight text-slate-900">
+                      {booking.bookingNumber}
+                    </dd>
                   </div>
                 </dl>
               </section>
