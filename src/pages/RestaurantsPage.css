@@ -1324,9 +1324,44 @@
   }
 }
 
+@media (max-width: 820px) {
+  /* The stacked catalogue head supplies the gap; drop the sidebar field's
+     desktop bottom margin so the controls sit in one compact rhythm. */
+  .rh-search-field {
+    margin-bottom: 0;
+  }
+}
+
 @media (max-width: 640px) {
   .restaurants-page__main {
     padding: 20px 16px 64px;
+  }
+
+  .rh-search-field__bar {
+    gap: 6px;
+    padding: 4px 4px 4px 10px;
+  }
+
+  .rh-search-field__bar > svg {
+    width: 15px;
+    height: 15px;
+  }
+
+  .rh-search-field__bar input {
+    font-size: 13px;
+    line-height: 1.35;
+  }
+
+  .rh-search-field__clear {
+    width: 24px;
+    height: 24px;
+    font-size: 17px;
+  }
+
+  .rh-search-field__go {
+    padding: 8px 13px;
+    font-size: 12px;
+    line-height: 1.2;
   }
 
   .rh-home-rail {
@@ -1563,6 +1598,61 @@
 
   .restaurants-grid .rv-card__no-image span {
     font-size: 18px;
+  }
+
+  /* Result skeleton uses the same horizontal card shell and badge row as the
+     loaded result card. */
+  .restaurants-grid .rv-card--skeleton .rv-skel-line--meta {
+    order: -1;
+    width: 38%;
+    height: 12px;
+    margin-top: 0;
+  }
+
+  .restaurants-grid .rv-card--skeleton .rv-skel-line--name {
+    order: 0;
+    width: 84%;
+    height: 14px;
+    margin-top: 0;
+  }
+
+  .restaurants-grid .rv-card--skeleton .rv-skel-line--name-2 {
+    display: block;
+    order: 0;
+    width: 56%;
+    margin-top: 0;
+  }
+
+  .restaurants-grid .rv-card--skeleton .rv-skel-line--cta {
+    display: none;
+  }
+
+  .restaurants-grid .rv-card--skeleton .rv-skel-badges {
+    display: flex;
+    flex-wrap: wrap;
+    order: 1;
+    gap: 4px;
+  }
+
+  .restaurants-grid .rv-card--skeleton .rv-skel-badge {
+    width: 42px;
+    height: 18px;
+    border-radius: 999px;
+  }
+
+  .restaurants-grid .rv-card--skeleton .rv-skel-badge:nth-child(2) {
+    width: 58px;
+  }
+
+  .restaurants-grid .rv-card--skeleton .rv-skel-badge:nth-child(3) {
+    width: 68px;
+  }
+
+  .restaurants-grid .rv-card--skeleton .rv-skel-line--rate {
+    display: block;
+    order: 2;
+    width: 66px;
+    height: 13px;
   }
 
   .restaurants-grid > .restaurant-skeleton {

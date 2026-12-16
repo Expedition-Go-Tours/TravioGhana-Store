@@ -30,7 +30,6 @@ import {
   CatalogueEmpty,
   CatalogueError,
   CataloguePagination,
-  CatalogueSkeletonGrid,
   FilterGroup,
   FilterPill,
   FiltersToggle,
@@ -947,6 +946,13 @@ function RestaurantCardSkeleton() {
         <span className="rv-skel-line rv-skel-line--name" />
         <span className="rv-skel-line rv-skel-line--meta" />
         <span className="rv-skel-line rv-skel-line--cta" />
+        <span className="rv-skel-line rv-skel-line--name rv-skel-line--name-2" />
+        <div className="rv-skel-badges">
+          <span className="rv-skel-line rv-skel-badge" />
+          <span className="rv-skel-line rv-skel-badge" />
+          <span className="rv-skel-line rv-skel-badge" />
+        </div>
+        <span className="rv-skel-line rv-skel-line--rate" />
       </div>
     </div>
   )
@@ -1735,7 +1741,13 @@ function RestaurantResults() {
           </aside>
 
           <section className="cat-main rh-results-results" aria-live="polite">
-            {isPending && <CatalogueSkeletonGrid count={8} />}
+            {isPending && (
+              <div className="restaurants-grid" aria-hidden="true" aria-busy="true">
+                {Array.from({ length: 8 }).map((_, index) => (
+                  <RestaurantCardSkeleton key={index} />
+                ))}
+              </div>
+            )}
 
             {isError && (
               <CatalogueError

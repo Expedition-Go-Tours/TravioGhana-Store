@@ -295,6 +295,12 @@
   margin-top: 8px;
 }
 
+.rv-skel-line--name-2,
+.rv-skel-badges,
+.rv-skel-line--rate {
+  display: none;
+}
+
 @keyframes rv-skeleton-shimmer {
   to {
     background-position: -200% 0;
