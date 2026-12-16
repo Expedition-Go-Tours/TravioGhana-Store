@@ -228,6 +228,12 @@ export default function StayBookingCard({
               ) : null}
             </div>
           </div>
+          {booking.propertyAddress ? (
+            <p className="stay-booking-card__address" title={booking.propertyAddress}>
+              <MapPin size={15} aria-hidden="true" />
+              <span>{booking.propertyAddress}</span>
+            </p>
+          ) : null}
           <p className="stay-booking-card__subtitle" title={subtitle}>{subtitle}</p>
         </div>
 
@@ -275,6 +281,9 @@ export default function StayBookingCard({
             aria-label={open ? 'Hide booking details' : 'Show booking details'}
             title={open ? 'Hide booking details' : 'Show booking details'}
           >
+            <span className="stay-booking-card__caret-label">
+              {open ? 'Hide details' : 'View details'}
+            </span>
             <ChevronDown size={20} aria-hidden="true" />
           </button>
         </div>

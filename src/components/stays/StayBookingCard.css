@@ -79,6 +79,29 @@
   gap: 4px;
 }
 
+.stay-booking-card__address {
+  display: none;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  margin: 10px 0 0;
+  color: #0e7a3a;
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.stay-booking-card__address svg {
+  flex: none;
+}
+
+.stay-booking-card__address span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .stay-booking-card__subtitle {
   margin: 4px 0 0;
   overflow: hidden;
@@ -246,6 +269,10 @@
   transform: rotate(180deg);
 }
 
+.stay-booking-card__caret-label {
+  display: none;
+}
+
 /* Smooth height reveal: 0fr → 1fr animates the real content height without
    measuring it in JS. The opening curve starts gently and lets the content
    settle; closing is slightly quicker so the card doesn't feel sluggish.
@@ -340,6 +367,151 @@
   .stay-booking-card__caret {
     width: 38px;
     height: 38px;
+  }
+}
+
+/* Desktop: Booking.com-inspired 3-column layout while keeping the existing
+   220px rounded, full-height thumbnail treatment. */
+@media (min-width: 1024px) {
+  .stay-booking-card {
+    border-color: #d9e8e0;
+    border-radius: 24px;
+    background: linear-gradient(135deg, #f3f9f6 0%, #f8fbfa 100%);
+  }
+
+  .stay-booking-card:hover {
+    border-color: #b9d8c8;
+    box-shadow: 0 10px 28px rgba(15, 23, 42, 0.07);
+  }
+
+  .stay-booking-card__summary {
+    position: relative;
+    grid-template-columns: 220px minmax(0, 1fr) 220px;
+    grid-template-areas:
+      'media header .'
+      'media meta footer';
+    grid-template-rows: auto 1fr;
+    column-gap: 24px;
+    row-gap: 10px;
+    padding: 20px;
+    align-items: start;
+  }
+
+  .stay-booking-card__media {
+    width: 100%;
+    height: 100%;
+    min-height: 190px;
+    border-radius: 16px;
+  }
+
+  .stay-booking-card__header {
+    padding-top: 2px;
+  }
+
+  .stay-booking-card__title-row {
+    display: block;
+  }
+
+  .stay-booking-card__title {
+    color: #0e7a3a;
+    font-size: clamp(22px, 2vw, 27px);
+    line-height: 1.15;
+  }
+
+  .stay-booking-card__address {
+    display: flex;
+  }
+
+  .stay-booking-card__subtitle {
+    margin-top: 12px;
+    color: #0f172a;
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.35;
+  }
+
+  .stay-booking-card__status {
+    position: absolute;
+    top: 20px;
+    right: 20px;
+    z-index: 1;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px;
+  }
+
+  .stay-booking-card__meta {
+    align-self: start;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    overflow: visible;
+    padding-left: 14px;
+    border-left: 3px solid #bfe3d0;
+    color: #475569;
+    font-size: 13px;
+    line-height: 1.35;
+    white-space: normal;
+  }
+
+  .stay-booking-card__meta-item svg {
+    color: #3f8f68;
+  }
+
+  .stay-booking-card__meta-ref {
+    flex: 0 1 auto;
+    overflow: visible;
+  }
+
+  .stay-booking-card__meta-ref span {
+    overflow: visible;
+    text-overflow: clip;
+  }
+
+  .stay-booking-card__footer {
+    flex-direction: column;
+    align-items: flex-end;
+    justify-content: flex-end;
+    gap: 10px;
+    align-self: end;
+    border-top: 0;
+    padding-top: 0;
+  }
+
+  .stay-booking-card__price {
+    font-size: 30px;
+  }
+
+  .stay-booking-card__chips {
+    justify-content: flex-end;
+  }
+
+  .stay-booking-card__caret {
+    display: inline-flex;
+    width: 100%;
+    height: auto;
+    min-height: 44px;
+    margin-left: 0;
+    padding: 10px 14px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    border-radius: 12px;
+    background: #179237;
+    color: #fff;
+    font-family: var(--font-body);
+    font-size: 14px;
+    font-weight: 700;
+  }
+
+  .stay-booking-card__caret:hover {
+    background: #137a2f;
+    color: #fff;
+  }
+
+  .stay-booking-card__caret-label {
+    display: inline;
   }
 }
 
