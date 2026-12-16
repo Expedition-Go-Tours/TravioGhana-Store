@@ -18,9 +18,11 @@ import { toPlaceWishlistItem, useOptionalWishlist } from '../context/WishlistCon
 import { trackPlaceClick, trackPlaceSaved } from '../lib/analytics'
 import { placeIcon } from '../lib/placeIcons'
 import { placeSignature } from '../data/placeSignatures'
+import { derivePlaceBadges } from '../lib/exploreBadges'
 import type { PlaceSummary, PlaceTag } from '../hooks/usePlaces'
 import './TourCard.css'
 import './PlaceCard.css'
+import './ContinueExploringCard.css'
 
 const PLACE_TAGS: Record<PlaceTag, { label: string; Icon: LucideIcon }> = {
   featured: { label: 'Featured', Icon: Sparkles },
@@ -209,6 +211,19 @@ export default function PlaceCard({ place, priority = false, section = 'places',
   const scoreLabel = score
     ? `${score.rating.toFixed(1)} out of 5${score.reviews != null ? `, ${score.reviews.toLocaleString()} reviews` : ''} on ${score.source === 'tripadvisor' ? 'Tripadvisor' : 'Travio'}`
     : null
+
+  const resultBadges =
+    variant === 'results'
+      ? derivePlaceBadges({
+          name: place.name,
+          category: place.category,
+          placeType: place.type,
+          tags: place.tags,
+          tourCount: place.tourCount,
+          region: place.region,
+          score: score?.rating ?? null,
+        })
+      : []
 
   const onNavigate = () => {
     if (swipeJustHappened.current) {
@@ -400,6 +415,23 @@ export default function PlaceCard({ place, priority = false, section = 'places',
                     {place.tourCount} {place.tourCount === 1 ? 'tour' : 'tours'}
                   </span>
                 )}
+              </div>
+            )}
+            {resultBadges.length > 0 && (
+              <div className="place-card__result-badges xp-card__badges">
+                {resultBadges.map((badge) => (
+                  <span
+                    key={badge.label}
+                    className={`xp-card__badge xp-card__badge--${badge.tone}`}
+                  >
+                    {createElement(badge.icon, {
+                      size: 10,
+                      strokeWidth: 2.3,
+                      'aria-hidden': true,
+                    })}
+                    <span>{badge.label}</span>
+                  </span>
+                ))}
               </div>
             )}
           </>

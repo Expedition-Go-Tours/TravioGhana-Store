@@ -354,6 +354,11 @@
   padding-bottom: 14px;
 }
 
+/* Mobile-only result badges, mirroring the Continue Exploring cards. */
+.place-card .place-card__result-badges {
+  display: none;
+}
+
 .place-card__facts {
   display: flex;
   flex-wrap: wrap;

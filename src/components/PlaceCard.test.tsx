@@ -98,6 +98,19 @@ describe('PlaceCard content', () => {
     expect(document.querySelector('.place-card__shot img')).toBeNull()
     expect(screen.queryByRole('button', { name: /Photo 1 of/ })).toBeNull()
   })
+
+  it('adds compact supporting badges on mobile result cards', () => {
+    render(
+      <MemoryRouter>
+        <PlaceCard place={base} variant="results" />
+      </MemoryRouter>,
+    )
+
+    const labels = Array.from(
+      document.querySelectorAll('.place-card__result-badges .xp-card__badge'),
+    ).map((badge) => badge.textContent?.trim())
+    expect(labels).toEqual(['Nature', 'National park', '2 tours'])
+  })
 })
 
 describe('PlaceCard rating', () => {

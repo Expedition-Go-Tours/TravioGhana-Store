@@ -1487,6 +1487,11 @@
     font-size: 12px;
   }
 
+  .restaurants-grid .rv-card__meta-sep,
+  .restaurants-grid .rv-card__meta-cuisine {
+    display: none;
+  }
+
   .restaurants-grid .rv-card__name {
     order: 0;
     font-size: 13px;
@@ -1499,8 +1504,26 @@
     overflow-wrap: anywhere;
   }
 
-  .restaurants-grid .rv-card__rate {
+  .restaurants-grid .rv-card .rv-card__result-badges {
+    display: flex;
     order: 1;
+    margin-top: 0;
+    gap: 4px;
+  }
+
+  .restaurants-grid .rv-card__result-badges .xp-card__badge {
+    gap: 3px;
+    padding: 2px 5px;
+    font-size: 9.5px;
+  }
+
+  .restaurants-grid .rv-card__result-badges .xp-card__badge svg {
+    width: 9px;
+    height: 9px;
+  }
+
+  .restaurants-grid .rv-card__rate {
+    order: 2;
     align-self: flex-start;
     font-size: 13px;
   }
