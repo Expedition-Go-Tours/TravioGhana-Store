@@ -24,10 +24,11 @@ import NotFoundPage from '../NotFoundPage'
 import { usePlaceDetail, type PlaceDetail, type PlaceSummary } from '../../hooks/usePlaces'
 import { useAttractionTours, mapToTourCard } from '../../hooks/useHomepageSections'
 import { useRestaurantVenues } from '../../hooks/useRestaurantVenues'
-import { useAllExpeditionTours } from '../../hooks/useExpeditionTours'
+import { useAllExpeditionTours, useNearbyTours } from '../../hooks/useExpeditionTours'
 import type { TourCardData } from '../../hooks/useExpeditionTours'
 import { recordRecentPlace } from '../../lib/placeHistory'
 import PlaceReviewsSection from '../../components/place-reviews/PlaceReviewsSection'
+import PlaceLocationMap from './PlaceLocationMap'
 import { scrollToSection } from '../../lib/scrollToTop'
 import { parsePlaceHours, placeOpenStatus, usefulNotes } from '../../lib/placeVisitInfo'
 import { toPlaceWishlistItem, useOptionalWishlist } from '../../context/WishlistContext'
@@ -62,22 +63,6 @@ function websiteLabel(url: string) {
 function hoursCaveat(status: string | null) {
   if (!status) return null
   return /^Published/i.test(status) ? null : 'Hours can change — confirm before you travel.'
-}
-
-/**
- * Keyless OpenStreetMap preview centred on the place — the same embed the
- * restaurant detail page uses, so the two verticals share one map treatment.
- * Without coordinates the page falls back to the address instead of guessing.
- */
-function mapPreviewUrl(lat: number, lng: number): string {
-  const latSpan = 0.0042
-  const lngSpan = latSpan * 1.55
-  const bbox = [lng - lngSpan, lat - latSpan, lng + lngSpan, lat + latSpan]
-    .map((value) => value.toFixed(5))
-    .join('%2C')
-  return `https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${lat.toFixed(
-    5,
-  )}%2C${lng.toFixed(5)}`
 }
 
 const SECTION_LABELS: Record<string, string> = {
@@ -412,6 +397,23 @@ export default function PlaceDetailPage() {
     if (directTours.length) return directTours.map(mapToTourCard).slice(0, 9)
     return (placeScoped?.tours ?? []).slice(0, 9)
   }, [cityPlace, directTours, place, placeScoped])
+
+  // Wider nearby tours only enrich the location map; the rail above keeps its
+  // curated "tours that include / near this place" list untouched. Use the
+  // verified city-centroid ranking (the PostGIS geo filter is empty for tours
+  // whose location_geom has not been populated yet), then keep only tours
+  // within 50 km of the place's town.
+  const placeNearbyCity = place?.town || place?.region || null
+  const { data: nearbyTours } = useNearbyTours({
+    city: placeNearbyCity,
+    radiusKm: 50,
+    limit: 12,
+    enabled: Boolean(place && placeNearbyCity),
+  })
+  const mapNearbyTours = useMemo(
+    () => (nearbyTours ?? []).filter((tour) => tour.distanceKm == null || tour.distanceKm <= 50),
+    [nearbyTours],
+  )
 
   if (isLoading) return <PlaceDetailSkeleton />
 
@@ -880,11 +882,12 @@ export default function PlaceDetailPage() {
                 <h2 id="place-location-card-title">Location</h2>
                 <div className="place-detail__map-square">
                   {place.latitude != null && place.longitude != null ? (
-                    <iframe
-                      title={`Map showing ${place.name}`}
-                      src={mapPreviewUrl(place.latitude, place.longitude)}
-                      loading="lazy"
-                      referrerPolicy="no-referrer-when-downgrade"
+                    <PlaceLocationMap
+                      placeName={place.name}
+                      latitude={place.latitude}
+                      longitude={place.longitude}
+                      railTours={includingTours}
+                      nearbyTours={mapNearbyTours}
                     />
                   ) : (
                     <div className="place-detail__map-empty">

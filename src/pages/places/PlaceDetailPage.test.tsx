@@ -62,9 +62,28 @@ vi.mock('../../components/TourCard', () => ({ default: ({ title }: { title: stri
 vi.mock('../../components/RestaurantCard', () => ({
   default: ({ venue }: { venue: { name: string } }) => <div data-testid="restaurant-card">{venue.name}</div>,
 }))
+vi.mock('./PlaceLocationMap', () => ({
+  default: ({
+    placeName,
+    railTours,
+    nearbyTours = [],
+  }: {
+    placeName: string
+    railTours: unknown[]
+    nearbyTours?: unknown[]
+  }) => (
+    <div
+      data-testid="place-location-map"
+      data-place={placeName}
+      data-rail={railTours.length}
+      data-nearby={nearbyTours.length}
+    />
+  ),
+}))
 
 let mockNearbyPlaces: unknown[] = []
 let mockNearbyRestaurants: unknown[] = []
+let mockNearbyMapTours: unknown[] = []
 vi.mock('../../hooks/usePlaces', () => ({
   usePlaceDetail: () => ({ data: mockDetail, isLoading: false, isError: false }),
   usePlacesDirectory: () => ({
@@ -116,6 +135,7 @@ vi.mock('../../lib/placeHistory', () => ({
 
 vi.mock('../../hooks/useExpeditionTours', () => ({
   useAllExpeditionTours: () => ({ data: { tours: mockPlaceScopedTours, placeScope: null } }),
+  useNearbyTours: () => ({ data: mockNearbyMapTours }),
 }))
 
 function renderPage() {
@@ -283,6 +303,21 @@ describe('PlaceDetailPage', () => {
     expect(screen.queryByText('A traveller favourite, according to Tripadvisor')).toBeNull()
     // The merged review rail is the single traveller-voice section now.
     expect(screen.getByTestId('place-reviews')).toBeInTheDocument()
+  })
+
+  it('renders the interactive location map with rail and nearby tours', () => {
+    mockDetail = detail
+    mockAttractionTours = defaultAttractionTours
+    mockNearbyMapTours = [
+      { id: 'nearby-1', title: 'Accra Walking Tour', slug: 'accra-walking', latitude: 5.55, longitude: -0.2 },
+    ]
+    renderPage()
+
+    const map = screen.getByTestId('place-location-map')
+    expect(map).toHaveAttribute('data-place', 'Kakum National Park')
+    expect(map).toHaveAttribute('data-rail', '1')
+    expect(map).toHaveAttribute('data-nearby', '1')
+    mockNearbyMapTours = []
   })
 
   it('connects the other verticals with the explore modules', () => {
