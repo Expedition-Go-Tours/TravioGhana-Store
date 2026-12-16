@@ -435,7 +435,7 @@
     flex: 1;
     min-width: 0;
     padding: 10px 12px;
-    justify-content: center;
+    justify-content: flex-start;
     gap: 6px;
   }
 
@@ -451,6 +451,7 @@
   }
 
   .places-page .cat-grid .place-card__name {
+    flex: 0 0 auto;
     order: 0;
     font-size: 13px;
     line-height: 1.35;
