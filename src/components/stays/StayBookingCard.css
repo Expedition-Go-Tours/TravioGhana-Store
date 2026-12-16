@@ -123,15 +123,24 @@
 .stay-booking-card__meta {
   grid-area: meta;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 7px;
+  gap: 4px 10px;
   min-width: 0;
   margin-top: 8px;
-  overflow: hidden;
+  overflow: visible;
   color: #64748b;
   font-family: var(--font-body);
   font-size: 13px;
   line-height: 1.25;
+  white-space: normal;
+}
+
+.stay-booking-card__meta-group {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 7px;
   white-space: nowrap;
 }
 
@@ -151,16 +160,16 @@
 }
 
 .stay-booking-card__meta-ref {
-  flex: 0 1 auto;
+  flex: none;
   min-width: 0;
-  overflow: hidden;
+  overflow: visible;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   letter-spacing: -0.01em;
 }
 
-.stay-booking-card__meta-ref span {
-  overflow: hidden;
-  text-overflow: ellipsis;
+.stay-booking-card__meta-ref > span:last-child {
+  overflow: visible;
+  text-overflow: clip;
   white-space: nowrap;
 }
 
@@ -496,12 +505,16 @@
     color: #3f8f68;
   }
 
+  .stay-booking-card__meta-group {
+    gap: 12px;
+  }
+
   .stay-booking-card__meta-ref {
-    flex: 0 1 auto;
+    flex: none;
     overflow: visible;
   }
 
-  .stay-booking-card__meta-ref span {
+  .stay-booking-card__meta-ref > span:last-child {
     overflow: visible;
     text-overflow: clip;
   }
@@ -560,9 +573,13 @@
   }
 
   .stay-booking-card__meta {
-    gap: 5px;
+    gap: 4px 7px;
     margin-top: 6px;
     font-size: 12px;
+  }
+
+  .stay-booking-card__meta-group {
+    gap: 5px;
   }
 
   .stay-booking-card__price {

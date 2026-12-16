@@ -240,17 +240,19 @@ export default function StayBookingCard({
         <div className="stay-booking-card__stay-info">
           <p className="stay-booking-card__subtitle" title={subtitle}>{subtitle}</p>
           <div className="stay-booking-card__meta">
-            <span className="stay-booking-card__meta-item" title={formatStayDateRangeCompact(booking.checkIn, booking.checkOut)}>
-              <CalendarDays size={14} aria-hidden="true" />
-              <span>{formatStayDateRangeCompact(booking.checkIn, booking.checkOut)}</span>
+            <span className="stay-booking-card__meta-group">
+              <span className="stay-booking-card__meta-item" title={formatStayDateRangeCompact(booking.checkIn, booking.checkOut)}>
+                <CalendarDays size={14} aria-hidden="true" />
+                <span>{formatStayDateRangeCompact(booking.checkIn, booking.checkOut)}</span>
+              </span>
+              <span className="stay-booking-card__meta-dot" aria-hidden="true">·</span>
+              <span className="stay-booking-card__meta-item">
+                <Users size={14} aria-hidden="true" />
+                <span>{adults + children} guest{adults + children === 1 ? '' : 's'}</span>
+              </span>
             </span>
-            <span className="stay-booking-card__meta-dot" aria-hidden="true">·</span>
-            <span className="stay-booking-card__meta-item">
-              <Users size={14} aria-hidden="true" />
-              <span>{adults + children} guest{adults + children === 1 ? '' : 's'}</span>
-            </span>
-            <span className="stay-booking-card__meta-dot" aria-hidden="true">·</span>
             <span className="stay-booking-card__meta-item stay-booking-card__meta-ref" title={booking.bookingNumber}>
+              <span className="stay-booking-card__meta-dot" aria-hidden="true">·</span>
               <Hash size={13} aria-hidden="true" />
               <span>{booking.bookingNumber}</span>
             </span>
