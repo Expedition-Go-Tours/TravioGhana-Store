@@ -49,6 +49,8 @@ export interface HomepageTour {
   category: string | null
   city: string | null
   country: string | null
+  latitude?: number | null
+  longitude?: number | null
   averageRating: number | null
   reviewCount: number
   totalBookings: number
@@ -525,6 +527,8 @@ export function mapToTourCard(t: HomepageTour): TourCardData {
     image: t.coverPhoto || t.photos?.[0] || '',
     photos: t.photos,
     source: 'expedition-go',
+    latitude: t.latitude ?? null,
+    longitude: t.longitude ?? null,
     specialOffers: t.specialOffers,
     difficulty: t.difficulty || undefined,
     languages: t.languages?.length ? t.languages : undefined,
