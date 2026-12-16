@@ -17,9 +17,10 @@
   grid-template-columns: 56px minmax(0, 1fr);
   grid-template-areas:
     'media header'
+    'media subtitle'
     'meta meta'
     'footer footer';
-  gap: 12px 14px;
+  gap: 4px 14px;
   padding: 14px;
   align-items: start;
 }
@@ -27,6 +28,7 @@
 .stay-booking-card__media {
   position: relative;
   grid-area: media;
+  align-self: start;
   width: 56px;
   height: 56px;
   overflow: hidden;
@@ -102,8 +104,13 @@
   white-space: nowrap;
 }
 
+.stay-booking-card__stay-info {
+  display: contents;
+}
+
 .stay-booking-card__subtitle {
-  margin: 4px 0 0;
+  grid-area: subtitle;
+  margin: 0;
   overflow: hidden;
   color: #64748b;
   font-family: var(--font-body);
@@ -119,6 +126,7 @@
   align-items: center;
   gap: 7px;
   min-width: 0;
+  margin-top: 8px;
   overflow: hidden;
   color: #64748b;
   font-family: var(--font-body);
@@ -167,6 +175,7 @@
   align-items: center;
   gap: 8px;
   min-width: 0;
+  margin-top: 8px;
   padding-top: 10px;
   border-top: 1px solid #eef2f6;
 }
@@ -322,11 +331,12 @@
     grid-template-columns: 220px minmax(0, 1fr);
     grid-template-areas:
       'media header'
+      'media subtitle'
       'media meta'
       'media footer';
-    gap: 10px 24px;
+    gap: 8px 24px;
     padding: 20px;
-    align-items: stretch;
+    align-items: start;
   }
 
   .stay-booking-card__media {
@@ -334,6 +344,7 @@
     height: 100%;
     min-height: 190px;
     border-radius: 16px;
+    align-self: stretch;
   }
 
   .stay-booking-card__title {
@@ -341,18 +352,20 @@
   }
 
   .stay-booking-card__subtitle {
-    margin-top: 6px;
+    margin-top: 0;
     font-size: 14px;
   }
 
   .stay-booking-card__meta {
     gap: 8px;
+    margin-top: 0;
     font-size: 14px;
-    align-self: center;
+    align-self: start;
   }
 
   .stay-booking-card__footer {
     gap: 10px;
+    margin-top: 0;
     padding-top: 14px;
     align-self: end;
   }
@@ -391,7 +404,7 @@
     grid-template-columns: 220px minmax(0, 1fr) 220px;
     grid-template-areas:
       'media header .'
-      'media meta footer';
+      'media info footer';
     grid-template-rows: auto 1fr;
     column-gap: 24px;
     row-gap: 10px;
@@ -400,13 +413,16 @@
   }
 
   .stay-booking-card__media {
+    grid-area: media;
     width: 100%;
     height: 100%;
     min-height: 190px;
     border-radius: 16px;
+    align-self: stretch;
   }
 
   .stay-booking-card__header {
+    grid-area: header;
     padding-top: 2px;
   }
 
@@ -422,10 +438,23 @@
 
   .stay-booking-card__address {
     display: flex;
+    margin-top: 10px;
+  }
+
+  .stay-booking-card__stay-info {
+    grid-area: info;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    align-self: end;
+    min-width: 0;
+    padding-left: 14px;
+    border-left: 3px solid #bfe3d0;
   }
 
   .stay-booking-card__subtitle {
-    margin-top: 12px;
+    grid-area: auto;
+    margin-top: 0;
     color: #0f172a;
     font-size: 15px;
     font-weight: 700;
@@ -445,12 +474,12 @@
   }
 
   .stay-booking-card__meta {
-    align-self: start;
+    grid-area: auto;
+    align-self: auto;
     flex-wrap: wrap;
     gap: 8px 14px;
+    margin-top: 0;
     overflow: visible;
-    padding-left: 14px;
-    border-left: 3px solid #bfe3d0;
     color: #475569;
     font-size: 14.5px;
     line-height: 1.35;
@@ -483,6 +512,7 @@
     justify-content: flex-end;
     gap: 10px;
     align-self: end;
+    margin-top: 0;
     border-top: 0;
     padding-top: 0;
   }
@@ -497,25 +527,25 @@
 
   .stay-booking-card__caret {
     display: inline-flex;
-    width: 100%;
+    width: auto;
     height: auto;
-    min-height: 44px;
+    min-height: 0;
     margin-left: 0;
-    padding: 10px 14px;
+    padding: 7px 8px;
     align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    border-radius: 12px;
-    background: #179237;
-    color: #fff;
+    justify-content: flex-end;
+    gap: 6px;
+    border-radius: 10px;
+    background: transparent;
+    color: #0e7a3a;
     font-family: var(--font-body);
     font-size: 14px;
     font-weight: 700;
   }
 
   .stay-booking-card__caret:hover {
-    background: #137a2f;
-    color: #fff;
+    background: #e9f5ee;
+    color: #0b6330;
   }
 
   .stay-booking-card__caret-label {
@@ -525,12 +555,13 @@
 
 @media (max-width: 370px) {
   .stay-booking-card__summary {
-    gap: 10px 12px;
+    gap: 4px 12px;
     padding: 12px;
   }
 
   .stay-booking-card__meta {
     gap: 5px;
+    margin-top: 6px;
     font-size: 12px;
   }
 
