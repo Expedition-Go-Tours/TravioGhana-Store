@@ -107,9 +107,59 @@
     margin-bottom: 16px;
   }
 
-  /* When the action wraps onto its own row on phones, keep it on the right. */
-  .review-rail__stats > :not(.review-rail__rating) {
-    margin-left: auto;
+  /* Keep the rating and its action on one compact line on phones: stars on
+     the left, button on the right, and a shortened count beside the stars so
+     nothing drops onto a second row with empty space underneath. */
+  .review-rail__stats--with-action {
+    flex-wrap: nowrap;
+    align-items: center;
+  }
+
+  .review-rail__stats--with-action .review-rail__rating {
+    flex: 1 1 auto;
+    min-width: 0;
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+
+  .review-rail__stats--with-action .review-rail__number {
+    font-size: 20px;
+  }
+
+  .review-rail__stats--with-action .review-rail__divider {
+    display: none;
+  }
+
+  .review-rail__stats--with-action .review-rail__text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 12px;
+  }
+
+  .review-rail__stats--with-action .review-rail__from {
+    display: none;
+  }
+
+  .review-rail__stats--with-action > :not(.review-rail__rating) {
+    margin-left: 0;
+    flex: 0 0 auto;
+  }
+
+  .review-rail__stats--with-action .prv-button {
+    min-height: 38px;
+    padding: 8px 12px;
+    font-size: 12.5px;
+    white-space: nowrap;
+  }
+}
+
+/* Small phones: keep number + stars + the button on one line without showing
+   a clipped ellipsis for the count. */
+@media (max-width: 340px) {
+  .review-rail__stats--with-action .review-rail__text {
+    display: none;
   }
 }
 
