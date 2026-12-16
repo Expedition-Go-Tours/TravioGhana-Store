@@ -1334,10 +1334,10 @@
     display: none;
   }
 
-  /* The sidebar flattens into the page flow here: its cards need the spacing
-     the desktop grid gave them. */
+  /* The sidebar flattens into the page flow here: its practical cards follow
+     the location card, before reviews and nearby rails. */
   .place-detail__aside > * {
-    order: 14;
+    order: 12;
     margin-bottom: 14px;
   }
 
