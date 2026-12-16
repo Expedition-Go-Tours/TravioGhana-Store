@@ -175,6 +175,38 @@ describe('DecemberDealsPage shareable combo links', () => {
     expect(currentComboParam()).toBe(`${capeCoast},${accraCity},${shaiHills},${OTHER}`)
   })
 
+  it('allows three hero tours alone to proceed as TravioGhana Special without opening the picker', async () => {
+    const { container } = renderPage()
+
+    fireEvent.click(screen.getByRole('button', { name: /Cape Coast & Kakum/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Accra City Tour/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Shai Hills Safari/ }))
+
+    await waitFor(() => {
+      expect(container.querySelector('.dd-summary-title')?.textContent).toBe('TravioGhana Special')
+    })
+    expect(screen.queryByPlaceholderText('Search tours by name or destination')).toBeNull()
+    expect(container.querySelector('.dd-summary-discount')).toBeNull()
+
+    const checkoutButton = screen.getByRole('button', { name: /Continue to combo checkout/i })
+    expect(checkoutButton).not.toBeDisabled()
+    expect(currentComboParam()).toBe(`${capeCoast},${accraCity},${shaiHills}`)
+  })
+
+  it('hydrates a shared 3-hero Special link as checkout-ready', async () => {
+    window.history.replaceState(null, '', `/december-deals?combo=${shaiHills},${capeCoast},${accraCity}`)
+
+    const { container } = renderPage()
+
+    await waitFor(() => {
+      expect(container.querySelectorAll('.dd-select-card.is-selected')).toHaveLength(3)
+    })
+    expect(container.querySelector('.dd-summary-title')?.textContent).toBe('TravioGhana Special')
+    expect(container.querySelector('.dd-summary-discount')).toBeNull()
+    expect(screen.getByRole('button', { name: /Continue to combo checkout/i })).not.toBeDisabled()
+    expect(currentComboParam()).toBe(`${capeCoast},${accraCity},${shaiHills}`)
+  })
+
   it('syncs the URL as a combo is built and removes it when the selection becomes incomplete', async () => {
     renderPage()
 

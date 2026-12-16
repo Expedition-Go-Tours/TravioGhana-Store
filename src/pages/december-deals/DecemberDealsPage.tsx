@@ -61,7 +61,7 @@ const FAQ_ITEMS = [
   {
     question: 'How do the combo deals work?',
     answer:
-      'Combo Deal: pick any 2 hero tours and book them together at their December Sale prices. TravioGhana Special: pick any 3 hero tours and add any other tour of your choice — get 1.5% off that fourth tour. TravioGhana Super Sale: book all 4 hero tours at December Sale prices and unlock a one-time 3% reward on your next other tour, booked while signed in with the same email, valid until 10 January 2027.',
+      'Combo Deal: pick any 2 hero tours and book them together at their December Sale prices. TravioGhana Special: pick any 3 hero tours and book them at their December Sale prices — optionally add any other tour of your choice to get 1.5% off that fourth tour. TravioGhana Super Sale: book all 4 hero tours at December Sale prices and unlock a one-time 3% reward on your next other tour, booked while signed in with the same email, valid until 10 January 2027.',
   },
   {
     question: 'Can I pick different dates for each tour in a combo?',
@@ -143,7 +143,11 @@ interface SelectedEntry {
 function tierBadgeLabel(classification: ComboClassification): string {
   if (!classification.ok || !classification.tier) return ''
   if (classification.tier.key === 'COMBO') return 'No extra discount — December Sale prices'
-  if (classification.tier.key === 'SPECIAL') return '1.5% off your chosen fourth tour'
+  if (classification.tier.key === 'SPECIAL') {
+    return classification.extraTourId
+      ? '1.5% off your chosen fourth tour'
+      : 'December Sale prices — add an optional fourth tour for 1.5% off it'
+  }
   return 'Unlocks 3% off your next other tour with the same email'
 }
 
@@ -285,10 +289,8 @@ export default function DecemberDealsPage() {
     setSelectedHeroIds(next)
     if (next.length !== 3) {
       setExtraTourId(null)
-      setPickerOpen(false)
-    } else if (!extraTourId) {
-      setPickerOpen(true)
     }
+    setPickerOpen(false)
   }
 
   const pickExtraTour = (id: string) => {
@@ -311,7 +313,7 @@ export default function DecemberDealsPage() {
     } else if (tierKey === 'SPECIAL') {
       setSelectedHeroIds(ids.slice(0, 3))
       setExtraTourId(null)
-      setPickerOpen(true)
+      setPickerOpen(false)
     } else {
       setSelectedHeroIds(ids.slice(0, 4))
       setExtraTourId(null)
@@ -567,9 +569,9 @@ export default function DecemberDealsPage() {
               <p className="dd-eyebrow dd-eyebrow-gold">Combo Deals</p>
               <h2 className="dd-section-title">The more you explore, the more you save.</h2>
               <p className="dd-section-lead">
-                Mix and match the four hero tours. Special’s 1.5% stacks on top of the chosen
-                tour’s existing December Sale price, and Super Sale unlocks 3% off your next other
-                tour with the same email.
+                Mix and match the four hero tours. Special lets you book any 3 hero tours — add an
+                optional fourth tour and its 1.5% stacks on top of that tour’s existing December
+                Sale price — and Super Sale unlocks 3% off your next other tour with the same email.
               </p>
             </div>
 
@@ -580,13 +582,16 @@ export default function DecemberDealsPage() {
                 const valueLabel = tier.key === 'COMBO'
                   ? 'No extra discount'
                   : tier.key === 'SPECIAL'
-                    ? `${tier.discountPct}% off your 4th tour`
+                    ? `${tier.discountPct}% off optional 4th tour`
                     : `${tier.nextTourDiscountPct ?? 3}% off next tour`
                 const composition = tier.key === 'COMBO'
                   ? 'Any 2 hero tours'
                   : tier.key === 'SPECIAL'
-                    ? 'Any 3 hero tours + any tour of your choice'
+                    ? 'Any 3 hero tours + optional 4th tour'
                     : 'All 4 hero tours'
+                const description = tier.key === 'SPECIAL'
+                  ? 'Pick any 3 hero tours and book them at their December Sale prices — optionally add any other tour of your choice for 1.5% off that fourth tour.'
+                  : tier.description
                 return (
                   <article className={`dd-tier-card${active ? ' is-active' : ''}`} key={tier.key}>
                     <div className="dd-tier-top">
@@ -595,7 +600,7 @@ export default function DecemberDealsPage() {
                     </div>
                     <h3 className="dd-tier-name">{tier.name}</h3>
                     <p className="dd-tier-composition">{composition}</p>
-                    <p className="dd-tier-desc">{tier.description}</p>
+                    <p className="dd-tier-desc">{description}</p>
                     <button type="button" className="dd-tier-cta" onClick={() => applyTierPreset(tier.key)}>
                       Build this combo
                       <ArrowRight size={15} aria-hidden="true" />
@@ -611,8 +616,9 @@ export default function DecemberDealsPage() {
                 <p className="dd-eyebrow dd-eyebrow-gold">Build your combo</p>
                 <h3 className="dd-builder-title">Choose your hero experiences</h3>
                 <p className="dd-builder-sub">
-                  Select 2 hero tours for the Combo Deal, 3 plus any other tour for TravioGhana
-                  Special, or all 4 to unlock TravioGhana Super Sale’s next-tour 3% reward.
+                  Select 2 hero tours for the Combo Deal, 3 for TravioGhana Special (with an optional
+                  fourth tour for 1.5% off it), or all 4 to unlock TravioGhana Super Sale’s next-tour
+                  3% reward.
                 </p>
               </div>
 
@@ -660,12 +666,14 @@ export default function DecemberDealsPage() {
                       <div className="dd-extra-head">
                         <div>
                           <p className="dd-extra-title">
-                            Add your fourth tour for <strong>TravioGhana Special</strong>
+                            Your <strong>TravioGhana Special</strong> is ready — add an optional
+                            fourth tour for 1.5% off
                           </p>
                           <p className="dd-extra-sub">
-                            Choose any other tour from our catalogue — you’ll get 1.5% off that
-                            fourth tour on top of its current offers. Or add the fourth hero tour
-                            above to unlock TravioGhana Super Sale.
+                            You can continue to checkout with just your 3 hero tours at December
+                            Sale prices. Or choose any other tour from our catalogue and get 1.5%
+                            off that fourth tour on top of its current offers. Add the fourth hero
+                            tour above instead to unlock TravioGhana Super Sale.
                           </p>
                         </div>
                       </div>
@@ -698,7 +706,7 @@ export default function DecemberDealsPage() {
                             aria-controls="dd-tour-picker"
                           >
                             <Search size={16} aria-hidden="true" />
-                            {pickerOpen ? 'Close tour picker' : 'Choose your fourth tour'}
+                            {pickerOpen ? 'Close tour picker' : 'Choose an optional fourth tour'}
                           </button>
                           <AnimatePresence initial={false}>
                             {pickerOpen && (
@@ -778,8 +786,9 @@ export default function DecemberDealsPage() {
 
                   {selectedHeroIds.length === 3 && !extraTourId && (
                     <p className="dd-builder-hint">
-                      Add any fourth tour of your choice to unlock TravioGhana Special — or select
-                      the fourth hero tour above to unlock TravioGhana Super Sale.
+                      Your TravioGhana Special is ready to checkout with these 3 tours. Optionally
+                      add a fourth tour above for 1.5% off it, or select the fourth hero tour to
+                      unlock TravioGhana Super Sale.
                     </p>
                   )}
                 </div>
@@ -898,9 +907,9 @@ export default function DecemberDealsPage() {
               <span className="dd-step-num">01</span>
               <h3>Pick your hero tours</h3>
               <p>
-                Choose any two for the Combo Deal, three plus a fourth tour of your choice for
-                TravioGhana Special, or all four to unlock TravioGhana Super Sale’s next-tour 3%
-                reward.
+                Choose any two for the Combo Deal, three for TravioGhana Special (with an optional
+                fourth tour for 1.5% off it), or all four to unlock TravioGhana Super Sale’s
+                next-tour 3% reward.
               </p>
             </li>
             <li className="dd-step">

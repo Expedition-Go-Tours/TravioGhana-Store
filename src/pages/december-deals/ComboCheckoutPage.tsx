@@ -319,7 +319,7 @@ function ComboCheckoutBuilder({ config }: { config: DecemberDealsConfig }) {
     return (
       <CheckoutMessage
         title="This combo needs a little adjusting"
-        body={classification.reason || 'Choose 2 hero tours for the Combo Deal, 3 hero tours plus any other tour for TravioGhana Special, or all 4 hero tours to unlock TravioGhana Super Sale’s next-tour 3% reward.'}
+        body={classification.reason || 'Choose 2 hero tours for the Combo Deal, 3 hero tours for TravioGhana Special (with an optional 4th tour for 1.5% off it), or all 4 hero tours to unlock TravioGhana Super Sale’s next-tour 3% reward.'}
         backTo="/december-deals"
         backLabel="Build your combo"
       />

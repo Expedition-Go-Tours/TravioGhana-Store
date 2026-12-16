@@ -561,20 +561,23 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) 380px;
   gap: 24px;
-  align-items: stretch;
+  /* The summary can grow taller than the cards; never stretch the cards or
+     the totals sidebar to match each other's row height. */
+  align-items: start;
 }
 
 .dd-builder-main {
   min-width: 0;
   display: flex;
   flex-direction: column;
+  align-self: start;
 }
 
 .dd-hero-select-grid {
-  flex: 1 1 auto;
+  flex: 0 0 auto;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-auto-rows: 1fr;
+  grid-auto-rows: auto;
   gap: 16px;
 }
 
@@ -583,7 +586,9 @@
   display: flex;
   align-items: stretch;
   gap: 14px;
+  height: auto;
   min-height: 132px;
+  max-height: 160px;
   padding: 10px;
   border-radius: 18px;
   border: 1px solid rgba(255, 255, 255, 0.14);
@@ -609,8 +614,8 @@
   position: relative;
   flex: 0 0 124px;
   width: 124px;
-  align-self: stretch;
-  min-height: 104px;
+  align-self: center;
+  height: 104px;
   border-radius: 13px;
   overflow: hidden;
   background: #15583f;
@@ -971,7 +976,7 @@
   position: sticky;
   top: 88px;
   align-self: start;
-  padding: 22px;
+  padding: 20px;
   border-radius: 20px;
   background: #f7f8f5;
   color: var(--dd-ink);
@@ -979,7 +984,7 @@
 }
 
 .dd-summary-top {
-  padding-bottom: 14px;
+  padding-bottom: 12px;
   border-bottom: 1px solid #e1e8e2;
 }
 
@@ -1010,11 +1015,11 @@
 
 .dd-summary-items {
   list-style: none;
-  margin: 12px 0 0;
+  margin: 10px 0 0;
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
 }
 
 .dd-summary-item {
@@ -1028,6 +1033,7 @@
 .dd-summary-item-name {
   min-width: 0;
   color: var(--dd-ink);
+  overflow-wrap: anywhere;
 }
 
 .dd-summary-item-name em {
@@ -1052,12 +1058,12 @@
 }
 
 .dd-summary-totals {
-  margin: 14px 0 0;
-  padding-top: 12px;
+  margin: 10px 0 0;
+  padding-top: 10px;
   border-top: 1px solid #e1e8e2;
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 5px;
 }
 
 .dd-summary-totals > div {
@@ -1103,7 +1109,7 @@
 }
 
 .dd-summary-cta {
-  margin-top: 16px;
+  margin-top: 12px;
   width: 100%;
 }
 
@@ -1111,15 +1117,15 @@
   display: flex;
   align-items: flex-start;
   gap: 7px;
-  margin: 12px 0 0;
-  padding: 10px 11px;
+  margin: 10px 0 0;
+  padding: 9px 10px;
   border-radius: 12px;
   border: 1px solid rgba(21, 122, 68, 0.22);
   background: rgba(21, 122, 68, 0.08);
   color: var(--dd-deep);
-  font-size: 0.76rem;
+  font-size: 0.74rem;
   font-weight: 600;
-  line-height: 1.5;
+  line-height: 1.45;
 }
 
 .dd-summary-unlock svg {
@@ -1135,7 +1141,7 @@
 }
 
 .dd-summary-share {
-  margin-top: 10px;
+  margin-top: 8px;
   width: 100%;
   min-height: 42px;
   padding: 0 16px;
@@ -1171,9 +1177,9 @@
 }
 
 .dd-summary-note {
-  margin: 12px 0 0;
+  margin: 10px 0 0;
   font-size: 0.72rem;
-  line-height: 1.5;
+  line-height: 1.45;
   color: var(--dd-muted);
 }
 

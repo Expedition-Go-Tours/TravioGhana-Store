@@ -90,8 +90,23 @@ describe('December Deals combo rules', () => {
     expect(Object.values(discount.shares).every((value) => value === 0)).toBe(true)
   })
 
-  it('rejects three heroes alone, duplicates and unknown mixes', () => {
-    expect(classifyComboSelection([capeCoast, accraCity, shaiHills]).ok).toBe(false)
+  it('classifies three heroes alone as TravioGhana Special with no extra discount', () => {
+    const result = classifyComboSelection([capeCoast, accraCity, shaiHills])
+    expect(result.ok).toBe(true)
+    expect(result.tier?.key).toBe('SPECIAL')
+    expect(result.tier?.name).toBe('TravioGhana Special')
+    expect(result.extraTourId).toBeUndefined()
+
+    const discount = computeComboDiscountPreview(result, [
+      { tourId: capeCoast, afterOfferTotal: 74.7 },
+      { tourId: accraCity, afterOfferTotal: 25.2 },
+      { tourId: shaiHills, afterOfferTotal: 64.8 },
+    ])
+    expect(discount.discount).toBe(0)
+    expect(Object.values(discount.shares).every((value) => value === 0)).toBe(true)
+  })
+
+  it('rejects duplicates and unknown mixes', () => {
     expect(classifyComboSelection([capeCoast, capeCoast]).ok).toBe(false)
     expect(classifyComboSelection([capeCoast, accraCity, OTHER]).ok).toBe(false)
   })
@@ -159,6 +174,12 @@ describe('December Deals combo rules', () => {
     expect(special?.extraTourId).toBe(OTHER)
     expect(special?.tourIds).toEqual([capeCoast, accraCity, botiFalls, OTHER])
 
+    const threeHeroes = parseComboSelection(`${shaiHills},${capeCoast},${accraCity}`)
+    expect(threeHeroes?.classification.tier?.key).toBe('SPECIAL')
+    expect(threeHeroes?.heroTourIds).toEqual([capeCoast, accraCity, shaiHills])
+    expect(threeHeroes?.extraTourId).toBeNull()
+    expect(threeHeroes?.tourIds).toEqual([capeCoast, accraCity, shaiHills])
+
     const superSale = parseComboSelection(HERO_TOUR_IDS.join(','))
     expect(superSale?.classification.tier?.key).toBe('SUPER_SALE')
     expect(superSale?.heroTourIds).toEqual([...HERO_TOUR_IDS])
@@ -171,7 +192,7 @@ describe('December Deals combo rules', () => {
     expect(parseComboSelection(null)).toBeNull()
     expect(parseComboSelection('')).toBeNull()
     expect(parseComboSelection(`${capeCoast},${capeCoast}`)).toBeNull()
-    expect(parseComboSelection(`${capeCoast},${accraCity},${shaiHills}`)).toBeNull()
+    expect(parseComboSelection(`${capeCoast},${accraCity},${shaiHills}`)?.classification.tier?.key).toBe('SPECIAL')
     expect(parseComboSelection(`${capeCoast},${accraCity},${OTHER}`)).toBeNull()
     expect(parseComboSelection(`${capeCoast},does-not-exist`)).toBeNull()
   })

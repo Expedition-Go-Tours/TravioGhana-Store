@@ -68,7 +68,7 @@ export const DEFAULT_TIERS: ComboTier[] = [
   {
     key: 'SPECIAL',
     name: 'TravioGhana Special',
-    description: 'Pick any 3 hero tours and add any other tour of your choice — get 1.5% off that fourth tour.',
+    description: 'Pick any 3 hero tours and book them at their December Sale prices — optionally add any other tour of your choice for 1.5% off that fourth tour.',
     heroCount: 3,
     extraCount: 1,
     discountPct: 1.5,
@@ -174,17 +174,15 @@ export function classifyComboSelection(
   if (heroIds.length === 4 && extraIds.length === 0) {
     return { ok: true, tier: tierFor('SUPER_SALE') }
   }
-  if (heroIds.length === 3 && extraIds.length === 1) {
-    return { ok: true, tier: tierFor('SPECIAL'), extraTourId: extraIds[0] }
+  if (heroIds.length === 3 && extraIds.length <= 1) {
+    return {
+      ok: true,
+      tier: tierFor('SPECIAL'),
+      ...(extraIds.length === 1 ? { extraTourId: extraIds[0] } : {}),
+    }
   }
   if (heroIds.length === 2 && extraIds.length === 0) {
     return { ok: true, tier: tierFor('COMBO') }
-  }
-  if (heroIds.length === 3 && extraIds.length === 0) {
-    return {
-      ok: false,
-      reason: 'Add a fourth tour of your choice for TravioGhana Special (1.5% off that tour), or add the fourth hero tour to unlock TravioGhana Super Sale (3% off your next other tour).',
-    }
   }
   return { ok: false, reason: 'This selection is not one of the December combo deals.' }
 }
