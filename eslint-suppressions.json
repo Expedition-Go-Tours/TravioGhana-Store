@@ -13,13 +13,5 @@
     "react-hooks/refs": {
       "count": 1
     }
-  },
-  "src/pages/places/PlacesPage.tsx": {
-    "react-hooks/refs": {
-      "count": 1
-    },
-    "react-hooks/set-state-in-effect": {
-      "count": 1
-    }
   }
 }
