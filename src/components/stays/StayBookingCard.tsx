@@ -16,6 +16,7 @@ import {
   Phone,
   ShieldCheck,
   Star,
+  User,
   Users,
   XCircle,
 } from 'lucide-react'
@@ -342,16 +343,16 @@ export default function StayBookingCard({
                 </dl>
               </section>
 
-              <section className="rounded-2xl border border-slate-200 bg-white p-4">
+              <section className="rounded-2xl border border-slate-200 bg-white p-5">
                 <SectionHeading icon={Users}>Guest details</SectionHeading>
-                <dl className="mt-3 grid grid-cols-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
+                <dl className="mt-4 grid grid-cols-1 gap-x-8 gap-y-5 text-[15px] sm:grid-cols-2">
                   <div className="min-w-0">
-                    <dt className="text-xs text-slate-400">Full name</dt>
-                    <dd className="mt-1 break-words font-medium text-slate-900">{guestFullName}</dd>
+                    <DetailLabel icon={User}>Full name</DetailLabel>
+                    <dd className="mt-2 break-words font-semibold text-slate-900">{guestFullName}</dd>
                   </div>
                   <div className="min-w-0">
                     <DetailLabel icon={Mail}>Email</DetailLabel>
-                    <dd className="mt-1 break-all font-medium text-slate-900">
+                    <dd className="mt-2 break-all font-semibold text-slate-900">
                       {booking.guestEmail ? (
                         <a href={`mailto:${booking.guestEmail}`} className="hover:text-emerald-700 hover:underline">
                           {booking.guestEmail}
@@ -363,7 +364,7 @@ export default function StayBookingCard({
                   </div>
                   <div className="min-w-0">
                     <DetailLabel icon={Phone}>Phone</DetailLabel>
-                    <dd className="mt-1 break-all font-medium text-slate-900">
+                    <dd className="mt-2 break-all font-semibold text-slate-900">
                       {booking.guestPhone ? (
                         <a
                           href={`tel:${booking.guestPhone.replace(/[^\d+]/g, '')}`}
@@ -378,7 +379,7 @@ export default function StayBookingCard({
                   </div>
                   <div className="min-w-0">
                     <DetailLabel icon={Hash}>Booking reference</DetailLabel>
-                    <dd className="mt-1 break-all font-mono text-base font-bold tracking-tight text-slate-900">
+                    <dd className="mt-2 break-all font-mono text-base font-bold tracking-tight text-slate-900">
                       {booking.bookingNumber}
                     </dd>
                   </div>

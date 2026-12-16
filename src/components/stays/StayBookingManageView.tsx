@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
-  ArrowLeft, BedDouble, CalendarDays, CheckCircle2, Clock3, Copy, Loader2, Mail, MapPin, MessageCircle, Phone, Star, Users, XCircle,
+  ArrowLeft, BedDouble, CalendarDays, CheckCircle2, Clock3, Copy, Hash, Loader2, Mail, MapPin, MessageCircle, Phone, Star, User, Users, XCircle,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import type { ApiStayBooking } from '../../lib/staysApi'
@@ -214,16 +214,20 @@ export default function StayBookingManageView({ booking, onRefresh, banner }: St
               </div>
             </div>
 
-            <div className="rounded-2xl border border-slate-200 p-4">
+            <div className="rounded-2xl border border-slate-200 p-5">
               <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Guest details</p>
-              <dl className="mt-2 grid gap-3 text-sm sm:grid-cols-2">
+              <dl className="mt-4 grid gap-x-8 gap-y-5 text-[15px] sm:grid-cols-2">
                 <div className="min-w-0">
-                  <dt className="text-xs text-slate-500">Full name</dt>
-                  <dd className="mt-0.5 break-words font-medium text-slate-900">{guestFullName}</dd>
+                  <dt className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+                    <User size={13} className="shrink-0" aria-hidden="true" /> Full name
+                  </dt>
+                  <dd className="mt-2 break-words font-semibold text-slate-900">{guestFullName}</dd>
                 </div>
                 <div className="min-w-0">
-                  <dt className="flex items-center gap-1.5 text-xs text-slate-500"><Mail size={12} /> Email</dt>
-                  <dd className="mt-0.5 break-all font-medium text-slate-900">
+                  <dt className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+                    <Mail size={13} className="shrink-0" aria-hidden="true" /> Email
+                  </dt>
+                  <dd className="mt-2 break-all font-semibold text-slate-900">
                     {booking.guestEmail ? (
                       <a href={`mailto:${booking.guestEmail}`} className="hover:text-emerald-700 hover:underline">
                         {booking.guestEmail}
@@ -234,8 +238,10 @@ export default function StayBookingManageView({ booking, onRefresh, banner }: St
                   </dd>
                 </div>
                 <div className="min-w-0">
-                  <dt className="flex items-center gap-1.5 text-xs text-slate-500"><Phone size={12} /> Phone</dt>
-                  <dd className="mt-0.5 break-all font-medium text-slate-900">
+                  <dt className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+                    <Phone size={13} className="shrink-0" aria-hidden="true" /> Phone
+                  </dt>
+                  <dd className="mt-2 break-all font-semibold text-slate-900">
                     {booking.guestPhone ? (
                       <a
                         href={`tel:${booking.guestPhone.replace(/[^\d+]/g, '')}`}
@@ -249,8 +255,12 @@ export default function StayBookingManageView({ booking, onRefresh, banner }: St
                   </dd>
                 </div>
                 <div className="min-w-0">
-                  <dt className="text-xs text-slate-500">Booking reference</dt>
-                  <dd className="mt-0.5 break-all font-medium text-slate-900">{booking.bookingNumber}</dd>
+                  <dt className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+                    <Hash size={13} className="shrink-0" aria-hidden="true" /> Booking reference
+                  </dt>
+                  <dd className="mt-2 break-all font-mono text-base font-bold tracking-tight text-slate-900">
+                    {booking.bookingNumber}
+                  </dd>
                 </div>
               </dl>
             </div>
