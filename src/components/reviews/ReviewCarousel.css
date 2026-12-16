@@ -108,8 +108,7 @@
   }
 
   /* Keep the rating and its action on one compact line on phones: stars on
-     the left, button on the right, and a shortened count beside the stars so
-     nothing drops onto a second row with empty space underneath. */
+     the left, button on the right, with the full count beside the stars. */
   .review-rail__stats--with-action {
     flex-wrap: nowrap;
     align-items: center;
@@ -118,8 +117,9 @@
   .review-rail__stats--with-action .review-rail__rating {
     flex: 1 1 auto;
     min-width: 0;
-    flex-wrap: nowrap;
-    gap: 6px;
+    flex-wrap: wrap;
+    column-gap: 4px;
+    row-gap: 2px;
   }
 
   .review-rail__stats--with-action .review-rail__number {
@@ -138,10 +138,6 @@
     font-size: 12px;
   }
 
-  .review-rail__stats--with-action .review-rail__from {
-    display: none;
-  }
-
   .review-rail__stats--with-action > :not(.review-rail__rating) {
     margin-left: 0;
     flex: 0 0 auto;
@@ -155,11 +151,28 @@
   }
 }
 
-/* Small phones: keep number + stars + the button on one line without showing
-   a clipped ellipsis for the count. */
-@media (max-width: 340px) {
+/* Compact phone widths: tighten the gaps and button so the full count still
+   sits beside the stars instead of dropping to a separate row. */
+@media (max-width: 380px) {
+  .review-rail__stats--with-action {
+    gap: 6px;
+  }
+
+  .review-rail__stats--with-action .review-rail__rating {
+    column-gap: 2px;
+  }
+
+  .review-rail__stats--with-action .review-rail__number {
+    font-size: 17px;
+  }
+
   .review-rail__stats--with-action .review-rail__text {
-    display: none;
+    font-size: 11px;
+  }
+
+  .review-rail__stats--with-action .prv-button {
+    padding: 7px 7px;
+    font-size: 12px;
   }
 }
 
