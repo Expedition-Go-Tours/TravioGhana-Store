@@ -120,7 +120,12 @@ export type GalleryPage =
 export function buildMobilePages(count: number): GalleryPage[] {
   if (count <= 0) return []
   if (count === 1) return [{ kind: 'single', indexes: [0] }]
-  if (count === 2) return [{ kind: 'twoUp', indexes: [0, 1] }]
+  if (count === 2) {
+    return [
+      { kind: 'single', indexes: [0] },
+      { kind: 'single', indexes: [1] },
+    ]
+  }
 
   const pages: GalleryPage[] = [{ kind: 'hero', indexes: [0, 1, 2] }]
   let index = 3
@@ -135,7 +140,8 @@ export function buildMobilePages(count: number): GalleryPage[] {
     pages.push({ kind: 'stacked', indexes: [index, index + 1, index + 2] })
     index += 3
   } else if (rest === 2) {
-    pages.push({ kind: 'twoUp', indexes: [index, index + 1] })
+    pages.push({ kind: 'single', indexes: [index] })
+    pages.push({ kind: 'single', indexes: [index + 1] })
     index += 2
   } else if (rest === 1) {
     pages.push({ kind: 'single', indexes: [index] })

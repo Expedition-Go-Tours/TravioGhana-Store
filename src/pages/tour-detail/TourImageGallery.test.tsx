@@ -168,8 +168,10 @@ describe('TourImageGallery — desktop mosaic', () => {
       expect(column.style.flexGrow).toBe('1')
       expect(column.style.flexBasis).toBe('0%')
     }
-    expect(screen.getByTestId('tour-gallery-page-0').getAttribute('data-page')).toBe('twoUp')
-    expect(screen.getByTestId('tour-gallery-mobile').className).toContain(
+    // Phones show the two photos as separate full pages, not a split tile.
+    expect(screen.getByTestId('tour-gallery-page-0').getAttribute('data-page')).toBe('single')
+    expect(screen.getByTestId('tour-gallery-page-1').getAttribute('data-page')).toBe('single')
+    expect(screen.getByTestId('tour-gallery-mobile').className).not.toContain(
       'tour-gallery-mobile--single',
     )
   })
@@ -234,13 +236,14 @@ describe('buildMobilePages', () => {
 
   it('stops when the photos run out instead of repeating one to pad the count', () => {
     expect(buildMobilePages(1).map((page) => page.kind)).toEqual(['single'])
-    expect(buildMobilePages(2).map((page) => page.kind)).toEqual(['twoUp'])
+    expect(buildMobilePages(2).map((page) => page.kind)).toEqual(['single', 'single'])
     expect(buildMobilePages(3).map((page) => page.kind)).toEqual(['hero'])
     expect(buildMobilePages(4).map((page) => page.kind)).toEqual(['hero', 'single', 'viewAll'])
     expect(buildMobilePages(6).map((page) => page.kind)).toEqual([
       'hero',
       'single',
-      'twoUp',
+      'single',
+      'single',
       'viewAll',
     ])
     expect(buildMobilePages(7).map((page) => page.kind)).toEqual([
