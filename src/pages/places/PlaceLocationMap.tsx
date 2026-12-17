@@ -13,6 +13,7 @@ import { tourPath } from '../../lib/tourPath'
 import './PlaceLocationMap.css'
 
 const MAX_PINNED_TOURS = 12
+const MAX_PINNED_PLACES = 8
 const GROUP_DECIMALS = 2
 const POPUP_CLOSE_DELAY = 180
 const POPUP_WIDTH = 232
@@ -49,6 +50,25 @@ export interface PlaceMapPinGroup {
   priceLabel: string
 }
 
+export interface MapPlace {
+  name: string
+  slug?: string | null
+  lat?: number | null
+  lng?: number | null
+  type?: string | null
+  category?: string | null
+  city?: string | null
+  region?: string | null
+  image?: string | null
+}
+
+export interface PlaceMapPlace extends MapPlace {
+  slug: string
+  lat: number
+  lng: number
+  metaLabel: string
+}
+
 interface PlaceLocationMapProps {
   /** Whether the map is anchored on a place or a restaurant. Defaults to place. */
   entityKind?: LocationEntityKind
@@ -59,10 +79,41 @@ interface PlaceLocationMapProps {
   railTours: TourCardData[]
   /** Wider nearby tours used to enrich the map without duplicating rail pins. */
   nearbyTours?: TourCardData[]
+  /** Nearby places shown as place-coloured pins (restaurant detail map). */
+  nearbyPlaces?: MapPlace[]
 }
 
 function finiteCoord(value: number | null | undefined): value is number {
   return typeof value === 'number' && Number.isFinite(value)
+}
+
+/**
+ * Keep only nearby places that can actually be placed and opened on the map:
+ * a slug plus finite coordinates, deduped and capped so the tile stays legible.
+ */
+export function nearbyPlacesForMap(places: MapPlace[] = []): PlaceMapPlace[] {
+  const seen = new Set<string>()
+  const normalized: PlaceMapPlace[] = []
+  for (const place of places) {
+    const slug = String(place?.slug || '').trim()
+    if (
+      !place ||
+      !slug ||
+      seen.has(slug) ||
+      !finiteCoord(place.lat) ||
+      !finiteCoord(place.lng)
+    ) {
+      continue
+    }
+    seen.add(slug)
+    const metaLabel = [place.type || place.category, place.city || place.region]
+      .map((part) => String(part || '').trim())
+      .filter(Boolean)
+      .join(' · ')
+    normalized.push({ ...place, slug, lat: place.lat, lng: place.lng, metaLabel })
+    if (normalized.length >= MAX_PINNED_PLACES) break
+  }
+  return normalized
 }
 
 function numericPrice(tour: TourCardData): number | null {
@@ -277,7 +328,7 @@ function isTouchOnly(): boolean {
   )
 }
 
-function handleTourLinkClick(
+function handleMapLinkClick(
   event: MouseEvent,
   path: string,
   onNavigate: (path: string) => void,
@@ -345,7 +396,48 @@ function createTourMarkerElement(
       handlers.onPreview(element)
       return
     }
-    handleTourLinkClick(event, path, onNavigate)
+    handleMapLinkClick(event, path, onNavigate)
+  })
+  return element
+}
+
+function createNearbyPlaceMarkerElement(
+  place: PlaceMapPlace,
+  onNavigate: (path: string) => void,
+  handlers: MarkerPreviewHandlers,
+): HTMLAnchorElement {
+  const path = `/places/${place.slug}`
+  const element = document.createElement('a')
+  element.className = 'maplibregl-marker pl-map-pin pl-map-pin--nearby-place'
+  element.href = path
+  element.title = [place.name, place.metaLabel].filter(Boolean).join(' — ')
+  element.setAttribute(
+    'aria-label',
+    [place.name, place.metaLabel].filter(Boolean).join(', '),
+  )
+  element.setAttribute('aria-expanded', 'false')
+  bindPreviewEvents(element, handlers)
+  appendStem(element, PIN_COLORS.place)
+  element.addEventListener('click', (event) => {
+    if (
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey ||
+      event.button !== 0
+    ) {
+      return
+    }
+    // Touch devices have no hover: first tap reveals the place preview,
+    // a second tap opens the place detail page.
+    if (isTouchOnly() && element.dataset.previewing !== 'true') {
+      event.preventDefault()
+      event.stopPropagation()
+      element.dataset.previewing = 'true'
+      handlers.onPreview(element)
+      return
+    }
+    handleMapLinkClick(event, path, onNavigate)
   })
   return element
 }
@@ -382,9 +474,9 @@ function createThumbPlaceholder(): HTMLSpanElement {
   return placeholder
 }
 
-function createTourThumb(tour: PlaceMapTour): HTMLElement {
-  if (!tour.image) return createThumbPlaceholder()
-  const source = transformImage(tour.image, {
+function createThumb(imageUrl: string | null | undefined): HTMLElement {
+  if (!imageUrl) return createThumbPlaceholder()
+  const source = transformImage(imageUrl, {
     width: 112,
     height: 112,
     crop: 'fill',
@@ -392,7 +484,7 @@ function createTourThumb(tour: PlaceMapTour): HTMLElement {
     quality: 'auto:good',
     format: 'auto',
   })
-  const src = source || tour.image
+  const src = source || imageUrl
   if (!src) return createThumbPlaceholder()
 
   const image = document.createElement('img')
@@ -419,7 +511,7 @@ function createTourPopupItem(
   const link = document.createElement('a')
   link.className = 'pl-map-popup__item'
   link.href = path
-  link.append(createTourThumb(tour))
+  link.append(createThumb(tour.image))
   const copy = document.createElement('span')
   copy.className = 'pl-map-popup__copy'
   const title = document.createElement('strong')
@@ -433,8 +525,40 @@ function createTourPopupItem(
   meta.textContent = [priceLabelFor(tour), ratingLabel].filter(Boolean).join(' · ')
   copy.append(title, meta)
   link.append(copy)
-  link.addEventListener('click', (event) => handleTourLinkClick(event, path, onNavigate))
+  link.addEventListener('click', (event) => handleMapLinkClick(event, path, onNavigate))
   return link
+}
+
+function createPlacePopupItem(
+  place: PlaceMapPlace,
+  onNavigate: (path: string) => void,
+): HTMLAnchorElement {
+  const path = `/places/${place.slug}`
+  const link = document.createElement('a')
+  link.className = 'pl-map-popup__item pl-map-popup__item--place'
+  link.href = path
+  link.append(createThumb(place.image))
+  const copy = document.createElement('span')
+  copy.className = 'pl-map-popup__copy'
+  const title = document.createElement('strong')
+  title.textContent = place.name
+  const meta = document.createElement('span')
+  meta.className = 'pl-map-popup__meta'
+  meta.textContent = place.metaLabel || 'Place'
+  copy.append(title, meta)
+  link.append(copy)
+  link.addEventListener('click', (event) => handleMapLinkClick(event, path, onNavigate))
+  return link
+}
+
+function createPlacePreviewContent(
+  place: PlaceMapPlace,
+  onNavigate: (path: string) => void,
+): HTMLElement {
+  const root = document.createElement('div')
+  root.className = 'pl-map-popup pl-map-popup--single'
+  root.append(createPlacePopupItem(place, onNavigate))
+  return root
 }
 
 function createClusterPopupContent(
@@ -476,6 +600,7 @@ export default function PlaceLocationMap({
   longitude,
   railTours,
   nearbyTours = [],
+  nearbyPlaces = [],
 }: PlaceLocationMapProps) {
   const navigate = useNavigate()
   const rootRef = useRef<HTMLDivElement | null>(null)
@@ -493,7 +618,12 @@ export default function PlaceLocationMap({
     () => groupToursByLocation(combinePlaceMapTours(railTours, nearbyTours)),
     [railTours, nearbyTours],
   )
+  const pinPlaces = useMemo(
+    () => nearbyPlacesForMap(nearbyPlaces),
+    [nearbyPlaces],
+  )
   const pinnedTourCount = pinGroups.reduce((sum, group) => sum + group.tours.length, 0)
+  const pinnedPlaceCount = pinPlaces.length
   const entityLabel = ENTITY_LABELS[entityKind]
 
   useEffect(() => {
@@ -570,7 +700,7 @@ export default function PlaceLocationMap({
     const markers: maplibregl.Marker[] = []
     let activeElement: HTMLElement | null = null
     let popupRoot: HTMLElement | null = null
-    let activeGroup: PlaceMapPinGroup | null = null
+    let activeAnchor: { lat: number; lng: number } | null = null
     let activeShiftX = 0
     let closeTimer: number | null = null
 
@@ -590,8 +720,8 @@ export default function PlaceLocationMap({
     const positionPopup = () => {
       const shell = popupShellRef.current
       const root = rootRef.current
-      if (!shell || !root || !activeGroup) return
-      const point = map.project([activeGroup.lng, activeGroup.lat])
+      if (!shell || !root || !activeAnchor) return
+      const point = map.project([activeAnchor.lng, activeAnchor.lat])
       const layout = placeLocationPopup({
         pointX: point.x,
         pointY: point.y,
@@ -615,7 +745,7 @@ export default function PlaceLocationMap({
         popupShellRef.current.remove()
         popupShellRef.current = null
       }
-      activeGroup = null
+      activeAnchor = null
       popupRoot = null
       resetActiveElement()
     }
@@ -629,7 +759,7 @@ export default function PlaceLocationMap({
     }
 
     const openPopup = (
-      group: PlaceMapPinGroup,
+      anchor: { lat: number; lng: number },
       content: HTMLElement,
       element: HTMLElement,
       pinShiftX: number,
@@ -652,7 +782,7 @@ export default function PlaceLocationMap({
 
       popupShellRef.current = shell
       popupRoot = shell
-      activeGroup = group
+      activeAnchor = anchor
       activeShiftX = pinShiftX
       positionPopup()
       shell.style.visibility = ''
@@ -719,7 +849,7 @@ export default function PlaceLocationMap({
       const pinShiftX = sameSpotAsPlace ? 30 : nearPlace ? 22 : 0
       const previewHandlers: MarkerPreviewHandlers = {
         onPreview: (markerEl) => openPopup(
-          group,
+          { lat: group.lat, lng: group.lng },
           single
             ? createTourPreviewContent(single, navigate)
             : createClusterPopupContent(group, navigate),
@@ -743,11 +873,38 @@ export default function PlaceLocationMap({
         .addTo(map)
       markers.push(marker)
     }
+
+    for (const place of pinPlaces) {
+      const sameSpotAsEntity = `${place.lat.toFixed(GROUP_DECIMALS)}|${place.lng.toFixed(GROUP_DECIMALS)}` === placeGroupKey
+      const nearEntity = Math.abs(place.lat - latitude) <= 0.015 && Math.abs(place.lng - longitude) <= 0.015
+      const pinShiftX = sameSpotAsEntity ? -30 : nearEntity ? -22 : 0
+      const previewHandlers: MarkerPreviewHandlers = {
+        onPreview: (markerEl) => openPopup(
+          { lat: place.lat, lng: place.lng },
+          createPlacePreviewContent(place, navigate),
+          markerEl,
+          pinShiftX,
+        ),
+        onLeave: scheduleClose,
+      }
+      const element = createNearbyPlaceMarkerElement(place, navigate, previewHandlers)
+      if (nearEntity) {
+        element.classList.add('pl-map-pin--shift-left')
+        if (sameSpotAsEntity) element.classList.add('pl-map-pin--same-spot-left')
+      }
+      const marker = new maplibregl.Marker({
+        element,
+        anchor: 'bottom',
+      })
+        .setLngLat([place.lng, place.lat])
+        .addTo(map)
+      markers.push(marker)
+    }
     markersRef.current = markers
 
     const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
     const duration = reducedMotion ? 0 : 550
-    if (pinGroups.length === 0) {
+    if (pinGroups.length === 0 && pinPlaces.length === 0) {
       map.jumpTo({ center: [longitude, latitude], zoom: 13 })
     } else {
       let minLat = latitude
@@ -759,6 +916,12 @@ export default function PlaceLocationMap({
         maxLat = Math.max(maxLat, group.lat)
         minLng = Math.min(minLng, group.lng)
         maxLng = Math.max(maxLng, group.lng)
+      }
+      for (const place of pinPlaces) {
+        minLat = Math.min(minLat, place.lat)
+        maxLat = Math.max(maxLat, place.lat)
+        minLng = Math.min(minLng, place.lng)
+        maxLng = Math.max(maxLng, place.lng)
       }
       map.fitBounds(
         [[minLng, minLat], [maxLng, maxLat]],
@@ -778,7 +941,7 @@ export default function PlaceLocationMap({
       for (const marker of markers) marker.remove()
       markersRef.current = []
     }
-  }, [mapState, pinGroups, latitude, longitude, placeName, entityKind, navigate])
+  }, [mapState, pinGroups, pinPlaces, latitude, longitude, placeName, entityKind, navigate])
 
   return (
     <div
@@ -810,6 +973,11 @@ export default function PlaceLocationMap({
           <span className="pl-map__legend-item">
             <i className={`pl-map__dot pl-map__dot--${entityKind}`} /> {entityLabel}
           </span>
+          {pinnedPlaceCount > 0 && (
+            <span className="pl-map__legend-item">
+              <i className="pl-map__dot pl-map__dot--place" /> {pinnedPlaceCount} {pinnedPlaceCount === 1 ? 'place' : 'places'}
+            </span>
+          )}
           {pinnedTourCount > 0 && (
             <span className="pl-map__legend-item">
               <i className="pl-map__dot pl-map__dot--tour" /> {pinnedTourCount} {pinnedTourCount === 1 ? 'tour' : 'tours'}

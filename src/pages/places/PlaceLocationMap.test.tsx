@@ -91,6 +91,7 @@ vi.mock('../../lib/mapUtils', () => ({
 import PlaceLocationMap, {
   combinePlaceMapTours,
   groupToursByLocation,
+  nearbyPlacesForMap,
   placeLocationPopup,
   priceLabelFor,
 } from './PlaceLocationMap'
@@ -117,6 +118,21 @@ function tour(overrides: Partial<TourCardData> = {}): TourCardData {
   }
 }
 
+function nearbyPlace(overrides: Record<string, unknown> = {}) {
+  return {
+    name: 'Aburi Botanical Gardens',
+    slug: 'aburi-botanical-gardens',
+    type: 'Nature',
+    category: null,
+    city: 'Aburi',
+    region: 'Eastern',
+    lat: 5.45,
+    lng: -0.2,
+    image: '',
+    ...overrides,
+  }
+}
+
 function renderMap(
   props: Partial<React.ComponentProps<typeof PlaceLocationMap>> = {},
 ) {
@@ -137,6 +153,7 @@ function renderMap(
           }
         />
         <Route path="/tour/:id/:slug" element={<div data-testid="tour-page" />} />
+        <Route path="/places/:slug" element={<div data-testid="place-page" />} />
       </Routes>
     </MemoryRouter>,
   )
@@ -220,6 +237,32 @@ describe('PlaceLocationMap data helpers', () => {
     expect(groups).toHaveLength(0)
     expect(priceLabelFor(tour({ priceValue: null, price: '$90' }))).toBe('From $90')
     expect(priceLabelFor(tour({ priceValue: null, price: '' }))).toBe('View tour')
+  })
+
+  it('normalizes nearby places for map pins and drops unusable rows', () => {
+    const places = nearbyPlacesForMap([
+      nearbyPlace(),
+      nearbyPlace(),
+      nearbyPlace({ slug: 'no-coords', lat: null, lng: null }),
+      nearbyPlace({ slug: '' }),
+      nearbyPlace({
+        slug: 'cape-coast-castle',
+        name: 'Cape Coast Castle',
+        type: null,
+        category: 'Heritage',
+        city: null,
+        region: 'Central',
+        lat: 5.1,
+        lng: -1.24,
+      }),
+    ])
+
+    expect(places.map((item) => item.slug)).toEqual([
+      'aburi-botanical-gardens',
+      'cape-coast-castle',
+    ])
+    expect(places[0].metaLabel).toBe('Nature · Aburi')
+    expect(places[1].metaLabel).toBe('Heritage · Central')
   })
 })
 
@@ -378,6 +421,77 @@ describe('PlaceLocationMap component', () => {
       .querySelector('.pl-map__legend')?.textContent).toContain('Restaurant')
     expect(screen.getByRole('region', { name: 'Map showing Kakum National Park' }))
       .toHaveAttribute('data-entity', 'restaurant')
+  })
+
+  it('shows nearby place pins with place colour, previews them on hover and opens the place page', async () => {
+    const garden = nearbyPlace({
+      image: 'https://res.cloudinary.com/demo/image/upload/v1/places/aburi.jpg',
+    })
+    renderMap({
+      entityKind: 'restaurant',
+      railTours: [tour()],
+      nearbyPlaces: [garden],
+    })
+
+    await act(async () => {
+      mocks.handlers.load?.()
+    })
+    await waitFor(() => expect(mocks.markers.length).toBe(3))
+
+    const placePin = screen.getByRole('link', {
+      name: 'Aburi Botanical Gardens, Nature · Aburi',
+    })
+    expect(placePin).toHaveAttribute('href', '/places/aburi-botanical-gardens')
+    expect(placePin).toHaveClass('pl-map-pin--nearby-place')
+    expect(placePin).toHaveAttribute('aria-expanded', 'false')
+    expect(pinFill(placePin)).toBe('#047857')
+    expect(document.querySelector('.pl-map-pin__card')).toBeNull()
+
+    const legend = screen
+      .getByRole('region', { name: 'Map showing Kakum National Park' })
+      .querySelector('.pl-map__legend')?.textContent
+    expect(legend).toContain('Restaurant')
+    expect(legend).toContain('1 place')
+    expect(legend).toContain('1 tour')
+
+    fireEvent.mouseEnter(placePin)
+    const shell = popupShell()
+    const item = shell?.querySelector('.pl-map-popup__item--place')
+    expect(shell).not.toBeNull()
+    expect(placePin).toHaveAttribute('aria-expanded', 'true')
+    expect(item?.textContent).toContain('Aburi Botanical Gardens')
+    expect(item?.textContent).toContain('Nature · Aburi')
+    expect(item?.querySelector('img')?.getAttribute('src')).toContain('w_112')
+    expect(item?.querySelector('img')?.getAttribute('src')).toContain('aburi.jpg')
+
+    fireEvent.click(placePin)
+    expect(screen.getByTestId('place-page')).toBeInTheDocument()
+  })
+
+  it('skips places without coordinates and shifts place pins left when they share the restaurant spot', async () => {
+    renderMap({
+      entityKind: 'restaurant',
+      railTours: [],
+      nearbyPlaces: [
+        nearbyPlace({ slug: 'no-coords', lat: null, lng: null }),
+        nearbyPlace({
+          slug: 'same-spot',
+          name: 'Same Spot Place',
+          lat: 5.35,
+          lng: -1.38,
+        }),
+      ],
+    })
+
+    await act(async () => {
+      mocks.handlers.load?.()
+    })
+    await waitFor(() => expect(mocks.markers.length).toBe(2))
+
+    const link = screen.getByRole('link', { name: /Same Spot Place/ })
+    expect(link).toHaveClass('pl-map-pin--shift-left')
+    expect(link).toHaveClass('pl-map-pin--same-spot-left')
+    expect(screen.queryByRole('link', { name: /no-coords/i })).toBeNull()
   })
 
   it('clusters tours at the same coordinates and shows tour thumbnails, names and prices in a popover on hover', async () => {
