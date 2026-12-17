@@ -90,6 +90,34 @@ describe('ToursNearYouSection', () => {
     })
   })
 
+  it('does not claim Accra when GeoIP returns coordinates without a city', () => {
+    mocks.useNearbyPlace.mockReturnValue({
+      city: 'Accra',
+      nearMe: false,
+      position: { lat: 8, lng: -2 },
+      source: 'approximate',
+      cityKnown: false,
+      approximateCity: null,
+    })
+    mocks.useNearbyTours.mockReturnValue({
+      data: [{ id: 't5', title: 'Mole National Park Tour', distanceKm: 30 }],
+      isLoading: false,
+    })
+
+    render(
+      <MemoryRouter>
+        <ToursNearYouSection />
+      </MemoryRouter>,
+    )
+
+    expect(screen.getByRole('heading', { name: 'Experiences near you' })).toBeInTheDocument()
+    expect(screen.getByText('Based on your approximate network location')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /View all/i })).toHaveAttribute(
+      'href',
+      '/tours?nearLat=8&nearLng=-2',
+    )
+  })
+
   it('labels an explicit Accra fallback honestly instead of claiming Near You', () => {
     mocks.useNearbyPlace.mockReturnValue({
       city: 'Accra',
