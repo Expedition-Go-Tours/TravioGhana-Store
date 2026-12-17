@@ -90,7 +90,7 @@ describe('CheckoutElements', () => {
   })
 
   it('surfaces a generic error when Stripe.js is unavailable', async () => {
-    h.getStripePromise.mockResolvedValueOnce(null)
+    h.getStripePromise.mockResolvedValueOnce(null as never)
     const onError = vi.fn()
     render(
       <CheckoutElements
