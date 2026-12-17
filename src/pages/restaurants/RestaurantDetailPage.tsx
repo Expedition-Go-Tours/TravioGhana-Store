@@ -7,6 +7,7 @@ import {
 } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import {
+  ArrowLeft,
   ArrowUpRight,
   BadgeCheck,
   CalendarDays,
@@ -57,6 +58,7 @@ import {
 import { useMyRestaurantClaim } from '../../hooks/useRestaurantActions'
 import { usePlacesDirectory, type PlaceSummary } from '../../hooks/usePlaces'
 import { useNearbyTours } from '../../hooks/useExpeditionTours'
+import { useBackNavigation } from '../../hooks/useBackNavigation'
 import {
   displayLabel,
   formatHourValue,
@@ -205,6 +207,7 @@ function formatHours(hours: Record<string, unknown> | null): { day: string; valu
 export default function RestaurantDetailPage() {
   const { slug = '' } = useParams<{ slug: string }>()
   const [searchParams, setSearchParams] = useSearchParams()
+  const handleBack = useBackNavigation('/restaurants')
   const user = useAuthUser()
   const venueQuery = useRestaurantVenue(slug)
   const { addViewedRestaurant } = useRestaurantViewHistory()
@@ -483,20 +486,6 @@ export default function RestaurantDetailPage() {
       />
 
       <main className="restaurants-page__main rvd-page">
-        <nav className="rh-breadcrumb" aria-label="Breadcrumb">
-          <Link to="/">Home</Link>
-          <ChevronRight size={13} aria-hidden="true" />
-          <Link to="/restaurants">Restaurants</Link>
-          {venue.city && (
-            <>
-              <ChevronRight size={13} aria-hidden="true" />
-              <Link to={`/restaurants?city=${encodeURIComponent(venue.city)}`}>{venue.city}</Link>
-            </>
-          )}
-          <ChevronRight size={13} aria-hidden="true" />
-          <span>{venue.name}</span>
-        </nav>
-
         {searchParams.get('review') === 'submitted' && (
           <div className="rvd-notice" role="status">
             <Check size={17} aria-hidden="true" />
@@ -580,9 +569,20 @@ export default function RestaurantDetailPage() {
                   title={venue.name}
                   fallbackImage={images[0]}
                   carouselLabel={`Photos of ${venue.name}`}
+                  onBack={handleBack}
                 />
               ) : (
-                <div className="rd-gallery__empty">Photos will be added when the listing is verified.</div>
+                <div className="detail-gallery-empty">
+                  <button
+                    type="button"
+                    className="tour-gallery-back"
+                    onClick={handleBack}
+                    aria-label="Go back"
+                  >
+                    <ArrowLeft size={20} strokeWidth={2.4} aria-hidden="true" />
+                  </button>
+                  <div className="rd-gallery__empty">Photos will be added when the listing is verified.</div>
+                </div>
               )}
             </section>
 

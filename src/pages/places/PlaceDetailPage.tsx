@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState, type MouseEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import {
   ArrowLeft,
-  ChevronRight,
   Check,
   ExternalLink,
   Heart,
@@ -27,6 +26,7 @@ import { useRestaurantVenues } from '../../hooks/useRestaurantVenues'
 import { useAllExpeditionTours, useNearbyTours } from '../../hooks/useExpeditionTours'
 import type { TourCardData } from '../../hooks/useExpeditionTours'
 import { recordRecentPlace } from '../../lib/placeHistory'
+import { useBackNavigation } from '../../hooks/useBackNavigation'
 import PlaceReviewsSection from '../../components/place-reviews/PlaceReviewsSection'
 import DeferredLocationMap from './DeferredLocationMap'
 import { scrollToSection } from '../../lib/scrollToTop'
@@ -164,9 +164,11 @@ function handleInPageLink(event: MouseEvent<HTMLAnchorElement>, id: string) {
 function PlaceGallery({
   place,
   gallery = [],
+  onBack,
 }: {
   place: PlaceDetail['place']
   gallery?: { url: string; credit: string | null; license: string | null }[]
+  onBack?: () => void
 }) {
   const images = useMemo(() => {
     // Only the place's own photos: the hero plus its attached gallery media.
@@ -187,9 +189,22 @@ function PlaceGallery({
           title={place.name}
           fallbackImage={FALLBACK_IMAGE}
           carouselLabel={`Photos of ${place.name}`}
+          onBack={onBack}
         />
       ) : (
-        <div className="rd-gallery__empty">Photos will be added when this place is verified.</div>
+        <div className="detail-gallery-empty">
+          {onBack && (
+            <button
+              type="button"
+              className="tour-gallery-back"
+              onClick={onBack}
+              aria-label="Go back"
+            >
+              <ArrowLeft size={20} strokeWidth={2.4} aria-hidden="true" />
+            </button>
+          )}
+          <div className="rd-gallery__empty">Photos will be added when this place is verified.</div>
+        </div>
       )}
     </div>
   )
@@ -275,6 +290,7 @@ export default function PlaceDetailPage() {
   const { slug } = useParams<{ slug: string }>()
   const { data, isLoading, isError } = usePlaceDetail(slug)
   const place = data?.place ?? null
+  const handleBack = useBackNavigation('/places')
 
   // ── Cross-vertical "explore" modules ──────────────────────────────────
   // "Places near {name}" (the detail payload's nearby list) and "Restaurants
@@ -525,24 +541,6 @@ export default function PlaceDetailPage() {
       />
       <main className="place-detail">
         <div className="place-detail__inner">
-          <nav className="place-detail__crumbs" aria-label="Breadcrumb">
-            <Link to="/">Ghana</Link>
-            <ChevronRight size={13} aria-hidden="true" />
-            <Link to="/places">Places</Link>
-            {region && (
-              <>
-                <ChevronRight size={13} aria-hidden="true" />
-                <Link to={`/places?region=${encodeURIComponent(place.region as string)}`}>{region}</Link>
-              </>
-            )}
-            <ChevronRight size={13} aria-hidden="true" />
-            <span aria-current="page">{place.name}</span>
-          </nav>
-
-          <Link to="/places" className="place-detail__back">
-            <ArrowLeft size={15} aria-hidden="true" /> See all places
-          </Link>
-
           <header className="place-detail__header">
             <div className="place-detail__header__main">
               <div className="place-detail__title-row">
@@ -613,6 +611,7 @@ export default function PlaceDetailPage() {
               <PlaceGallery
                 place={place}
                 gallery={place.gallery ?? []}
+                onBack={handleBack}
               />
 
               <section className="place-detail__section" id="place-overview" aria-label={`About ${place.name}`}>

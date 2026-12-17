@@ -10,7 +10,6 @@ export default function PlaceDetailSkeleton() {
   return (
     <div className="pds" role="status" aria-busy="true" aria-label="Loading place">
       <div className="pds__inner">
-        <span className="pds__block pds__crumb" />
         <span className="pds__block pds__title" />
         <div className="pds__gallery">
           <span className="pds__block pds__gallery-main" />
