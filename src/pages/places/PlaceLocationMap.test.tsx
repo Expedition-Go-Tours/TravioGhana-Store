@@ -6,17 +6,6 @@ import type { TourCardData } from '../../hooks/useExpeditionTours'
 const mocks = vi.hoisted(() => {
   const markers: MockMarker[] = []
   const handlers: Record<string, (() => void) | undefined> = {}
-  const popupState: {
-    lastContent: HTMLElement | null
-    lastPopup: MockPopup | null
-    lastOptions: Record<string, unknown> | null
-    open: boolean
-  } = {
-    lastContent: null,
-    lastPopup: null,
-    lastOptions: null,
-    open: false,
-  }
   const containerBox: { element: HTMLElement | null } = { element: null }
 
   class MockMarker {
@@ -46,37 +35,6 @@ const mocks = vi.hoisted(() => {
     }
   }
 
-  class MockPopup {
-    content: HTMLElement | null = null
-    options: Record<string, unknown>
-
-    constructor(options: Record<string, unknown> = {}) {
-      this.options = options
-      popupState.lastOptions = options
-    }
-
-    setLngLat() {
-      return this
-    }
-
-    setDOMContent(content: HTMLElement) {
-      this.content = content
-      popupState.lastContent = content
-      return this
-    }
-
-    addTo() {
-      popupState.lastPopup = this
-      popupState.open = true
-      return this
-    }
-
-    remove() {
-      if (popupState.lastPopup === this) popupState.open = false
-      return this
-    }
-  }
-
   class MockNavigationControl {
     options: Record<string, unknown>
 
@@ -89,6 +47,8 @@ const mocks = vi.hoisted(() => {
     on: vi.fn((event: string, handler: () => void) => {
       handlers[event] = handler
     }),
+    off: vi.fn(),
+    project: vi.fn(() => ({ x: 170, y: 170 })),
     resize: vi.fn(),
     jumpTo: vi.fn(),
     fitBounds: vi.fn(),
@@ -108,11 +68,9 @@ const mocks = vi.hoisted(() => {
   return {
     markers,
     handlers,
-    popupState,
     containerBox,
     map,
     MockMarker,
-    MockPopup,
     MockNavigationControl,
     createMapImplementation,
     createMapLibreMap: vi.fn(createMapImplementation),
@@ -121,7 +79,6 @@ const mocks = vi.hoisted(() => {
 
 vi.mock('maplibre-gl', () => ({
   Marker: mocks.MockMarker,
-  Popup: mocks.MockPopup,
   NavigationControl: mocks.MockNavigationControl,
 }))
 
@@ -134,6 +91,7 @@ vi.mock('../../lib/mapUtils', () => ({
 import PlaceLocationMap, {
   combinePlaceMapTours,
   groupToursByLocation,
+  placeLocationPopup,
   priceLabelFor,
 } from './PlaceLocationMap'
 
@@ -186,6 +144,10 @@ function renderMap(
 
 function pinFill(pin: Element | null): string | null {
   return pin?.querySelector('.pl-map-pin__stem svg path')?.getAttribute('fill') ?? null
+}
+
+function popupShell(): HTMLElement | null {
+  return document.querySelector<HTMLElement>('.pl-map-popup-shell')
 }
 
 function setTouchOnly() {
@@ -261,17 +223,70 @@ describe('PlaceLocationMap data helpers', () => {
   })
 })
 
+describe('placeLocationPopup layout', () => {
+  const base = {
+    popupWidth: 232,
+    popupHeight: 78,
+    mapWidth: 340,
+    mapHeight: 340,
+  }
+
+  it('centres the preview above a pin when there is room', () => {
+    const layout = placeLocationPopup({ ...base, pointX: 170, pointY: 170 })
+    expect(layout).toEqual({ left: 54, top: 56, placement: 'top', arrowX: 116 })
+  })
+
+  it('clamps the preview inside the tile and keeps the arrow pointing at edge pins', () => {
+    const leftEdge = placeLocationPopup({ ...base, pointX: 20, pointY: 170 })
+    expect(leftEdge.left).toBe(8)
+    expect(leftEdge.arrowX).toBe(18)
+
+    const rightEdge = placeLocationPopup({ ...base, pointX: 330, pointY: 170 })
+    expect(rightEdge.left).toBe(100)
+    expect(rightEdge.arrowX).toBe(214)
+    expect(rightEdge.left + base.popupWidth).toBeLessThanOrEqual(base.mapWidth - 8)
+  })
+
+  it('drops the preview below the pin when there is no room above', () => {
+    const layout = placeLocationPopup({ ...base, pointX: 170, pointY: 50 })
+    expect(layout.placement).toBe('bottom')
+    expect(layout.top).toBe(58)
+  })
+
+  it('falls back to a clamped overlay for tall popovers that fit neither above nor below', () => {
+    const layout = placeLocationPopup({
+      popupWidth: 232,
+      popupHeight: 190,
+      mapWidth: 290,
+      mapHeight: 290,
+      pointX: 145,
+      pointY: 145,
+    })
+    expect(layout.placement).toBe('overlay')
+    expect(layout.top).toBe(8)
+    expect(layout.left).toBe(29)
+  })
+
+  it('anchors relative to the visual pin shift used near the main marker', () => {
+    const layout = placeLocationPopup({
+      ...base,
+      pointX: 69,
+      pointY: 170,
+      pinShiftX: 22,
+    })
+    expect(layout.left).toBe(8)
+    expect(layout.arrowX).toBe(83)
+  })
+})
+
 describe('PlaceLocationMap component', () => {
   beforeEach(() => {
     cleanup()
     vi.clearAllMocks()
     vi.useRealTimers()
     mocks.markers.length = 0
-    mocks.popupState.lastContent = null
-    mocks.popupState.lastPopup = null
-    mocks.popupState.lastOptions = null
-    mocks.popupState.open = false
     mocks.containerBox.element = null
+    mocks.map.project.mockReturnValue({ x: 170, y: 170 })
     for (const key of Object.keys(mocks.handlers)) delete mocks.handlers[key]
     mocks.createMapLibreMap.mockImplementation(mocks.createMapImplementation)
   })
@@ -392,8 +407,13 @@ describe('PlaceLocationMap component', () => {
 
     fireEvent.mouseEnter(cluster)
 
-    const popup = mocks.popupState.lastContent
-    expect(mocks.popupState.open).toBe(true)
+    const shell = popupShell()
+    const popup = shell?.querySelector('.pl-map-popup')
+    expect(shell).not.toBeNull()
+    expect(shell).toHaveAttribute('data-placement', 'top')
+    expect(shell?.style.left).toBe('80px')
+    expect(shell?.style.top).toBe('54px')
+    expect(shell?.style.getPropertyValue('--pl-popup-arrow-x')).toBe('120px')
     expect(cluster).toHaveAttribute('aria-expanded', 'true')
     expect(popup?.textContent).toContain('2 tours here')
     expect(popup?.textContent).toContain('Kakum Canopy Walk Adventure')
@@ -423,14 +443,9 @@ describe('PlaceLocationMap component', () => {
     })
     fireEvent.mouseEnter(tourLink)
 
-    const popup = mocks.popupState.lastContent
+    const popup = popupShell()?.querySelector('.pl-map-popup')
     expect(tourLink).toHaveAttribute('aria-expanded', 'true')
-    expect(mocks.popupState.lastOptions).toMatchObject({
-      closeButton: false,
-      closeOnClick: false,
-      focusAfterOpen: false,
-      maxWidth: '240px',
-    })
+    expect(popupShell()).toHaveAttribute('data-placement', 'top')
     const image = popup?.querySelector('img')
     expect(image?.getAttribute('src')).toContain('c_fill,g_auto,w_112,h_112')
     expect(image?.getAttribute('src')).toContain('kakum.jpg')
@@ -457,23 +472,22 @@ describe('PlaceLocationMap component', () => {
       name: /Kakum Canopy Walk Adventure/,
     })
     fireEvent.mouseEnter(tourLink)
-    const popup = mocks.popupState.lastContent
+    const popup = popupShell()
     expect(popup).not.toBeNull()
-    expect(mocks.popupState.open).toBe(true)
 
     vi.useFakeTimers()
     try {
       fireEvent.mouseLeave(tourLink)
       act(() => vi.advanceTimersByTime(100))
-      expect(mocks.popupState.open).toBe(true)
+      expect(popupShell()).not.toBeNull()
 
       if (popup) fireEvent.mouseEnter(popup)
       act(() => vi.advanceTimersByTime(300))
-      expect(mocks.popupState.open).toBe(true)
+      expect(popupShell()).not.toBeNull()
 
       if (popup) fireEvent.mouseLeave(popup)
       act(() => vi.advanceTimersByTime(200))
-      expect(mocks.popupState.open).toBe(false)
+      expect(popupShell()).toBeNull()
       expect(tourLink).toHaveAttribute('aria-expanded', 'false')
     } finally {
       vi.useRealTimers()
@@ -492,20 +506,20 @@ describe('PlaceLocationMap component', () => {
       name: /Kakum Canopy Walk Adventure/,
     })
     fireEvent.focus(tourLink)
-    expect(mocks.popupState.open).toBe(true)
+    expect(popupShell()).not.toBeNull()
 
     fireEvent.keyDown(document, { key: 'Escape' })
-    expect(mocks.popupState.open).toBe(false)
+    expect(popupShell()).toBeNull()
     expect(tourLink).toHaveAttribute('aria-expanded', 'false')
 
     fireEvent.focus(tourLink)
-    expect(mocks.popupState.open).toBe(true)
-    const popup = mocks.popupState.lastContent
+    const popup = popupShell()
+    expect(popup).not.toBeNull()
     if (popup) fireEvent.pointerDown(popup)
-    expect(mocks.popupState.open).toBe(true)
+    expect(popupShell()).not.toBeNull()
 
     fireEvent.pointerDown(document.body)
-    expect(mocks.popupState.open).toBe(false)
+    expect(popupShell()).toBeNull()
   })
 
   it('requires a second tap on touch devices: first tap previews, second tap opens the tour', async () => {
@@ -522,7 +536,7 @@ describe('PlaceLocationMap component', () => {
         name: /Kakum Canopy Walk Adventure/,
       })
       fireEvent.click(tourLink)
-      expect(mocks.popupState.open).toBe(true)
+      expect(popupShell()).not.toBeNull()
       expect(tourLink.dataset.previewing).toBe('true')
       expect(screen.queryByTestId('tour-page')).toBeNull()
 
