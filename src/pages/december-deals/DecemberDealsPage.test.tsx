@@ -4,7 +4,7 @@ import { MemoryRouter } from 'react-router-dom'
 import type { TourCardData } from '../../hooks/useExpeditionTours'
 import { FALLBACK_DECEMBER_CONFIG, HERO_TOUR_IDS } from '../../lib/decemberDeals'
 
-const [capeCoast, accraCity, shaiHills] = HERO_TOUR_IDS
+const [capeCoast, accraCity, shaiHills, botiFalls] = HERO_TOUR_IDS
 const OTHER = 'other-tour-id'
 
 const mocks = vi.hoisted(() => ({
@@ -150,6 +150,7 @@ beforeEach(() => {
     makeTour(capeCoast, 'Cape Coast Castle'),
     makeTour(accraCity, 'Accra City Tour'),
     makeTour(shaiHills, 'Shai Hills Safari'),
+    makeTour(botiFalls, 'Boti Falls & Aburi'),
   ]
   mocks.catalogue = [makeTour(OTHER, 'Other Ghana Tour')]
   mocks.summaryCard = makeTour(OTHER, 'Other Ghana Tour')
@@ -224,10 +225,32 @@ describe('DecemberDealsPage shareable combo links', () => {
     })
     expect(screen.queryByPlaceholderText('Search tours by name or destination')).toBeNull()
     expect(container.querySelector('.dd-summary-discount')).toBeNull()
+    expect(container.querySelector('.dd-super-panel')).toBeNull()
 
     const checkoutButton = screen.getByRole('button', { name: /Continue to combo checkout/i })
     expect(checkoutButton).not.toBeDisabled()
     expect(currentComboParam()).toBe(`${capeCoast},${accraCity},${shaiHills}`)
+  })
+
+  it('shows the Super Sale next-tour reward panel when all four hero tours are selected', async () => {
+    const { container } = renderPage()
+
+    fireEvent.click(screen.getByRole('button', { name: /Cape Coast & Kakum/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Accra City Tour/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Shai Hills Safari/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Boti Falls & Aburi/ }))
+
+    await waitFor(() => {
+      expect(container.querySelector('.dd-summary-title')?.textContent).toBe('TravioGhana Super Sale')
+    })
+    const panel = container.querySelector('.dd-super-panel')
+    expect(panel).not.toBeNull()
+    expect(panel).toHaveTextContent(/3% reward/i)
+    expect(panel).toHaveTextContent(/next other tour/i)
+    expect(panel).toHaveTextContent(/same email/i)
+    expect(panel).toHaveTextContent(/10 January 2027/i)
+    expect(screen.getByRole('button', { name: /Continue to combo checkout/i })).not.toBeDisabled()
+    expect(currentComboParam()).toBe(HERO_TOUR_IDS.join(','))
   })
 
   it('hydrates a shared 3-hero Special link as checkout-ready', async () => {
@@ -339,5 +362,48 @@ describe('DecemberDealsPage shareable combo links', () => {
     expect(sharedUrl.pathname).toBe('/december-deals')
     expect(sharedUrl.searchParams.get('combo')).toBe(`${capeCoast},${accraCity}`)
     expect(mocks.toastSuccess).toHaveBeenCalledWith(expect.stringMatching(/link copied/i))
+  })
+})
+
+describe('DecemberDealsPage FAQ accordion', () => {
+  it('starts collapsed and smoothly toggles an item open and closed with accessible state', () => {
+    renderPage()
+
+    const trigger = screen.getByRole('button', { name: /What are the hero tours/ })
+    const panelId = trigger.getAttribute('aria-controls')
+    expect(panelId).toBeTruthy()
+    const panel = document.getElementById(panelId as string)
+
+    expect(trigger.getAttribute('aria-expanded')).toBe('false')
+    expect(panel?.getAttribute('aria-hidden')).toBe('true')
+    expect(panel?.getAttribute('aria-labelledby')).toBe(trigger.id)
+    expect(panel?.querySelector('.dd-faq-panel-inner')).not.toBeNull()
+
+    fireEvent.click(trigger)
+    expect(trigger.getAttribute('aria-expanded')).toBe('true')
+    expect(panel?.getAttribute('aria-hidden')).toBe('false')
+    expect(trigger.closest('.dd-faq-item')?.classList.contains('dd-faq-item-open')).toBe(true)
+    expect(panel).toHaveTextContent(/Cape Coast Castle/)
+
+    fireEvent.click(trigger)
+    expect(trigger.getAttribute('aria-expanded')).toBe('false')
+    expect(panel?.getAttribute('aria-hidden')).toBe('true')
+    expect(trigger.closest('.dd-faq-item')?.classList.contains('dd-faq-item-open')).toBe(false)
+  })
+
+  it('allows multiple FAQ items to stay open independently', () => {
+    renderPage()
+
+    const first = screen.getByRole('button', { name: /What are the hero tours/ })
+    const second = screen.getByRole('button', { name: /How do the combo deals work/ })
+
+    fireEvent.click(first)
+    fireEvent.click(second)
+    expect(first.getAttribute('aria-expanded')).toBe('true')
+    expect(second.getAttribute('aria-expanded')).toBe('true')
+
+    fireEvent.click(first)
+    expect(first.getAttribute('aria-expanded')).toBe('false')
+    expect(second.getAttribute('aria-expanded')).toBe('true')
   })
 })

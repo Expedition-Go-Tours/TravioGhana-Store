@@ -183,7 +183,7 @@
 .dc-tour-thumb img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
   display: block;
 }
 
@@ -1081,6 +1081,7 @@
 
 .dc-pay-item {
   display: flex;
+  align-items: center;
   justify-content: space-between;
   gap: 12px;
   padding-bottom: 10px;
@@ -1092,8 +1093,34 @@
   padding-bottom: 0;
 }
 
+.dc-pay-item-thumb {
+  flex: 0 0 64px;
+  width: 64px;
+  height: 56px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid var(--dc-line);
+  background: #e8efea;
+  display: grid;
+  place-items: center;
+}
+
+.dc-pay-item-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.dc-pay-item-thumb-fallback {
+  display: grid;
+  place-items: center;
+  color: var(--dc-muted);
+}
+
 .dc-pay-item-main {
   min-width: 0;
+  flex: 1;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -1406,5 +1433,15 @@
 
   .dc-confirm-booking-side {
     text-align: left;
+  }
+
+  .dc-pay-item-thumb {
+    flex-basis: 56px;
+    width: 56px;
+    height: 50px;
+  }
+
+  .dc-pay-item {
+    gap: 10px;
   }
 }

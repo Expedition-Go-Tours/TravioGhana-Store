@@ -1,4 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { render, screen, fireEvent, cleanup } from '@testing-library/react'
 import type { TourCardData, SpecialOfferData } from '../../hooks/useExpeditionTours'
 
@@ -151,6 +153,26 @@ describe('DecemberHeroCard', () => {
     )
     expect(openSpy).not.toHaveBeenCalled()
     expect(mocks.toastSuccess).toHaveBeenCalled()
+  })
+
+  it('shows the active green heart state and removes from the wishlist', () => {
+    mocks.isInWishlist.mockReturnValue(true)
+    render(<DecemberHeroCard tour={makeTour()} label="Cape Coast & Kakum" index={0} />)
+
+    const button = screen.getByRole('button', { name: 'Remove from wishlist' })
+    expect(button).toHaveClass('is-active')
+    expect(button).toHaveAttribute('aria-pressed', 'true')
+    expect(button.querySelector('svg')).toHaveAttribute('fill', 'currentColor')
+
+    fireEvent.click(button)
+    expect(mocks.removeFromWishlist).toHaveBeenCalledWith('tour-hero-1')
+    expect(openSpy).not.toHaveBeenCalled()
+
+    const css = readFileSync(
+      resolve(process.cwd(), 'src/pages/december-deals/DecemberHeroCard.css'),
+      'utf8',
+    )
+    expect(css).toMatch(/\.dh-wishlist\.is-active\s*\{[^}]*color:\s*#179237/i)
   })
 
   it('shows the full price with no sale badge when there is no active offer', () => {

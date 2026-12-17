@@ -32,6 +32,7 @@ import {
   useComboPaypalApproval,
   useComboQuote,
   useConfirmCombo,
+  useCreateComboPaymentIntent,
   useDecemberDealsConfig,
   useReleaseComboGroup,
   type ComboCalculateResult,
@@ -612,7 +613,7 @@ function ComboCheckoutForm({
                 {tours.map((tour, index) => {
                   const options = selectableOptions(tour)
                   const isExtra = classification.tier?.key === 'SPECIAL' && tour.id === classification.extraTourId
-                  const img = tour.images?.[0] || tour.coverPhoto || ''
+                  const img = tour.coverPhoto || tour.images?.[0] || ''
                   const chosenOption = optionIdFor(tour)
                   return (
                     <article className="dc-tour-card" key={tour.id}>
@@ -625,8 +626,7 @@ function ComboCheckoutForm({
                               width={72}
                               height={72}
                               widths={[72, 144]}
-                              fit="crop"
-                              gravity="auto"
+                              crop="limit"
                               sizes="72px"
                               loading="lazy"
                             />
@@ -1151,6 +1151,7 @@ function ComboPaymentStep({ groupId }: { groupId: string }) {
   const navigate = useNavigate()
   const { data: group, isLoading, isError, error } = useComboGroup(groupId, { poll: true })
   const release = useReleaseComboGroup()
+  const { mutateAsync: createComboPaymentIntent } = useCreateComboPaymentIntent()
   const holdExpired = useHoldExpired(group?.expiresAt)
   const holdTimer = useHoldCountdown(group?.status === 'HOLDING' ? group?.expiresAt : null)
 
@@ -1186,11 +1187,17 @@ function ComboPaymentStep({ groupId }: { groupId: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [paypalShouldCapture, paypalOrderId, groupId])
 
-  const clientSecret = group?.payment?.clientSecret || null
   const returnUrl = useMemo(
     () => `${window.location.origin}/december-deals/confirmation?group=${encodeURIComponent(groupId)}`,
     [groupId],
   )
+  const requestPaymentClientSecret = useCallback(async () => {
+    const result = await createComboPaymentIntent(groupId)
+    if (!result.clientSecret) {
+      throw new Error('Payment could not be started. Please try again.')
+    }
+    return result.clientSecret
+  }, [createComboPaymentIntent, groupId])
 
   const handleElementsReady = useCallback((handle: CheckoutElementsHandle) => {
     handleRef.current = handle
@@ -1274,7 +1281,7 @@ function ComboPaymentStep({ groupId }: { groupId: string }) {
 
   const total = group.pricing.total
   const tierName = group.tier === 'SUPER_SALE' ? 'TravioGhana Super Sale' : group.tier === 'SPECIAL' ? 'TravioGhana Special' : 'Combo Deal'
-  const payDisabled = !clientSecret || !elementsState.ready || !elementsState.complete || processing || holdExpired
+  const payDisabled = !elementsState.ready || !elementsState.complete || processing || holdExpired
   const paypalBusy = Boolean(
     isPaypalGroup &&
       group.status === 'HOLDING' &&
@@ -1325,6 +1332,25 @@ function ComboPaymentStep({ groupId }: { groupId: string }) {
               <ul className="dc-pay-items">
                 {group.items.map((item) => (
                   <li key={item.tourId} className="dc-pay-item">
+                    <div className="dc-pay-item-thumb">
+                      {item.coverPhoto ? (
+                        <OptimizedImage
+                          src={item.coverPhoto}
+                          alt=""
+                          width={64}
+                          height={56}
+                          widths={[64, 128]}
+                          crop="limit"
+                          sizes="64px"
+                          loading="lazy"
+                          className="dc-pay-item-img"
+                        />
+                      ) : (
+                        <span className="dc-pay-item-thumb-fallback" aria-hidden="true">
+                          <MapPin size={18} />
+                        </span>
+                      )}
+                    </div>
                     <div className="dc-pay-item-main">
                       <span className="dc-pay-item-title">{item.title}</span>
                       <span className="dc-pay-item-meta">
@@ -1423,23 +1449,17 @@ function ComboPaymentStep({ groupId }: { groupId: string }) {
                 <>
                   <div className="dc-element-wrap">
                     <span className="dc-field-label">Card / payment method</span>
-                    {clientSecret ? (
-                      <CheckoutElements
-                        clientSecret={clientSecret}
-                        returnUrl={returnUrl}
-                        email={group.leadTraveler?.email || undefined}
-                        onReady={handleElementsReady}
-                        onStateChange={handleElementsState}
-                        onError={handleElementsError}
-                      />
-                    ) : (
-                      <div className="dc-submit-error" role="alert">
-                        <span>
-                          <AlertCircle size={15} aria-hidden="true" /> Secure payment could not be
-                          loaded for this hold. Cancel and try again.
-                        </span>
-                      </div>
-                    )}
+                    <CheckoutElements
+                      amount={Math.round(total * 100)}
+                      currency={String(group.currency || 'USD').toLowerCase()}
+                      setupFutureUsage={group.savePaymentMethod ? 'off_session' : undefined}
+                      createClientSecret={requestPaymentClientSecret}
+                      returnUrl={returnUrl}
+                      email={group.leadTraveler?.email || undefined}
+                      onReady={handleElementsReady}
+                      onStateChange={handleElementsState}
+                      onError={handleElementsError}
+                    />
                   </div>
 
                   {paymentError && (

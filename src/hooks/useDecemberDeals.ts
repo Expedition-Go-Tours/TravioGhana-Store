@@ -220,6 +220,37 @@ export function useConfirmCombo() {
   })
 }
 
+export interface ComboPaymentIntentResult {
+  provider: 'stripe'
+  groupId: string
+  paymentIntentId: string
+  clientSecret: string
+  amount?: number
+  currency?: string
+}
+
+/**
+ * Create or reuse the single Stripe PaymentIntent for a HOLDING combo group.
+ * Called only when the customer clicks the final Pay button so merely reaching
+ * the payment step (or clicking "Continue to payment") never hits Stripe.
+ */
+export function useCreateComboPaymentIntent() {
+  return useMutation({
+    mutationFn: async (groupId: string): Promise<ComboPaymentIntentResult> => {
+      const res = await fetchWithAuth(
+        `/travioghana/checkout/combo/${encodeURIComponent(groupId)}/payment-intent`,
+        {
+          method: 'POST',
+          body: JSON.stringify({}),
+        },
+      )
+      const payload = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(payload.message || `Request failed (${res.status})`)
+      return (payload.data ?? payload) as ComboPaymentIntentResult
+    },
+  })
+}
+
 export interface ComboGroupItem {
   tourId: string
   title: string | null
@@ -260,6 +291,8 @@ export interface ComboGroup {
   status: 'HOLDING' | 'PAID' | 'EXPIRED' | 'REFUNDED' | string
   tier: string | null
   paymentProvider?: 'STRIPE' | 'PAYPAL' | string
+  /** True when the Stripe PaymentIntent will attach the saved customer. */
+  savePaymentMethod?: boolean
   pickup: ComboPickupInput | null
   currency: string
   pricing: { subtotal: number; discounts: number; comboDiscount: number; total: number }

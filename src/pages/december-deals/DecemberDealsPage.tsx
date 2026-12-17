@@ -89,6 +89,59 @@ const FAQ_ITEMS = [
   },
 ]
 
+function DecemberFaqAccordion() {
+  const [openItems, setOpenItems] = useState<Set<number>>(() => new Set())
+  const toggleItem = useCallback((index: number) => {
+    setOpenItems((prev) => {
+      const next = new Set(prev)
+      if (next.has(index)) next.delete(index)
+      else next.add(index)
+      return next
+    })
+  }, [])
+
+  return (
+    <div className="dd-faq-list">
+      {FAQ_ITEMS.map((item, index) => {
+        const isOpen = openItems.has(index)
+        const triggerId = `dd-faq-trigger-${index}`
+        const panelId = `dd-faq-panel-${index}`
+        return (
+          <div
+            className={`dd-faq-item${isOpen ? ' dd-faq-item-open' : ''}`}
+            key={item.question}
+          >
+            <h3 className="dd-faq-heading">
+              <button
+                type="button"
+                id={triggerId}
+                className="dd-faq-trigger"
+                aria-expanded={isOpen}
+                aria-controls={panelId}
+                onClick={() => toggleItem(index)}
+              >
+                <span>{item.question}</span>
+                <span className="dd-faq-icon" aria-hidden="true" />
+              </button>
+            </h3>
+            <div
+              id={panelId}
+              className="dd-faq-panel"
+              role="region"
+              aria-labelledby={triggerId}
+              aria-hidden={!isOpen}
+            >
+              <div className="dd-faq-panel-inner">
+                <p>{item.answer}</p>
+              </div>
+            </div>
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
 function Countdown({ endDate }: { endDate: string }) {
   const { days, hours, minutes, seconds, ended } = useCountdown(endDate)
   if (ended) {
@@ -761,6 +814,27 @@ export default function DecemberDealsPage() {
                     })}
                   </div>
 
+                  {selectedHeroIds.length === 4 && classification.tier?.key === 'SUPER_SALE' && (
+                    <div className="dd-extra-panel dd-super-panel">
+                      <div className="dd-extra-head">
+                        <div>
+                          <p className="dd-extra-title dd-super-title">
+                            <Sparkles size={15} aria-hidden="true" />
+                            <span>
+                              Your <strong>TravioGhana Super Sale</strong> is unlocked — get 3% off
+                              your next tour
+                            </span>
+                          </p>
+                          <p className="dd-extra-sub">
+                            Book all 4 hero tours at their December Sale prices. After payment,
+                            you’ll get a one-time 3% reward on your next other tour booked while
+                            signed in with the same email — valid until 10 January 2027.
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
                   {selectedHeroIds.length === 3 && (
                     <div className="dd-extra-panel">
                       <div className="dd-extra-head">
@@ -1049,14 +1123,7 @@ export default function DecemberDealsPage() {
             <p className="dd-eyebrow">Good to know</p>
             <h2 className="dd-section-title">Massive December Deals — questions, answered.</h2>
           </div>
-          <div className="dd-faq-list">
-            {FAQ_ITEMS.map((item) => (
-              <details className="dd-faq-item" key={item.question}>
-                <summary>{item.question}</summary>
-                <p>{item.answer}</p>
-              </details>
-            ))}
-          </div>
+          <DecemberFaqAccordion />
           {isFallback && (
             <p className="dd-fallback-note">
               Live campaign details load from our booking system. Prices shown are based on the

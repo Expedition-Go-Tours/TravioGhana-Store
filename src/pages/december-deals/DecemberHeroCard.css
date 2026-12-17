@@ -181,7 +181,12 @@
 }
 
 .dh-wishlist.is-active {
-  color: #c93b2e;
+  color: #179237;
+}
+
+.dh-wishlist.is-active:hover {
+  background: #179237;
+  color: #fff;
 }
 
 /* ── Bottom overlay: title, facts, price ──────────────────────── */
