@@ -1602,19 +1602,22 @@ body:has(.supplier-page) .navbar {
   padding-right: max(20px, calc((100% - 1200px) / 2));
 }
 
-/* Tour detail (/tour/:id/:slug): the content column is
-   `.tour-detail-container` — max-width 1520px with 32px gutters, 24px at
-   640–1023px, 16px below 640 (below that the base navbar already matches).
-   `navbar--tour-detail` is set by the Navbar itself on /tour* routes. */
+/* Tour, place and restaurant detail pages share the same 1520px content
+   column with 32px gutters on desktop, 24px at 640–1023px and 16px below
+   640 (where the base navbar already matches). `navbar--tour-detail` and
+   `navbar--detail-column` are set by the Navbar itself on those detail routes
+   so the logo/actions align with the page content edges. */
 @media (min-width: 1024px) {
-  .navbar.navbar--tour-detail {
+  .navbar.navbar--tour-detail,
+  .navbar.navbar--detail-column {
     padding-left: max(32px, calc((100% - 1520px) / 2 + 32px));
     padding-right: max(32px, calc((100% - 1520px) / 2 + 32px));
   }
 }
 
 @media (min-width: 640px) and (max-width: 1023px) {
-  .navbar.navbar--tour-detail {
+  .navbar.navbar--tour-detail,
+  .navbar.navbar--detail-column {
     padding-left: 24px;
     padding-right: 24px;
   }
