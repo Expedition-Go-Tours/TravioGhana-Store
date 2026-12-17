@@ -41,8 +41,8 @@ export default function Hero() {
         <h1 className="hero-headline">
           {!isStays && title === TITLE ? (
             <>
-              <span className="hero-headline-line">Discover the best</span>{' '}
-              <span className="hero-headline-line">things to do in <em className="hero-headline-emphasis">Ghana<svg className="hero-headline-swoosh" viewBox="0 0 200 14" preserveAspectRatio="none" aria-hidden="true"><path d="M1 12Q83 -8 199 7Q101 4 1 14" fill="#edb635" /></svg></em></span>
+              <span className="hero-headline-line">Discover the best things</span>{' '}
+              <span className="hero-headline-line">to do in <em className="hero-headline-emphasis">Ghana<svg className="hero-headline-swoosh" viewBox="0 0 200 14" preserveAspectRatio="none" aria-hidden="true"><path d="M1 12Q83 -8 199 7Q101 4 1 14" fill="#edb635" /></svg></em></span>
             </>
           ) : title}
         </h1>

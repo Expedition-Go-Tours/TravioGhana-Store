@@ -1668,6 +1668,9 @@
    deep green #064931, hairline #e1e8e3, 17px card radius, 18px gap. */
 
 .restaurants-page--rhome {
+  /* The browse hero already clears the fixed navbar — don't add the 64px
+     results-page offset a second time. */
+  padding-top: 0;
   --rv-green: #087b46;
   --rv-deep: #064931;
   --rv-ink: #15221f;
@@ -1679,6 +1682,16 @@
 }
 
 /* Sections, rails and tiles */
+
+.restaurants-page--rhome .restaurants-page__main {
+  padding-top: 16px;
+}
+
+@media (max-width: 640px) {
+  .restaurants-page--rhome .restaurants-page__main {
+    padding-top: 10px;
+  }
+}
 
 .rhome-section {
   container-type: inline-size;
