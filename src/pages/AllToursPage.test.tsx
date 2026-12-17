@@ -232,3 +232,27 @@ describe('AllToursPage — pagination', () => {
     expect(scrollSpy).toHaveBeenCalledWith({ top: 0, behavior: 'smooth' })
   })
 })
+
+describe('AllToursPage — nearby coordinate context', () => {
+  it('passes nearLat/nearLng through and sorts Closest by true distance', () => {
+    const farTour = { ...tourCard('far', 'Far Tour'), distanceKm: 180, ratingValue: 5 }
+    const nearTour = { ...tourCard('near', 'Near Tour'), distanceKm: 12, ratingValue: 4 }
+    mockAllTours.mockReturnValue({
+      data: { tours: [farTour, nearTour] },
+      isPending: false,
+      isError: false,
+      error: null,
+    } as unknown as ReturnType<typeof useAllExpeditionTours>)
+
+    const { container } = renderPage('/tours?nearLat=5.6037&nearLng=-0.187')
+
+    expect(mockAllTours).toHaveBeenCalledWith(expect.objectContaining({
+      near: '',
+      nearLat: 5.6037,
+      nearLng: -0.187,
+    }))
+    const titles = [...container.querySelectorAll('.tour-card')].map((el) => el.textContent)
+    expect(titles).toEqual(['Near Tour', 'Far Tour'])
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('near you')
+  })
+})

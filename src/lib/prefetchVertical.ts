@@ -8,6 +8,7 @@ import {
 import { fetchPlacesHome } from '../hooks/usePlaces'
 import { fetchHomepageData } from '../hooks/useHomepageSections'
 import { getNearbyPlaceSnapshot } from '../hooks/useNearbyPlace'
+import type { ApproximateLocation } from '../hooks/useApproximateLocation'
 import {
   AllToursPage,
   PlacesPage,
@@ -25,9 +26,8 @@ import {
  * a page skeleton, then content.
  */
 
-function currentApproximateCity(): string | null {
-  const cached = queryClient.getQueryData<{ city?: string | null } | null>(['places', 'my-location'])
-  return cached?.city ?? null
+function currentApproximateLocation(): ApproximateLocation | null {
+  return queryClient.getQueryData<ApproximateLocation | null>(['places', 'my-location']) ?? null
 }
 
 /**
@@ -83,7 +83,7 @@ export function prefetchPlacesHome(): void {
     /* best-effort warmup — navigation still loads the chunk itself */
   })
 
-  const snapshot = getNearbyPlaceSnapshot(currentApproximateCity())
+  const snapshot = getNearbyPlaceSnapshot(currentApproximateLocation())
   const lat = snapshot.position.lat
   const lng = snapshot.position.lng
   void queryClient
@@ -122,7 +122,7 @@ export function prefetchRestaurantHome(): void {
       /* a failed warmup must never break the tab switch */
     })
 
-  const snapshot = getNearbyPlaceSnapshot(currentApproximateCity())
+  const snapshot = getNearbyPlaceSnapshot(currentApproximateLocation())
   const nearbyFilters: RestaurantVenueFilters = snapshot.nearMe
     ? {
         lat: snapshot.position.lat,

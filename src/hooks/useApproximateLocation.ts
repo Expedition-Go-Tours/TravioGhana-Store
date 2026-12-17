@@ -6,6 +6,8 @@ export interface ApproximateLocation {
   lng: number
   /** The town the GeoIP database places the address in, when it knows one. */
   city: string | null
+  /** ISO country code from GeoIP (e.g. "GH"), when the database knows it. */
+  country?: string | null
 }
 
 async function fetchApproximateLocation(): Promise<ApproximateLocation | null> {
@@ -16,7 +18,12 @@ async function fetchApproximateLocation(): Promise<ApproximateLocation | null> {
   if (!location || !Number.isFinite(location.lat) || !Number.isFinite(location.lng)) {
     return null
   }
-  return { lat: location.lat, lng: location.lng, city: location.city ?? null }
+  return {
+    lat: location.lat,
+    lng: location.lng,
+    city: location.city ?? null,
+    country: location.country ?? null,
+  }
 }
 
 /**
