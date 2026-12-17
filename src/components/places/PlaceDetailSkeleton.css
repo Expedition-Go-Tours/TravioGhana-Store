@@ -18,17 +18,10 @@
   animation: pds-shimmer 1.4s ease-in-out infinite;
 }
 
-.pds__crumb {
-  width: 260px;
-  max-width: 70%;
-  height: 14px;
-  margin-top: 8px;
-}
-
 .pds__title {
   width: min(620px, 80%);
   height: 42px;
-  margin-top: 18px;
+  margin-top: 0;
 }
 
 .pds__gallery {

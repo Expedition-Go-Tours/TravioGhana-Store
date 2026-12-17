@@ -4,6 +4,7 @@
    exactly with the tour detail gallery at every breakpoint. */
 .restaurants-page__main.rvd-page {
   max-width: 1520px;
+  padding-top: 16px;
   padding-right: 16px;
   padding-bottom: 96px;
   padding-left: 16px;
@@ -11,6 +12,7 @@
 
 @media (min-width: 640px) {
   .restaurants-page__main.rvd-page {
+    padding-top: 20px;
     padding-right: 24px;
     padding-left: 24px;
   }
@@ -58,7 +60,7 @@
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: end;
   gap: 28px;
-  padding: 10px 0 22px;
+  padding: 0 0 22px;
 }
 
 .rvd-header__title-row {
@@ -269,6 +271,10 @@ a.rvd-meta-item:hover {
 
 .rvd-gallery .rd-gallery__empty {
   border-radius: 12px;
+}
+
+.detail-gallery-empty {
+  position: relative;
 }
 
 .rvd-section {
@@ -1560,7 +1566,7 @@ a.rvd-meta-item:hover {
 
   .rvd-header__main {
     order: 1;
-    padding: 10px 0 14px;
+    padding: 0 0 14px;
   }
 
   .rvd-anchor-nav {

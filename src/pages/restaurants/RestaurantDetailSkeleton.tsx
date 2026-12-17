@@ -19,14 +19,6 @@ export default function RestaurantDetailSkeleton() {
       >
         <span className="rvd-sr-only">Loading restaurant details…</span>
 
-        <div className="rh-breadcrumb rvd-skel-breadcrumb" aria-hidden="true">
-          <span className="rvd-skel-block rvd-skel-w-40px" />
-          <span className="rvd-skel-chevron" />
-          <span className="rvd-skel-block rvd-skel-w-70px" />
-          <span className="rvd-skel-chevron" />
-          <span className="rvd-skel-block rvd-skel-w-100px" />
-        </div>
-
         <header className="rvd-header rvd-skel-header" aria-hidden="true">
           <div className="rvd-header__main">
             <div className="rvd-header__title-row">

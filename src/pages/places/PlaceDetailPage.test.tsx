@@ -180,6 +180,9 @@ describe('PlaceDetailPage', () => {
 
     expect(container.querySelector('.tour-image-gallery')).not.toBeNull()
     expect(screen.getByRole('button', { name: 'View all 2 photos' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Go back' })).toBeInTheDocument()
+    expect(screen.queryByRole('navigation', { name: 'Breadcrumb' })).toBeNull()
+    expect(screen.queryByText('See all places')).toBeNull()
     await waitFor(() => {
       expect(screen.queryAllByTestId(/^tour-gallery-tile-\d+$/)).toHaveLength(2)
     })
