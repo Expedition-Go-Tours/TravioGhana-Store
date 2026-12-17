@@ -66,6 +66,8 @@ vi.mock('../../hooks/useCountdown', () => ({
 
 vi.mock('../../lib/scrollToSection', () => ({
   scrollToSection: (...args: unknown[]) => mocks.scrollToSection(...args),
+  getNavbarHeight: () => 72,
+  SECTION_SCROLL_GAP: 16,
 }))
 
 vi.mock('sonner', () => ({
@@ -174,7 +176,23 @@ describe('DecemberDealsPage shareable combo links', () => {
     })
     expect(container.querySelector('.dd-summary-title')?.textContent).toBe('Combo Deal')
     expect(currentComboParam()).toBe(`${capeCoast},${accraCity}`)
-    expect(mocks.scrollToSection).toHaveBeenCalledWith('combo-builder', { updateHash: false })
+    expect(mocks.scrollToSection).toHaveBeenCalledWith('combo-builder', {
+      updateHash: false,
+      immediate: true,
+    })
+  })
+
+  it('lands immediately on a direct #hash deep link instead of gliding', async () => {
+    window.history.replaceState(null, '', '/december-deals#combo-builder')
+
+    renderPage()
+
+    await waitFor(() => {
+      expect(mocks.scrollToSection).toHaveBeenCalledWith('combo-builder', {
+        updateHash: false,
+        immediate: true,
+      })
+    })
   })
 
   it('restores the fourth tour for a TravioGhana Special link', async () => {

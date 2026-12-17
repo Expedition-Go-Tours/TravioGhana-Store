@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from 'react'
+import { useCallback, useEffect, useMemo, useRef } from 'react'
 import { Check } from 'lucide-react'
 import {
   CountrySelector,
@@ -107,9 +107,21 @@ export default function PhoneNumberField({
   autoComplete = 'tel-national',
   size = 'default',
 }: PhoneNumberFieldProps) {
+  const fieldRef = useRef<HTMLDivElement>(null)
   const normalizedCountryCode = `+${countryCode.replace(/\D/g, '')}`
   const phoneDigits = phone.replace(/\D/g, '')
   const defaultCountry = useMemo(() => resolveCountryIso2(normalizedCountryCode), [normalizedCountryCode])
+
+  // Lenis captures wheel events on window, so nested scrollers need this
+  // opt-out or the page scrolls instead of the country list. The library does
+  // not forward arbitrary data attributes through dropdownStyleProps, so set
+  // it on the dropdown node it renders inside this field.
+  useEffect(() => {
+    const dropdown = fieldRef.current?.querySelector<HTMLElement>(
+      '.react-international-phone-country-selector-dropdown',
+    )
+    dropdown?.setAttribute('data-lenis-prevent', '')
+  }, [])
 
   const handleLibraryChange = useCallback(
     ({
@@ -152,7 +164,7 @@ export default function PhoneNumberField({
         : ''
 
   return (
-    <div className={`phone-number-field phone-number-field--${size}${stateClass}`}>
+    <div ref={fieldRef} className={`phone-number-field phone-number-field--${size}${stateClass}`}>
       <div className="phone-input-shell">
         <div className="phone-country-selector">
           <CountrySelector

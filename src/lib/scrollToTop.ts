@@ -32,5 +32,7 @@ export function scrollToPosition(y: number): void {
   if (lenis) {
     lenis.scrollTo(target, { immediate: true, force: true })
   }
-  window.scrollTo(0, target)
+  // `instant` bypasses the page's CSS `scroll-behavior: smooth` (which the
+  // old two-argument call still honoured when Lenis wasn't mounted yet).
+  window.scrollTo({ top: target, behavior: 'instant' })
 }

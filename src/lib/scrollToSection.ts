@@ -18,6 +18,8 @@ export interface ScrollToSectionOptions {
   offset?: number
   /** Lenis glide duration in seconds. */
   duration?: number
+  /** Jump straight to the target (deep-link arrivals) instead of gliding. */
+  immediate?: boolean
   /** Update the URL hash (via replaceState, no native jump). Defaults to true. */
   updateHash?: boolean
 }
@@ -42,6 +44,7 @@ export function scrollToSection(
   const offset = options.offset ?? getNavbarHeight() + SECTION_SCROLL_GAP
   const reduced = typeof window.matchMedia === 'function'
     && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  const instant = options.immediate === true || reduced
   const lenis = getLenis()
 
   if (lenis) {
@@ -61,13 +64,13 @@ export function scrollToSection(
     const lenisOffset = cssMargin + cssPadding - offset
     lenis.scrollTo(
       el,
-      reduced
+      instant
         ? { offset: lenisOffset, immediate: true, force: true }
         : { offset: lenisOffset, duration: options.duration ?? 1.05, force: true },
     )
   } else {
     const top = Math.max(0, el.getBoundingClientRect().top + window.scrollY - offset)
-    window.scrollTo({ top, behavior: reduced ? 'auto' : 'smooth' })
+    window.scrollTo({ top, behavior: instant ? 'instant' : 'smooth' })
   }
 
   if (options.updateHash !== false && el.id) {

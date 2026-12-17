@@ -37,14 +37,14 @@ describe('scrollToTop', () => {
 
     scrollToTop()
 
-    expect(window.scrollTo).toHaveBeenCalledWith(0, 0)
+    expect(window.scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'instant' })
   })
 
   it('falls back to the native scroll when Lenis is not mounted', () => {
     mockGetLenis.mockReturnValue(null)
 
     expect(() => scrollToTop()).not.toThrow()
-    expect(window.scrollTo).toHaveBeenCalledWith(0, 0)
+    expect(window.scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'instant' })
   })
 
   it('drives Lenis to an absolute offset for scroll restoration', () => {
@@ -54,16 +54,16 @@ describe('scrollToTop', () => {
     scrollToPosition(1840)
 
     expect(lenis.scrollTo).toHaveBeenCalledWith(1840, { immediate: true, force: true })
-    expect(window.scrollTo).toHaveBeenCalledWith(0, 1840)
+    expect(window.scrollTo).toHaveBeenCalledWith({ top: 1840, behavior: 'instant' })
   })
 
   it('clamps a missing or negative offset to the top', () => {
     mockGetLenis.mockReturnValue(null)
 
     scrollToPosition(Number.NaN)
-    expect(window.scrollTo).toHaveBeenLastCalledWith(0, 0)
+    expect(window.scrollTo).toHaveBeenLastCalledWith({ top: 0, behavior: 'instant' })
 
     scrollToPosition(-50)
-    expect(window.scrollTo).toHaveBeenLastCalledWith(0, 0)
+    expect(window.scrollTo).toHaveBeenLastCalledWith({ top: 0, behavior: 'instant' })
   })
 })

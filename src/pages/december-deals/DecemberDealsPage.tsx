@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { AnimatePresence, motion } from 'framer-motion'
@@ -47,7 +47,7 @@ import {
 import type { TourCardData } from '../../hooks/useExpeditionTours'
 import { prefetchComboCheckout } from '../../lib/prefetchComboCheckout'
 import { shouldIdlePrefetch } from '../../lib/perfProfile'
-import { scrollToSection } from '../../lib/scrollToSection'
+import { getNavbarHeight, scrollToSection, SECTION_SCROLL_GAP } from '../../lib/scrollToSection'
 import './DecemberDealsPage.css'
 
 const SANTA_BELL_ANIMATION = '/animations/santaringsthebell.lottie'
@@ -205,13 +205,83 @@ export default function DecemberDealsPage() {
   const checkoutTransitionCommittedRef = useRef(false)
   const extraSummary = useDecemberTourSummary(extraTourId)
 
+  // Arrival target: shared combo links open the builder, and explicit #hash
+  // deep links open their section. These are arrivals, so we land directly on
+  // the section (no smooth glide from the top of the page).
+  const [initialSection] = useState<string | null>(() => {
+    if (initialLink.state === 'valid') return 'combo-builder'
+    if (typeof window === 'undefined') return null
+    const id = window.location.hash.replace(/^#/, '')
+    return ['hero-products', 'combo-builder', 'december-deals-faq'].includes(id) ? id : null
+  })
+  const heroLoadingRef = useRef(heroLoading)
   useEffect(() => {
-    if (initialLink.state !== 'valid') return
-    const frame = window.requestAnimationFrame(() => {
-      scrollToSection('combo-builder', { updateHash: false })
-    })
-    return () => window.cancelAnimationFrame(frame)
-  }, [initialLink.state])
+    heroLoadingRef.current = heroLoading
+  }, [heroLoading])
+
+  // Jump before the first paint so the visitor never sees the hero flash or a
+  // visible glide when opening a shared combo / deep link.
+  useLayoutEffect(() => {
+    if (!initialSection) return
+    scrollToSection(initialSection, { updateHash: false, immediate: true })
+  }, [initialSection])
+
+  // Hero cards/fonts/images can still nudge the layout above the target after
+  // mount. Silently pin the target with instant corrections while the page
+  // settles; stop as soon as the visitor scrolls/touches/types/clicks, or once
+  // layout is stable, so this can never fight real input.
+  useEffect(() => {
+    if (!initialSection) return
+    let cancelled = false
+    let frame = 0
+    let stableFrames = 0
+    const startedAt = performance.now()
+    const MAX_SETTLE_MS = 2500
+    const stop = () => {
+      cancelled = true
+    }
+    const events: [string, EventTarget][] = [
+      ['wheel', window],
+      ['touchstart', window],
+      ['keydown', window],
+      ['pointerdown', window],
+    ]
+    for (const [name, target] of events) {
+      target.addEventListener(name, stop, { passive: true })
+    }
+    const cleanup = () => {
+      if (frame) window.cancelAnimationFrame(frame)
+      frame = 0
+      for (const [name, target] of events) {
+        target.removeEventListener(name, stop)
+      }
+    }
+    const tick = () => {
+      if (cancelled) return
+      const el = document.getElementById(initialSection)
+      if (el) {
+        const offset = getNavbarHeight() + SECTION_SCROLL_GAP
+        const desired = Math.max(0, el.getBoundingClientRect().top + window.scrollY - offset)
+        if (Math.abs(window.scrollY - desired) > 1) {
+          scrollToSection(initialSection, { updateHash: false, immediate: true })
+          stableFrames = 0
+        } else {
+          stableFrames += 1
+        }
+      }
+      const settled = !heroLoadingRef.current && stableFrames >= 12
+      if (settled || performance.now() - startedAt >= MAX_SETTLE_MS) {
+        cleanup()
+        return
+      }
+      frame = window.requestAnimationFrame(tick)
+    }
+    frame = window.requestAnimationFrame(tick)
+    return () => {
+      cancelled = true
+      cleanup()
+    }
+  }, [initialSection])
 
   useEffect(() => {
     if (initialLink.state !== 'invalid' || invalidToastShownRef.current) return
@@ -221,17 +291,6 @@ export default function DecemberDealsPage() {
 
   useEffect(() => () => {
     if (shareResetTimer.current != null) window.clearTimeout(shareResetTimer.current)
-  }, [])
-
-  // Direct deep links (/december-deals#combo-builder) land on the section
-  // beneath the fixed navbar instead of hiding its top edge behind it.
-  useEffect(() => {
-    const id = window.location.hash.replace(/^#/, '')
-    if (!id || !['hero-products', 'combo-builder', 'december-deals-faq'].includes(id)) return
-    const frame = window.requestAnimationFrame(() => {
-      scrollToSection(id, { updateHash: false })
-    })
-    return () => window.cancelAnimationFrame(frame)
   }, [])
 
   const handleAnchorClick = (id: string) => (event: React.MouseEvent<HTMLAnchorElement>) => {

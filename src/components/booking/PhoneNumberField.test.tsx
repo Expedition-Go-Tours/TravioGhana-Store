@@ -73,6 +73,14 @@ describe('PhoneNumberField', () => {
     expect(screen.getByRole('combobox', { name: /Country calling code: United Kingdom \(\+44\)/i })).toBeInTheDocument()
   })
 
+  it('opts the country list out of Lenis so the wheel scrolls the list, not the page', () => {
+    render(<ControlledPhoneField />)
+
+    fireEvent.click(screen.getByRole('combobox', { name: /Country calling code/i }))
+
+    expect(screen.getByRole('listbox')).toHaveAttribute('data-lenis-prevent')
+  })
+
   it('emits national digits while keeping the existing country code shape', () => {
     const onChange = vi.fn()
     render(<ControlledPhoneField onChange={onChange} />)

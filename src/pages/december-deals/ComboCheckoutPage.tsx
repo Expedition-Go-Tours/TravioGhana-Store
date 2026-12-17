@@ -691,7 +691,7 @@ function ComboCheckoutForm({
                     <input
                       type="radio"
                       name="dc-pickup-choice"
-                      className="pickup-radio"
+                      className="pickup-radio shrink-0"
                       checked={pickupChoice === 'now'}
                       onChange={() => {
                         setPickupChoice('now')
@@ -708,7 +708,7 @@ function ComboCheckoutForm({
                     <input
                       type="radio"
                       name="dc-pickup-choice"
-                      className="pickup-radio"
+                      className="pickup-radio shrink-0"
                       checked={pickupChoice === 'later'}
                       onChange={() => {
                         setPickupChoice('later')

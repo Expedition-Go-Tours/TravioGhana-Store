@@ -106,6 +106,38 @@ describe('scrollToSection', () => {
     expect(window.scrollTo).toHaveBeenCalledWith({ top: 412, behavior: 'smooth' })
   })
 
+  it('jumps immediately for deep-link arrivals even with motion enabled', () => {
+    const el = mountSection('combo-builder')
+    const lenis: LenisDouble = { scrollTo: vi.fn(), resize: vi.fn() }
+    mockGetLenis.mockReturnValue(lenis as never)
+    Object.defineProperty(window, 'matchMedia', {
+      configurable: true,
+      value: vi.fn(() => ({ matches: false })),
+    })
+
+    scrollToSection('combo-builder', { immediate: true, updateHash: false })
+
+    expect(lenis.scrollTo).toHaveBeenCalledWith(el, {
+      offset: -(72 + 16),
+      immediate: true,
+      force: true,
+    })
+    expect(window.location.hash).toBe('')
+  })
+
+  it('uses instant native scrolling for immediate jumps when Lenis is absent', () => {
+    mountSection('combo-builder')
+    mockGetLenis.mockReturnValue(null)
+    Object.defineProperty(window, 'matchMedia', {
+      configurable: true,
+      value: vi.fn(() => ({ matches: false })),
+    })
+
+    scrollToSection('combo-builder', { immediate: true, updateHash: false })
+
+    expect(window.scrollTo).toHaveBeenCalledWith({ top: 412, behavior: 'instant' })
+  })
+
   it('returns false when the section does not exist', () => {
     expect(scrollToSection('missing-section')).toBe(false)
   })
