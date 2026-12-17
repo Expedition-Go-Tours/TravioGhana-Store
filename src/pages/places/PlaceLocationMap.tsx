@@ -15,7 +15,13 @@ import './PlaceLocationMap.css'
 const MAX_PINNED_TOURS = 12
 const GROUP_DECIMALS = 2
 const POPUP_CLOSE_DELAY = 180
-const POPUP_MAX_WIDTH = '240px'
+const POPUP_WIDTH = 232
+const POPUP_FALLBACK_HEIGHT = 80
+const POPUP_PIN_HEIGHT = 28
+const POPUP_GAP = 8
+const POPUP_MARGIN = 8
+const POPUP_ARROW_INSET = 18
+const MAP_FALLBACK_SIZE = 320
 const PIN_COLORS = {
   place: '#047857',
   restaurant: '#c2410c',
@@ -75,6 +81,67 @@ export function priceLabelFor(tour: TourCardData): string {
   const raw = String(tour.price || '').trim()
   if (!raw) return 'View tour'
   return raw.startsWith('$') ? `From ${raw}` : raw
+}
+
+export type PopupPlacement = 'top' | 'bottom' | 'overlay'
+
+export interface PopupLayout {
+  left: number
+  top: number
+  placement: PopupPlacement
+  arrowX: number
+}
+
+interface PopupLayoutInput {
+  pointX: number
+  pointY: number
+  pinShiftX?: number
+  popupWidth: number
+  popupHeight: number
+  mapWidth: number
+  mapHeight: number
+}
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(Math.max(value, min), Math.max(min, max))
+}
+
+/**
+ * Position the hover preview inside the square map tile. Prefer above the pin,
+ * drop below when there is no room above, and fall back to a clamped overlay
+ * for tall cluster popovers in short tiles. The preview never escapes the
+ * clipped map card, and its arrow keeps pointing at the pin after clamping.
+ */
+export function placeLocationPopup({
+  pointX,
+  pointY,
+  pinShiftX = 0,
+  popupWidth,
+  popupHeight,
+  mapWidth,
+  mapHeight,
+}: PopupLayoutInput): PopupLayout {
+  const anchorX = pointX + pinShiftX
+  const maxLeft = Math.max(POPUP_MARGIN, mapWidth - popupWidth - POPUP_MARGIN)
+  const left = clamp(anchorX - popupWidth / 2, POPUP_MARGIN, maxLeft)
+  const arrowX = clamp(
+    anchorX - left,
+    POPUP_ARROW_INSET,
+    Math.max(POPUP_ARROW_INSET, popupWidth - POPUP_ARROW_INSET),
+  )
+
+  const aboveTop = pointY - POPUP_PIN_HEIGHT - POPUP_GAP - popupHeight
+  const belowTop = pointY + POPUP_GAP
+  if (aboveTop >= POPUP_MARGIN) {
+    return { left, top: aboveTop, placement: 'top', arrowX }
+  }
+  if (belowTop + popupHeight <= mapHeight - POPUP_MARGIN) {
+    return { left, top: belowTop, placement: 'bottom', arrowX }
+  }
+
+  const maxTop = Math.max(POPUP_MARGIN, mapHeight - popupHeight - POPUP_MARGIN)
+  const top = clamp(aboveTop, POPUP_MARGIN, maxTop)
+  return { left, top, placement: 'overlay', arrowX }
 }
 
 /**
@@ -411,10 +478,11 @@ export default function PlaceLocationMap({
   nearbyTours = [],
 }: PlaceLocationMapProps) {
   const navigate = useNavigate()
+  const rootRef = useRef<HTMLDivElement | null>(null)
   const containerRef = useRef<HTMLDivElement | null>(null)
   const mapRef = useRef<maplibregl.Map | null>(null)
   const markersRef = useRef<maplibregl.Marker[]>([])
-  const popupRef = useRef<maplibregl.Popup | null>(null)
+  const popupShellRef = useRef<HTMLElement | null>(null)
   const placeKey = `${latitude.toFixed(5)},${longitude.toFixed(5)}`
   const [readyKey, setReadyKey] = useState<string | null>(null)
   const [errorKey, setErrorKey] = useState<string | null>(null)
@@ -486,8 +554,8 @@ export default function PlaceLocationMap({
       resizeObserver?.disconnect()
       for (const marker of markersRef.current) marker.remove()
       markersRef.current = []
-      popupRef.current?.remove()
-      popupRef.current = null
+      popupShellRef.current?.remove()
+      popupShellRef.current = null
       map.remove()
       if (mapRef.current === map) mapRef.current = null
     }
@@ -497,11 +565,13 @@ export default function PlaceLocationMap({
     const map = mapRef.current
     if (mapState !== 'ready' || !map) return
 
-    popupRef.current?.remove()
-    popupRef.current = null
+    popupShellRef.current?.remove()
+    popupShellRef.current = null
     const markers: maplibregl.Marker[] = []
     let activeElement: HTMLElement | null = null
     let popupRoot: HTMLElement | null = null
+    let activeGroup: PlaceMapPinGroup | null = null
+    let activeShiftX = 0
     let closeTimer: number | null = null
 
     const clearCloseTimer = () => {
@@ -517,12 +587,35 @@ export default function PlaceLocationMap({
       activeElement = null
     }
 
+    const positionPopup = () => {
+      const shell = popupShellRef.current
+      const root = rootRef.current
+      if (!shell || !root || !activeGroup) return
+      const point = map.project([activeGroup.lng, activeGroup.lat])
+      const layout = placeLocationPopup({
+        pointX: point.x,
+        pointY: point.y,
+        pinShiftX: activeShiftX,
+        popupWidth: shell.offsetWidth || POPUP_WIDTH,
+        popupHeight: shell.offsetHeight || POPUP_FALLBACK_HEIGHT,
+        mapWidth: root.clientWidth || MAP_FALLBACK_SIZE,
+        mapHeight: root.clientHeight || MAP_FALLBACK_SIZE,
+      })
+      shell.style.left = `${Math.round(layout.left)}px`
+      shell.style.top = `${Math.round(layout.top)}px`
+      shell.style.setProperty('--pl-popup-arrow-x', `${Math.round(layout.arrowX)}px`)
+      shell.dataset.placement = layout.placement
+    }
+
     const closePopup = () => {
       clearCloseTimer()
-      if (popupRef.current) {
-        popupRef.current.remove()
-        popupRef.current = null
+      if (popupShellRef.current) {
+        map.off('move', positionPopup)
+        map.off('resize', positionPopup)
+        popupShellRef.current.remove()
+        popupShellRef.current = null
       }
+      activeGroup = null
       popupRoot = null
       resetActiveElement()
     }
@@ -539,50 +632,67 @@ export default function PlaceLocationMap({
       group: PlaceMapPinGroup,
       content: HTMLElement,
       element: HTMLElement,
+      pinShiftX: number,
     ) => {
       clearCloseTimer()
-      if (activeElement === element && popupRef.current) return
+      if (activeElement === element && popupShellRef.current) return
       closePopup()
 
-      const popup = new maplibregl.Popup({
-        offset: 38,
-        closeButton: false,
-        closeOnClick: false,
-        focusAfterOpen: false,
-        className: 'pl-map-popup-shell',
-        maxWidth: POPUP_MAX_WIDTH,
-        padding: { top: 8, bottom: 8, left: 8, right: 8 },
-      })
-        .setLngLat([group.lng, group.lat])
-        .setDOMContent(content)
-        .addTo(map)
-      popupRef.current = popup
+      const root = rootRef.current
+      if (!root) return
+      const shell = document.createElement('div')
+      shell.className = 'pl-map-popup-shell'
+      shell.dataset.placement = 'overlay'
+      shell.style.visibility = 'hidden'
+      const card = document.createElement('div')
+      card.className = 'pl-map-popup-card'
+      card.append(content)
+      shell.append(card)
+      root.append(shell)
+
+      popupShellRef.current = shell
+      popupRoot = shell
+      activeGroup = group
+      activeShiftX = pinShiftX
+      positionPopup()
+      shell.style.visibility = ''
+      map.on('move', positionPopup)
+      map.on('resize', positionPopup)
+
       activeElement = element
-      const root = popup.getElement?.() ?? content
-      popupRoot = root
       element.setAttribute('aria-expanded', 'true')
 
+      let pointerInsidePopup = false
       const keepOpen = () => clearCloseTimer()
       const releaseOrClose = (event: Event) => {
+        if (pointerInsidePopup) return
         const next = (event as FocusEvent).relatedTarget as Node | null
-        if (!next || (!root.contains(next) && !element.contains(next))) {
+        if (!next || (!shell.contains(next) && !element.contains(next))) {
           scheduleClose()
         }
       }
-      root.addEventListener('mouseenter', keepOpen)
-      root.addEventListener('mouseleave', scheduleClose)
-      root.addEventListener('focusin', keepOpen)
-      root.addEventListener('focusout', releaseOrClose)
+      shell.addEventListener('mouseenter', () => {
+        pointerInsidePopup = true
+        keepOpen()
+      })
+      shell.addEventListener('mouseleave', () => {
+        pointerInsidePopup = false
+        const active = document.activeElement
+        if (active && shell.contains(active)) return
+        scheduleClose()
+      })
+      shell.addEventListener('focusin', keepOpen)
+      shell.addEventListener('focusout', releaseOrClose)
     }
 
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && popupRef.current) {
+      if (event.key === 'Escape' && popupShellRef.current) {
         closePopup()
       }
     }
 
     const handleDocumentPointerDown = (event: Event) => {
-      if (!popupRef.current) return
+      if (!popupShellRef.current) return
       const target = event.target as Node | null
       if (!target) return
       if (popupRoot?.contains(target)) return
@@ -606,6 +716,7 @@ export default function PlaceLocationMap({
       const sameSpotAsPlace = `${group.lat.toFixed(GROUP_DECIMALS)}|${group.lng.toFixed(GROUP_DECIMALS)}` === placeGroupKey
       const nearPlace = Math.abs(group.lat - latitude) <= 0.015 && Math.abs(group.lng - longitude) <= 0.015
       const single = group.tours.length === 1 ? group.tours[0] : null
+      const pinShiftX = sameSpotAsPlace ? 30 : nearPlace ? 22 : 0
       const previewHandlers: MarkerPreviewHandlers = {
         onPreview: (markerEl) => openPopup(
           group,
@@ -613,6 +724,7 @@ export default function PlaceLocationMap({
             ? createTourPreviewContent(single, navigate)
             : createClusterPopupContent(group, navigate),
           markerEl,
+          pinShiftX,
         ),
         onLeave: scheduleClose,
       }
@@ -670,6 +782,7 @@ export default function PlaceLocationMap({
 
   return (
     <div
+      ref={rootRef}
       className="pl-map"
       data-state={mapState}
       data-entity={entityKind}
