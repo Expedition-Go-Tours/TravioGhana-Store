@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import './NearbyExploreRail.css'
+import './TourRail.css'
 
 /**
  * One cross-vertical "explore" module: a keyword heading, a horizontal row of
@@ -19,6 +20,7 @@ export default function NearbyExploreRail({
   seeAll,
   loading = false,
   empty,
+  variant = 'default',
   children,
 }: {
   /** Keyword-bearing heading, e.g. "Restaurants near Cape Coast Castle". */
@@ -27,10 +29,16 @@ export default function NearbyExploreRail({
   loading?: boolean
   /** True when the query resolved to zero items — the module hides. */
   empty: boolean
+  /**
+   * `tours` uses the shared 295px/280px tour rail so tour cards match the
+   * place-detail "Tours that include ..." section on every breakpoint.
+   */
+  variant?: 'default' | 'tours'
   /** The cards, laid out by the caller (one per item). */
   children: ReactNode
 }) {
   if (!loading && empty) return null
+  const rowClassName = variant === 'tours' ? 'tour-rail' : 'nearby-rail__row'
   return (
     <section className="nearby-rail" aria-label={title}>
       <div className="nearby-rail__head">
@@ -42,13 +50,13 @@ export default function NearbyExploreRail({
         )}
       </div>
       {loading ? (
-        <div className="nearby-rail__row" aria-hidden="true">
+        <div className={rowClassName} aria-hidden="true">
           {[0, 1, 2, 3].map((i) => (
             <div className="nearby-rail__skeleton" key={i} />
           ))}
         </div>
       ) : (
-        <div className="nearby-rail__row">{children}</div>
+        <div className={rowClassName}>{children}</div>
       )}
     </section>
   )

@@ -159,6 +159,7 @@ describe('PlaceDetailPage', () => {
     expect(screen.getAllByText('A coastal rainforest reserve known for its canopy walkway.').length).toBeGreaterThan(0)
     expect(screen.getByRole('heading', { name: 'Tours that include Kakum National Park' })).toBeInTheDocument()
     expect(screen.getAllByTestId('tour-card').length).toBeGreaterThan(0)
+    expect(document.querySelector('#place-tours .tour-rail')).not.toBeNull()
     expect(screen.getByRole('heading', { name: 'Tours & experiences' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'See options' })).toHaveAttribute('href', '#place-tours')
     expect(screen.getByRole('heading', { name: 'Good to know' })).toBeInTheDocument()

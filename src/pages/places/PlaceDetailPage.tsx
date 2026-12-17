@@ -270,7 +270,7 @@ function TourGrid({ tours }: { tours: TourCardData[] }) {
     )
   }
   return (
-    <div className="place-detail__tour-grid">
+    <div className="tour-rail">
       {tours.slice(0, 9).map((tour) => (
         <TourCard
           key={tour.id}

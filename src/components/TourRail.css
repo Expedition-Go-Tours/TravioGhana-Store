@@ -1,0 +1,51 @@
+/* Shared horizontal rail for tour cards. Used by the place-detail
+   "Tours that include ..." section and the restaurant-detail "Things to do
+   near ..." section so card width, image crop, footer alignment and swipe
+   behaviour stay identical across verticals. */
+
+.tour-rail {
+  display: flex;
+  align-items: stretch;
+  gap: 16px;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  padding: 2px 2px 10px;
+  scrollbar-width: none;
+}
+
+.tour-rail::-webkit-scrollbar {
+  display: none;
+}
+
+.tour-rail > *,
+.tour-rail > .tour-card {
+  flex: 0 0 295px;
+  width: 295px;
+  min-width: 0;
+  scroll-snap-align: start;
+}
+
+/* The card ships height:100% for grids; auto lets the row stretch every
+   card to the tallest, so the footers line up. The extra .tour-card selector
+   keeps this winning regardless of CSS import order between the two files. */
+.tour-rail > .tour-card {
+  height: auto;
+  align-self: stretch;
+}
+
+@media (max-width: 600px) {
+  /* Phones: edge-to-edge swipe rail with slightly narrower cards. */
+  .tour-rail {
+    gap: 12px;
+    margin-inline: -16px;
+    padding: 2px 16px 12px;
+    scroll-padding-inline: 16px;
+    scroll-snap-type: x mandatory;
+  }
+
+  .tour-rail > *,
+  .tour-rail > .tour-card {
+    flex: 0 0 min(78vw, 280px);
+    width: min(78vw, 280px);
+  }
+}
