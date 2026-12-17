@@ -46,16 +46,35 @@ describe('LanguageCurrencyModal', () => {
   })
 
   it('is a centred dialog, never a bottom sheet', () => {
-    const { container } = render(<LanguageCurrencyModal onClose={() => {}} />)
-
-    const overlay = container.firstElementChild as HTMLElement
-    expect(overlay.className).toContain('items-center')
-    expect(overlay.className).not.toContain('items-end')
+    render(<LanguageCurrencyModal onClose={() => {}} />)
 
     const dialog = screen.getByRole('dialog')
+    const overlay = dialog.parentElement as HTMLElement
+    expect(overlay.className).toContain('items-center')
+    expect(overlay.className).not.toContain('items-end')
+    expect(overlay.className).toContain('z-[9000]')
+
     expect(dialog.className).toContain('rounded-2xl')
     expect(dialog.className).not.toContain('rounded-t-2xl')
     expect(dialog).toHaveAttribute('aria-modal', 'true')
+  })
+
+  it('portals above an isolated page shell and keeps the close button clickable', () => {
+    const onClose = vi.fn()
+    const { container } = render(
+      <div style={{ isolation: 'isolate' }}>
+        <LanguageCurrencyModal onClose={onClose} />
+      </div>,
+    )
+
+    const dialog = screen.getByRole('dialog')
+    expect(container.querySelector('[role="dialog"]')).toBeNull()
+    expect(dialog.closest('body')).toBe(document.body)
+
+    const close = screen.getByRole('button', { name: 'Close' })
+    expect(close).toHaveClass('size-10', 'sm:size-8')
+    fireEvent.click(close)
+    expect(onClose).toHaveBeenCalledTimes(1)
   })
 
   it('closes on Escape', () => {

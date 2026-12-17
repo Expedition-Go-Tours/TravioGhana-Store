@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { X, Check } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -104,8 +105,8 @@ export default function LanguageCurrencyModal({ onClose, initialTab = 'language'
     }
   }
 
-  return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-2 sm:p-4">
+  return createPortal(
+    <div className="fixed inset-0 z-[9000] flex items-center justify-center p-2 sm:p-4">
       <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={onClose} />
       <motion.div
         ref={panelRef}
@@ -119,12 +120,12 @@ export default function LanguageCurrencyModal({ onClose, initialTab = 'language'
         transition={{ duration: 0.18, ease: 'easeOut' }}
         className="relative z-10 flex max-h-[calc(100vh-1rem)] w-full max-w-[960px] flex-col overflow-hidden rounded-2xl bg-white shadow-2xl outline-none supports-[height:100dvh]:max-h-[calc(100dvh-1rem)] sm:max-h-[90vh]"
       >
-        <div className="flex items-center justify-end border-b border-slate-100 px-4 py-3 sm:px-6 sm:py-4">
+        <div className="flex shrink-0 items-center justify-end border-b border-slate-100 px-4 py-3 sm:px-6 sm:py-4">
           <button
             type="button"
             onClick={onClose}
             aria-label={t('common.close', { defaultValue: 'Close' })}
-            className="grid size-8 place-items-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
+            className="grid size-10 place-items-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 sm:size-8"
           >
             <X className="size-5" />
           </button>
@@ -242,6 +243,7 @@ export default function LanguageCurrencyModal({ onClose, initialTab = 'language'
           </AnimatePresence>
         </div>
       </motion.div>
-    </div>
+    </div>,
+    document.body,
   )
 }

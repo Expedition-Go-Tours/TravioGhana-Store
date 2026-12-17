@@ -5,13 +5,18 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { toast } from 'sonner'
 import {
   ArrowRight,
+  BadgePercent,
   CalendarDays,
   Check,
+  CircleHelp,
+  Compass,
+  Flag,
   Gift,
+  ListChecks,
   Search,
   Share2,
   ShieldCheck,
-  Sparkles,
+  SlidersHorizontal,
   Ticket,
   Users,
   X,
@@ -67,7 +72,7 @@ const FAQ_ITEMS = [
   {
     question: 'How do the combo deals work?',
     answer:
-      'Combo Deal: pick any 2 hero tours and book them together at their December Sale prices. TravioGhana Special: pick any 3 hero tours and book them at their December Sale prices — optionally add any other tour operated by Expedition-Go Tours to get 1.5% off that fourth tour. TravioGhana Super Sale: book all 4 hero tours at December Sale prices and unlock a one-time 3% reward on your next other tour operated by Expedition-Go Tours, booked while signed in with the same email, valid until 10 January 2027.',
+      'Combo Deal: pick any 2 hero tours and book them together at their December Sale prices. TravioGhana Special: pick any 3 hero tours and book them at their December Sale prices. Optionally add any other tour operated by Expedition-Go Tours to get 1.5% off that fourth tour. TravioGhana Super Sale: book all 4 hero tours at December Sale prices and unlock a one-time 3% reward on your next other tour operated by Expedition-Go Tours, booked while signed in with the same email, valid until 10 January 2027.',
   },
   {
     question: 'Can I pick different dates for each tour in a combo?',
@@ -147,7 +152,7 @@ function DecemberFaqAccordion() {
 function Countdown({ endDate }: { endDate: string }) {
   const { days, hours, minutes, seconds, ended } = useCountdown(endDate)
   if (ended) {
-    return <p className="dd-countdown-ended">This December deal has ended — explore all our tours year-round.</p>
+    return <p className="dd-countdown-ended">This December deal has ended. Explore all our tours year-round.</p>
   }
   const tiles = [
     { value: days, label: 'Days' },
@@ -209,11 +214,11 @@ interface SelectedEntry {
 
 function tierBadgeLabel(classification: ComboClassification): string {
   if (!classification.ok || !classification.tier) return ''
-  if (classification.tier.key === 'COMBO') return 'No extra discount — December Sale prices'
+  if (classification.tier.key === 'COMBO') return 'No extra discount: December Sale prices'
   if (classification.tier.key === 'SPECIAL') {
     return classification.extraTourId
       ? '1.5% off your chosen fourth tour'
-      : 'December Sale prices — add an optional fourth tour for 1.5% off it'
+      : 'December Sale prices: add an optional fourth tour for 1.5% off it'
   }
   return 'Unlocks 3% off your next other tour operated by Expedition-Go Tours with the same email'
 }
@@ -603,7 +608,7 @@ export default function DecemberDealsPage() {
       }
       await navigator.clipboard.writeText(url.toString())
       setShareState('copied')
-      toast.success('Combo link copied — share it with your travel crew')
+      toast.success('Combo link copied. Share it with your travel crew')
       if (shareResetTimer.current != null) window.clearTimeout(shareResetTimer.current)
       shareResetTimer.current = window.setTimeout(() => setShareState('idle'), 2500)
     } catch {
@@ -638,7 +643,7 @@ export default function DecemberDealsPage() {
       <SEO
         title="TravioGhana Massive December Deals | Save on Ghana's Signature Tours"
         appendSiteName
-        description="TravioGhana Massive December Deals: save on Cape Coast & Kakum, Accra City, Shai Hills and Boti Falls tours — plus combo deals, and unlock 3% off your next other tour operated by Expedition-Go Tours when you book all 4 hero tours. Ends 10 January 2027."
+        description="TravioGhana Massive December Deals: save on Cape Coast & Kakum, Accra City, Shai Hills and Boti Falls tours, plus combo deals, and unlock 3% off your next other tour operated by Expedition-Go Tours when you book all 4 hero tours. Ends 10 January 2027."
         keywords="TravioGhana December deals, Ghana tour deals, Cape Coast tour discount, Accra city tour offer, Shai Hills tour, Boti Falls tour, Ghana combo tour deals, Christmas travel Ghana"
         canonical={`${SITE_URL}/december-deals`}
         image={heroTours[0]?.image || `${SITE_URL}/search-logo.png`}
@@ -660,7 +665,7 @@ export default function DecemberDealsPage() {
           <div className="dd-hero-inner">
             <div className="dd-hero-copy">
               <p className="dd-hero-kicker">
-                <span>TravioGhana</span> · 1 December – {endLabel}
+                <span>TravioGhana</span> · 1 December to {endLabel}
               </p>
               <h1 className="dd-hero-title">
                 Massive
@@ -670,7 +675,7 @@ export default function DecemberDealsPage() {
                 <span>Deals</span>
               </h1>
               <p className="dd-hero-lead">
-                Four of Ghana’s signature experiences at December Sale prices — and when you
+                Four of Ghana’s signature experiences at December Sale prices, and when you
                 bundle them, the savings go further. One December. Four stories to tell.
               </p>
               <div className="dd-countdown-row">
@@ -714,11 +719,13 @@ export default function DecemberDealsPage() {
         {/* ── Hero products ────────────────────────────────────── */}
         <section className="dd-section dd-hero-products" id="hero-products">
           <div className="dd-section-head">
-            <p className="dd-eyebrow">The Hero Products</p>
+            <p className="dd-eyebrow">
+              <Compass size={15} aria-hidden="true" /> The Hero Products
+            </p>
             <h2 className="dd-section-title">Four experiences worth December.</h2>
             <p className="dd-section-lead">
               From the castles of Cape Coast to the canopy of Kakum, the streets of Accra, the
-              savannah of Shai Hills and the waterfalls of Boti — each already reduced in the
+              savannah of Shai Hills and the waterfalls of Boti, each already reduced in the
               December Sale.
             </p>
           </div>
@@ -749,12 +756,14 @@ export default function DecemberDealsPage() {
         <section className="dd-combo-section" id="combo-deals">
           <div className="dd-section dd-combo-inner">
             <div className="dd-section-head dd-section-head-light">
-              <p className="dd-eyebrow dd-eyebrow-gold">Combo Deals</p>
+              <p className="dd-eyebrow dd-eyebrow-gold">
+                <Gift size={15} aria-hidden="true" /> Combo Deals
+              </p>
               <h2 className="dd-section-title">The more you explore, the more you save.</h2>
               <p className="dd-section-lead">
-                Mix and match the four hero tours. Special lets you book any 3 hero tours — add an
+                Mix and match the four hero tours. Special lets you book any 3 hero tours: add an
                 optional fourth tour operated by Expedition-Go Tours and its 1.5% stacks on top of
-                that tour’s existing December Sale price — and Super Sale unlocks 3% off your next
+                that tour’s existing December Sale price. Super Sale unlocks 3% off your next
                 other tour operated by Expedition-Go Tours with the same email.
               </p>
             </div>
@@ -762,7 +771,7 @@ export default function DecemberDealsPage() {
             <div className="dd-tier-grid">
               {config.tiers.map((tier) => {
                 const active = classification.ok && classification.tier?.key === tier.key
-                const icon = tier.key === 'COMBO' ? <Ticket size={22} /> : tier.key === 'SPECIAL' ? <Gift size={22} /> : <Sparkles size={22} />
+                const icon = tier.key === 'COMBO' ? <Ticket size={22} /> : tier.key === 'SPECIAL' ? <Gift size={22} /> : <BadgePercent size={22} />
                 const valueLabel = tier.key === 'COMBO'
                   ? 'No extra discount'
                   : tier.key === 'SPECIAL'
@@ -773,9 +782,11 @@ export default function DecemberDealsPage() {
                   : tier.key === 'SPECIAL'
                     ? 'Any 3 hero tours + optional 4th tour'
                     : 'All 4 hero tours'
-                const description = tier.key === 'SPECIAL'
-                  ? 'Pick any 3 hero tours and book them at their December Sale prices — optionally add any other tour operated by Expedition-Go Tours for 1.5% off that fourth tour.'
-                  : tier.description
+                const description = tier.key === 'COMBO'
+                  ? 'Pick any 2 hero tours and book them together at their December Sale prices.'
+                  : tier.key === 'SPECIAL'
+                    ? 'Pick any 3 hero tours and book them at their December Sale prices. Optionally add any other tour operated by Expedition-Go Tours for 1.5% off that fourth tour.'
+                    : 'Book all 4 hero tours at December Sale prices and unlock 3% off your next other tour operated by Expedition-Go Tours with the same email, valid until 10 January 2027.'
                 return (
                   <article className={`dd-tier-card${active ? ' is-active' : ''}`} key={tier.key}>
                     <div className="dd-tier-top">
@@ -797,7 +808,9 @@ export default function DecemberDealsPage() {
             {/* Builder */}
             <div className="dd-builder" id="combo-builder">
               <div className="dd-builder-head">
-                <p className="dd-eyebrow dd-eyebrow-gold">Build your combo</p>
+                <p className="dd-eyebrow dd-eyebrow-gold">
+                  <SlidersHorizontal size={15} aria-hidden="true" /> Build your combo
+                </p>
                 <h3 className="dd-builder-title">Choose your hero experiences</h3>
                 <p className="dd-builder-sub">
                   Select 2 hero tours for the Combo Deal, 3 for TravioGhana Special (with an optional
@@ -850,9 +863,9 @@ export default function DecemberDealsPage() {
                       <div className="dd-extra-head">
                         <div>
                           <p className="dd-extra-title dd-super-title">
-                            <Sparkles size={15} aria-hidden="true" />
+                            <BadgePercent size={15} aria-hidden="true" />
                             <span>
-                              Your <strong>TravioGhana Super Sale</strong> is unlocked — get{' '}
+                              Your <strong>TravioGhana Super Sale</strong> is unlocked: get{' '}
                               {superSaleRewardPct}% off your next tour
                             </span>
                           </p>
@@ -860,7 +873,7 @@ export default function DecemberDealsPage() {
                             Book all 4 hero tours at their December Sale prices. After payment,
                             you’ll get a one-time {superSaleRewardPct}% reward on your next other
                             tour operated by Expedition-Go Tours, booked while signed in with the
-                            same email — valid until 10 January 2027.
+                            same email, valid until 10 January 2027.
                           </p>
                         </div>
                       </div>
@@ -939,7 +952,7 @@ export default function DecemberDealsPage() {
                       <div className="dd-extra-head">
                         <div>
                           <p className="dd-extra-title">
-                            Your <strong>TravioGhana Special</strong> is ready — add an optional
+                            Your <strong>TravioGhana Special</strong> is ready. Add an optional
                             fourth tour for 1.5% off
                           </p>
                           <p className="dd-extra-sub">
@@ -1139,7 +1152,7 @@ export default function DecemberDealsPage() {
 
                   {classification.ok && classification.tier?.key === 'SUPER_SALE' && (
                     <p className="dd-summary-unlock">
-                      <Sparkles size={13} aria-hidden="true" />
+                      <BadgePercent size={13} aria-hidden="true" />
                       After payment, unlock a one-time 3% reward on your next other tour operated
                       by Expedition-Go Tours with the same signed-in email. Valid until 10 January
                       2027.
@@ -1190,7 +1203,9 @@ export default function DecemberDealsPage() {
         {/* ── How it works ─────────────────────────────────────── */}
         <section className="dd-section dd-how">
           <div className="dd-section-head">
-            <p className="dd-eyebrow">How it works</p>
+            <p className="dd-eyebrow">
+              <ListChecks size={15} aria-hidden="true" /> How it works
+            </p>
             <h2 className="dd-section-title">Three steps to a December to remember.</h2>
           </div>
           <ol className="dd-steps">
@@ -1225,8 +1240,10 @@ export default function DecemberDealsPage() {
         {/* ── FAQ ──────────────────────────────────────────────── */}
         <section className="dd-section dd-faq" id="december-deals-faq">
           <div className="dd-section-head">
-            <p className="dd-eyebrow">Good to know</p>
-            <h2 className="dd-section-title">Massive December Deals — questions, answered.</h2>
+            <p className="dd-eyebrow">
+              <CircleHelp size={15} aria-hidden="true" /> Good to know
+            </p>
+            <h2 className="dd-section-title">Massive December Deals: questions, answered.</h2>
           </div>
           <DecemberFaqAccordion />
           {isFallback && (
@@ -1241,10 +1258,12 @@ export default function DecemberDealsPage() {
         <section className="dd-closing">
           <div className="dd-closing-inner">
             <div>
-              <p className="dd-eyebrow dd-eyebrow-gold">Ready when you are</p>
+              <p className="dd-eyebrow dd-eyebrow-gold">
+                <Flag size={15} aria-hidden="true" /> Ready when you are
+              </p>
               <h2 className="dd-closing-title">Give yourself a Ghanaian December.</h2>
               <p className="dd-closing-lead">
-                Four signature experiences, one easy combo checkout — and extra savings when you
+                Four signature experiences, one easy combo checkout, and extra savings when you
                 book them together before {endLabel}.
               </p>
             </div>

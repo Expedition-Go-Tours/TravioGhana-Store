@@ -352,7 +352,7 @@
 .dd-eyebrow {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   margin: 0 0 12px;
   font-size: 0.82rem;
   font-weight: 800;
@@ -360,12 +360,11 @@
   color: var(--dd-green);
 }
 
-.dd-eyebrow::before {
-  content: '';
-  width: 22px;
-  height: 2px;
-  border-radius: 2px;
-  background: var(--dd-gold);
+.dd-eyebrow svg {
+  flex-shrink: 0;
+  width: 15px;
+  height: 15px;
+  color: var(--dd-gold);
 }
 
 .dd-eyebrow-gold {

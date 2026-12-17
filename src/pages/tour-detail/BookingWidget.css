@@ -136,6 +136,226 @@
   .booking-widget-desktop--festive::after {
     animation: none;
   }
+
+  .booking-widget-santa,
+  .booking-widget-santa-svg,
+  .booking-widget-santa-mitten,
+  .booking-widget-santa-pom,
+  .booking-widget-dot {
+    animation: none;
+  }
+
+  .booking-widget-dot {
+    opacity: 0.35;
+  }
+}
+
+/* Christmas hero widget skin + Santa peeking over the right corner */
+.booking-widget-desktop--festive .booking-widget-card {
+  position: relative;
+  border-color: rgba(201, 59, 46, 0.24);
+  background-color: #fff;
+  background-image: linear-gradient(180deg, #fffaf4 0%, #ffffff 34%, #ffffff 100%);
+  background-size: 100% 100%;
+  box-shadow:
+    0 10px 28px rgba(12, 53, 40, 0.1),
+    0 2px 8px rgba(0, 0, 0, 0.06),
+    inset 0 0 0 1px rgba(240, 184, 31, 0.18);
+}
+
+/* Full-perimeter candy-cane frame around the whole card (all four sides). */
+.booking-widget-desktop--festive .booking-widget-card::before {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  z-index: 2;
+  padding: 4px;
+  border-radius: 16px;
+  background: repeating-linear-gradient(
+    115deg,
+    #c93b2e 0 14px,
+    #ffffff 14px 20px,
+    #179237 20px 24px,
+    #f0b81f 24px 29px,
+    #ffffff 29px 35px
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+  opacity: 0.95;
+  filter: drop-shadow(0 1px 2px rgba(201, 59, 46, 0.16));
+}
+
+.booking-widget-desktop--festive .booking-widget-card > :not(.booking-widget-dots) {
+  position: relative;
+  z-index: 1;
+}
+
+.booking-widget-desktop--festive .booking-price-section {
+  border-bottom-color: rgba(201, 59, 46, 0.16);
+}
+
+/* Drifting red/green festive dots behind the card content */
+.booking-widget-dots {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+  contain: paint;
+}
+
+.booking-widget-dot {
+  position: absolute;
+  left: var(--dot-x);
+  top: var(--dot-y);
+  width: var(--dot-size);
+  height: var(--dot-size);
+  border-radius: 50%;
+  opacity: 0.35;
+  will-change: transform, opacity;
+  animation: booking-dot-drift var(--dot-duration) ease-in-out var(--dot-delay) infinite;
+}
+
+.booking-widget-dot--red {
+  background: #c93b2e;
+  box-shadow: 0 0 0 2px rgba(201, 59, 46, 0.1);
+  --dot-opacity: 0.46;
+}
+
+.booking-widget-dot--green {
+  background: #179237;
+  box-shadow: 0 0 0 2px rgba(23, 146, 55, 0.1);
+  --dot-opacity: 0.4;
+}
+
+.booking-widget-dot--gold {
+  background: #f0b81f;
+  --dot-opacity: 0.5;
+}
+
+.booking-widget-dot--white {
+  background: #ffffff;
+  border: 1px solid rgba(21, 122, 68, 0.16);
+  --dot-opacity: 0.8;
+}
+
+@keyframes booking-dot-drift {
+  0% {
+    transform: translate3d(0, 0, 0) scale(0.72);
+    opacity: 0.12;
+  }
+  45% {
+    transform: translate3d(calc(var(--dot-dx) * 0.6), calc(var(--dot-dy) * 0.6), 0) scale(1.12);
+    opacity: var(--dot-opacity, 0.42);
+  }
+  100% {
+    transform: translate3d(var(--dot-dx), var(--dot-dy), 0) scale(0.86);
+    opacity: 0.16;
+  }
+}
+
+.booking-widget-santa {
+  position: absolute;
+  top: -50px;
+  right: -14px;
+  z-index: 3;
+  width: 98px;
+  pointer-events: none;
+  user-select: none;
+  transform-origin: 70% 90%;
+  animation: booking-santa-peek 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.booking-widget-santa-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  filter: drop-shadow(0 8px 14px rgba(12, 53, 40, 0.22));
+  transform-origin: 60% 90%;
+  animation: booking-santa-sway 3.6s ease-in-out 0.75s infinite alternate;
+}
+
+.booking-widget-santa-mitten {
+  transform-origin: 92px 92px;
+  animation: booking-santa-wave 1.9s ease-in-out infinite alternate;
+}
+
+.booking-widget-santa-pom {
+  transform-origin: 117px 18px;
+  animation: booking-santa-pom 2.4s ease-in-out infinite alternate;
+}
+
+@keyframes booking-santa-peek {
+  0% {
+    opacity: 0;
+    transform: translate3d(12px, 20px, 0) scale(0.72) rotate(7deg);
+  }
+  65% {
+    opacity: 1;
+    transform: translate3d(-2px, -4px, 0) scale(1.03) rotate(-2deg);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes booking-santa-sway {
+  from {
+    transform: translateY(0) rotate(-2deg);
+  }
+  to {
+    transform: translateY(-3px) rotate(2deg);
+  }
+}
+
+@keyframes booking-santa-wave {
+  from {
+    transform: rotate(-7deg);
+  }
+  to {
+    transform: rotate(9deg);
+  }
+}
+
+@keyframes booking-santa-pom {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.08);
+  }
+}
+
+@media (max-width: 1023px) {
+  .booking-widget-santa {
+    top: -44px;
+    right: -8px;
+    width: 84px;
+  }
+}
+
+@media (max-width: 480px) {
+  .booking-widget-santa {
+    top: -38px;
+    right: -6px;
+    width: 72px;
+  }
+
+  .booking-widget-desktop--festive .booking-widget-card::before {
+    inset: -3px;
+    padding: 3px;
+    border-radius: 15px;
+  }
 }
 
 @media (min-width: 1024px) {
@@ -925,6 +1145,20 @@ html.eg-modal-scroll-lock::-webkit-scrollbar {
   background: #14532d;
   transform: scale(0.985);
   box-shadow: 0 1px 4px rgba(22, 101, 52, 0.2);
+}
+
+.booking-widget-desktop--festive .booking-submit-btn {
+  background: linear-gradient(135deg, #157a44 0%, #166534 55%, #0f5c37 100%);
+  box-shadow:
+    0 6px 18px rgba(21, 122, 68, 0.28),
+    0 0 0 2px rgba(240, 184, 31, 0.22);
+}
+
+.booking-widget-desktop--festive .booking-submit-btn:hover:not(:disabled) {
+  background: linear-gradient(135deg, #179237 0%, #157a44 60%, #166534 100%);
+  box-shadow:
+    0 8px 22px rgba(201, 59, 46, 0.22),
+    0 0 0 2px rgba(240, 184, 31, 0.42);
 }
 
 .booking-btn-loader {

@@ -24,6 +24,12 @@ export function isHeroTourId(tourId: string | null | undefined): boolean {
   return typeof tourId === 'string' && HERO_TOUR_SET.has(tourId)
 }
 
+/** Staggered animation delay for the hero-tour card pulse, or null for other tours. */
+export function heroTourPulseDelay(tourId: string | null | undefined): string | null {
+  const index = HERO_TOUR_IDS.findIndex((heroId) => heroId === tourId)
+  return index >= 0 ? `${index * 0.45}s` : null
+}
+
 export type ComboTierKey = 'COMBO' | 'SPECIAL' | 'SUPER_SALE'
 
 export interface ComboTier {
@@ -68,7 +74,7 @@ export const DEFAULT_TIERS: ComboTier[] = [
   {
     key: 'SPECIAL',
     name: 'TravioGhana Special',
-    description: 'Pick any 3 hero tours and book them at their December Sale prices — optionally add any other tour operated by Expedition-Go Tours for 1.5% off that fourth tour.',
+    description: 'Pick any 3 hero tours and book them at their December Sale prices. Optionally add any other tour operated by Expedition-Go Tours for 1.5% off that fourth tour.',
     heroCount: 3,
     extraCount: 1,
     discountPct: 1.5,
@@ -78,7 +84,7 @@ export const DEFAULT_TIERS: ComboTier[] = [
     key: 'SUPER_SALE',
     name: 'TravioGhana Super Sale',
     description:
-      'Book all 4 hero tours at December Sale prices and unlock 3% off your next other tour operated by Expedition-Go Tours with the same email — valid until 10 January 2027.',
+      'Book all 4 hero tours at December Sale prices and unlock 3% off your next other tour operated by Expedition-Go Tours with the same email, valid until 10 January 2027.',
     heroCount: 4,
     extraCount: 0,
     discountPct: 0,

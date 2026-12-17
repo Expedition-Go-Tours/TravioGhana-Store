@@ -5,6 +5,7 @@ import TopRecommendationsSection from './TopRecommendationsSection'
 import TopRecommendationsGrid from './TopRecommendationsGrid'
 import { useTourDescriptionsByIds } from '../hooks/useTourDescriptions'
 import type { HomepageTour } from '../hooks/useHomepageSections'
+import { HERO_TOUR_IDS } from '../lib/decemberDeals'
 
 vi.mock('../hooks/useTourDescriptions', () => ({
   useTourDescriptionsByIds: vi.fn(),
@@ -128,6 +129,21 @@ describe('TopRecommendationsSection — homepage rail', () => {
 
     expect(screen.getByRole('button', { name: 'Previous tours' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Next tours' })).toBeDisabled()
+  })
+
+  it('marks hero tour cards with the homepage golden pulse', () => {
+    const nowSpy = vi.spyOn(Date, 'now').mockReturnValue(new Date('2026-12-16T12:00:00.000Z').getTime())
+    try {
+      const { container } = renderSection({
+        preloaded: [tour(HERO_TOUR_IDS[0], 'Cape Coast Castle'), tour('other-tour', 'Other Tour')],
+      })
+      const cards = Array.from(container.querySelectorAll<HTMLElement>('.top-recs-card'))
+      expect(cards[0]).toHaveClass('hero-tour-pulse-card')
+      expect(cards[0].style.getPropertyValue('--hero-pulse-delay')).toBe('0s')
+      expect(cards[1]).not.toHaveClass('hero-tour-pulse-card')
+    } finally {
+      nowSpy.mockRestore()
+    }
   })
 })
 

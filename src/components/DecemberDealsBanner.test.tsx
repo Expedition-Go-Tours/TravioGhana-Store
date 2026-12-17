@@ -50,6 +50,8 @@ describe('DecemberDealsBanner countdown + visibility', () => {
     // From 16 Dec 12:00:30 UTC to 10 Jan 23:59:59.999 UTC = 25d 11h 59m 29s.
     expect(timerValues()).toEqual(['25', '11', '59', '29'])
     expect(screen.getByText(/Ends 10 January 2027/)).toBeInTheDocument()
+    const badge = screen.getByText('Massive December Deals')
+    expect(badge.querySelector('svg')).toBeNull()
     expect(screen.getByRole('link', { name: 'See the December deals' })).toHaveAttribute(
       'href',
       '/december-deals',

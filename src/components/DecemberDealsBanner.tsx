@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight, Sparkles } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 import { isCampaignLive, type DecemberDealsConfig } from '../lib/decemberDeals'
 import { useCountdown } from '../hooks/useCountdown'
 import { useDecemberDealsConfig } from '../hooks/useDecemberDeals'
@@ -38,9 +38,7 @@ function LiveDecemberDealsBanner({ config }: { config: DecemberDealsConfig }) {
     <section className="ddb" aria-label="TravioGhana Massive December Deals">
       <div className="ddb-inner">
         <div className="ddb-copy">
-          <span className="ddb-badge">
-            <Sparkles size={13} aria-hidden="true" /> Massive December Deals
-          </span>
+          <span className="ddb-badge">Massive December Deals</span>
           <p className="ddb-title">
             Four signature experiences. Extra savings when you combo.
           </p>

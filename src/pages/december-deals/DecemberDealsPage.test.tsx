@@ -423,6 +423,21 @@ describe('DecemberDealsPage shareable combo links', () => {
   })
 })
 
+describe('DecemberDealsPage icons and punctuation', () => {
+  it('uses relevant section and tier icons without Sparkles', () => {
+    const { container } = renderPage()
+
+    expect(container.querySelector('.lucide-sparkles')).toBeNull()
+    expect(container.querySelectorAll('.dd-eyebrow svg')).toHaveLength(6)
+    expect(container.querySelector('.dd-tier-icon .lucide-badge-percent')).not.toBeNull()
+  })
+
+  it('renders no em or en dashes in the visible page copy', () => {
+    const { container } = renderPage()
+    expect(container.textContent).not.toMatch(/[—–]/)
+  })
+})
+
 describe('DecemberDealsPage FAQ accordion', () => {
   it('starts collapsed and smoothly toggles an item open and closed with accessible state', () => {
     renderPage()

@@ -432,6 +432,83 @@ input[type="radio"].pickup-radio:checked:focus {
   box-shadow: inset 0 0 0 3px #179237, 0 0 0 3px rgba(23, 146, 55, 0.2);
 }
 
+/* Homepage hero-tour cards: the four December hero tours get a golden
+   breathing halo and a rotating gold rim wherever their actual tour cards
+   appear on `/`. Scoped to the homepage so the same cards stay quiet in
+   catalogue/search/wishlist lists. */
+@property --hero-card-pulse-angle {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+
+.page-home .hero-tour-pulse-card {
+  position: relative;
+  border-color: rgba(240, 184, 31, 0.65);
+  animation: hero-tour-card-halo 3.4s ease-in-out infinite;
+  animation-delay: var(--hero-pulse-delay, 0s);
+}
+
+.page-home .hero-tour-pulse-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  padding: 2px;
+  border-radius: inherit;
+  background: conic-gradient(
+    from var(--hero-card-pulse-angle, 0deg),
+    rgba(240, 184, 31, 0.18) 0deg,
+    #ffe89a 70deg,
+    #f0b81f 140deg,
+    rgba(240, 184, 31, 0.18) 220deg,
+    #ffe89a 290deg,
+    rgba(240, 184, 31, 0.18) 360deg
+  );
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+  animation: hero-tour-card-rim 4.8s linear infinite;
+  animation-delay: var(--hero-pulse-delay, 0s);
+}
+
+@keyframes hero-tour-card-halo {
+  0%, 100% {
+    box-shadow:
+      0 2px 8px rgba(0, 0, 0, 0.04),
+      0 0 0 1px rgba(240, 184, 31, 0.34),
+      0 0 14px rgba(240, 184, 31, 0.18);
+  }
+  50% {
+    box-shadow:
+      0 8px 22px rgba(12, 53, 40, 0.12),
+      0 0 0 2px rgba(240, 184, 31, 0.78),
+      0 0 28px rgba(240, 184, 31, 0.42);
+  }
+}
+
+@keyframes hero-tour-card-rim {
+  from { --hero-card-pulse-angle: 0deg; }
+  to { --hero-card-pulse-angle: 360deg; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-home .hero-tour-pulse-card {
+    animation: none;
+    box-shadow:
+      0 2px 8px rgba(0, 0, 0, 0.04),
+      0 0 0 1px rgba(240, 184, 31, 0.52),
+      0 0 12px rgba(240, 184, 31, 0.16);
+  }
+
+  .page-home .hero-tour-pulse-card::after {
+    animation: none;
+    background: linear-gradient(135deg, #f0b81f, #ffe89a, #d99a00);
+  }
+}
+
 /* (Backfill divider removed — backfill tours now flow into the carousel with
    no "More experiences near …" label.) */
 

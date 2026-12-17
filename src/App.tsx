@@ -373,6 +373,7 @@ function AppContent() {
     // Exact-path December Deals classes: each step of the campaign has its
     // own content column, so navbar/footer alignment follows the exact route.
     const cleanPath = path.replace(/\/+$/, '') || '/'
+    if (cleanPath === '/') classes.push('page-home')
     if (cleanPath === '/december-deals') classes.push('page-december-deals')
     else if (cleanPath === '/december-deals/checkout' || cleanPath === '/december-deals/paypal/return') {
       classes.push('page-december-checkout')

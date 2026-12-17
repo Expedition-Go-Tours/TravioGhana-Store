@@ -145,22 +145,35 @@ describe('BookingWidget December Deals hero glow', () => {
     nowSpy.mockRestore()
   })
 
-  it('adds the festive glow for each of the four hero tours during the campaign', () => {
+  it('adds the festive glow and Santa corner peek for each of the four hero tours during the campaign', () => {
     for (const id of HERO_TOUR_IDS) {
       const { container, unmount } = renderWidget(makeTour({ id }))
       expect(container.querySelector('.booking-widget-desktop--festive')).not.toBeNull()
+      const santa = container.querySelector('.booking-widget-santa')
+      expect(santa).not.toBeNull()
+      expect(santa).toHaveAttribute('aria-hidden', 'true')
+      expect(santa?.querySelector('svg')).not.toBeNull()
+      const dots = container.querySelector('.booking-widget-dots')
+      expect(dots).not.toBeNull()
+      expect(dots).toHaveAttribute('aria-hidden', 'true')
+      expect(dots?.querySelectorAll('.booking-widget-dot--red').length).toBeGreaterThan(0)
+      expect(dots?.querySelectorAll('.booking-widget-dot--green').length).toBeGreaterThan(0)
       unmount()
     }
   })
 
-  it('does not add the glow for a non-hero tour', () => {
+  it('does not add the glow, Santa or moving dots for a non-hero tour', () => {
     const { container } = renderWidget(makeTour({ id: 'some-other-tour' }))
     expect(container.querySelector('.booking-widget-desktop--festive')).toBeNull()
+    expect(container.querySelector('.booking-widget-santa')).toBeNull()
+    expect(container.querySelector('.booking-widget-dots')).toBeNull()
   })
 
-  it('does not add the glow after the campaign ends', () => {
+  it('does not add the glow, Santa or moving dots after the campaign ends', () => {
     nowSpy.mockReturnValue(new Date('2027-01-11T00:00:01.000Z').getTime())
     const { container } = renderWidget(makeTour({ id: HERO_TOUR_IDS[0] }))
     expect(container.querySelector('.booking-widget-desktop--festive')).toBeNull()
+    expect(container.querySelector('.booking-widget-santa')).toBeNull()
+    expect(container.querySelector('.booking-widget-dots')).toBeNull()
   })
 })

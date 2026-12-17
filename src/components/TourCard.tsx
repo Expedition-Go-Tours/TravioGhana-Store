@@ -16,6 +16,7 @@ import type { SpecialOfferData } from '../hooks/useExpeditionTours'
 import { bestOfferDiscountAmount, filterActiveOffers } from '../hooks/useExpeditionTours'
 import { useCombinedTourStats } from '../hooks/useExternalReviews'
 import { shouldIdlePrefetch } from '../lib/perfProfile'
+import { heroTourPulseDelay, isHeroTourId, isHolidayDecorLive } from '../lib/decemberDeals'
 
 // Tour cards open the detail page in a new tab so a traveller never loses the
 // list they were browsing. Warming the lazy route chunk here puts its hashed
@@ -306,10 +307,12 @@ export default function TourCard({ id, title, duration, features, price, rating,
   // A discount label backed by an offer list only shows while its offer is
   // live; labels on tours with no offer data are trusted as-is.
   const showDiscountLabel = !!discount && (!hasOfferList || showOfferBadge)
+  const heroPulseDelay = isHeroTourId(id) && isHolidayDecorLive() ? heroTourPulseDelay(id) : null
 
   return (
     <div
-      className={`tour-card${imageClean ? ' tour-card-clean' : ''}`}
+      className={`tour-card${imageClean ? ' tour-card-clean' : ''}${heroPulseDelay ? ' hero-tour-pulse-card' : ''}`}
+      style={heroPulseDelay ? ({ '--hero-pulse-delay': heroPulseDelay } as React.CSSProperties) : undefined}
       onClick={handleCardClick}
       onAuxClick={(e) => {
         // Middle-clicking the title link opens its href natively — don't add a

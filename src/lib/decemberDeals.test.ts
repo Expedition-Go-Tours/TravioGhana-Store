@@ -11,6 +11,7 @@ import {
   encodeComboSelection,
   findDuplicateComboDate,
   formatUsd,
+  heroTourPulseDelay,
   isCampaignLive,
   isHeroTourId,
   isHolidayDecorLive,
@@ -165,6 +166,11 @@ describe('December Deals combo rules', () => {
     expect(isHeroTourId('')).toBe(false)
     expect(isHeroTourId(null)).toBe(false)
     expect(isHeroTourId(undefined)).toBe(false)
+    expect(heroTourPulseDelay(capeCoast)).toBe('0s')
+    expect(heroTourPulseDelay(accraCity)).toBe('0.45s')
+    expect(heroTourPulseDelay(shaiHills)).toBe('0.9s')
+    expect(heroTourPulseDelay(botiFalls)).toBe('1.35s')
+    expect(heroTourPulseDelay(OTHER)).toBeNull()
   })
 
   it('applies active offers but ignores expired ones for card previews', () => {
