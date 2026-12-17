@@ -19,7 +19,7 @@ function formatEndDate(endDate: string): string {
 /**
  * Seasonal sticky promo band under the homepage hero. Shown only on the main
  * homepage while the Massive December Deals campaign is live; the end date
- * comes from the shared `/deals/december` config (bundled fallback on error),
+ * comes from the shared `/travioghana/deals/december` config (bundled fallback on error),
  * so extending the campaign updates the timer, copy and visibility together.
  */
 export default function DecemberDealsBanner() {

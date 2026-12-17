@@ -30,7 +30,7 @@ export function useDecemberDealsConfig() {
     staleTime: 5 * 60_000,
     retry: 1,
     queryFn: async () => {
-      const res = await fetchWithAuth('/deals/december')
+      const res = await fetchWithAuth('/travioghana/deals/december')
       const payload = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error(payload.message || `Request failed (${res.status})`)
       return normalizeDecemberConfig(payload.data ?? payload)

@@ -7,7 +7,7 @@
  * failure surfaces as an `ApiError` with the server's own message.
  */
 
-import { apiFetch } from './api'
+import { apiFetch, fetchWithAuth } from './api'
 
 /** Trust facts for a tour, derived from real bookings and verified reviews. */
 export interface TourTrust {
@@ -45,9 +45,8 @@ export async function joinWaitlist(input: {
   travelDate: string
   email: string
 }): Promise<WaitlistResult> {
-  const res = await fetch('/travioghana/waitlist', {
+  const res = await fetchWithAuth('/travioghana/waitlist', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
     body: JSON.stringify(input),
   })
   const payload = await res.json().catch(() => ({}))
@@ -57,9 +56,8 @@ export async function joinWaitlist(input: {
 
 /** Leave the waitlist by email (the link in the notification email). */
 export async function leaveWaitlist(email: string): Promise<boolean> {
-  const res = await fetch('/travioghana/waitlist', {
+  const res = await fetchWithAuth('/travioghana/waitlist', {
     method: 'DELETE',
-    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
     body: JSON.stringify({ email }),
   })
   return res.ok
