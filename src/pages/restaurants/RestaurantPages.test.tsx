@@ -54,18 +54,21 @@ vi.mock('../../components/Footer', () => ({ default: () => <footer /> }))
 vi.mock('../../components/shared/OptimizedImage', () => ({
   default: ({ alt }: { alt?: string }) => <img alt={alt ?? ''} />,
 }))
-vi.mock('../places/PlaceLocationMap', () => ({
+vi.mock('../places/DeferredLocationMap', () => ({
   default: ({
+    entityKind,
     placeName,
     latitude,
     longitude,
   }: {
+    entityKind?: string
     placeName: string
     latitude: number
     longitude: number
   }) => (
     <div
       data-testid="place-location-map"
+      data-kind={entityKind ?? 'place'}
       data-place={placeName}
       data-lat={latitude}
       data-lng={longitude}
@@ -290,6 +293,7 @@ describe('RestaurantDetailPage', () => {
       'https://example.com/menu',
     )
     const map = screen.getByTestId('place-location-map')
+    expect(map).toHaveAttribute('data-kind', 'restaurant')
     expect(map).toHaveAttribute('data-place', 'The Place')
 
     const sidebar = document.querySelector('.rvd-sidebar') as HTMLElement
