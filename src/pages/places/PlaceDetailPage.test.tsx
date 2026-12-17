@@ -62,18 +62,21 @@ vi.mock('../../components/TourCard', () => ({ default: ({ title }: { title: stri
 vi.mock('../../components/RestaurantCard', () => ({
   default: ({ venue }: { venue: { name: string } }) => <div data-testid="restaurant-card">{venue.name}</div>,
 }))
-vi.mock('./PlaceLocationMap', () => ({
+vi.mock('./DeferredLocationMap', () => ({
   default: ({
+    entityKind,
     placeName,
     railTours,
     nearbyTours = [],
   }: {
+    entityKind?: string
     placeName: string
     railTours: unknown[]
     nearbyTours?: unknown[]
   }) => (
     <div
       data-testid="place-location-map"
+      data-kind={entityKind ?? 'place'}
       data-place={placeName}
       data-rail={railTours.length}
       data-nearby={nearbyTours.length}
@@ -295,6 +298,7 @@ describe('PlaceDetailPage', () => {
     renderPage()
 
     const map = screen.getByTestId('place-location-map')
+    expect(map).toHaveAttribute('data-kind', 'place')
     expect(map).toHaveAttribute('data-place', 'Kakum National Park')
     expect(map).toHaveAttribute('data-rail', '1')
     expect(map).toHaveAttribute('data-nearby', '1')

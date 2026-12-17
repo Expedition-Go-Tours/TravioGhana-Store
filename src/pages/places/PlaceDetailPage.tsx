@@ -28,7 +28,7 @@ import { useAllExpeditionTours, useNearbyTours } from '../../hooks/useExpedition
 import type { TourCardData } from '../../hooks/useExpeditionTours'
 import { recordRecentPlace } from '../../lib/placeHistory'
 import PlaceReviewsSection from '../../components/place-reviews/PlaceReviewsSection'
-import PlaceLocationMap from './PlaceLocationMap'
+import DeferredLocationMap from './DeferredLocationMap'
 import { scrollToSection } from '../../lib/scrollToTop'
 import { parsePlaceHours, placeOpenStatus, usefulNotes } from '../../lib/placeVisitInfo'
 import { toPlaceWishlistItem, useOptionalWishlist } from '../../context/WishlistContext'
@@ -882,7 +882,8 @@ export default function PlaceDetailPage() {
                 <h2 id="place-location-card-title">Location</h2>
                 <div className="place-detail__map-square">
                   {place.latitude != null && place.longitude != null ? (
-                    <PlaceLocationMap
+                    <DeferredLocationMap
+                      entityKind="place"
                       placeName={place.name}
                       latitude={place.latitude}
                       longitude={place.longitude}

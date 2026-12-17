@@ -7,18 +7,27 @@ import {
   TILE_STYLE,
   warmMapResources,
 } from '../../lib/mapUtils'
+import { transformImage } from '../../lib/image'
 import type { TourCardData } from '../../hooks/useExpeditionTours'
 import { tourPath } from '../../lib/tourPath'
 import './PlaceLocationMap.css'
 
 const MAX_PINNED_TOURS = 12
 const GROUP_DECIMALS = 2
+const POPUP_CLOSE_DELAY = 180
+const POPUP_MAX_WIDTH = '240px'
 const PIN_COLORS = {
-  included: '#047857',
-  nearby: '#b45309',
-  place: '#065f46',
+  place: '#047857',
+  restaurant: '#c2410c',
+  tour: '#2563eb',
 } as const
 
+const ENTITY_LABELS: Record<LocationEntityKind, string> = {
+  place: 'Place',
+  restaurant: 'Restaurant',
+}
+
+export type LocationEntityKind = 'place' | 'restaurant'
 export type PlacePinTone = 'included' | 'nearby'
 
 export interface PlaceMapTour extends TourCardData {
@@ -35,6 +44,8 @@ export interface PlaceMapPinGroup {
 }
 
 interface PlaceLocationMapProps {
+  /** Whether the map is anchored on a place or a restaurant. Defaults to place. */
+  entityKind?: LocationEntityKind
   placeName: string
   latitude: number
   longitude: number
@@ -168,19 +179,6 @@ function pinMarkup(color: string): string {
   return `<svg width="24" height="31" viewBox="0 0 32 40" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M16 0C7.16 0 0 7.16 0 16c0 12 16 24 16 24s16-12 16-24C32 7.16 24.84 0 16 0z" fill="${color}"/><circle cx="16" cy="16" r="6" fill="white" stroke="${color}" stroke-width="2"/></svg>`
 }
 
-function appendCard(element: HTMLElement, name: string, price: string): void {
-  const card = document.createElement('span')
-  card.className = 'pl-map-pin__card'
-  const nameEl = document.createElement('span')
-  nameEl.className = 'pl-map-pin__name'
-  nameEl.textContent = name
-  const priceEl = document.createElement('span')
-  priceEl.className = 'pl-map-pin__price'
-  priceEl.textContent = price
-  card.append(nameEl, priceEl)
-  element.append(card)
-}
-
 function appendStem(element: HTMLElement, color: string): void {
   const stem = document.createElement('span')
   stem.className = 'pl-map-pin__stem'
@@ -189,16 +187,19 @@ function appendStem(element: HTMLElement, color: string): void {
   element.append(stem)
 }
 
-function createPlaceMarkerElement(placeName: string): HTMLElement {
+function createEntityMarkerElement(
+  placeName: string,
+  entityKind: LocationEntityKind,
+): HTMLElement {
   const element = document.createElement('div')
-  element.className = 'maplibregl-marker pl-map-pin pl-map-pin--place'
+  element.className = `maplibregl-marker pl-map-pin pl-map-pin--${entityKind}`
   element.title = placeName
   element.setAttribute('aria-label', placeName)
   const halo = document.createElement('span')
   halo.className = 'pl-map-pin__halo'
   halo.setAttribute('aria-hidden', 'true')
   element.append(halo)
-  appendStem(element, PIN_COLORS.place)
+  appendStem(element, PIN_COLORS[entityKind])
   return element
 }
 
@@ -228,10 +229,25 @@ function handleTourLinkClick(
   onNavigate(path)
 }
 
+interface MarkerPreviewHandlers {
+  onPreview: (element: HTMLElement) => void
+  onLeave: () => void
+}
+
+function bindPreviewEvents(
+  element: HTMLElement,
+  handlers: MarkerPreviewHandlers,
+): void {
+  element.addEventListener('mouseenter', () => handlers.onPreview(element))
+  element.addEventListener('mouseleave', handlers.onLeave)
+  element.addEventListener('focus', () => handlers.onPreview(element))
+  element.addEventListener('blur', handlers.onLeave)
+}
+
 function createTourMarkerElement(
   tour: PlaceMapTour,
   onNavigate: (path: string) => void,
-  onPreview: (element: HTMLElement) => void,
+  handlers: MarkerPreviewHandlers,
 ): HTMLAnchorElement {
   const path = tourPath(tour.id, tour.slug)
   const priceLabel = priceLabelFor(tour)
@@ -240,10 +256,9 @@ function createTourMarkerElement(
   element.href = path
   element.title = `${tour.title} — ${priceLabel}`
   element.setAttribute('aria-label', `${tour.title}, ${priceLabel}`)
-  appendCard(element, tour.title, priceLabel)
-  appendStem(element, PIN_COLORS[tour.pinTone])
-  element.addEventListener('mouseenter', () => onPreview(element))
-  element.addEventListener('focus', () => onPreview(element))
+  element.setAttribute('aria-expanded', 'false')
+  bindPreviewEvents(element, handlers)
+  appendStem(element, PIN_COLORS.tour)
   element.addEventListener('click', (event) => {
     if (
       event.metaKey ||
@@ -260,7 +275,7 @@ function createTourMarkerElement(
       event.preventDefault()
       event.stopPropagation()
       element.dataset.previewing = 'true'
-      onPreview(element)
+      handlers.onPreview(element)
       return
     }
     handleTourLinkClick(event, path, onNavigate)
@@ -270,7 +285,7 @@ function createTourMarkerElement(
 
 function createClusterMarkerElement(
   group: PlaceMapPinGroup,
-  onOpen: (element: HTMLElement) => void,
+  handlers: MarkerPreviewHandlers,
 ): HTMLButtonElement {
   const element = document.createElement('button')
   element.type = 'button'
@@ -278,18 +293,55 @@ function createClusterMarkerElement(
   const label = `${group.tours.length} tours`
   element.title = `${label} — ${group.priceLabel}`
   element.setAttribute('aria-label', `${label}, ${group.priceLabel}`)
-  appendCard(element, label, group.priceLabel)
+  element.setAttribute('aria-expanded', 'false')
+  bindPreviewEvents(element, handlers)
   const stem = document.createElement('span')
   stem.className = 'pl-map-pin__stem pl-map-pin__stem--cluster'
   stem.setAttribute('aria-hidden', 'true')
-  stem.innerHTML = `<span class="pl-map-pin__count">${group.tours.length}</span>${pinMarkup(PIN_COLORS[group.tone])}`
+  stem.innerHTML = `<span class="pl-map-pin__count">${group.tours.length}</span>${pinMarkup(PIN_COLORS.tour)}`
   element.append(stem)
   element.addEventListener('click', (event) => {
     event.preventDefault()
     event.stopPropagation()
-    onOpen(element)
+    handlers.onPreview(element)
   })
   return element
+}
+
+function createThumbPlaceholder(): HTMLSpanElement {
+  const placeholder = document.createElement('span')
+  placeholder.className = 'pl-map-popup__thumb pl-map-popup__thumb--empty'
+  placeholder.setAttribute('aria-hidden', 'true')
+  return placeholder
+}
+
+function createTourThumb(tour: PlaceMapTour): HTMLElement {
+  if (!tour.image) return createThumbPlaceholder()
+  const source = transformImage(tour.image, {
+    width: 112,
+    height: 112,
+    crop: 'fill',
+    gravity: 'auto',
+    quality: 'auto:good',
+    format: 'auto',
+  })
+  const src = source || tour.image
+  if (!src) return createThumbPlaceholder()
+
+  const image = document.createElement('img')
+  image.className = 'pl-map-popup__thumb'
+  image.src = src
+  image.alt = ''
+  image.width = 40
+  image.height = 40
+  image.setAttribute('loading', 'lazy')
+  image.setAttribute('decoding', 'async')
+  image.addEventListener(
+    'error',
+    () => image.replaceWith(createThumbPlaceholder()),
+    { once: true },
+  )
+  return image
 }
 
 function createTourPopupItem(
@@ -298,30 +350,18 @@ function createTourPopupItem(
 ): HTMLAnchorElement {
   const path = tourPath(tour.id, tour.slug)
   const link = document.createElement('a')
-  link.className = `pl-map-popup__item pl-map-popup__item--${tour.pinTone}`
+  link.className = 'pl-map-popup__item'
   link.href = path
-  if (tour.image) {
-    const image = document.createElement('img')
-    image.className = 'pl-map-popup__thumb'
-    image.src = tour.image
-    image.alt = ''
-    image.loading = 'eager'
-    link.append(image)
-  } else {
-    const placeholder = document.createElement('span')
-    placeholder.className = 'pl-map-popup__thumb pl-map-popup__thumb--empty'
-    placeholder.setAttribute('aria-hidden', 'true')
-    link.append(placeholder)
-  }
+  link.append(createTourThumb(tour))
   const copy = document.createElement('span')
   copy.className = 'pl-map-popup__copy'
   const title = document.createElement('strong')
   title.textContent = tour.title
   const meta = document.createElement('span')
   meta.className = 'pl-map-popup__meta'
-  const rating = String(tour.rating || '').trim()
-  const ratingLabel = rating && Number(rating) > 0
-    ? `★ ${Number(rating).toFixed(1)}`
+  const rating = Number(String(tour.rating || '').trim())
+  const ratingLabel = Number.isFinite(rating) && rating > 0
+    ? `★ ${rating.toFixed(1)}`
     : ''
   meta.textContent = [priceLabelFor(tour), ratingLabel].filter(Boolean).join(' · ')
   copy.append(title, meta)
@@ -363,6 +403,7 @@ function createTourPreviewContent(
 }
 
 export default function PlaceLocationMap({
+  entityKind = 'place',
   placeName,
   latitude,
   longitude,
@@ -385,6 +426,7 @@ export default function PlaceLocationMap({
     [railTours, nearbyTours],
   )
   const pinnedTourCount = pinGroups.reduce((sum, group) => sum + group.tours.length, 0)
+  const entityLabel = ENTITY_LABELS[entityKind]
 
   useEffect(() => {
     const container = containerRef.current
@@ -458,47 +500,125 @@ export default function PlaceLocationMap({
     popupRef.current?.remove()
     popupRef.current = null
     const markers: maplibregl.Marker[] = []
+    let activeElement: HTMLElement | null = null
+    let popupRoot: HTMLElement | null = null
+    let closeTimer: number | null = null
 
-    const placeMarker = new maplibregl.Marker({
-      element: createPlaceMarkerElement(placeName),
-      anchor: 'bottom',
-    })
-      .setLngLat([longitude, latitude])
-      .addTo(map)
-    markers.push(placeMarker)
+    const clearCloseTimer = () => {
+      if (closeTimer == null) return
+      window.clearTimeout(closeTimer)
+      closeTimer = null
+    }
 
-    const placeGroupKey = `${latitude.toFixed(GROUP_DECIMALS)}|${longitude.toFixed(GROUP_DECIMALS)}`
+    const resetActiveElement = () => {
+      if (!activeElement) return
+      activeElement.setAttribute('aria-expanded', 'false')
+      delete activeElement.dataset.previewing
+      activeElement = null
+    }
+
+    const closePopup = () => {
+      clearCloseTimer()
+      if (popupRef.current) {
+        popupRef.current.remove()
+        popupRef.current = null
+      }
+      popupRoot = null
+      resetActiveElement()
+    }
+
+    const scheduleClose = () => {
+      clearCloseTimer()
+      closeTimer = window.setTimeout(() => {
+        closeTimer = null
+        closePopup()
+      }, POPUP_CLOSE_DELAY)
+    }
+
     const openPopup = (
       group: PlaceMapPinGroup,
       content: HTMLElement,
       element: HTMLElement,
     ) => {
-      popupRef.current?.remove()
+      clearCloseTimer()
+      if (activeElement === element && popupRef.current) return
+      closePopup()
+
       const popup = new maplibregl.Popup({
-        offset: 46,
+        offset: 38,
         closeButton: false,
+        closeOnClick: false,
+        focusAfterOpen: false,
         className: 'pl-map-popup-shell',
-        maxWidth: '264px',
+        maxWidth: POPUP_MAX_WIDTH,
+        padding: { top: 8, bottom: 8, left: 8, right: 8 },
       })
         .setLngLat([group.lng, group.lat])
         .setDOMContent(content)
         .addTo(map)
       popupRef.current = popup
+      activeElement = element
+      const root = popup.getElement?.() ?? content
+      popupRoot = root
       element.setAttribute('aria-expanded', 'true')
-    }
-    const openCluster = (group: PlaceMapPinGroup, element: HTMLElement) => {
-      openPopup(group, createClusterPopupContent(group, navigate), element)
+
+      const keepOpen = () => clearCloseTimer()
+      const releaseOrClose = (event: Event) => {
+        const next = (event as FocusEvent).relatedTarget as Node | null
+        if (!next || (!root.contains(next) && !element.contains(next))) {
+          scheduleClose()
+        }
+      }
+      root.addEventListener('mouseenter', keepOpen)
+      root.addEventListener('mouseleave', scheduleClose)
+      root.addEventListener('focusin', keepOpen)
+      root.addEventListener('focusout', releaseOrClose)
     }
 
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && popupRef.current) {
+        closePopup()
+      }
+    }
+
+    const handleDocumentPointerDown = (event: Event) => {
+      if (!popupRef.current) return
+      const target = event.target as Node | null
+      if (!target) return
+      if (popupRoot?.contains(target)) return
+      if (activeElement && (target === activeElement || activeElement.contains(target))) return
+      closePopup()
+    }
+
+    document.addEventListener('keydown', handleKeyDown)
+    document.addEventListener('pointerdown', handleDocumentPointerDown, true)
+
+    const entityMarker = new maplibregl.Marker({
+      element: createEntityMarkerElement(placeName, entityKind),
+      anchor: 'bottom',
+    })
+      .setLngLat([longitude, latitude])
+      .addTo(map)
+    markers.push(entityMarker)
+
+    const placeGroupKey = `${latitude.toFixed(GROUP_DECIMALS)}|${longitude.toFixed(GROUP_DECIMALS)}`
     for (const group of pinGroups) {
       const sameSpotAsPlace = `${group.lat.toFixed(GROUP_DECIMALS)}|${group.lng.toFixed(GROUP_DECIMALS)}` === placeGroupKey
       const nearPlace = Math.abs(group.lat - latitude) <= 0.015 && Math.abs(group.lng - longitude) <= 0.015
       const single = group.tours.length === 1 ? group.tours[0] : null
+      const previewHandlers: MarkerPreviewHandlers = {
+        onPreview: (markerEl) => openPopup(
+          group,
+          single
+            ? createTourPreviewContent(single, navigate)
+            : createClusterPopupContent(group, navigate),
+          markerEl,
+        ),
+        onLeave: scheduleClose,
+      }
       const element: HTMLElement = single
-        ? createTourMarkerElement(single, navigate, (markerEl) =>
-            openPopup(group, createTourPreviewContent(single, navigate), markerEl),
-          )
-        : createClusterMarkerElement(group, (button) => openCluster(group, button))
+        ? createTourMarkerElement(single, navigate, previewHandlers)
+        : createClusterMarkerElement(group, previewHandlers)
       if (nearPlace) {
         element.classList.add('pl-map-pin--shift-right')
         if (sameSpotAsPlace) element.classList.add('pl-map-pin--same-spot')
@@ -531,7 +651,7 @@ export default function PlaceLocationMap({
       map.fitBounds(
         [[minLng, minLat], [maxLng, maxLat]],
         {
-          padding: { top: 112, bottom: 58, left: 46, right: 104 },
+          padding: { top: 72, bottom: 48, left: 40, right: 48 },
           maxZoom: 13,
           duration,
         },
@@ -539,17 +659,20 @@ export default function PlaceLocationMap({
     }
 
     return () => {
+      clearCloseTimer()
+      document.removeEventListener('keydown', handleKeyDown)
+      document.removeEventListener('pointerdown', handleDocumentPointerDown, true)
+      closePopup()
       for (const marker of markers) marker.remove()
       markersRef.current = []
-      popupRef.current?.remove()
-      popupRef.current = null
     }
-  }, [mapState, pinGroups, latitude, longitude, placeName, navigate])
+  }, [mapState, pinGroups, latitude, longitude, placeName, entityKind, navigate])
 
   return (
     <div
       className="pl-map"
       data-state={mapState}
+      data-entity={entityKind}
       role="region"
       aria-label={`Map showing ${placeName}`}
     >
@@ -572,7 +695,7 @@ export default function PlaceLocationMap({
       {mapState !== 'error' && (
         <div className="pl-map__legend" aria-hidden="true">
           <span className="pl-map__legend-item">
-            <i className="pl-map__dot pl-map__dot--place" /> Place
+            <i className={`pl-map__dot pl-map__dot--${entityKind}`} /> {entityLabel}
           </span>
           {pinnedTourCount > 0 && (
             <span className="pl-map__legend-item">

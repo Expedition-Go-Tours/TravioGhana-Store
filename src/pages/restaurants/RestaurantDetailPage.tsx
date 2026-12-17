@@ -37,7 +37,7 @@ import SEO, { SITE_URL, buildItemListSchema } from '../../components/SEO'
 import Footer from '../../components/Footer'
 import RestaurantDetailSkeleton from './RestaurantDetailSkeleton'
 import TourImageGallery from '../tour-detail/TourImageGallery'
-import PlaceLocationMap from '../places/PlaceLocationMap'
+import DeferredLocationMap from '../places/DeferredLocationMap'
 import OptimizedImage from '../../components/shared/OptimizedImage'
 import RestaurantCard from '../../components/RestaurantCard'
 import PlaceCard from '../../components/PlaceCard'
@@ -936,7 +936,8 @@ export default function RestaurantDetailPage() {
               <h2 id="rvd-location-title">Location</h2>
               <div className="rvd-map-square">
                 {venue.latitude != null && venue.longitude != null ? (
-                  <PlaceLocationMap
+                  <DeferredLocationMap
+                    entityKind="restaurant"
                     placeName={venue.name}
                     latitude={venue.latitude}
                     longitude={venue.longitude}
