@@ -551,9 +551,12 @@ export default function SearchBar({ variant = 'tours' }: SearchBarProps) {
             </div>
           </div>
           <div className="hero-search-btn-wrap">
-            <button type="submit" className="hero-search-submit">
+            <button
+              type="submit"
+              className="hero-search-submit"
+              aria-label={t('hero.search', { defaultValue: 'Search' })}
+            >
               <Search size={18} className="hero-search-submit-icon" aria-hidden="true" />
-              <span>{t('hero.search', { defaultValue: 'Search' })}</span>
             </button>
           </div>
         </div>

@@ -734,7 +734,7 @@ body.hero--search-sticky .hero-search-card {
 /* ── Prototype browse hero search pill ───────────────────────────────── */
 .hero--browse .hero-search-wrap {
   width: 100%;
-  max-width: 850px;
+  max-width: 760px;
   margin: 0 auto;
 }
 
@@ -742,7 +742,7 @@ body.hero--search-sticky .hero-search-card {
   position: relative;
   z-index: 105;
   width: 100%;
-  max-width: 850px;
+  max-width: 760px;
   margin: 0 auto;
 }
 
@@ -751,12 +751,12 @@ body.hero--search-sticky .hero-search-card {
   align-items: center;
   width: 100%;
   min-height: 0;
-  gap: 15px;
-  padding: 10px 10px 10px 27px;
+  gap: 12px;
+  padding: 8px 10px 8px 24px;
   border: 1px solid #dbe6de;
-  border-radius: 60px;
+  border-radius: 999px;
   background: #fff;
-  box-shadow: 0 14px 34px rgba(18, 61, 48, 0.08), 0 3px 7px rgba(18, 61, 48, 0.035);
+  box-shadow: 0 10px 26px rgba(18, 61, 48, 0.07), 0 2px 5px rgba(18, 61, 48, 0.03);
   transition: border-color 0.18s ease;
 }
 
@@ -773,7 +773,7 @@ body.hero--search-sticky .hero-search-card {
   flex: 1;
   min-width: 0;
   align-items: center;
-  gap: 15px;
+  gap: 12px;
   padding: 0;
   border: 0;
   border-radius: 0;
@@ -791,8 +791,8 @@ body.hero--search-sticky .hero-search-card {
 }
 
 .hero--browse .hero-search-icon {
-  width: 24px;
-  height: 24px;
+  width: 22px;
+  height: 22px;
   color: inherit;
 }
 
@@ -812,7 +812,7 @@ body.hero--search-sticky .hero-search-card {
   background: transparent;
   color: #102a34;
   font-family: Inter, "Helvetica Neue", Arial, sans-serif;
-  font-size: 18px;
+  font-size: 17px;
   line-height: 1.4;
   text-align: left;
 }
@@ -834,27 +834,26 @@ body.hero--search-sticky .hero-search-card {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 9px;
-  width: auto;
-  height: auto;
-  min-height: 0;
-  padding: 18px 32px;
+  width: 42px;
+  height: 42px;
+  padding: 0;
   border: 0;
-  border-radius: 40px;
-  background: #16a34a;
-  color: #fff;
-  font-family: Inter, "Helvetica Neue", Arial, sans-serif;
-  font-size: 17px;
-  font-weight: 600;
-  line-height: 1.2;
-  white-space: nowrap;
+  border-radius: 999px;
+  background: transparent;
+  color: #16a34a;
   cursor: pointer;
-  transition: background-color 0.18s ease;
+  transition: background-color 0.18s ease, color 0.18s ease;
 }
 
 .hero--browse .hero-search-submit:hover,
 .hero--browse .hero-search-submit:active {
-  background: #15803d;
+  background: rgba(22, 163, 74, 0.1);
+  color: #15803d;
+}
+
+.hero--browse .hero-search-submit:focus-visible {
+  outline: 2px solid #16a34a;
+  outline-offset: 2px;
 }
 
 .hero--browse .hero-search-submit-icon {
@@ -866,19 +865,19 @@ body.hero--search-sticky .hero-search-card {
 
 .hero--browse .search-dropdown {
   top: calc(100% + 10px);
-  border-radius: 18px;
-  box-shadow: 0 14px 40px rgba(18, 61, 48, 0.16);
+  border-radius: 16px;
+  box-shadow: 0 12px 32px rgba(18, 61, 48, 0.14);
 }
 
 @media (max-width: 650px) {
   .hero--browse .hero-search-bar {
-    gap: 6px;
-    padding: 7px 7px 7px 14px;
-    border-radius: 60px;
+    gap: 4px;
+    padding: 5px 6px 5px 14px;
+    border-radius: 999px;
   }
 
   .hero--browse .hero-search-input-wrap {
-    gap: 6px;
+    gap: 8px;
     padding: 0;
     border: 0;
     border-radius: 0;
@@ -891,8 +890,8 @@ body.hero--search-sticky .hero-search-card {
   }
 
   .hero--browse .hero-search-icon {
-    width: 22px;
-    height: 22px;
+    width: 19px;
+    height: 19px;
   }
 
   .hero--browse .hero-search-input-inner {
@@ -900,7 +899,7 @@ body.hero--search-sticky .hero-search-card {
   }
 
   .hero--browse .hero-search-input {
-    font-size: 16px;
+    font-size: 15px;
   }
 
   .hero--browse .hero-search-btn-wrap {
@@ -915,30 +914,23 @@ body.hero--search-sticky .hero-search-card {
 
   .hero--browse .hero-search-submit {
     display: inline-flex;
-    width: auto;
-    height: auto;
-    padding: 13px;
-    border-radius: 40px;
-    background: #16a34a;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: #16a34a;
   }
 
   .hero--browse .hero-search-submit:hover,
   .hero--browse .hero-search-submit:active {
-    background: #15803d;
+    background: rgba(22, 163, 74, 0.1);
+    color: #15803d;
   }
 
   .hero--browse .hero-search-submit-icon {
-    width: 22px;
-    height: 22px;
-    color: #fff;
-  }
-
-  .hero--browse .hero-search-submit > span {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
+    width: 19px;
+    height: 19px;
+    color: currentColor;
   }
 }
