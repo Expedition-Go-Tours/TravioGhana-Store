@@ -84,7 +84,11 @@ export default function ToursNearYouSection() {
 
   const nearestDistance = tours?.[0]?.distanceKm ?? null
   const beyondNearRadius = nearestDistance != null && nearestDistance > NEAR_RADIUS_KM
-  const locationLabel = near.cityKnown || near.source === 'approximate' ? near.city : 'you'
+  // An approximate GeoIP fix can carry coordinates without a city name (or a
+  // city outside the canonical list). Only claim a named city when we actually
+  // resolved one; otherwise say "you" rather than falling back to Accra.
+  const hasNamedLocation = near.cityKnown || (near.source === 'approximate' && Boolean(near.approximateCity))
+  const locationLabel = hasNamedLocation ? near.city : 'you'
   const heading = near.source === 'fallback'
     ? t('sections.popularToursInCity', {
         defaultValue: 'Popular experiences in {{city}}',
@@ -97,10 +101,12 @@ export default function ToursNearYouSection() {
         })
       : near.source === 'exact'
         ? t('sections.toursNearYou', { defaultValue: 'Experiences Near You' })
-        : t('sections.toursNearCity', {
-            defaultValue: 'Experiences near {{city}}',
-            city: locationLabel,
-          })
+        : hasNamedLocation
+          ? t('sections.toursNearCity', {
+              defaultValue: 'Experiences near {{city}}',
+              city: locationLabel,
+            })
+          : t('sections.toursNearYouApprox', { defaultValue: 'Experiences near you' })
   const subtitle = near.source === 'approximate' && !beyondNearRadius
     ? t('sections.toursApproximateHint', {
         defaultValue: 'Based on your approximate network location',
