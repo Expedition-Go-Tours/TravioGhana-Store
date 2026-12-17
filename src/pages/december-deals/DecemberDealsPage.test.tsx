@@ -119,6 +119,7 @@ function makeTour(id: string, title: string): TourCardData {
     image: '',
     source: 'expedition-go',
     slug: id,
+    supplierName: 'Expedition-Go Tours LTD',
     specialOffers: [],
   }
 }
@@ -213,6 +214,46 @@ describe('DecemberDealsPage shareable combo links', () => {
     expect(currentComboParam()).toBe(`${capeCoast},${accraCity},${shaiHills},${OTHER}`)
   })
 
+  it('lists only Expedition-Go Tours experiences in the Special fourth-tour picker', async () => {
+    mocks.catalogue = [
+      makeTour(OTHER, 'Other Ghana Tour'),
+      { ...makeTour('kadelo-tour', 'Kadelo Cape Coast Tour'), supplierName: 'Kadelo Travels' },
+    ]
+    const { container } = renderPage()
+
+    fireEvent.click(screen.getByRole('button', { name: /Cape Coast & Kakum/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Accra City Tour/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Shai Hills Safari/ }))
+    await waitFor(() => {
+      expect(container.querySelector('.dd-summary-title')?.textContent).toBe('TravioGhana Special')
+    })
+
+    fireEvent.click(screen.getByRole('button', { name: /Choose an optional fourth tour/i }))
+    expect(await screen.findByText('Other Ghana Tour')).toBeInTheDocument()
+    expect(screen.queryByText('Kadelo Cape Coast Tour')).toBeNull()
+  })
+
+  it('drops a shared-link fourth tour that is not operated by Expedition-Go Tours', async () => {
+    const kadelo = { ...makeTour(OTHER, 'Kadelo Cape Coast Tour'), supplierName: 'Kadelo Travels' }
+    mocks.catalogue = [kadelo]
+    mocks.summaryCard = kadelo
+    window.history.replaceState(
+      null,
+      '',
+      `/december-deals?combo=${capeCoast},${accraCity},${shaiHills},${OTHER}`,
+    )
+
+    const { container } = renderPage()
+
+    await waitFor(() => {
+      expect(mocks.toastError).toHaveBeenCalledWith(expect.stringMatching(/Expedition-Go Tours/i))
+    })
+    expect(container.querySelector('.dd-summary-title')?.textContent).toBe('TravioGhana Special')
+    expect(container.querySelector('.dd-extra-selected-title')).toBeNull()
+    expect(container.querySelector('.dd-summary-discount')).toBeNull()
+    expect(currentComboParam()).toBe(`${capeCoast},${accraCity},${shaiHills}`)
+  })
+
   it('allows three hero tours alone to proceed as TravioGhana Special without opening the picker', async () => {
     const { container } = renderPage()
 
@@ -226,6 +267,7 @@ describe('DecemberDealsPage shareable combo links', () => {
     expect(screen.queryByPlaceholderText('Search tours by name or destination')).toBeNull()
     expect(container.querySelector('.dd-summary-discount')).toBeNull()
     expect(container.querySelector('.dd-super-panel')).toBeNull()
+    expect(container.querySelector('.dd-builder-layout-super')).toBeNull()
 
     const checkoutButton = screen.getByRole('button', { name: /Continue to combo checkout/i })
     expect(checkoutButton).not.toBeDisabled()
@@ -233,6 +275,11 @@ describe('DecemberDealsPage shareable combo links', () => {
   })
 
   it('shows the Super Sale next-tour reward panel when all four hero tours are selected', async () => {
+    mocks.catalogue = [
+      makeTour(OTHER, 'Other Ghana Tour'),
+      makeTour(capeCoast, 'Cape Coast Castle'),
+      { ...makeTour('kadelo-tour', 'Kadelo Cape Coast Tour'), supplierName: 'Kadelo Travels' },
+    ]
     const { container } = renderPage()
 
     fireEvent.click(screen.getByRole('button', { name: /Cape Coast & Kakum/ }))
@@ -243,12 +290,23 @@ describe('DecemberDealsPage shareable combo links', () => {
     await waitFor(() => {
       expect(container.querySelector('.dd-summary-title')?.textContent).toBe('TravioGhana Super Sale')
     })
+    expect(container.querySelector('.dd-builder-layout-super')).not.toBeNull()
     const panel = container.querySelector('.dd-super-panel')
     expect(panel).not.toBeNull()
     expect(panel).toHaveTextContent(/3% reward/i)
     expect(panel).toHaveTextContent(/next other tour/i)
     expect(panel).toHaveTextContent(/same email/i)
     expect(panel).toHaveTextContent(/10 January 2027/i)
+    expect(panel).toHaveTextContent(/Tours eligible for 3% off/i)
+    expect(panel).toHaveTextContent(/1 tour/i)
+    const rows = panel?.querySelectorAll('.dd-super-tour') ?? []
+    expect(rows).toHaveLength(1)
+    expect(rows[0]).toHaveTextContent('Other Ghana Tour')
+    expect(rows[0]).toHaveTextContent('$100.00')
+    expect(rows[0]).toHaveTextContent('$97.00')
+    expect(rows[0]).toHaveTextContent('3% off')
+    expect(panel).not.toHaveTextContent('Cape Coast Castle')
+    expect(panel).not.toHaveTextContent('Kadelo Cape Coast Tour')
     expect(screen.getByRole('button', { name: /Continue to combo checkout/i })).not.toBeDisabled()
     expect(currentComboParam()).toBe(HERO_TOUR_IDS.join(','))
   })

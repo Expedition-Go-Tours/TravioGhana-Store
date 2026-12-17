@@ -1,5 +1,9 @@
 import { describe, it, expect } from 'vitest'
-import { SCRAPED_REVIEW_SUPPLIER, isScrapedReviewSupplier } from './supplierIdentity'
+import {
+  SCRAPED_REVIEW_SUPPLIER,
+  isExpeditionGoSupplier,
+  isScrapedReviewSupplier,
+} from './supplierIdentity'
 
 /**
  * Scraped TripAdvisor / GetYourGuide reviews belong to one operator's listings.
@@ -31,5 +35,12 @@ describe('isScrapedReviewSupplier', () => {
     expect(isScrapedReviewSupplier(null)).toBe(false)
     expect(isScrapedReviewSupplier('')).toBe(false)
     expect(isScrapedReviewSupplier('   ')).toBe(false)
+  })
+
+  it('exposes the same operator scope for December Deals discount eligibility', () => {
+    expect(isExpeditionGoSupplier('Expedition-Go Tours LTD')).toBe(true)
+    expect(isExpeditionGoSupplier('Expedition Go Tours Limited')).toBe(true)
+    expect(isExpeditionGoSupplier('Kadelo Travels')).toBe(false)
+    expect(isExpeditionGoSupplier(null)).toBe(false)
   })
 })

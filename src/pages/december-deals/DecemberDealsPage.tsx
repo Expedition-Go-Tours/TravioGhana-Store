@@ -32,6 +32,7 @@ import {
   classifyComboSelection,
   computeComboDiscountPreview,
   dealPriceSummary,
+  dealRewardPriceSummary,
   encodeComboSelection,
   formatUsd,
   isCampaignLive,
@@ -45,6 +46,7 @@ import {
   useDecemberTourSummary,
 } from '../../hooks/useDecemberDeals'
 import type { TourCardData } from '../../hooks/useExpeditionTours'
+import { isExpeditionGoSupplier } from '../../lib/supplierIdentity'
 import { prefetchComboCheckout } from '../../lib/prefetchComboCheckout'
 import { shouldIdlePrefetch } from '../../lib/perfProfile'
 import { getNavbarHeight, scrollToSection, SECTION_SCROLL_GAP } from '../../lib/scrollToSection'
@@ -65,7 +67,7 @@ const FAQ_ITEMS = [
   {
     question: 'How do the combo deals work?',
     answer:
-      'Combo Deal: pick any 2 hero tours and book them together at their December Sale prices. TravioGhana Special: pick any 3 hero tours and book them at their December Sale prices — optionally add any other tour of your choice to get 1.5% off that fourth tour. TravioGhana Super Sale: book all 4 hero tours at December Sale prices and unlock a one-time 3% reward on your next other tour, booked while signed in with the same email, valid until 10 January 2027.',
+      'Combo Deal: pick any 2 hero tours and book them together at their December Sale prices. TravioGhana Special: pick any 3 hero tours and book them at their December Sale prices — optionally add any other tour operated by Expedition-Go Tours to get 1.5% off that fourth tour. TravioGhana Super Sale: book all 4 hero tours at December Sale prices and unlock a one-time 3% reward on your next other tour operated by Expedition-Go Tours, booked while signed in with the same email, valid until 10 January 2027.',
   },
   {
     question: 'Can I pick different dates for each tour in a combo?',
@@ -213,7 +215,7 @@ function tierBadgeLabel(classification: ComboClassification): string {
       ? '1.5% off your chosen fourth tour'
       : 'December Sale prices — add an optional fourth tour for 1.5% off it'
   }
-  return 'Unlocks 3% off your next other tour with the same email'
+  return 'Unlocks 3% off your next other tour operated by Expedition-Go Tours with the same email'
 }
 
 function readComboParamFromLocation(): string | null {
@@ -253,6 +255,7 @@ export default function DecemberDealsPage() {
   const [shareState, setShareState] = useState<'idle' | 'copied'>('idle')
   const [showCheckoutTransition, setShowCheckoutTransition] = useState(false)
   const invalidToastShownRef = useRef(false)
+  const invalidExtraToastRef = useRef<string | null>(null)
   const shareResetTimer = useRef<number | null>(null)
   const pendingCheckoutUrl = useRef<string | null>(null)
   const checkoutTransitionCommittedRef = useRef(false)
@@ -359,10 +362,13 @@ export default function DecemberDealsPage() {
     if (extraSummary.card) return extraSummary.card
     return catalogue.find((tour) => tour.id === extraTourId) || null
   }, [extraTourId, extraSummary.card, catalogue])
+  const extraCardEligible = Boolean(extraCard && isExpeditionGoSupplier(extraCard.supplierName))
+  const invalidExtraTour = Boolean(extraTourId && extraCard && !extraCardEligible)
+  const usableExtraTourId = invalidExtraTour ? null : extraTourId
 
   const selectionIds = useMemo(
-    () => (selectedHeroIds.length === 3 && extraTourId ? [...selectedHeroIds, extraTourId] : selectedHeroIds),
-    [selectedHeroIds, extraTourId],
+    () => (selectedHeroIds.length === 3 && usableExtraTourId ? [...selectedHeroIds, usableExtraTourId] : selectedHeroIds),
+    [selectedHeroIds, usableExtraTourId],
   )
   const classification = useMemo(
     () => classifyComboSelection(selectionIds, config),
@@ -377,9 +383,9 @@ export default function DecemberDealsPage() {
       const price = dealPriceSummary(card)
       entries.push({ tourId: id, title: card.title, card, ...price })
     }
-    if (selectedHeroIds.length === 3 && extraTourId && extraCard) {
+    if (selectedHeroIds.length === 3 && usableExtraTourId && extraCard && extraCardEligible) {
       entries.push({
-        tourId: extraTourId,
+        tourId: usableExtraTourId,
         title: extraCard.title,
         card: extraCard,
         ...dealPriceSummary(extraCard),
@@ -387,7 +393,14 @@ export default function DecemberDealsPage() {
       })
     }
     return entries
-  }, [selectedHeroIds, heroById, extraTourId, extraCard])
+  }, [selectedHeroIds, heroById, usableExtraTourId, extraCard, extraCardEligible])
+
+  useEffect(() => {
+    if (!invalidExtraTour || !extraTourId) return
+    if (invalidExtraToastRef.current === extraTourId) return
+    invalidExtraToastRef.current = extraTourId
+    toast.error('Only tours operated by Expedition-Go Tours qualify for the 1.5% fourth-tour discount.')
+  }, [invalidExtraTour, extraTourId])
 
   const pricingPreview = useMemo(() => {
     const discountResult = computeComboDiscountPreview(
@@ -453,6 +466,7 @@ export default function DecemberDealsPage() {
     const query = pickerQuery.trim().toLowerCase()
     return catalogue
       .filter((tour) => !heroIdSet.has(tour.id))
+      .filter((tour) => isExpeditionGoSupplier(tour.supplierName))
       .filter((tour) => !selectedHeroIds.includes(tour.id))
       .filter((tour) => !query || `${tour.title} ${tour.location || ''}`.toLowerCase().includes(query))
   }, [catalogue, heroIdSet, selectedHeroIds, pickerQuery])
@@ -526,6 +540,22 @@ export default function DecemberDealsPage() {
   const live = isCampaignLive(config)
   const canCheckout = classification.ok && config.checkoutEnabled && live && selectedEntries.length >= 2 && !showCheckoutTransition
   const canShareCombo = classification.ok && checkoutIds.length > 0 && Boolean(classification.tier)
+  const isSuperSale = selectedHeroIds.length === 4 && classification.tier?.key === 'SUPER_SALE'
+  const superSaleRewardPct =
+    classification.tier?.nextTourDiscountPct
+    ?? config.tiers.find((tier) => tier.key === 'SUPER_SALE')?.nextTourDiscountPct
+    ?? 3
+  const superSaleEligibleTours = useMemo(
+    () =>
+      catalogue
+        .filter((tour) => !heroIdSet.has(tour.id))
+        .filter((tour) => isExpeditionGoSupplier(tour.supplierName))
+        .map((tour) => ({
+          tour,
+          price: dealRewardPriceSummary(tour, superSaleRewardPct),
+        })),
+    [catalogue, heroIdSet, superSaleRewardPct],
+  )
 
   // Once a combo is checkout-ready, warm the destination during idle time on
   // fast connections so the button click has no cold-start work left.
@@ -608,7 +638,7 @@ export default function DecemberDealsPage() {
       <SEO
         title="TravioGhana Massive December Deals | Save on Ghana's Signature Tours"
         appendSiteName
-        description="TravioGhana Massive December Deals: save on Cape Coast & Kakum, Accra City, Shai Hills and Boti Falls tours — plus combo deals, and unlock 3% off your next other tour when you book all 4 hero tours. Ends 10 January 2027."
+        description="TravioGhana Massive December Deals: save on Cape Coast & Kakum, Accra City, Shai Hills and Boti Falls tours — plus combo deals, and unlock 3% off your next other tour operated by Expedition-Go Tours when you book all 4 hero tours. Ends 10 January 2027."
         keywords="TravioGhana December deals, Ghana tour deals, Cape Coast tour discount, Accra city tour offer, Shai Hills tour, Boti Falls tour, Ghana combo tour deals, Christmas travel Ghana"
         canonical={`${SITE_URL}/december-deals`}
         image={heroTours[0]?.image || `${SITE_URL}/search-logo.png`}
@@ -723,8 +753,9 @@ export default function DecemberDealsPage() {
               <h2 className="dd-section-title">The more you explore, the more you save.</h2>
               <p className="dd-section-lead">
                 Mix and match the four hero tours. Special lets you book any 3 hero tours — add an
-                optional fourth tour and its 1.5% stacks on top of that tour’s existing December
-                Sale price — and Super Sale unlocks 3% off your next other tour with the same email.
+                optional fourth tour operated by Expedition-Go Tours and its 1.5% stacks on top of
+                that tour’s existing December Sale price — and Super Sale unlocks 3% off your next
+                other tour operated by Expedition-Go Tours with the same email.
               </p>
             </div>
 
@@ -743,7 +774,7 @@ export default function DecemberDealsPage() {
                     ? 'Any 3 hero tours + optional 4th tour'
                     : 'All 4 hero tours'
                 const description = tier.key === 'SPECIAL'
-                  ? 'Pick any 3 hero tours and book them at their December Sale prices — optionally add any other tour of your choice for 1.5% off that fourth tour.'
+                  ? 'Pick any 3 hero tours and book them at their December Sale prices — optionally add any other tour operated by Expedition-Go Tours for 1.5% off that fourth tour.'
                   : tier.description
                 return (
                   <article className={`dd-tier-card${active ? ' is-active' : ''}`} key={tier.key}>
@@ -770,12 +801,12 @@ export default function DecemberDealsPage() {
                 <h3 className="dd-builder-title">Choose your hero experiences</h3>
                 <p className="dd-builder-sub">
                   Select 2 hero tours for the Combo Deal, 3 for TravioGhana Special (with an optional
-                  fourth tour for 1.5% off it), or all 4 to unlock TravioGhana Super Sale’s next-tour
-                  3% reward.
+                  fourth Expedition-Go Tours tour for 1.5% off it), or all 4 to unlock TravioGhana
+                  Super Sale’s next-tour 3% reward on another Expedition-Go Tours experience.
                 </p>
               </div>
 
-              <div className="dd-builder-layout">
+              <div className={`dd-builder-layout${isSuperSale ? ' dd-builder-layout-super' : ''}`}>
                 <div className="dd-builder-main">
                   <div className="dd-hero-select-grid">
                     {heroTours.map((tour) => {
@@ -814,23 +845,91 @@ export default function DecemberDealsPage() {
                     })}
                   </div>
 
-                  {selectedHeroIds.length === 4 && classification.tier?.key === 'SUPER_SALE' && (
+                  {isSuperSale && (
                     <div className="dd-extra-panel dd-super-panel">
                       <div className="dd-extra-head">
                         <div>
                           <p className="dd-extra-title dd-super-title">
                             <Sparkles size={15} aria-hidden="true" />
                             <span>
-                              Your <strong>TravioGhana Super Sale</strong> is unlocked — get 3% off
-                              your next tour
+                              Your <strong>TravioGhana Super Sale</strong> is unlocked — get{' '}
+                              {superSaleRewardPct}% off your next tour
                             </span>
                           </p>
                           <p className="dd-extra-sub">
                             Book all 4 hero tours at their December Sale prices. After payment,
-                            you’ll get a one-time 3% reward on your next other tour booked while
-                            signed in with the same email — valid until 10 January 2027.
+                            you’ll get a one-time {superSaleRewardPct}% reward on your next other
+                            tour operated by Expedition-Go Tours, booked while signed in with the
+                            same email — valid until 10 January 2027.
                           </p>
                         </div>
+                      </div>
+                      <div className="dd-super-tours">
+                        <div className="dd-super-tours-head">
+                          <span className="dd-super-tours-heading">
+                            Expedition-Go tours eligible for {superSaleRewardPct}% off
+                          </span>
+                          {superSaleEligibleTours.length > 0 && (
+                            <span className="dd-super-tours-count">
+                              {superSaleEligibleTours.length} tour
+                              {superSaleEligibleTours.length === 1 ? '' : 's'}
+                            </span>
+                          )}
+                        </div>
+                        {superSaleEligibleTours.length === 0 ? (
+                          <p className="dd-super-tours-empty">
+                            Eligible Expedition-Go Tours experiences will appear here once our
+                            catalogue loads.
+                          </p>
+                        ) : (
+                          <ul
+                            className="dd-super-tours-list"
+                            data-lenis-prevent
+                            aria-label={`Tours eligible for ${superSaleRewardPct}% off`}
+                          >
+                            {superSaleEligibleTours.map(({ tour, price }) => (
+                              <li key={tour.id} className="dd-super-tour">
+                                <span className="dd-super-tour-thumb">
+                                  {tour.image ? (
+                                    <OptimizedImage
+                                      src={tour.image}
+                                      alt=""
+                                      width={88}
+                                      height={88}
+                                      widths={[88, 176]}
+                                      fit="crop"
+                                      gravity="auto"
+                                      sizes="44px"
+                                      loading="lazy"
+                                    />
+                                  ) : null}
+                                </span>
+                                <span className="dd-super-tour-info">
+                                  <span className="dd-super-tour-title">{tour.title}</span>
+                                  <span className="dd-super-tour-meta">
+                                    {tour.location}
+                                    {tour.duration ? ` · ${tour.duration}` : ''}
+                                  </span>
+                                </span>
+                                <span className="dd-super-tour-price">
+                                  {price.afterOffer > 0 ? (
+                                    <>
+                                      <span className="dd-super-tour-tag">
+                                        {superSaleRewardPct}% off
+                                      </span>
+                                      <span className="dd-super-tour-price-values">
+                                        <s>{formatUsd(price.afterOffer)}</s>
+                                        <strong>{formatUsd(price.afterReward)}</strong>
+                                      </span>
+                                    </>
+                                  ) : (
+                                    <span className="dd-super-tour-price-live">See live price</span>
+                                  )}
+                                </span>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
                       </div>
                     </div>
                   )}
@@ -845,14 +944,15 @@ export default function DecemberDealsPage() {
                           </p>
                           <p className="dd-extra-sub">
                             You can continue to checkout with just your 3 hero tours at December
-                            Sale prices. Or choose any other tour from our catalogue and get 1.5%
-                            off that fourth tour on top of its current offers. Add the fourth hero
-                            tour above instead to unlock TravioGhana Super Sale.
+                            Sale prices. Or choose any other tour operated by Expedition-Go Tours
+                            from our catalogue and get 1.5% off that fourth tour on top of its
+                            current offers. Add the fourth hero tour above instead to unlock
+                            TravioGhana Super Sale.
                           </p>
                         </div>
                       </div>
 
-                      {extraTourId && extraCard ? (
+                      {usableExtraTourId && extraCard && extraCardEligible ? (
                         <div className="dd-extra-selected">
                           <div className="dd-extra-selected-info">
                             <span className="dd-extra-tag">4th tour · 1.5% off</span>
@@ -917,7 +1017,11 @@ export default function DecemberDealsPage() {
                                 >
                                   {pickerCandidates.length === 0 ? (
                                     <li className="dd-picker-empty">
-                                      {catalogue.length === 0 ? 'Loading tours…' : 'No matching tours found.'}
+                                      {catalogue.length === 0
+                                        ? 'Loading tours…'
+                                        : pickerQuery.trim()
+                                          ? 'No matching Expedition-Go Tours experiences found.'
+                                          : 'No other Expedition-Go Tours experiences available.'}
                                     </li>
                                   ) : (
                                     pickerCandidates.map((tour, index) => {
@@ -970,11 +1074,11 @@ export default function DecemberDealsPage() {
                     </div>
                   )}
 
-                  {selectedHeroIds.length === 3 && !extraTourId && (
+                  {selectedHeroIds.length === 3 && !usableExtraTourId && (
                     <p className="dd-builder-hint">
                       Your TravioGhana Special is ready to checkout with these 3 tours. Optionally
-                      add a fourth tour above for 1.5% off it, or select the fourth hero tour to
-                      unlock TravioGhana Super Sale.
+                      add another Expedition-Go Tours experience above for 1.5% off it, or select
+                      the fourth hero tour to unlock TravioGhana Super Sale.
                     </p>
                   )}
                 </div>
@@ -1036,8 +1140,9 @@ export default function DecemberDealsPage() {
                   {classification.ok && classification.tier?.key === 'SUPER_SALE' && (
                     <p className="dd-summary-unlock">
                       <Sparkles size={13} aria-hidden="true" />
-                      After payment, unlock a one-time 3% reward on your next other tour with the
-                      same signed-in email. Valid until 10 January 2027.
+                      After payment, unlock a one-time 3% reward on your next other tour operated
+                      by Expedition-Go Tours with the same signed-in email. Valid until 10 January
+                      2027.
                     </p>
                   )}
 

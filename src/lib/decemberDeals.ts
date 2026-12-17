@@ -68,7 +68,7 @@ export const DEFAULT_TIERS: ComboTier[] = [
   {
     key: 'SPECIAL',
     name: 'TravioGhana Special',
-    description: 'Pick any 3 hero tours and book them at their December Sale prices — optionally add any other tour of your choice for 1.5% off that fourth tour.',
+    description: 'Pick any 3 hero tours and book them at their December Sale prices — optionally add any other tour operated by Expedition-Go Tours for 1.5% off that fourth tour.',
     heroCount: 3,
     extraCount: 1,
     discountPct: 1.5,
@@ -78,7 +78,7 @@ export const DEFAULT_TIERS: ComboTier[] = [
     key: 'SUPER_SALE',
     name: 'TravioGhana Super Sale',
     description:
-      'Book all 4 hero tours at December Sale prices and unlock 3% off your next other tour with the same email — valid until 10 January 2027.',
+      'Book all 4 hero tours at December Sale prices and unlock 3% off your next other tour operated by Expedition-Go Tours with the same email — valid until 10 January 2027.',
     heroCount: 4,
     extraCount: 0,
     discountPct: 0,
@@ -354,6 +354,34 @@ export function dealPriceSummary(card: Pick<TourCardData, 'priceValue' | 'price'
     saleDiscount,
     afterOffer: Math.max(0, round2(original - saleDiscount)),
     hasOffer: saleDiscount > 0,
+  }
+}
+
+export interface DealRewardPriceSummary extends DealPriceSummary {
+  rewardPercent: number
+  rewardDiscount: number
+  afterReward: number
+}
+
+/**
+ * Super Sale next-tour reward preview: percent off a non-hero tour's current
+ * after-offer price, calculated in integer cents to match the backend
+ * applySuperSaleRewardToPricing calculation.
+ */
+export function dealRewardPriceSummary(
+  card: Pick<TourCardData, 'priceValue' | 'price' | 'specialOffers'>,
+  rewardPercent = 3,
+): DealRewardPriceSummary {
+  const base = dealPriceSummary(card)
+  const parsedPercent = Number(rewardPercent)
+  const percent = Number.isFinite(parsedPercent) ? Math.max(0, parsedPercent) : 0
+  const baseCents = Math.round(base.afterOffer * 100)
+  const discountCents = Math.min(baseCents, Math.round((baseCents * percent) / 100))
+  return {
+    ...base,
+    rewardPercent: percent,
+    rewardDiscount: discountCents / 100,
+    afterReward: Math.max(0, (baseCents - discountCents) / 100),
   }
 }
 

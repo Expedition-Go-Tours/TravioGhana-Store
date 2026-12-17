@@ -30,12 +30,18 @@ function normalizeSupplierName(value: string): string {
 const TARGET_SUPPLIER = normalizeSupplierName(SCRAPED_REVIEW_SUPPLIER)
 
 /**
- * Whether a tour's `supplierName` is the scraped-review operator.
+ * Whether a tour's `supplierName` belongs to Expedition-Go Tours. Shared by
+ * scraped-review attribution and December Deals discount eligibility so both
+ * gates use the same canonical operator scope.
  *
- * Fails closed: a missing or unrecognised supplier is never eligible, so scraped
- * social proof can never leak onto another operator's tour.
+ * Fails closed: a missing or unrecognised supplier is never eligible.
  */
-export function isScrapedReviewSupplier(name?: string | null): boolean {
+export function isExpeditionGoSupplier(name?: string | null): boolean {
   if (!name) return false
   return normalizeSupplierName(name) === TARGET_SUPPLIER
+}
+
+/** Back-compat alias for the scraped-review scope. */
+export function isScrapedReviewSupplier(name?: string | null): boolean {
+  return isExpeditionGoSupplier(name)
 }

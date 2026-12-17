@@ -7,6 +7,7 @@ import {
   classifyComboSelection,
   computeComboDiscountPreview,
   dealPriceSummary,
+  dealRewardPriceSummary,
   encodeComboSelection,
   findDuplicateComboDate,
   formatUsd,
@@ -178,6 +179,42 @@ describe('December Deals combo rules', () => {
       price: '$90',
       specialOffers: [offer({ endDate: '2020-01-01T00:00:00.000Z' })],
     })).toEqual({ original: 90, saleDiscount: 0, afterOffer: 90, hasOffer: false })
+  })
+
+  it('calculates the Super Sale 3% reward on the after-offer price in integer cents', () => {
+    expect(dealRewardPriceSummary({
+      priceValue: 90,
+      price: '$90',
+      specialOffers: [offer({ discountPercentage: 20 })],
+    })).toEqual({
+      original: 90,
+      saleDiscount: 18,
+      afterOffer: 72,
+      hasOffer: true,
+      rewardPercent: 3,
+      rewardDiscount: 2.16,
+      afterReward: 69.84,
+    })
+
+    expect(dealRewardPriceSummary({
+      priceValue: 74.7,
+      price: '$74.70',
+      specialOffers: [],
+    })).toMatchObject({
+      afterOffer: 74.7,
+      rewardDiscount: 2.24,
+      afterReward: 72.46,
+    })
+
+    expect(dealRewardPriceSummary({
+      priceValue: 0,
+      price: '',
+      specialOffers: [],
+    })).toMatchObject({
+      afterOffer: 0,
+      rewardDiscount: 0,
+      afterReward: 0,
+    })
   })
 
   it('canonicalizes combo tour order for links and checkout', () => {

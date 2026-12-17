@@ -152,8 +152,8 @@ export default function ComboConfirmationPage() {
           <section className="dc-confirm-card dc-confirm-reward">
             <h2>Your Super Sale reward is unlocked</h2>
             <p>
-              You’ve earned <strong>3% off your next TravioGhana tour</strong> (any tour except the four
-              hero tours) when you book while signed in with{' '}
+              You’ve earned <strong>3% off your next TravioGhana tour operated by Expedition-Go Tours</strong>{' '}
+              (any other Expedition-Go Tours tour except the four hero tours) when you book while signed in with{' '}
               {leadEmail ? <strong>{leadEmail}</strong> : 'the same email you used for this Super Sale'}.
               Your one-time reward is valid until 10 January 2027.
             </p>

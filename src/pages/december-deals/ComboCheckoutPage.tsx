@@ -571,14 +571,20 @@ function ComboCheckoutForm({
     <div className="dc-page">
       <SEO title="December Deals checkout" robots="noindex, nofollow" />
       <header className="dc-topbar">
-        <Link to="/december-deals" className="dc-back-link">
-          <ArrowLeft size={16} aria-hidden="true" />
-          December Deals
-        </Link>
-        <span className="dc-topbar-title">{tierName}</span>
-        <span className="dc-topbar-step">
-          <ShieldCheck size={15} aria-hidden="true" /> Secure checkout
-        </span>
+        <div className="dc-topbar-inner">
+          <Link
+            to="/december-deals"
+            className="dc-back-link"
+            aria-label="Back to December Deals"
+          >
+            <ArrowLeft size={16} aria-hidden="true" />
+            <span>Back</span>
+          </Link>
+          <span className="dc-topbar-title">{tierName}</span>
+          <span className="dc-topbar-step">
+            <ShieldCheck size={15} aria-hidden="true" /> Secure checkout
+          </span>
+        </div>
       </header>
 
       <main className="dc-shell">
@@ -1061,8 +1067,8 @@ function ComboCheckoutForm({
             {classification.tier?.key === 'SUPER_SALE' && (
               <p className="dc-summary-unlock">
                 <Sparkles size={14} aria-hidden="true" />
-                After payment, unlock a one-time 3% reward on your next other tour using the same
-                signed-in email. Valid until 10 January 2027.
+                After payment, unlock a one-time 3% reward on your next other tour operated by
+                Expedition-Go Tours using the same signed-in email. Valid until 10 January 2027.
               </p>
             )}
 
@@ -1305,13 +1311,21 @@ function ComboPaymentStep({ groupId }: { groupId: string }) {
     <div className="dc-page dc-payment-page">
       <SEO title="December Deals secure payment" robots="noindex, nofollow" />
       <header className="dc-topbar">
-        <button type="button" className="dc-back-link" onClick={handleCancel}>
-          <ArrowLeft size={16} aria-hidden="true" /> Cancel and go back
-        </button>
-        <span className="dc-topbar-title">Secure payment</span>
-        <span className="dc-topbar-step">
-          <ShieldCheck size={15} aria-hidden="true" /> {isPaypalGroup ? 'PayPal secured' : 'Stripe secured'}
-        </span>
+        <div className="dc-topbar-inner">
+          <button
+            type="button"
+            className="dc-back-link"
+            onClick={handleCancel}
+            aria-label="Cancel payment and go back to December Deals"
+          >
+            <ArrowLeft size={16} aria-hidden="true" />
+            <span>Back</span>
+          </button>
+          <span className="dc-topbar-title">Secure payment</span>
+          <span className="dc-topbar-step">
+            <ShieldCheck size={15} aria-hidden="true" /> {isPaypalGroup ? 'PayPal secured' : 'Stripe secured'}
+          </span>
+        </div>
       </header>
 
       <main className="dc-pay-shell">

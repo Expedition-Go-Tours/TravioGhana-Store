@@ -46,8 +46,8 @@ function LiveDecemberDealsBanner({ config }: { config: DecemberDealsConfig }) {
           </p>
           <p className="ddb-sub">
             Cape Coast &amp; Kakum, Accra City, Shai Hills and Boti Falls — December Sale
-            prices, and when you book all four, unlock 3% off your next other tour with the same
-            email. Ends {endLabel}.
+            prices, and when you book all four, unlock 3% off your next other Expedition-Go Tours
+            tour with the same email. Ends {endLabel}.
           </p>
         </div>
 
