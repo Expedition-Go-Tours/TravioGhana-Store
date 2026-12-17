@@ -449,7 +449,7 @@ describe('PlaceLocationMap component', () => {
     const image = popup?.querySelector('img')
     expect(image?.getAttribute('src')).toContain('c_fill,g_auto,w_112,h_112')
     expect(image?.getAttribute('src')).toContain('kakum.jpg')
-    expect(image).toHaveAttribute('loading', 'lazy')
+    expect(image).toHaveAttribute('loading', 'eager')
     expect(image).toHaveAttribute('decoding', 'async')
     expect(popup?.textContent).toContain('Kakum Canopy Walk Adventure')
     expect(popup?.textContent).toContain('From $110')

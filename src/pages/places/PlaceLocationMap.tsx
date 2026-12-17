@@ -401,7 +401,7 @@ function createTourThumb(tour: PlaceMapTour): HTMLElement {
   image.alt = ''
   image.width = 40
   image.height = 40
-  image.setAttribute('loading', 'lazy')
+  image.setAttribute('loading', 'eager')
   image.setAttribute('decoding', 'async')
   image.addEventListener(
     'error',
