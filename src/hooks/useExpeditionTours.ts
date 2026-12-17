@@ -1355,26 +1355,39 @@ export interface PlaceScope {
   region?: string | null
 }
 
-export function useAllExpeditionTours(opts?: { mood?: string; near?: string; place?: string; search?: string; q?: string; enabled?: boolean }) {
+export function useAllExpeditionTours(opts?: {
+  mood?: string
+  near?: string
+  nearLat?: number | null
+  nearLng?: number | null
+  place?: string
+  search?: string
+  q?: string
+  enabled?: boolean
+}) {
   const mood = opts?.mood || ''
   const near = opts?.near || ''
+  const nearLat = opts?.nearLat != null && Number.isFinite(opts.nearLat) ? opts.nearLat : null
+  const nearLng = opts?.nearLng != null && Number.isFinite(opts.nearLng) ? opts.nearLng : null
   const place = opts?.place || ''
   const search = opts?.search || ''
   const q = opts?.q || ''
   const enabled = opts?.enabled !== false
   return useQuery({
-    queryKey: ['expedition', 'tours', 'all', mood, near, place, search, q],
+    queryKey: ['expedition', 'tours', 'all', mood, near, nearLat, nearLng, place, search, q],
     staleTime: 5 * 60_000,
     enabled,
     queryFn: async (): Promise<{ tours: TourCardData[]; placeScope: PlaceScope | null }> => {
       const records: ExpeditionTourRecord[] = []
       const moodParam = mood ? `&mood=${encodeURIComponent(mood)}` : ''
       const nearParam = near ? `&near=${encodeURIComponent(near)}` : ''
+      const nearLatParam = nearLat != null ? `&nearLat=${encodeURIComponent(String(nearLat))}` : ''
+      const nearLngParam = nearLng != null ? `&nearLng=${encodeURIComponent(String(nearLng))}` : ''
       const placeParam = place ? `&place=${encodeURIComponent(place)}` : ''
       const searchParam = search ? `&search=${encodeURIComponent(search)}` : ''
       // Unified query: the server resolves it and decides place vs text scope.
       const qParam = q ? `&q=${encodeURIComponent(q)}` : ''
-      const extra = `${moodParam}${nearParam}${placeParam}${searchParam}${qParam}`
+      const extra = `${moodParam}${nearParam}${nearLatParam}${nearLngParam}${placeParam}${searchParam}${qParam}`
 
       // Fetch first page to get totalPages (and the place-scope metadata)
       const first = await expeditionFetchRaw(`/travioghana/tours?page=1&limit=${CATALOG_PAGE_SIZE}${extra}`)
@@ -1413,10 +1426,20 @@ export function useAllExpeditionTours(opts?: { mood?: string; near?: string; pla
  * not a client-side approximation.
  */
 export interface NearbyToursOptions {
-  /** Exact shared position. Preferred whenever both fields are present. */
+  /**
+   * Coordinates to rank from: exact shared position or approximate IP fix.
+   * Null/undefined means use the city fallback.
+   */
   lat?: number | null
   lng?: number | null
-  /** Fallback city centroid when there is no shared position. */
+  /**
+   * True for an explicit device fix. The hook tries the 50 km radius first and
+   * falls back to proximity-only on the same coordinates when nothing is in
+   * range, instead of hiding the rail or pretending a distant city is near.
+   * Approximate fixes and city fallbacks go straight to proximity ranking.
+   */
+  exact?: boolean
+  /** Fallback city centroid when there are no usable coordinates. */
   city?: string | null
   radiusKm?: number
   limit?: number
@@ -1426,38 +1449,66 @@ export interface NearbyToursOptions {
 export function useNearbyTours({
   lat,
   lng,
+  exact = false,
   city,
   radiusKm = 50,
   limit = 12,
   enabled = true,
 }: NearbyToursOptions = {}) {
-  const hasExactPosition = lat != null && lng != null
+  const hasCoords = lat != null && lng != null && Number.isFinite(lat) && Number.isFinite(lng)
   const cityKey = city ?? ''
+  const sourceKey = hasCoords
+    ? `${exact ? 'exact' : 'approx'}:${lat},${lng}`
+    : `city:${cityKey}`
   return useQuery({
-    queryKey: ['expedition', 'tours', 'nearby', hasExactPosition ? `${lat},${lng}` : `city:${cityKey}`, radiusKm, limit],
+    queryKey: ['expedition', 'tours', 'nearby', sourceKey, radiusKm, limit],
     staleTime: 5 * 60_000,
-    enabled: enabled && (hasExactPosition || Boolean(city)),
+    enabled: enabled && (hasCoords || Boolean(city)),
     queryFn: async (): Promise<TourCardData[]> => {
-      const params = new URLSearchParams({
-        limit: String(limit),
-        sortBy: 'nearest',
-        sortOrder: 'asc',
-      })
-      if (hasExactPosition) {
-        // Exact device position: filter to a real radius and order by true
-        // distance. This is the accuracy-critical path — never silently widen
-        // to a city when the traveller shared their location.
-        params.set('lat', String(lat))
-        params.set('lng', String(lng))
-        params.set('radius', String(radiusKm))
-      } else {
-        // City fallback: the backend resolves the city centroid and reports
-        // distanceKm for every row. `near` scopes the result set to that place.
-        params.set('near', String(city))
+      const baseParams = () => {
+        const params = new URLSearchParams({
+          limit: String(limit),
+          sortBy: 'nearest',
+          sortOrder: 'asc',
+        })
+        return params
       }
-      const payload = await expeditionFetchRaw(`/tours?${params.toString()}`)
-      const rows: any[] = payload.data?.tours ?? payload.tours ?? []
-      return rows.map(mapRawTourToListing)
+      const fetchRows = async (params: URLSearchParams): Promise<TourCardData[]> => {
+        const payload = await expeditionFetchRaw(`/tours?${params.toString()}`)
+        const rows: any[] = payload.data?.tours ?? payload.tours ?? []
+        return rows.map(mapRawTourToListing)
+      }
+
+      if (hasCoords) {
+        if (exact) {
+          // Exact device position: prefer everything inside the real radius,
+          // ordered by true distance. When supply is sparse, rank from the
+          // same coordinates with no hard cutoff rather than switching to an
+          // unrelated city centroid.
+          const radiusParams = baseParams()
+          radiusParams.set('lat', String(lat))
+          radiusParams.set('lng', String(lng))
+          radiusParams.set('radius', String(radiusKm))
+          const nearby = await fetchRows(radiusParams)
+          if (nearby.length > 0) return nearby
+        }
+
+        // Approximate IP fix, or exact fix with no tours inside the radius:
+        // rank every matching tour around the actual point; no radius filter.
+        const proximityParams = baseParams()
+        proximityParams.set('nearLat', String(lat))
+        proximityParams.set('nearLng', String(lng))
+        return fetchRows(proximityParams)
+      }
+
+      if (city) {
+        // City fallback: the backend resolves the canonical city centroid and
+        // reports distanceKm for every row.
+        const params = baseParams()
+        params.set('near', String(city))
+        return fetchRows(params)
+      }
+      return []
     },
   })
 }

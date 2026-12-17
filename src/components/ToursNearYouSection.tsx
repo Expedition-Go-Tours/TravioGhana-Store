@@ -3,18 +3,39 @@ import { useTranslation } from 'react-i18next'
 import SectionHeading from './SectionHeading'
 import TourCard from './TourCard'
 import TourCardSkeleton from './TourCardSkeleton'
-import { useNearbyPlace } from '../hooks/useNearbyPlace'
+import { useNearbyPlace, type NearbyPlaceState } from '../hooks/useNearbyPlace'
 import { useNearbyTours } from '../hooks/useExpeditionTours'
 import './ToursNearYouSection.css'
 
 const CARD_WIDTH = 295
 const GAP = 16
 
+const NEAR_RADIUS_KM = 50
+
+/**
+ * `view all` must preserve the same location context the rail used: exact /
+ * approximate coordinates stay in the URL, while a pure city fallback uses the
+ * canonical `near` scope. Never attach a default city name to a coordinate
+ * query — that would make a generic Accra fallback look like a real fix.
+ */
+export function nearbyToursViewAllHref(near: NearbyPlaceState): string {
+  if (near.source === 'fallback') {
+    return `/tours?near=${encodeURIComponent(near.city)}`
+  }
+  const params = new URLSearchParams()
+  const hasNamedCity = near.cityKnown || (near.source === 'approximate' && Boolean(near.approximateCity))
+  if (hasNamedCity && near.city) params.set('near', near.city)
+  params.set('nearLat', String(near.position.lat))
+  params.set('nearLng', String(near.position.lng))
+  return `/tours?${params.toString()}`
+}
+
 /**
  * "Experiences Near You" — the tours counterpart of "Places Nearby" and
  * "Restaurants Near You". The row measures from the traveller's shared
- * coordinates when there are one, otherwise the city their network address
- * points at. No location picker and no permission prompt.
+ * coordinates when there are one, otherwise the approximate GeoIP fix inside
+ * Ghana, otherwise an honest Accra fallback. No location picker and no
+ * permission prompt.
  */
 export default function ToursNearYouSection() {
   const { t } = useTranslation()
@@ -22,9 +43,11 @@ export default function ToursNearYouSection() {
   const [canScrollLeft, setCanScrollLeft] = useState(false)
   const [canScrollRight, setCanScrollRight] = useState(true)
   const near = useNearbyPlace()
+  const hasCoordinateSource = near.source === 'exact' || near.source === 'approximate'
   const { data: tours, isLoading } = useNearbyTours({
-    lat: near.nearMe ? near.position.lat : null,
-    lng: near.nearMe ? near.position.lng : null,
+    lat: hasCoordinateSource ? near.position.lat : null,
+    lng: hasCoordinateSource ? near.position.lng : null,
+    exact: near.source === 'exact',
     city: near.city,
   })
 
@@ -59,13 +82,39 @@ export default function ToursNearYouSection() {
 
   if (!tours?.length && !isLoading) return null
 
+  const nearestDistance = tours?.[0]?.distanceKm ?? null
+  const beyondNearRadius = nearestDistance != null && nearestDistance > NEAR_RADIUS_KM
+  const locationLabel = near.cityKnown || near.source === 'approximate' ? near.city : 'you'
+  const heading = near.source === 'fallback'
+    ? t('sections.popularToursInCity', {
+        defaultValue: 'Popular experiences in {{city}}',
+        city: near.city,
+      })
+    : beyondNearRadius
+      ? t('sections.toursClosestTo', {
+          defaultValue: 'Closest experiences to {{city}}',
+          city: locationLabel,
+        })
+      : near.source === 'exact'
+        ? t('sections.toursNearYou', { defaultValue: 'Experiences Near You' })
+        : t('sections.toursNearCity', {
+            defaultValue: 'Experiences near {{city}}',
+            city: locationLabel,
+          })
+  const subtitle = near.source === 'approximate' && !beyondNearRadius
+    ? t('sections.toursApproximateHint', {
+        defaultValue: 'Based on your approximate network location',
+      })
+    : undefined
+
   return (
     <section className="toursnear-section">
       <div className="toursnear-container">
         <div className="toursnear-viewport">
           <SectionHeading
-            title={t('sections.toursNearYou', { defaultValue: 'Experiences Near You' })}
-            viewAllLink={`/tours?near=${encodeURIComponent(near.city)}`}
+            title={heading}
+            subtitle={subtitle}
+            viewAllLink={nearbyToursViewAllHref(near)}
             onScrollLeft={() => scroll('left')}
             onScrollRight={() => scroll('right')}
             disableLeft={!canScrollLeft}

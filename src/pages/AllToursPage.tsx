@@ -93,24 +93,11 @@ function placeTier(tour: TourCardData): number {
 }
 
 /**
- * Proximity tier for the "Closest" sort: 0 = in the searched city, 1 = nearby
- * (<= 50 km), 2 = everything else with coordinates, 3 = no coordinates (last).
- * Quality breaks ties within a tier, so the best tours in each location band
- * lead — a mediocre tour 1 km away never outranks a 5-star 40 km away.
+ * "Closest" sort — true `distanceKm` ascending when the backend supplied
+ * distances (from the city centroid or the traveller's coordinates); tours
+ * missing distances go last, and rating only breaks exact distance ties.
  */
-function nearTier(tour: TourCardData, city: string): number {
-  if (city) {
-    const loc = tour.location.toLowerCase()
-    const c = city.toLowerCase()
-    if (loc === c || loc.startsWith(`${c},`)) return 0
-  }
-  const d = tour.distanceKm
-  if (d == null) return 3
-  if (d <= 50) return 1
-  return 2
-}
-
-function applySort(tours: TourCardData[], sortKey: SortKey, nearCity = ''): TourCardData[] {
+function applySort(tours: TourCardData[], sortKey: SortKey): TourCardData[] {
   const arr = [...tours]
   switch (sortKey) {
     case 'rating':
@@ -123,9 +110,12 @@ function applySort(tours: TourCardData[], sortKey: SortKey, nearCity = ''): Tour
       return arr.sort((a, b) => (b.priceValue ?? -Infinity) - (a.priceValue ?? -Infinity))
     case 'near':
       return arr.sort((a, b) => {
-        const ta = nearTier(a, nearCity)
-        const tb = nearTier(b, nearCity)
-        if (ta !== tb) return ta - tb
+        const da = a.distanceKm
+        const db = b.distanceKm
+        if (da == null && db == null) return (b.ratingValue ?? 0) - (a.ratingValue ?? 0)
+        if (da == null) return 1
+        if (db == null) return -1
+        if (da !== db) return da - db
         return (b.ratingValue ?? 0) - (a.ratingValue ?? 0)
       })
     case 'place':
@@ -153,6 +143,14 @@ export default function AllToursPage() {
   const locationParam = searchParams.get('location') || ''
   const moodParam = searchParams.get('mood') || ''
   const nearParam = searchParams.get('near') || ''
+  const rawNearLat = searchParams.get('nearLat')
+  const rawNearLng = searchParams.get('nearLng')
+  const parsedNearLat = rawNearLat != null ? Number(rawNearLat) : NaN
+  const parsedNearLng = rawNearLng != null ? Number(rawNearLng) : NaN
+  const nearLat = Number.isFinite(parsedNearLat) && parsedNearLat >= -90 && parsedNearLat <= 90 ? parsedNearLat : null
+  const nearLng = Number.isFinite(parsedNearLng) && parsedNearLng >= -180 && parsedNearLng <= 180 ? parsedNearLng : null
+  const hasNearCoords = nearLat != null && nearLng != null
+  const hasNear = Boolean(nearParam || hasNearCoords)
   const placeParam = searchParams.get('place') || ''
   const attractionParam = searchParams.get('attraction') || ''
 
@@ -226,10 +224,10 @@ export default function AllToursPage() {
     { value: 'popular', label: t('allTours.sortMostReviewed', { defaultValue: 'Most reviewed' }) },
     { value: 'price-low', label: t('allTours.sortPriceLow', { defaultValue: 'Price: low to high' }) },
     { value: 'price-high', label: t('allTours.sortPriceHigh', { defaultValue: 'Price: high to low' }) },
-    ...(nearParam
+    ...(hasNear
       ? [{ value: 'near', label: t('allTours.sortClosest', { defaultValue: 'Closest' }) }]
       : []),
-  ] as const, [t, nearParam])
+  ] as const, [t, hasNear])
 
   // Unified listing query: the client sends the RAW query and the SERVER decides
   // whether it's a place (scope to it, with region fallback) or a plain text
@@ -238,6 +236,8 @@ export default function AllToursPage() {
   const { data: allToursData, isPending, isError, error } = useAllExpeditionTours({
     mood: moodParam,
     near: nearParam,
+    nearLat,
+    nearLng,
     q: placeParam,
   })
   const allTours = allToursData?.tours
@@ -267,7 +267,7 @@ export default function AllToursPage() {
       ? 'near'
       : sortVal === 'recommended' && isPlaceQuery && !fallbackRegion
         ? 'place'
-        : sortVal === 'recommended' && nearParam
+        : sortVal === 'recommended' && hasNear
           ? 'near'
           : sortVal === 'recommended' && sectionParam
             ? sectionSortKey(sectionParam)
@@ -433,7 +433,7 @@ export default function AllToursPage() {
     list = list.filter(tour => attractionTourIds.has(tour.id))
   }
 
-  return applySort(list, effectiveSortKey, nearParam)
+  return applySort(list, effectiveSortKey)
   })()
 
   const totalCount = filteredTours.length
@@ -489,10 +489,18 @@ export default function AllToursPage() {
     ? t('sections.toursIn', { location: locationParam })
     : SECTION_TITLES[sectionParam] || t('allTours.pageTitle')
 
-  // When arriving "near {city}", surface it in the heading.
+  // When arriving "near {city}" or with a coordinate origin, surface it in the
+  // heading. A bare coordinate link (exact fix outside a known city) says
+  // "near you", never a default city it didn't actually resolve to.
   const pageTitle = nearParam
     ? t('allTours.nearLocation', { title: toursTitle, location: nearParam, defaultValue: '{{title}} near {{location}}' })
-    : baseTitle
+    : hasNearCoords
+      ? t('allTours.nearLocation', {
+          title: toursTitle,
+          location: t('allTours.yourLocation', { defaultValue: 'you' }),
+          defaultValue: '{{title}} near {{location}}',
+        })
+      : baseTitle
 
   // Active filter chips in the shared vocabulary. Scope chips (section, mood,
   // attraction) remove their scope param; filter chips toggle their value.
@@ -573,6 +581,8 @@ export default function AllToursPage() {
     ? `Tours & Activities in ${fallbackRegion}`
     : nearParam
     ? `Tours & Activities near ${nearParam}`
+    : hasNearCoords
+    ? 'Tours & Activities near you'
     : placeParam
     ? `Tours & Activities in ${placeValue || placeParam}`
     : moodParam
