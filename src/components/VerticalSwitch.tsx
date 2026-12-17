@@ -28,6 +28,14 @@ const OPTIONS: VerticalOption[] = [
   { id: 'stays', homeTo: '/stays', browseTo: '/stays?sort=recommended', labelKey: 'hero.verticalHotels', label: 'Hotels & Stays', shortLabel: 'Stays', icon: BedDouble },
 ]
 
+/** Prototype hero tab glyphs — kept local so the shared pill switch stays unchanged. */
+const HERO_ICON_PATHS: Record<VerticalOption['id'], string> = {
+  tours: 'M2 5l7 -3 6 3 7 -3v17l-7 3 -6 -3 -7 3ZM9 2v17M15 5v17',
+  places: 'M2 9l10 -6 10 6ZM5 12v6m5 -6v6m4 -6v6m5 -6v6M2 21h20',
+  restaurants: 'M3 2v6q0 4 4 4t4 -4V2M7 2v20M20 22V2q-5 2 -5 12h5',
+  stays: 'M2 20v-8a2 2 0 0 1 2 -2h16a2 2 0 0 1 2 2v8M4 10V6a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v4M12 4v6M2 18h20',
+}
+
 interface VerticalSwitchProps {
   /** 'pill' (default) is the compact text switch; 'hero' adds icons and the full-width tab bar. */
   variant?: 'pill' | 'hero'
@@ -99,7 +107,24 @@ export default function VerticalSwitch({ variant = 'pill', mode = 'home' }: Vert
               prepareVerticalSwitch(mode)
             }}
           >
-            <Icon className="vertical-switch__icon" size={isHero ? 20 : 16} aria-hidden="true" />
+            {isHero ? (
+              <svg
+                className="vertical-switch__icon vertical-switch__icon--hero"
+                width="22"
+                height="22"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d={HERO_ICON_PATHS[option.id]} />
+              </svg>
+            ) : (
+              <Icon className="vertical-switch__icon" size={16} aria-hidden="true" />
+            )}
             <span className="vertical-switch__text">
               <span className="vertical-switch__label">
                 <span className="vertical-switch__label-long">

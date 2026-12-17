@@ -10,7 +10,7 @@ import './Hero.css'
 // One headline for every browse vertical (tours, places, restaurants): the
 // brand sells the whole of Ghana — tours, attractions and tables — not one
 // corner of it. Stays keeps its own copy.
-const TITLE = 'Discover the Best Things to Do in Ghana'
+const TITLE = 'Discover the best things to do in Ghana'
 const SUBTITLE = 'Book tours, explore attractions and find restaurants.'
 const STAYS_TITLE = 'Find Your Perfect Stay in Ghana'
 const STAYS_SUBTITLE = 'Compare hotels, apartments and unique stays from trusted local hosts.'
@@ -34,27 +34,33 @@ export default function Hero() {
     <section
       // One hero design for every browse vertical — only the tab list and
       // the search target change per route. Stays keeps its own hero.
-      className={`hero${isStays ? ' hero--stays' : ''}`}
+      className={`hero${isStays ? ' hero--stays' : ' hero--browse'}`}
       ref={heroRef}
     >
       <div className="hero-content">
         <h1 className="hero-headline">
           {!isStays && title === TITLE ? (
-            <><span className="hero-headline-line">Discover the Best</span>{' '}<span className="hero-headline-line">Things to Do in Ghana</span></>
+            <>
+              <span className="hero-headline-line">Discover the best</span>{' '}
+              <span className="hero-headline-line">things to do in <em className="hero-headline-emphasis">Ghana<svg className="hero-headline-swoosh" viewBox="0 0 200 14" preserveAspectRatio="none" aria-hidden="true"><path d="M1 12Q83 -8 199 7Q101 4 1 14" fill="#edb635" /></svg></em></span>
+            </>
           ) : title}
         </h1>
         <p className="hero-tagline">{subtitle}</p>
-        <div className="hero-search-card">
-          <VerticalSwitch variant="hero" />
-          <div className="hero-search-card__divider" aria-hidden="true" />
-          {isStays ? (
+        {isStays ? (
+          <div className="hero-search-card">
+            <VerticalSwitch variant="hero" />
+            <div className="hero-search-card__divider" aria-hidden="true" />
             <StaysSearchBar />
-          ) : (
+          </div>
+        ) : (
+          <>
+            <VerticalSwitch variant="hero" />
             <SearchBar
               variant={isRestaurants ? 'restaurants' : isPlaces ? 'places' : 'tours'}
             />
-          )}
-        </div>
+          </>
+        )}
       </div>
     </section>
   )

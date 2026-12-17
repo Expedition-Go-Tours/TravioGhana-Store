@@ -886,10 +886,10 @@
   },
   "hero": {
     "destination": "Destination",
-    "destinationPlaceholder": "Search cities, towns, attractions or regions",
+    "destinationPlaceholder": "Search tours by city, region or activity",
     "search": "Search",
     "subtitle": "Book tours, explore attractions and find restaurants.",
-    "title": "Discover the Best Things to Do in Ghana"
+    "title": "Discover the best things to do in Ghana"
   },
   "hotels": {
     "aboutTitle": "About the Travio Ghana Partner Program",
