@@ -7,6 +7,7 @@ import {
   Check,
   ChevronDown,
   Clock,
+  CreditCard,
   Loader2,
   MapPin,
   Minus,
@@ -14,6 +15,7 @@ import {
   ShieldCheck,
   Sparkles,
 } from 'lucide-react'
+import { toast } from 'sonner'
 import Footer from '../../components/Footer'
 import SEO from '../../components/SEO'
 import CheckoutElements, { type CheckoutElementsHandle } from '../../components/booking/CheckoutElements'
@@ -22,10 +24,12 @@ import { CalendarPicker } from '../../components/ui/apple-calendar-picker'
 import ComboCheckoutSkeleton from './ComboCheckoutSkeleton'
 import { useAuthUser } from '../../hooks/useAuthUser'
 import { useExpeditionTour, type TourDetailData } from '../../hooks/useExpeditionTours'
-import { useTourAvailability } from '../../hooks/useExpeditionBookings'
+import { usePaymentCapabilities, useTourAvailability } from '../../hooks/useExpeditionBookings'
 import { useTravelerSelection } from '../../hooks/useTravelerSelection'
 import {
+  useCaptureComboPaypal,
   useComboGroup,
+  useComboPaypalApproval,
   useComboQuote,
   useConfirmCombo,
   useDecemberDealsConfig,
@@ -34,8 +38,10 @@ import {
   type ComboCheckoutItemInput,
 } from '../../hooks/useDecemberDeals'
 import {
+  COMBO_DUPLICATE_DATE_ERROR,
   HERO_TOUR_LABELS,
   classifyComboSelection,
+  findDuplicateComboDate,
   formatUsd,
   isCampaignLive,
   localDateKey,
@@ -48,6 +54,13 @@ import OptimizedImage from '../../components/shared/OptimizedImage'
 import { buildE164Phone, isValidPhoneInput } from '../../lib/phone'
 import { distanceMeters, pickupZoneStatus } from '../../lib/pickupZone'
 import { pickupSearchOriginFor } from '../../lib/pickupSearchOrigin'
+import { resolveMethod } from '../../lib/paymentSelection'
+import paypalMark from '../../assets/icons/paypal2.svg'
+import paypalWordmark from '../../assets/payments/paypal-wordmark.svg'
+import visaLogo from '../../assets/payments/visa-mark.svg'
+import mastercardLogo from '../../assets/payments/mastercard-mark.svg'
+import amexLogo from '../../assets/payments/amex-mark.svg'
+import discoverLogo from '../../assets/payments/discover-mark.svg'
 import type { DayAvailability } from '../../lib/tourAvailability'
 import type { TourOption } from '../../lib/tourTypes'
 import './ComboCheckoutPage.css'
@@ -246,6 +259,9 @@ export default function ComboCheckoutPage() {
   const { config } = useDecemberDealsConfig()
   const live = isCampaignLive(config)
 
+  if (groupIdParam && searchParams.get('paypal') === 'cancelled') {
+    return <ComboPaypalCancelled groupId={groupIdParam} tours={searchParams.get('tours')} />
+  }
   if (groupIdParam) {
     return <ComboPaymentStep groupId={groupIdParam} />
   }
@@ -376,6 +392,10 @@ function ComboCheckoutForm({
   const [pickupCoords, setPickupCoords] = useState<{ lat: number; lng: number } | null>(null)
   const [submitError, setSubmitError] = useState<string | null>(null)
   const confirmCombo = useConfirmCombo()
+  const capabilities = usePaymentCapabilities('USD', 'now')
+  const paypalAvailable = Boolean(capabilities.data?.paypal.available)
+  const [paymentMethodChoice, setPaymentMethodChoice] = useState<'card' | 'paypal'>('card')
+  const paymentMethod = resolveMethod(paymentMethodChoice, paypalAvailable)
 
   const baseTour = tours[0]
   const traveler = useTravelerSelection(baseTour)
@@ -402,11 +422,12 @@ function ComboCheckoutForm({
 
   const excludedTours = pickupTours.filter((tour) => pickupStatuses[tour.id] === 'excluded')
   const outsideTours = pickupTours.filter((tour) => pickupStatuses[tour.id] === 'outside')
-  const pickupDeferred = pickupTours.length > 0 && pickupChoice === 'later'
-  const pickupReady =
-    pickupTours.length === 0 ||
-    pickupDeferred ||
-    (pickupAddress.trim().length >= 3 && pickupCoords != null && excludedTours.length === 0)
+  const hasConfirmedPickup = pickupAddress.trim().length >= 3 && pickupCoords != null
+  const pickupExcluded = excludedTours.length > 0
+  // No confirmed address (choice "later", or leaving "choose now" empty/partial)
+  // defers pickup until after booking so payment is never blocked.
+  const pickupDeferred = pickupTours.length > 0 && (pickupChoice === 'later' || !hasConfirmedPickup)
+  const pickupReady = pickupTours.length === 0 || !pickupExcluded
 
   const selectableOptions = (tour: TourDetailData): TourOption[] =>
     (Array.isArray(tour.options) ? tour.options : []).filter((option) => !option.isPrivate)
@@ -425,6 +446,13 @@ function ComboCheckoutForm({
     const dateISO = dates[tour.id]
     return Boolean(dateISO) && dateISO >= campaignBounds.minKey && dateISO <= campaignBounds.maxKey
   })
+  const tourIds = useMemo(() => tours.map((tour) => tour.id), [tours])
+  const duplicateDate = useMemo(
+    () => findDuplicateComboDate(tourIds, dates),
+    [tourIds, dates],
+  )
+  const datesDistinct = duplicateDate == null
+  const datesValid = allDatesChosen && datesWithinCampaign && datesDistinct
   const travelersOk = totalTravelers >= 1 && mixIssues.length === 0
 
   const quoteItems = useMemo<ComboCheckoutItemInput[]>(
@@ -440,11 +468,17 @@ function ComboCheckoutForm({
     [tours, dates, optionIds, travelersPayload],
   )
 
-  const quoteEnabled = allDatesChosen && datesWithinCampaign && travelersOk
+  const quoteEnabled = datesValid && travelersOk
   const quote = useComboQuote(quoteItems, quoteEnabled)
-  const quoteData: ComboCalculateResult | undefined = quote.data
-  const quoteLoading = quote.isFetching
-  const quoteError = quote.error instanceof Error ? quote.error.message : quote.error ? 'Could not price this combo. Please try again.' : null
+  const quoteData: ComboCalculateResult | undefined = quoteEnabled ? quote.data : undefined
+  const quoteLoading = quoteEnabled && quote.isFetching
+  const quoteError = !quoteEnabled
+    ? null
+    : quote.error instanceof Error
+      ? quote.error.message
+      : quote.error
+        ? 'Could not price this combo. Please try again.'
+        : null
 
   const nameValid = fullName.trim().length > 1
   const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
@@ -497,6 +531,7 @@ function ComboCheckoutForm({
           travelers: travelersWithDetails,
         })),
         ...(pickupPayload ? { pickup: pickupPayload } : {}),
+        paymentProvider: paymentMethod === 'paypal' ? 'paypal' : 'stripe',
         leadTraveler: {
           name: fullName.trim(),
           email: email.trim(),
@@ -505,6 +540,19 @@ function ComboCheckoutForm({
         specialRequests: '',
       })
       if (result.payment?.guestToken) setGuestToken(result.payment.guestToken)
+
+      // The two payment paths are separate: never silently slide a PayPal
+      // attempt into the Stripe card form.
+      if (paymentMethod === 'paypal') {
+        if (result.payment?.provider !== 'paypal' || !result.payment.approvalUrl) {
+          throw new Error('PayPal could not be started. Please try again or choose Stripe.')
+        }
+        window.location.assign(result.payment.approvalUrl)
+        return
+      }
+      if (result.payment?.provider === 'paypal') {
+        throw new Error('Stripe payment could not be started. Please try again.')
+      }
       if (result.payment?.groupId) {
         navigate(`/december-deals/checkout?group=${encodeURIComponent(result.payment.groupId)}`, { replace: true })
       }
@@ -548,10 +596,15 @@ function ComboCheckoutForm({
                 <span>1</span> Pick your dates
               </h2>
               <p className="dc-block-sub">
-                Each experience can be on a different day. Choose a date for every tour in your{' '}
+                Each experience must be on a different day. Choose a date for every tour in your{' '}
                 {tierName}. Travel dates must fall between {campaignBounds.minLabel} and{' '}
                 {campaignBounds.maxLabel}.
               </p>
+              {duplicateDate && (
+                <p className="dc-inline-warning" role="alert">
+                  <AlertCircle size={15} aria-hidden="true" /> {COMBO_DUPLICATE_DATE_ERROR}
+                </p>
+              )}
               <div className="dc-tour-list">
                 {tours.map((tour, index) => {
                   const options = selectableOptions(tour)
@@ -739,14 +792,12 @@ function ComboCheckoutForm({
                             setPickupCoords(lat != null && lng != null ? { lat, lng } : null)
                           }}
                           placeholder="Search your hotel or pickup address"
-                          valid={pickupReady && outsideTours.length === 0}
+                          valid={hasConfirmedPickup && !pickupExcluded && outsideTours.length === 0}
                           outOfZone={outsideTours.length > 0}
                           error={
-                            excludedTours.length > 0
+                            pickupExcluded
                               ? 'This address is in an excluded pickup area for one of your tours. Please choose another pickup location.'
-                              : pickupAddress.trim().length >= 3 && !pickupCoords
-                                ? 'Choose an address from the suggestions so we can check it against each tour’s pickup area.'
-                                : undefined
+                              : undefined
                           }
                           confirmed={pickupTours.every((tour) => pickupStatuses[tour.id] === 'in_area')}
                           searchOrigin={pickupSearchOrigin}
@@ -757,6 +808,12 @@ function ComboCheckoutForm({
                         Can’t find your hotel or landmark? Type at least 3 characters, then choose{' '}
                         <strong>Search Google Maps</strong> in the suggestion list.
                       </p>
+                      {!hasConfirmedPickup && (
+                        <p className="dc-pickup-tip dc-pickup-tip-optional">
+                          No pickup location selected yet — you can still pay now and add it from
+                          your booking later.
+                        </p>
+                      )}
                     </div>
                     <ul className="dc-pickup-status-list">
                       {pickupTours.map((tour) => {
@@ -767,7 +824,7 @@ function ComboCheckoutForm({
                             ? 'Outside the usual pickup area — your confirmed address will be shared with the operator'
                             : status === 'excluded'
                               ? 'This address is excluded from pickup for this tour'
-                              : 'Choose a pickup address to confirm'
+                              : 'No pickup address selected yet — you can add it after booking'
                         return (
                           <li key={tour.id} className={`dc-pickup-status is-${status}`}>
                             <span className="dc-pickup-status-icon" aria-hidden="true">
@@ -843,6 +900,69 @@ function ComboCheckoutForm({
                 </div>
               </div>
             </section>
+
+            {/* Payment method */}
+            <section className="dc-block" aria-labelledby="dc-payment-title">
+              <h2 className="dc-block-title" id="dc-payment-title">
+                <span>{pickupTours.length > 0 ? '5' : '4'}</span> Payment method
+              </h2>
+              <p className="dc-block-sub">
+                Choose how you’d like to pay for your December combo. Stripe and PayPal are handled
+                as separate secure payment methods.
+              </p>
+              <div className="dc-payment-options" role="radiogroup" aria-label="Payment method">
+                <label className={`dc-payment-option${paymentMethod === 'card' ? ' is-selected' : ''}`}>
+                  <input
+                    type="radio"
+                    name="dc-payment-method"
+                    className="pickup-radio shrink-0"
+                    checked={paymentMethod === 'card'}
+                    onChange={() => {
+                      setPaymentMethodChoice('card')
+                      setSubmitError(null)
+                    }}
+                    disabled={confirmCombo.isPending}
+                  />
+                  <CreditCard
+                    className={`dc-payment-option-icon${paymentMethod === 'card' ? ' is-active' : ''}`}
+                    size={24}
+                    strokeWidth={1.8}
+                    aria-hidden="true"
+                  />
+                  <span className="dc-payment-option-copy">
+                    <strong>Credit or Debit Card</strong>
+                    <span>Powered by Stripe</span>
+                  </span>
+                  <span className="dc-payment-card-brands" aria-hidden="true">
+                    <img src={visaLogo} alt="Visa" />
+                    <img src={mastercardLogo} alt="Mastercard" />
+                    <img src={amexLogo} alt="American Express" />
+                    <img src={discoverLogo} alt="Discover" />
+                  </span>
+                </label>
+                {paypalAvailable && (
+                  <label className={`dc-payment-option${paymentMethod === 'paypal' ? ' is-selected' : ''}`}>
+                    <input
+                      type="radio"
+                      name="dc-payment-method"
+                      className="pickup-radio shrink-0"
+                      checked={paymentMethod === 'paypal'}
+                      onChange={() => {
+                        setPaymentMethodChoice('paypal')
+                        setSubmitError(null)
+                      }}
+                      disabled={confirmCombo.isPending}
+                    />
+                    <img src={paypalMark} alt="" aria-hidden="true" className="dc-payment-paypal-mark" />
+                    <span className="dc-payment-option-copy">
+                      <strong>PayPal</strong>
+                      <span>Pay securely with your PayPal account</span>
+                    </span>
+                    <img src={paypalWordmark} alt="PayPal" className="dc-payment-paypal-wordmark" />
+                  </label>
+                )}
+              </div>
+            </section>
           </div>
 
           {/* Summary */}
@@ -888,17 +1008,20 @@ function ComboCheckoutForm({
                   {campaignBounds.maxLabel}.
                 </p>
               )}
-              {allDatesChosen && datesWithinCampaign && !travelersOk && (
+              {allDatesChosen && datesWithinCampaign && !datesDistinct && (
+                <p className="dc-summary-hint">Choose a different date for each tour to see your live price.</p>
+              )}
+              {datesValid && !travelersOk && (
                 <p className="dc-summary-hint">Fix the traveler selection to continue.</p>
               )}
-              {quoteLoading && allDatesChosen && datesWithinCampaign && travelersOk && (
+              {quoteLoading && quoteEnabled && (
                 <p className="dc-summary-hint dc-summary-loading">
                   <Loader2 size={14} className="dc-spin" aria-hidden="true" /> Updating live price…
                 </p>
               )}
-              {allDatesChosen && datesWithinCampaign && travelersOk && !pickupReady && (
+              {quoteEnabled && !pickupReady && (
                 <p className="dc-summary-hint">
-                  Choose a pickup address or select “Choose later” to continue.
+                  Choose another pickup address or select “Choose later” to continue.
                 </p>
               )}
               {quoteError && (
@@ -955,19 +1078,23 @@ function ComboCheckoutForm({
             >
               {confirmCombo.isPending ? (
                 <>
-                  <Loader2 size={17} className="dc-spin" aria-hidden="true" /> Preparing secure payment…
+                  <Loader2 size={17} className="dc-spin" aria-hidden="true" />{' '}
+                  {paymentMethod === 'paypal' ? 'Redirecting to PayPal…' : 'Preparing secure payment…'}
                 </>
               ) : (
                 <>
-                  Continue to payment
+                  {paymentMethod === 'paypal' ? 'Continue with PayPal' : 'Continue to payment'}
                   {quoteData ? ` · ${formatUsd(quoteData.totals.total)}` : ''}
                 </>
               )}
             </button>
 
             <p className="dc-summary-note">
-              <ShieldCheck size={14} aria-hidden="true" /> You’ll pay once on the next step with
-              Stripe. Each tour gets its own booking reference. Offer ends{' '}
+              <ShieldCheck size={14} aria-hidden="true" />{' '}
+              {paymentMethod === 'paypal'
+                ? 'You’ll pay once securely with PayPal.'
+                : 'You’ll pay once on the next step with Stripe.'}{' '}
+              Each tour gets its own booking reference. Offer ends{' '}
               {new Date(config.campaign.endDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}.
             </p>
           </aside>
@@ -979,7 +1106,42 @@ function ComboCheckoutForm({
 }
 
 /* ────────────────────────────────────────────────────────────── */
-/* Payment step (group exists, awaiting card + webhook settle)    */
+/* PayPal cancel return: release the group and restore the builder */
+/* ────────────────────────────────────────────────────────────── */
+
+function ComboPaypalCancelled({ groupId, tours }: { groupId: string; tours: string | null }) {
+  const navigate = useNavigate()
+  const release = useReleaseComboGroup()
+  const startedRef = useRef(false)
+
+  useEffect(() => {
+    if (startedRef.current) return
+    startedRef.current = true
+    void release
+      .mutateAsync(groupId)
+      .catch(() => {})
+      .finally(() => {
+        toast.info('PayPal payment cancelled — nothing was charged.')
+        const target = tours
+          ? `/december-deals/checkout?tours=${encodeURIComponent(tours)}`
+          : '/december-deals'
+        navigate(target, { replace: true })
+      })
+    // Only fire once for this cancel return.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [groupId, tours])
+
+  return (
+    <div className="dc-page dc-loading-page" role="status" aria-live="polite">
+      <SEO title="December Deals checkout" robots="noindex, nofollow" />
+      <Loader2 size={26} className="dc-spin" aria-hidden="true" />
+      <p>Cancelling PayPal payment…</p>
+    </div>
+  )
+}
+
+/* ────────────────────────────────────────────────────────────── */
+/* Payment step (group exists, awaiting card/PayPal + settle)      */
 /* ────────────────────────────────────────────────────────────── */
 
 function ComboPaymentStep({ groupId }: { groupId: string }) {
@@ -1000,6 +1162,26 @@ function ComboPaymentStep({ groupId }: { groupId: string }) {
       navigate(`/december-deals/confirmation?group=${encodeURIComponent(groupId)}`, { replace: true })
     }
   }, [status, groupId, navigate])
+
+  const isPaypalGroup = group?.paymentProvider === 'PAYPAL' || group?.payment?.provider === 'paypal'
+  const paypalOrderId = group?.payment?.paypalOrderId || null
+  const approval = useComboPaypalApproval(isPaypalGroup && group?.status === 'HOLDING' ? groupId : null)
+  const captureComboPaypal = useCaptureComboPaypal()
+  const paypalCapturedRef = useRef(false)
+  const paypalOrderStatus = approval.data?.orderStatus ?? null
+  const paypalShouldCapture = Boolean(
+    isPaypalGroup &&
+      group?.status === 'HOLDING' &&
+      paypalOrderId &&
+      (paypalOrderStatus === 'APPROVED' || paypalOrderStatus === 'COMPLETED'),
+  )
+
+  useEffect(() => {
+    if (!paypalShouldCapture || !paypalOrderId || paypalCapturedRef.current) return
+    paypalCapturedRef.current = true
+    captureComboPaypal.mutate({ orderId: paypalOrderId, groupId })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [paypalShouldCapture, paypalOrderId, groupId])
 
   const clientSecret = group?.payment?.clientSecret || null
   const returnUrl = useMemo(
@@ -1078,6 +1260,24 @@ function ComboPaymentStep({ groupId }: { groupId: string }) {
   const total = group.pricing.total
   const tierName = group.tier === 'SUPER_SALE' ? 'TravioGhana Super Sale' : group.tier === 'SPECIAL' ? 'TravioGhana Special' : 'Combo Deal'
   const payDisabled = !clientSecret || !elementsState.ready || !elementsState.complete || processing || holdExpired
+  const paypalBusy = Boolean(
+    isPaypalGroup &&
+      group.status === 'HOLDING' &&
+      (approval.isLoading ||
+        captureComboPaypal.isPending ||
+        paypalShouldCapture ||
+        captureComboPaypal.data?.status === 'PROCESSING'),
+  )
+  const paypalApprovalError = approval.error instanceof Error
+    ? approval.error.message
+    : approval.error
+      ? 'Could not reach PayPal. Please try again.'
+      : null
+  const paypalCaptureError = captureComboPaypal.error instanceof Error
+    ? captureComboPaypal.error.message
+    : captureComboPaypal.error
+      ? 'Could not confirm the PayPal payment. Please try again.'
+      : null
 
   return (
     <div className="dc-page dc-payment-page">
@@ -1088,7 +1288,7 @@ function ComboPaymentStep({ groupId }: { groupId: string }) {
         </button>
         <span className="dc-topbar-title">Secure payment</span>
         <span className="dc-topbar-step">
-          <ShieldCheck size={15} aria-hidden="true" /> Stripe secured
+          <ShieldCheck size={15} aria-hidden="true" /> {isPaypalGroup ? 'PayPal secured' : 'Stripe secured'}
         </span>
       </header>
 
@@ -1098,8 +1298,9 @@ function ComboPaymentStep({ groupId }: { groupId: string }) {
             <p className="dc-eyebrow">{tierName}</p>
             <h1 className="dc-title">Complete your booking</h1>
             <p className="dc-lead">
-              Your tours are held for you. Enter your card details to confirm all{' '}
-              {group.items.length} experiences with one payment.
+              {isPaypalGroup
+                ? `Your tours are held for you. Complete your payment with PayPal to confirm all ${group.items.length} experiences with one payment.`
+                : `Your tours are held for you. Enter your card details to confirm all ${group.items.length} experiences with one payment.`}
             </p>
           </div>
 
@@ -1142,48 +1343,113 @@ function ComboPaymentStep({ groupId }: { groupId: string }) {
                 </span>
               </div>
 
-              <div className="dc-element-wrap">
-                <span className="dc-field-label">Card / payment method</span>
-                {clientSecret ? (
-                  <CheckoutElements
-                    clientSecret={clientSecret}
-                    returnUrl={returnUrl}
-                    email={group.leadTraveler?.email || undefined}
-                    onReady={handleElementsReady}
-                    onStateChange={handleElementsState}
-                  />
-                ) : (
-                  <p className="dc-inline-warning">
-                    <Loader2 size={14} className="dc-spin" aria-hidden="true" /> Preparing secure payment…
+              {isPaypalGroup ? (
+                <div className="dc-paypal-panel">
+                  <span className="dc-field-label">Pay with PayPal</span>
+                  {paypalBusy ? (
+                    <p className="dc-inline-warning">
+                      <Loader2 size={14} className="dc-spin" aria-hidden="true" />{' '}
+                      {paypalShouldCapture || captureComboPaypal.data?.status === 'PROCESSING'
+                        ? 'Confirming your PayPal payment…'
+                        : 'Preparing PayPal payment…'}
+                    </p>
+                  ) : paypalCaptureError ? (
+                    <div className="dc-submit-error" role="alert">
+                      <span>
+                        <AlertCircle size={15} aria-hidden="true" /> {paypalCaptureError}
+                      </span>
+                      <button
+                        type="button"
+                        className="dc-back-link"
+                        onClick={() => {
+                          paypalCapturedRef.current = false
+                          captureComboPaypal.reset()
+                          approval.refetch()
+                        }}
+                      >
+                        Try again
+                      </button>
+                    </div>
+                  ) : paypalApprovalError ? (
+                    <div className="dc-submit-error" role="alert">
+                      <span>
+                        <AlertCircle size={15} aria-hidden="true" /> {paypalApprovalError}
+                      </span>
+                      <button
+                        type="button"
+                        className="dc-back-link"
+                        onClick={() => approval.refetch()}
+                      >
+                        Try again
+                      </button>
+                    </div>
+                  ) : approval.data?.approvalUrl ? (
+                    <>
+                      <p className="dc-paypal-copy">
+                        Your PayPal order is ready. Continue to PayPal to approve the{' '}
+                        {formatUsd(total)} payment.
+                      </p>
+                      <a href={approval.data.approvalUrl} className="dc-btn dc-btn-primary dc-pay-btn">
+                        Continue to PayPal
+                      </a>
+                    </>
+                  ) : (
+                    <p className="dc-inline-warning">
+                      <Loader2 size={14} className="dc-spin" aria-hidden="true" /> Preparing PayPal
+                      payment…
+                    </p>
+                  )}
+                  <p className="dc-summary-note">
+                    <ShieldCheck size={14} aria-hidden="true" /> Payments are processed securely by
+                    PayPal. By paying you agree to each tour’s cancellation policy and our terms.
                   </p>
-                )}
-              </div>
+                </div>
+              ) : (
+                <>
+                  <div className="dc-element-wrap">
+                    <span className="dc-field-label">Card / payment method</span>
+                    {clientSecret ? (
+                      <CheckoutElements
+                        clientSecret={clientSecret}
+                        returnUrl={returnUrl}
+                        email={group.leadTraveler?.email || undefined}
+                        onReady={handleElementsReady}
+                        onStateChange={handleElementsState}
+                      />
+                    ) : (
+                      <p className="dc-inline-warning">
+                        <Loader2 size={14} className="dc-spin" aria-hidden="true" /> Preparing secure payment…
+                      </p>
+                    )}
+                  </div>
 
-              {paymentError && (
-                <p className="dc-submit-error" role="alert">
-                  <AlertCircle size={15} aria-hidden="true" /> {paymentError}
-                </p>
+                  {paymentError && (
+                    <p className="dc-submit-error" role="alert">
+                      <AlertCircle size={15} aria-hidden="true" /> {paymentError}
+                    </p>
+                  )}
+
+                  <button
+                    type="button"
+                    className="dc-btn dc-btn-primary dc-pay-btn"
+                    disabled={payDisabled}
+                    onClick={handlePay}
+                    aria-busy={processing}
+                  >
+                    {processing ? (
+                      <>
+                        <Loader2 size={17} className="dc-spin" aria-hidden="true" /> Processing…
+                      </>
+                    ) : (
+                      <>Pay {formatUsd(total)}</>
+                    )}
+                  </button>
+                  <p className="dc-summary-note">
+                    <ShieldCheck size={14} aria-hidden="true" /> Payments are processed securely by
+                    Stripe. By paying you agree to each tour’s cancellation policy and our terms.
+                  </p>
+                </>
               )}
-
-              <button
-                type="button"
-                className="dc-btn dc-btn-primary dc-pay-btn"
-                disabled={payDisabled}
-                onClick={handlePay}
-                aria-busy={processing}
-              >
-                {processing ? (
-                  <>
-                    <Loader2 size={17} className="dc-spin" aria-hidden="true" /> Processing…
-                  </>
-                ) : (
-                  <>Pay {formatUsd(total)}</>
-                )}
-              </button>
-              <p className="dc-summary-note">
-                <ShieldCheck size={14} aria-hidden="true" /> Payments are processed securely by
-                Stripe. By paying you agree to each tour’s cancellation policy and our terms.
-              </p>
             </div>
           </div>
         </div>

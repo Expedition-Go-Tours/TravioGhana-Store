@@ -187,6 +187,28 @@ export function classifyComboSelection(
   return { ok: false, reason: 'This selection is not one of the December combo deals.' }
 }
 
+export const COMBO_DUPLICATE_DATE_ERROR =
+  'Each tour in the combo must be on a different date. You can\'t choose the same date for all packages.'
+
+/**
+ * The shared travelers cannot attend two combo tours on the same day.
+ * Returns the first duplicated YYYY-MM-DD date, or null when every chosen
+ * tour has its own date (or dates are still missing).
+ */
+export function findDuplicateComboDate(
+  tourIds: string[],
+  dates: Record<string, string | null | undefined>,
+): string | null {
+  const seen = new Set<string>()
+  for (const tourId of tourIds) {
+    const date = dates[tourId]?.slice(0, 10)
+    if (!date) continue
+    if (seen.has(date)) return date
+    seen.add(date)
+  }
+  return null
+}
+
 /* ─── Shareable combo links (`/december-deals?combo=<ids>`) ─── */
 
 export interface ParsedComboSelection {

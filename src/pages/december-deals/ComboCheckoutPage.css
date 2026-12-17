@@ -511,6 +511,123 @@
   font-weight: 800;
 }
 
+.dc-pickup-tip-optional {
+  margin-top: 4px;
+  font-weight: 600;
+  color: var(--dc-deep);
+}
+
+/* Payment method selector + PayPal payment-step panel */
+.dc-payment-options {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.dc-payment-option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--dc-line);
+  background: #fff;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.dc-payment-option.is-selected {
+  border-color: rgba(21, 122, 68, 0.55);
+  background: #f6fbf8;
+}
+
+.dc-payment-option:has(input:focus-visible) {
+  box-shadow: 0 0 0 3px rgba(21, 122, 68, 0.14);
+}
+
+.dc-payment-option-icon {
+  flex-shrink: 0;
+  color: var(--dc-muted);
+}
+
+.dc-payment-option-icon.is-active {
+  color: var(--dc-deep);
+}
+
+.dc-payment-option-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.dc-payment-option-copy strong {
+  font-size: 0.9rem;
+  font-weight: 800;
+  color: var(--dc-deep);
+}
+
+.dc-payment-option-copy > span {
+  font-size: 0.77rem;
+  line-height: 1.4;
+  color: var(--dc-muted);
+}
+
+.dc-payment-card-brands {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.dc-payment-card-brands img {
+  height: 12px;
+  width: auto;
+  display: block;
+}
+
+.dc-payment-paypal-mark {
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  object-fit: contain;
+}
+
+.dc-payment-paypal-wordmark {
+  height: 22px;
+  width: auto;
+  flex-shrink: 0;
+}
+
+.dc-paypal-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.dc-paypal-copy {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.55;
+  color: var(--dc-muted);
+}
+
+.dc-paypal-panel .dc-submit-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 640px) {
+  .dc-payment-card-brands,
+  .dc-payment-paypal-wordmark {
+    display: none;
+  }
+}
+
 .dc-pickup-status-list {
   list-style: none;
   margin: 12px 0 0;

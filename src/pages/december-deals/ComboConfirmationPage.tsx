@@ -85,6 +85,7 @@ export default function ComboConfirmationPage() {
   }
 
   if (group.status === 'HOLDING') {
+    const providerLabel = group.paymentProvider === 'PAYPAL' ? 'PayPal' : 'Stripe'
     return (
       <div className="dc-page">
         <SEO title="December Deals confirmation" robots="noindex, nofollow" />
@@ -93,8 +94,8 @@ export default function ComboConfirmationPage() {
             <Loader2 size={28} className="dc-spin" aria-hidden="true" />
             <h1>Confirming your payment…</h1>
             <p>
-              We’re waiting for Stripe to confirm your payment and release every booking in your
-              combo. This page updates automatically — please keep it open.
+              We’re waiting for {providerLabel} to confirm your payment and release every booking
+              in your combo. This page updates automatically — please keep it open.
             </p>
           </div>
         </main>

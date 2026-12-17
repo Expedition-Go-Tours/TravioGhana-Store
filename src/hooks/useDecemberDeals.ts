@@ -147,6 +147,7 @@ export interface ComboPickupInput {
 export interface ComboConfirmInput {
   items: ComboCheckoutItemInput[]
   pickup?: ComboPickupInput
+  paymentProvider?: 'stripe' | 'paypal'
   leadTraveler: { name: string; email: string; phone: string }
   specialRequests?: string
   gaClientId?: string
@@ -158,11 +159,13 @@ export interface ComboConfirmResult {
   tier: ComboTier
   totals: ComboTotals
   payment: {
-    provider: 'stripe'
+    provider: 'stripe' | 'paypal'
     groupId: string
-    draftIds: string[]
-    paymentIntentId: string
-    clientSecret: string
+    draftIds?: string[]
+    paymentIntentId?: string | null
+    clientSecret?: string | null
+    orderId?: string
+    approvalUrl?: string
     amount: number
     currency: string
     expiresAt: string
@@ -256,6 +259,7 @@ export interface ComboGroup {
   id: string
   status: 'HOLDING' | 'PAID' | 'EXPIRED' | 'REFUNDED' | string
   tier: string | null
+  paymentProvider?: 'STRIPE' | 'PAYPAL' | string
   pickup: ComboPickupInput | null
   currency: string
   pricing: { subtotal: number; discounts: number; comboDiscount: number; total: number }
@@ -264,7 +268,12 @@ export interface ComboGroup {
   createdAt: string
   items: ComboGroupItem[]
   bookings: ComboGroupBooking[]
-  payment: { provider: string; paymentIntentId: string; clientSecret: string } | null
+  payment: {
+    provider: 'stripe' | 'paypal' | string
+    paymentIntentId?: string | null
+    clientSecret?: string | null
+    paypalOrderId?: string | null
+  } | null
 }
 
 export function useComboGroup(groupId: string | null | undefined, opts: { poll?: boolean } = {}) {
@@ -283,6 +292,58 @@ export function useComboGroup(groupId: string | null | undefined, opts: { poll?:
       const payload = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error(payload.message || `Request failed (${res.status})`)
       return ((payload.data ?? payload).group ?? null) as ComboGroup
+    },
+  })
+}
+
+export interface ComboPaypalApprovalResult {
+  status: 'HOLDING' | 'PAID' | 'EXPIRED' | 'REFUNDED'
+  orderStatus: string | null
+  approvalUrl: string | null
+  groupId: string
+  summary?: { tier: string | null; amount: number; currency: string; expiresAt: string | null } | null
+}
+
+export function useComboPaypalApproval(groupId: string | null | undefined) {
+  return useQuery<ComboPaypalApprovalResult>({
+    queryKey: ['december-deals', 'combo-paypal-approval', groupId],
+    enabled: !!groupId,
+    staleTime: 0,
+    retry: 1,
+    queryFn: async () => {
+      const res = await fetchWithAuth(
+        `/travioghana/checkout/combo/paypal/approval/${encodeURIComponent(groupId!)}`,
+      )
+      const payload = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(payload.message || `Request failed (${res.status})`)
+      return (payload.data ?? payload) as ComboPaypalApprovalResult
+    },
+  })
+}
+
+export interface ComboPaypalCaptureResult {
+  status: 'PAID' | 'PROCESSING'
+  groupId?: string
+  orderId?: string
+  message?: string
+}
+
+export function useCaptureComboPaypal() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (input: { orderId: string; groupId?: string }): Promise<ComboPaypalCaptureResult> => {
+      const res = await fetchWithAuth('/travioghana/checkout/combo/paypal/capture', {
+        method: 'POST',
+        body: JSON.stringify(input),
+      })
+      const payload = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(payload.message || `Request failed (${res.status})`)
+      return (payload.data ?? payload) as ComboPaypalCaptureResult
+    },
+    onSuccess: (_data, input) => {
+      if (!input.groupId) return
+      queryClient.invalidateQueries({ queryKey: ['december-deals', 'group', input.groupId] })
+      queryClient.invalidateQueries({ queryKey: ['december-deals', 'combo-paypal-approval', input.groupId] })
     },
   })
 }

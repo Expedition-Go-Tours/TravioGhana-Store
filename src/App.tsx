@@ -102,6 +102,7 @@ const TransportProviderPage = lazy(() => import('./pages/TransportProviderPage')
 const BlogPage = lazy(() => import('./pages/BlogPage'))
 const DecemberDealsPage = lazy(() => import('./pages/december-deals/DecemberDealsPage'))
 const ComboCheckoutPage = lazy(() => import('./pages/december-deals/ComboCheckoutPage'))
+const ComboPaypalReturnPage = lazy(() => import('./pages/december-deals/ComboPaypalReturnPage'))
 const ComboConfirmationPage = lazy(() => import('./pages/december-deals/ComboConfirmationPage'))
 const BlogArticlePage = lazy(() => import('./pages/BlogArticlePage'))
 const PressPage = lazy(() => import('./pages/PressPage'))
@@ -373,7 +374,9 @@ function AppContent() {
     // own content column, so navbar/footer alignment follows the exact route.
     const cleanPath = path.replace(/\/+$/, '') || '/'
     if (cleanPath === '/december-deals') classes.push('page-december-deals')
-    else if (cleanPath === '/december-deals/checkout') classes.push('page-december-checkout')
+    else if (cleanPath === '/december-deals/checkout' || cleanPath === '/december-deals/paypal/return') {
+      classes.push('page-december-checkout')
+    }
     else if (cleanPath === '/december-deals/confirmation') classes.push('page-december-confirmation')
 
     document.body.className = document.body.className
@@ -478,6 +481,7 @@ function AppContent() {
               </Suspense>
             }
           />
+          <Route path="/december-deals/paypal/return" element={<ComboPaypalReturnPage />} />
           <Route path="/december-deals/confirmation" element={<ComboConfirmationPage />} />
           <Route path="/about-us" element={<AboutUsPage />} />
           <Route path="/careers" element={<CareersPage />} />

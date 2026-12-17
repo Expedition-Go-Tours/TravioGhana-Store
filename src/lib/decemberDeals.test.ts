@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import {
   CAMPAIGN_END,
+  COMBO_DUPLICATE_DATE_ERROR,
   HERO_TOUR_IDS,
   canonicalComboTourIds,
   classifyComboSelection,
   computeComboDiscountPreview,
   dealPriceSummary,
   encodeComboSelection,
+  findDuplicateComboDate,
   formatUsd,
   isCampaignLive,
   isHeroTourId,
@@ -109,6 +111,37 @@ describe('December Deals combo rules', () => {
   it('rejects duplicates and unknown mixes', () => {
     expect(classifyComboSelection([capeCoast, capeCoast]).ok).toBe(false)
     expect(classifyComboSelection([capeCoast, accraCity, OTHER]).ok).toBe(false)
+  })
+
+  it('flags duplicate dates across selected combo tours', () => {
+    const ids = [capeCoast, accraCity, shaiHills]
+    expect(COMBO_DUPLICATE_DATE_ERROR).toMatch(/different date/i)
+    expect(
+      findDuplicateComboDate(ids, {
+        [capeCoast]: '2026-12-20',
+        [accraCity]: '2026-12-21',
+        [shaiHills]: '2026-12-22',
+      }),
+    ).toBeNull()
+    expect(
+      findDuplicateComboDate(ids, {
+        [capeCoast]: '2026-12-20',
+        [accraCity]: '2026-12-20',
+        [shaiHills]: '2026-12-20',
+      }),
+    ).toBe('2026-12-20')
+    expect(
+      findDuplicateComboDate(ids, {
+        [capeCoast]: '2026-12-20',
+        [accraCity]: '2026-12-21',
+        [shaiHills]: '2026-12-20',
+      }),
+    ).toBe('2026-12-20')
+    expect(
+      findDuplicateComboDate(ids, {
+        [capeCoast]: '2026-12-20',
+      }),
+    ).toBeNull()
   })
 
   it('uses the 10 January 2027 campaign window', () => {
