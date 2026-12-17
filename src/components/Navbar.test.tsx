@@ -326,7 +326,31 @@ describe('Navbar route classes', () => {
   it('applies the tour-detail column class on a tour detail route', () => {
     const container = renderNavbarAt('/tour/abc123/accra-city-tour')
 
-    expect(container.querySelector('.navbar')?.classList.contains('navbar--tour-detail')).toBe(true)
+    const navbar = container.querySelector('.navbar')
+    expect(navbar?.classList.contains('navbar--tour-detail')).toBe(true)
+    expect(navbar?.classList.contains('navbar--detail-column')).toBe(true)
+  })
+
+  it('applies the detail column class on place and restaurant detail routes', () => {
+    for (const path of ['/places/aburi-botanical-gardens', '/restaurants/vixie-s-delicacies-accra']) {
+      cleanup()
+      const container = renderNavbarAt(path)
+      expect(container.querySelector('.navbar')?.classList.contains('navbar--detail-column')).toBe(true)
+    }
+  })
+
+  it('does not apply the detail column class on listing, review or owner routes', () => {
+    for (const path of [
+      '/places',
+      '/restaurants',
+      '/restaurants/manage',
+      '/restaurants/own',
+      '/places/aburi-botanical-gardens/review',
+    ]) {
+      cleanup()
+      const container = renderNavbarAt(path)
+      expect(container.querySelector('.navbar')?.classList.contains('navbar--detail-column')).toBe(false)
+    }
   })
 
   it('uses the tinted navbar over the tours and restaurants heroes', () => {

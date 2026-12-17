@@ -153,8 +153,16 @@ export default function Navbar({ onOpenAuth }: NavbarProps) {
   const location = useLocation()
   // '/tour/<id>[/<slug>]' only — '/tours' (All Tours) starts with '/tour' too
   // but has its own 1400px content column, so it must not inherit the
-  // tour-detail navbar column (1520px) and end up misaligned.
+  // detail navbar column (1520px) and end up misaligned.
   const isTourDetailPage = location.pathname.startsWith('/tour/')
+  // Place and restaurant detail pages share the same 1520px column with
+  // 32/24/16px gutters as tour detail, so their navbar uses the same bounds.
+  // Listing and owner/management routes keep their own layouts.
+  const isPlaceDetailPage = /^\/places\/[^/]+\/?$/.test(location.pathname)
+  const isRestaurantDetailPage = /^\/restaurants\/(?!(?:manage|own)(?:\/|$))[^/]+\/?$/.test(
+    location.pathname,
+  )
+  const usesDetailColumn = isTourDetailPage || isPlaceDetailPage || isRestaurantDetailPage
   const [user, setUser] = useState<AuthUser | null>(getStoredAuthUser)
   const [searchBarSticky, setSearchBarSticky] = useState(false)
   const [isMobileViewport, setIsMobileViewport] = useState(() => (
@@ -846,7 +854,7 @@ export default function Navbar({ onOpenAuth }: NavbarProps) {
 
   return (
     <>
-    <nav className={`navbar${isOverHero ? ' navbar--over-hero' : ''}${searchBarSticky ? ' scrolled' : ''}${elevated ? ' navbar--elevated' : ''}${isTourDetailPage ? ' navbar--tour-detail' : ''}`}>
+    <nav className={`navbar${isOverHero ? ' navbar--over-hero' : ''}${searchBarSticky ? ' scrolled' : ''}${elevated ? ' navbar--elevated' : ''}${isTourDetailPage ? ' navbar--tour-detail' : ''}${usesDetailColumn ? ' navbar--detail-column' : ''}`}>
       <div className="nav-left">
         <div className="nav-logo">
           <a
