@@ -108,8 +108,8 @@ describe('shared Hero', () => {
   it('keeps the tours copy and active switch on the homepage', () => {
     renderHero('/')
 
-    expect(headingText()).toBe('Discover the Best Things to Do in Ghana')
-    expect(screen.getByPlaceholderText('Search cities, towns, attractions or regions')).toBeInTheDocument()
+    expect(headingText()).toBe('Discover the best things to do in Ghana')
+    expect(screen.getByPlaceholderText('Search tours by city, region or activity')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Search' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Tours & Activities' })).toHaveAttribute('aria-current', 'page')
   })
@@ -117,12 +117,12 @@ describe('shared Hero', () => {
   it('keeps one headline and changes the search text and active switch for restaurants', () => {
     renderHero('/restaurants')
 
-    expect(headingText()).toBe('Discover the Best Things to Do in Ghana')
+    expect(headingText()).toBe('Discover the best things to do in Ghana')
     expect(
       screen.getByText('Book tours, explore attractions and find restaurants.'),
     ).toBeInTheDocument()
-    expect(screen.getByPlaceholderText('Search restaurants, cities or cuisines')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Find a table' })).toBeInTheDocument()
+    expect(screen.getByPlaceholderText('Search by restaurant, city or cuisine')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Search' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Restaurants' })).toHaveAttribute('aria-current', 'page')
     expect(screen.getByRole('link', { name: 'Tours & Activities' })).not.toHaveAttribute('aria-current')
   })
@@ -130,10 +130,10 @@ describe('shared Hero', () => {
   it('keeps one headline and changes the search text and active switch for places', () => {
     renderHero('/places')
 
-    expect(headingText()).toBe('Discover the Best Things to Do in Ghana')
+    expect(headingText()).toBe('Discover the best things to do in Ghana')
     expect(screen.getByText('Book tours, explore attractions and find restaurants.')).toBeInTheDocument()
-    expect(screen.getByPlaceholderText('Search a place or attraction')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Find places' })).toBeInTheDocument()
+    expect(screen.getByPlaceholderText('Search landmarks, attractions or cities')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Search' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Places' })).toHaveAttribute('aria-current', 'page')
     expect(screen.getByRole('link', { name: 'Tours & Activities' })).not.toHaveAttribute('aria-current')
   })

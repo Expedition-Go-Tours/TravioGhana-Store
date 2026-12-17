@@ -120,8 +120,29 @@ function suggestionKindClass(kind: string) {
   return ' suggestion--place'
 }
 
+function useCompactSearchPlaceholder() {
+  const [compact, setCompact] = useState(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false
+    return window.matchMedia('(max-width: 650px)').matches
+  })
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return
+    const media = window.matchMedia('(max-width: 650px)')
+    const sync = () => setCompact(media.matches)
+    sync()
+    if (typeof media.addEventListener === 'function') {
+      media.addEventListener('change', sync)
+      return () => media.removeEventListener('change', sync)
+    }
+    media.addListener?.(sync)
+    return () => media.removeListener?.(sync)
+  }, [])
+  return compact
+}
+
 export default function SearchBar({ variant = 'tours' }: SearchBarProps) {
   const { t } = useTranslation()
+  const compactPlaceholder = useCompactSearchPlaceholder()
   const navigate = useNavigate()
   const { setLocation } = useLocationSearch()
   const { searchValue, setSearchValue } = useSearchInput()
@@ -480,28 +501,33 @@ export default function SearchBar({ variant = 'tours' }: SearchBarProps) {
               )}
             </span>
             <div className="hero-search-input-inner">
-              <label className="hero-search-label" htmlFor="hero-search-input">
-                {isRestaurants
-                  ? t('hero.restaurantDestinationLabel', { defaultValue: 'Where do you want to eat?' })
-                  : isPlaces
-                    ? t('hero.placesLabel', { defaultValue: 'Where do you want to explore?' })
-                    : t('hero.destinationLabel', { defaultValue: 'Where do you want to go?' })}
-              </label>
               <input
                 ref={inputRef}
                 id="hero-search-input"
                 type="text"
                 className="hero-search-input"
                 placeholder={isRestaurants
-                  ? 'Search restaurants, cities or cuisines'
+                  ? compactPlaceholder
+                    ? 'Restaurant or cuisine'
+                    : 'Search by restaurant, city or cuisine'
                   : isPlaces
-                    ? t('hero.placesPlaceholder', { defaultValue: 'Search a place or attraction' })
+                    ? compactPlaceholder
+                      ? 'Find a place'
+                      : 'Search landmarks, attractions or cities'
                     : isPersonalizing
                       ? `${t('hero.search')}...`
-                      : t('hero.destinationPlaceholder')}
+                      : compactPlaceholder
+                        ? 'Where to?'
+                        : t('hero.destinationPlaceholder', { defaultValue: 'Search tours by city, region or activity' })}
                 autoComplete="off"
                 role={isRestaurants ? 'combobox' : undefined}
-                aria-label={isRestaurants ? 'Search restaurants by name or place' : undefined}
+                aria-label={
+                  isRestaurants
+                    ? 'Search restaurants by name or place'
+                    : isPlaces
+                      ? t('hero.placesLabel', { defaultValue: 'Where do you want to explore?' })
+                      : t('hero.destinationLabel', { defaultValue: 'Where do you want to go?' })
+                }
                 aria-expanded={isRestaurants ? dropdownOpen : undefined}
                 aria-autocomplete="list"
                 aria-controls="search-dropdown"
@@ -527,7 +553,7 @@ export default function SearchBar({ variant = 'tours' }: SearchBarProps) {
           <div className="hero-search-btn-wrap">
             <button type="submit" className="hero-search-submit">
               <Search size={18} className="hero-search-submit-icon" aria-hidden="true" />
-              <span>{isRestaurants ? 'Find a table' : isPlaces ? 'Find places' : t('hero.search')}</span>
+              <span>{t('hero.search', { defaultValue: 'Search' })}</span>
             </button>
           </div>
         </div>
