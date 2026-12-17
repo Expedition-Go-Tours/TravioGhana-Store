@@ -842,9 +842,18 @@ export default function RestaurantDetailPage() {
                 }}
                 loading={nearbyToursQuery.isLoading}
                 empty={exploreTours.length === 0}
+                variant="tours"
               >
                 {exploreTours.map((tour) => (
-                  <TourCard key={tour.id} {...tour} imageClean hideFeatures />
+                  <TourCard
+                    key={tour.id}
+                    {...tour}
+                    imageClean
+                    hideFeatures
+                    compactDurationOnMobile
+                    bodyOfferBadgesOnMobile
+                    openInNewTab
+                  />
                 ))}
               </NearbyExploreRail>
               <NearbyExploreRail

@@ -47,4 +47,11 @@ describe('NearbyExploreRail', () => {
     renderRail()
     expect(screen.queryByRole('link')).toBeNull()
   })
+
+  it('uses the shared tour rail for tour-card modules', () => {
+    const { container } = renderRail({ variant: 'tours', loading: false })
+    const section = container.querySelector('.nearby-rail')
+    expect(section?.querySelector('.tour-rail')).not.toBeNull()
+    expect(section?.querySelector('.nearby-rail__row')).toBeNull()
+  })
 })

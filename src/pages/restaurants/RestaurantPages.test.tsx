@@ -48,7 +48,29 @@ vi.mock('../../components/SEO', () => ({
   buildItemListSchema: () => ({}),
 }))
 vi.mock('../../components/TourCard', () => ({
-  default: ({ title }: { title: string }) => <div data-testid="tour-card">{title}</div>,
+  default: ({
+    title,
+    compactDurationOnMobile,
+    bodyOfferBadgesOnMobile,
+    imageClean,
+    hideFeatures,
+  }: {
+    title: string
+    compactDurationOnMobile?: boolean
+    bodyOfferBadgesOnMobile?: boolean
+    imageClean?: boolean
+    hideFeatures?: boolean
+  }) => (
+    <div
+      data-testid="tour-card"
+      data-compact-mobile={String(Boolean(compactDurationOnMobile))}
+      data-body-offers={String(Boolean(bodyOfferBadgesOnMobile))}
+      data-image-clean={String(Boolean(imageClean))}
+      data-hide-features={String(Boolean(hideFeatures))}
+    >
+      {title}
+    </div>
+  ),
 }))
 vi.mock('../../components/Footer', () => ({ default: () => <footer /> }))
 vi.mock('../../components/shared/OptimizedImage', () => ({
@@ -354,7 +376,17 @@ describe('RestaurantDetailPage', () => {
     ]
     renderAt('/restaurants/the-place', '/restaurants/:slug', <RestaurantDetailPage />)
 
-    expect(screen.getByRole('heading', { name: 'Things to do near The Place' })).toBeInTheDocument()
+    const thingsToDo = screen
+      .getByRole('heading', { name: 'Things to do near The Place' })
+      .closest('section')
+    expect(thingsToDo).not.toBeNull()
+    expect(thingsToDo?.querySelector('.tour-rail')).not.toBeNull()
+    expect(thingsToDo?.querySelector('.nearby-rail__row')).toBeNull()
+    const tourCard = screen.getByTestId('tour-card')
+    expect(tourCard).toHaveAttribute('data-compact-mobile', 'true')
+    expect(tourCard).toHaveAttribute('data-body-offers', 'true')
+    expect(tourCard).toHaveAttribute('data-image-clean', 'true')
+    expect(tourCard).toHaveAttribute('data-hide-features', 'true')
     expect(screen.getByRole('heading', { name: 'Places near The Place' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'See all things to do in Accra' })).toHaveAttribute(
       'href',
