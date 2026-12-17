@@ -17,6 +17,8 @@ interface CheckoutElementsProps {
   email?: string
   onReady: (handle: CheckoutElementsHandle) => void
   onStateChange?: (state: { ready: boolean; complete: boolean }) => void
+  /** Surfaced when Stripe.js or the Payment Element itself cannot load. */
+  onError?: (message: string) => void
 }
 
 const UNAVAILABLE = 'Secure payment is unavailable right now — please try again shortly.'
@@ -28,6 +30,7 @@ export default function CheckoutElements({
   email,
   onReady,
   onStateChange,
+  onError,
 }: CheckoutElementsProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const [fatal, setFatal] = useState<string | null>(null)
@@ -43,12 +46,17 @@ export default function CheckoutElements({
     const publishState = (s: { ready: boolean; complete: boolean }) => {
       if (!cancelled) onStateChange?.(s)
     }
+    const publishError = (message: string) => {
+      if (cancelled) return
+      setFatal(message)
+      onError?.(message)
+    }
 
     getStripePromise()
       .then(async (stripe) => {
         if (cancelled) return
         if (!stripe) {
-          setFatal(UNAVAILABLE)
+          publishError(UNAVAILABLE)
           return
         }
         stripeRef.current = stripe
@@ -69,6 +77,9 @@ export default function CheckoutElements({
         paymentElement.on('change', (e) =>
           publishState({ ready: true, complete: Boolean(e.complete) }),
         )
+        paymentElement.on('loaderror', (event) => {
+          publishError(event?.error?.message || UNAVAILABLE)
+        })
 
         onReady({
           confirm: async () => {
@@ -103,8 +114,7 @@ export default function CheckoutElements({
         })
       })
       .catch(() => {
-        if (cancelled) return
-        setFatal(UNAVAILABLE)
+        publishError(UNAVAILABLE)
       })
 
     return () => {
@@ -116,7 +126,7 @@ export default function CheckoutElements({
       stripeRef.current = null
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [clientSecret, customerSessionClientSecret, email])
+  }, [clientSecret, customerSessionClientSecret, email, onError])
 
   return (
     <div>

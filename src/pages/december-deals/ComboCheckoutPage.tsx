@@ -391,6 +391,7 @@ function ComboCheckoutForm({
   const [pickupAddress, setPickupAddress] = useState('')
   const [pickupCoords, setPickupCoords] = useState<{ lat: number; lng: number } | null>(null)
   const [submitError, setSubmitError] = useState<string | null>(null)
+  const submitLockRef = useRef(false)
   const confirmCombo = useConfirmCombo()
   const capabilities = usePaymentCapabilities('USD', 'now')
   const paypalAvailable = Boolean(capabilities.data?.paypal.available)
@@ -514,7 +515,8 @@ function ComboCheckoutForm({
         : undefined
 
   const handleContinue = async () => {
-    if (!canPay || !quoteData || !phoneE164 || confirmCombo.isPending) return
+    if (!canPay || !quoteData || !phoneE164 || confirmCombo.isPending || submitLockRef.current) return
+    submitLockRef.current = true
     setSubmitError(null)
     const travelersWithDetails = {
       ...travelersPayload,
@@ -557,6 +559,7 @@ function ComboCheckoutForm({
         navigate(`/december-deals/checkout?group=${encodeURIComponent(result.payment.groupId)}`, { replace: true })
       }
     } catch (error) {
+      submitLockRef.current = false
       setSubmitError(error instanceof Error ? error.message : 'Could not start payment. Please try again.')
     }
   }
@@ -1195,6 +1198,9 @@ function ComboPaymentStep({ groupId }: { groupId: string }) {
   const handleElementsState = useCallback((state: { ready: boolean; complete: boolean }) => {
     setElementsState(state)
   }, [])
+  const handleElementsError = useCallback((message: string) => {
+    setPaymentError(message)
+  }, [])
 
   const handlePay = useCallback(async () => {
     if (!handleRef.current || processing || holdExpired || !group || group.status !== 'HOLDING') return
@@ -1209,8 +1215,17 @@ function ComboPaymentStep({ groupId }: { groupId: string }) {
     navigate(`/december-deals/confirmation?group=${encodeURIComponent(groupId)}`)
   }, [processing, holdExpired, group, groupId, navigate])
 
-  const handleCancel = useCallback(() => {
-    if (group?.status === 'HOLDING') release.mutate(groupId)
+  const handleCancel = useCallback(async () => {
+    if (group?.status === 'HOLDING') {
+      const result = await release.mutateAsync(groupId).catch(() => null)
+      const releaseStatus = result && typeof result === 'object' && 'status' in result
+        ? String((result as { status?: unknown }).status || '')
+        : ''
+      if (releaseStatus === 'PAID' || releaseStatus === 'REFUNDED') {
+        navigate(`/december-deals/confirmation?group=${encodeURIComponent(groupId)}`, { replace: true })
+        return
+      }
+    }
     navigate('/december-deals')
   }, [group?.status, groupId, release, navigate])
 
@@ -1415,11 +1430,15 @@ function ComboPaymentStep({ groupId }: { groupId: string }) {
                         email={group.leadTraveler?.email || undefined}
                         onReady={handleElementsReady}
                         onStateChange={handleElementsState}
+                        onError={handleElementsError}
                       />
                     ) : (
-                      <p className="dc-inline-warning">
-                        <Loader2 size={14} className="dc-spin" aria-hidden="true" /> Preparing secure payment…
-                      </p>
+                      <div className="dc-submit-error" role="alert">
+                        <span>
+                          <AlertCircle size={15} aria-hidden="true" /> Secure payment could not be
+                          loaded for this hold. Cancel and try again.
+                        </span>
+                      </div>
                     )}
                   </div>
 
