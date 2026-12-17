@@ -242,8 +242,9 @@
   }
 
   .hero--browse .hero-tagline {
-    max-width: 310px;
-    margin: 18px auto 24px;
-    font-size: 15px;
+    max-width: none;
+    margin: 8px auto 22px;
+    font-size: clamp(11px, 3.6vw, 15px);
+    white-space: nowrap;
   }
 }
