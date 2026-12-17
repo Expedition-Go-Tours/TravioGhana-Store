@@ -152,7 +152,9 @@
 }
 
 .pl-map-pin--tour:hover .pl-map-pin__stem,
-.pl-map-pin--tour:focus-visible .pl-map-pin__stem {
+.pl-map-pin--tour:focus-visible .pl-map-pin__stem,
+.pl-map-pin--nearby-place:hover .pl-map-pin__stem,
+.pl-map-pin--nearby-place:focus-visible .pl-map-pin__stem {
   filter: drop-shadow(0 4px 7px rgba(15, 23, 42, 0.3));
   transform: translateX(var(--pl-pin-shift)) scale(1.1);
 }
@@ -163,7 +165,8 @@
   border-radius: 999px;
 }
 
-/* Keep tour pins beside the anchor marker when they share its coordinates. */
+/* Keep pins beside the anchor marker when they share its coordinates:
+   tours shift right, nearby places shift left so both stay visible. */
 .pl-map-pin--shift-right .pl-map-pin__stem {
   --pl-pin-shift: 22px;
 }
@@ -172,13 +175,22 @@
   --pl-pin-shift: 30px;
 }
 
+.pl-map-pin--shift-left .pl-map-pin__stem {
+  --pl-pin-shift: -22px;
+}
+
+.pl-map-pin--same-spot-left .pl-map-pin__stem {
+  --pl-pin-shift: -30px;
+}
+
 .pl-map-pin--place,
 .pl-map-pin--restaurant {
   z-index: 2;
   cursor: default;
 }
 
-.pl-map-pin--tour {
+.pl-map-pin--tour,
+.pl-map-pin--nearby-place {
   z-index: 3;
 }
 
@@ -329,6 +341,15 @@
   outline-offset: -1px;
 }
 
+.pl-map-popup__item--place:hover {
+  background: #ecfdf3;
+}
+
+.pl-map-popup__item--place:focus-visible {
+  background: #ecfdf3;
+  outline-color: #047857;
+}
+
 .pl-map-popup__thumb {
   flex: none;
   width: 40px;
@@ -365,6 +386,10 @@
   font-weight: 700;
   line-height: 1.25;
   white-space: nowrap;
+}
+
+.pl-map-popup__item--place .pl-map-popup__meta {
+  color: #047857;
 }
 
 .pl-map-popup--single {

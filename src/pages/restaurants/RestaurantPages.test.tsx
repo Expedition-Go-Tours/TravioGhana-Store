@@ -82,11 +82,13 @@ vi.mock('../places/DeferredLocationMap', () => ({
     placeName,
     latitude,
     longitude,
+    nearbyPlaces = [],
   }: {
     entityKind?: string
     placeName: string
     latitude: number
     longitude: number
+    nearbyPlaces?: unknown[]
   }) => (
     <div
       data-testid="place-location-map"
@@ -94,6 +96,7 @@ vi.mock('../places/DeferredLocationMap', () => ({
       data-place={placeName}
       data-lat={latitude}
       data-lng={longitude}
+      data-places={nearbyPlaces.length}
     />
   ),
 }))
@@ -388,6 +391,7 @@ describe('RestaurantDetailPage', () => {
     expect(tourCard).toHaveAttribute('data-image-clean', 'true')
     expect(tourCard).toHaveAttribute('data-hide-features', 'true')
     expect(screen.getByRole('heading', { name: 'Places near The Place' })).toBeInTheDocument()
+    expect(screen.getByTestId('place-location-map')).toHaveAttribute('data-places', '1')
     expect(screen.getByRole('link', { name: 'See all things to do in Accra' })).toHaveAttribute(
       'href',
       '/tours?place=Accra',

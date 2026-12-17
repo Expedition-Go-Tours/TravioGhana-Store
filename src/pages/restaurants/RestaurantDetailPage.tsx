@@ -952,6 +952,7 @@ export default function RestaurantDetailPage() {
                     longitude={venue.longitude}
                     railTours={[]}
                     nearbyTours={exploreTours}
+                    nearbyPlaces={explorePlaces}
                   />
                 ) : (
                   <div className="rvd-map__empty">
