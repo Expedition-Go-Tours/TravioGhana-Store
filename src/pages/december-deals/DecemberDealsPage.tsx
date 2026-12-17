@@ -640,15 +640,16 @@ export default function DecemberDealsPage() {
             </p>
           </div>
 
-          {heroLoading && heroTours.length === 0 ? (
-            <div className="dd-hero-grid" aria-hidden="true">
-              {[0, 1, 2, 3].map((index) => (
-                <div className="dd-card-skeleton" key={index} />
-              ))}
-            </div>
-          ) : (
-            <div className="dd-hero-grid">
-              {heroTours.map((tour, index) => (
+          <div className="dd-hero-grid">
+            {config.heroTourIds.map((id, index) => {
+              const tour = heroById.get(id)
+              if (!tour) {
+                // Keep every slot reserved at the real card's aspect ratio while
+                // tours load — a partial grid used to collapse from 4 skeletons
+                // to 1 card on mobile and shift the builder below by >1000px.
+                return <div className="dd-card-skeleton" key={`skeleton-${id}`} aria-hidden="true" />
+              }
+              return (
                 <DecemberHeroCard
                   key={tour.id}
                   tour={tour}
@@ -656,9 +657,9 @@ export default function DecemberDealsPage() {
                   index={index}
                   priority={false}
                 />
-              ))}
-            </div>
-          )}
+              )
+            })}
+          </div>
         </section>
 
         {/* ── Combo deals ──────────────────────────────────────── */}

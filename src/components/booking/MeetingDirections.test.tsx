@@ -81,7 +81,9 @@ describe('MeetingDirections', () => {
     expect(screen.getByText('from your current location')).toBeInTheDocument()
 
     await waitFor(() => expect(screen.getByText(/Your location: Accra, Ghana/)).toBeInTheDocument())
-    expect(onLocationResolved).toHaveBeenCalledWith({ lat: 5.6037, lng: -0.187, address: 'Accra, Ghana' })
+    await waitFor(() =>
+      expect(onLocationResolved).toHaveBeenCalledWith({ lat: 5.6037, lng: -0.187, address: 'Accra, Ghana' }),
+    )
   })
 
   it('turning off hides the links and turns sharing off', async () => {
