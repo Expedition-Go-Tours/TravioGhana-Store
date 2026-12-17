@@ -37,6 +37,7 @@ import SEO, { SITE_URL, buildItemListSchema } from '../../components/SEO'
 import Footer from '../../components/Footer'
 import RestaurantDetailSkeleton from './RestaurantDetailSkeleton'
 import TourImageGallery from '../tour-detail/TourImageGallery'
+import PlaceLocationMap from '../places/PlaceLocationMap'
 import OptimizedImage from '../../components/shared/OptimizedImage'
 import RestaurantCard from '../../components/RestaurantCard'
 import PlaceCard from '../../components/PlaceCard'
@@ -157,17 +158,6 @@ function websiteHref(url: string): string {
  * stylised grid. No API key, no guessed geocode: without coordinates we show
  * the address fallback instead.
  */
-function mapPreviewUrl(lat: number, lng: number): string {
-  const latSpan = 0.0042
-  const lngSpan = latSpan * 1.55
-  const bbox = [lng - lngSpan, lat - latSpan, lng + lngSpan, lat + latSpan]
-    .map((value) => value.toFixed(5))
-    .join('%2C')
-  return `https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${lat.toFixed(
-    5,
-  )}%2C${lng.toFixed(5)}`
-}
-
 function mealIcon(meal: string) {
   const value = meal.toLowerCase()
   if (value.includes('breakfast') || value.includes('brunch') || value.includes('coffee')) return Coffee
@@ -788,46 +778,6 @@ export default function RestaurantDetailPage() {
             )}
 
 
-            <section className="rvd-section" id="location">
-              <div className="rvd-section__heading">
-                <h2>Location</h2>
-              </div>
-              <div className="rvd-location">
-                <div className="rvd-map">
-                  {venue.latitude != null && venue.longitude != null ? (
-                    <iframe
-                      title={`Map showing ${venue.name}`}
-                      src={mapPreviewUrl(venue.latitude, venue.longitude)}
-                      loading="lazy"
-                      referrerPolicy="no-referrer-when-downgrade"
-                    />
-                  ) : (
-                    <div className="rvd-map__empty">
-                      <MapPin size={24} aria-hidden="true" />
-                      <strong>Map pin coming soon</strong>
-                      <span>{venue.addressLine || locationText(venue) || 'Address to be confirmed'}</span>
-                    </div>
-                  )}
-                </div>
-                <div className="rvd-location__copy">
-                  <span className="rvd-eyebrow">Find the table</span>
-                  <strong>{venue.addressLine || 'Street address to be confirmed'}</strong>
-                  <p>{[venue.neighbourhood, venue.city, venue.region, venue.country].filter(Boolean).join(', ')}</p>
-                  <div className="rvd-location__actions">
-                    <a className="rvd-button rvd-button--small" href={mapHref(venue)} target="_blank" rel="noreferrer">
-                      <Navigation size={14} aria-hidden="true" /> Open in Google Maps
-                    </a>
-                    <Link
-                      className="rvd-text-button"
-                      to={isManager ? `/restaurants/${venue.slug}/manage` : `/restaurants/${venue.slug}/claim`}
-                    >
-                      {isManager ? 'Update this pin' : 'Correct this location'}
-                    </Link>
-                  </div>
-                </div>
-              </div>
-            </section>
-
             <section className="rvd-section" id="reviews">
               {reviewPhotos.length > 0 && (
                 <div className="rvd-photos-strip">
@@ -977,6 +927,46 @@ export default function RestaurantDetailPage() {
                 </ul>
               </section>
             )}
+
+            <section
+              className="rvd-side-card rvd-side-card--location"
+              id="location"
+              aria-labelledby="rvd-location-title"
+            >
+              <h2 id="rvd-location-title">Location</h2>
+              <div className="rvd-map-square">
+                {venue.latitude != null && venue.longitude != null ? (
+                  <PlaceLocationMap
+                    placeName={venue.name}
+                    latitude={venue.latitude}
+                    longitude={venue.longitude}
+                    railTours={[]}
+                    nearbyTours={exploreTours}
+                  />
+                ) : (
+                  <div className="rvd-map__empty">
+                    <MapPin size={22} aria-hidden="true" />
+                    <strong>Map pin coming soon</strong>
+                    <span>{venue.addressLine || locationText(venue) || 'Address to be confirmed'}</span>
+                  </div>
+                )}
+              </div>
+              <strong className="rvd-location-name">{venue.name}</strong>
+              <p className="rvd-location-sub">
+                {venue.addressLine || locationText(venue) || 'Address to be confirmed'}
+              </p>
+              <div className="rvd-location-actions">
+                <a className="rvd-button rvd-button--small rvd-location-link" href={mapHref(venue)} target="_blank" rel="noreferrer">
+                  <Navigation size={14} aria-hidden="true" /> Open in Google Maps
+                </a>
+                <Link
+                  className="rvd-text-button"
+                  to={isManager ? `/restaurants/${venue.slug}/manage` : `/restaurants/${venue.slug}/claim`}
+                >
+                  {isManager ? 'Update this pin' : 'Correct this location'}
+                </Link>
+              </div>
+            </section>
 
             <section className="rvd-side-card rvd-side-card--trust">
               <ShieldCheck size={18} aria-hidden="true" />

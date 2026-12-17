@@ -54,6 +54,24 @@ vi.mock('../../components/Footer', () => ({ default: () => <footer /> }))
 vi.mock('../../components/shared/OptimizedImage', () => ({
   default: ({ alt }: { alt?: string }) => <img alt={alt ?? ''} />,
 }))
+vi.mock('../places/PlaceLocationMap', () => ({
+  default: ({
+    placeName,
+    latitude,
+    longitude,
+  }: {
+    placeName: string
+    latitude: number
+    longitude: number
+  }) => (
+    <div
+      data-testid="place-location-map"
+      data-place={placeName}
+      data-lat={latitude}
+      data-lng={longitude}
+    />
+  ),
+}))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 
 let mockExplorePlaces: unknown[] = []
@@ -271,7 +289,17 @@ describe('RestaurantDetailPage', () => {
       'href',
       'https://example.com/menu',
     )
-    expect(screen.getByTitle('Map showing The Place')).toBeInTheDocument()
+    const map = screen.getByTestId('place-location-map')
+    expect(map).toHaveAttribute('data-place', 'The Place')
+
+    const sidebar = document.querySelector('.rvd-sidebar') as HTMLElement
+    const sideCards = [...sidebar.querySelectorAll<HTMLElement>(':scope > .rvd-side-card')]
+    const locationIndex = sideCards.findIndex((card) => card.id === 'location')
+    const ratingsIndex = sideCards.findIndex((card) =>
+      card.textContent?.includes('Ratings from other sites'),
+    )
+    expect(locationIndex).toBeGreaterThan(ratingsIndex)
+    expect(sidebar.querySelector('#location .rvd-map-square')).not.toBeNull()
 
     const card = document.querySelector('.traveller-card') as HTMLElement
     expect(card.querySelector('.traveller-avatar')).toHaveTextContent('A')

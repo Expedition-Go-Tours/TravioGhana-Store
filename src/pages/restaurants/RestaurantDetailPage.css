@@ -1162,6 +1162,67 @@ a.rvd-meta-item:hover {
   color: var(--bv-ink, #101828);
 }
 
+/* Sidebar Location card — square map tile matching place detail. */
+.rvd-map-square {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 1 / 1;
+  border: 1px solid var(--bv-border, #eceef2);
+  border-radius: 14px;
+  background: var(--bv-accent-soft, #ecfdf3);
+  color: var(--bv-forest, #065f46);
+  transition: box-shadow 0.2s ease;
+}
+
+.rvd-map-square:hover {
+  box-shadow: 0 12px 28px -18px rgba(15, 23, 42, 0.35);
+}
+
+.rvd-map-square .rvd-map__empty {
+  display: grid;
+  min-height: 0;
+  height: 100%;
+  place-items: center;
+  align-content: center;
+  gap: 7px;
+  padding: 22px;
+  text-align: center;
+}
+
+.rvd-location-name {
+  display: block;
+  margin-top: 13px;
+  color: #0f172a;
+  font-family: var(--font-heading, 'Manrope', sans-serif);
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.35;
+}
+
+.rvd-location-sub {
+  margin: 3px 0 0;
+  color: var(--bv-muted, #667085);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.rvd-location-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 13px;
+}
+
+.rvd-location-link {
+  width: 100%;
+  justify-content: center;
+}
+
+.rvd-side-card--location {
+  scroll-margin-top: calc(64px + var(--preview-banner-height, 0px) + 66px);
+}
+
 .rvd-owner-band .rvd-eyebrow {
   color: var(--bv-accent-strong, #15803d);
 }
@@ -1469,6 +1530,7 @@ a.rvd-meta-item:hover {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
+  .rvd-side-card--location,
   .rvd-side-card--trust {
     grid-column: 1 / -1;
   }
