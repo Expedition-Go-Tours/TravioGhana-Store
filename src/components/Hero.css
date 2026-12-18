@@ -194,8 +194,16 @@
   text-wrap: initial;
 }
 
-.hero--browse .hero-headline-line {
+.hero--browse .hero-headline-break {
+  display: none;
+}
+
+.hero--browse .hero-headline-break--desktop {
   display: block;
+  height: 0;
+}
+
+.hero--browse .hero-headline-nowrap {
   white-space: nowrap;
 }
 
@@ -239,6 +247,15 @@
     max-width: 100%;
     margin: 0 auto;
     font-size: clamp(28px, 8vw, 42px);
+  }
+
+  .hero--browse .hero-headline-break--desktop {
+    display: none;
+  }
+
+  .hero--browse .hero-headline-break--mobile {
+    display: block;
+    height: 0;
   }
 
   .hero--browse .hero-tagline {
