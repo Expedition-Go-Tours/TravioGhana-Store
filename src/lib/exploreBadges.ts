@@ -8,6 +8,7 @@ import {
   Crown,
   Flame,
   Flower2,
+  Hotel,
   House,
   Landmark,
   Leaf,
@@ -128,7 +129,9 @@ const PLACE_KIND_BADGES: Record<PlaceKind, ExploreBadge | null> = {
   town: { label: 'Town', tone: 'place', icon: House },
   nightlife: { label: 'Nightlife', tone: 'trending', icon: Sparkles },
   transport: { label: 'Transport', tone: 'place', icon: Plane },
+  landmark: { label: 'Landmark', tone: 'history', icon: Landmark },
   shopping: { label: 'Shopping', tone: 'place', icon: Store },
+  leisure: { label: 'Leisure', tone: 'featured', icon: Hotel },
   other: null,
 }
 
@@ -138,9 +141,18 @@ const KNOWN_PLACE_KINDS = new Set<PlaceKind>([
   'town',
   'nightlife',
   'transport',
+  'landmark',
   'shopping',
+  'leisure',
   'other',
 ])
+
+const CULTURE_OR_NATURE_GROUP = /^(?:historical\s*&\s*cultural\s+attractions|nature\s*&\s*outdoor\s+attractions)$/i
+const ACTIVITIES_GROUP = /^activities\s*&\s*experiences$/i
+const ARTS_GROUP = /^arts,\s*education\s*&\s*entertainment$/i
+const SHOPPING_GROUP = /^shopping$/i
+const LEISURE_GROUP = /^resorts?\s*&\s*leisure$/i
+const TRANSPORT_CIVIC_GROUP = /^transport\s*&\s*civic\s+landmarks$/i
 
 /**
  * Normalise a place's semantic kind. Prefers the API's `placeKind`, then
@@ -152,6 +164,9 @@ export function placeKindOf(place: {
   type?: string | null
   category?: string | null
   name?: string | null
+  listingGroup?: string | null
+  primaryCategory?: string | null
+  placeType?: string | null
 }): PlaceKind {
   const explicit = String(place.placeKind || '').trim().toLowerCase()
   if (KNOWN_PLACE_KINDS.has(explicit as PlaceKind)) return explicit as PlaceKind
@@ -165,6 +180,24 @@ export function placeKindOf(place: {
   if (/^city\s*\/\s*town$/i.test(category)) {
     return /major city|regional capital/i.test(type) ? 'city' : 'town'
   }
+
+  const listingGroup = String(place.listingGroup || '').trim()
+  const primaryCategory = String(place.primaryCategory || '').trim()
+  const cataloguePlaceType = String(place.placeType || '').trim()
+  if (listingGroup) {
+    if (/^nightlife\s*&\s*entertainment$/i.test(primaryCategory)) return 'nightlife'
+    if (SHOPPING_GROUP.test(listingGroup)) return 'shopping'
+    if (LEISURE_GROUP.test(listingGroup)) return 'leisure'
+    if (TRANSPORT_CIVIC_GROUP.test(listingGroup)) {
+      return /airport|airfield|transport hub|international airport/i.test(`${cataloguePlaceType} ${name}`)
+        ? 'transport'
+        : 'landmark'
+    }
+    if (ARTS_GROUP.test(listingGroup) || ACTIVITIES_GROUP.test(listingGroup) || CULTURE_OR_NATURE_GROUP.test(listingGroup)) {
+      return 'attraction'
+    }
+  }
+
   if (/^(?:bar\s*&\s*grill|bars?\s*&\s*clubs?|night\s*club|nightlife)$/i.test(category)) {
     return 'nightlife'
   }
@@ -187,8 +220,13 @@ export function placeKindBadge(kind: PlaceKind): ExploreBadge | null {
 export interface PlaceBadgeInput {
   name: string
   category?: string | null
+  /** Legacy computed type / kind (attraction, city, town). */
   placeType?: string | null
   placeKind?: string | null
+  listingGroup?: string | null
+  primaryCategory?: string | null
+  /** Raw catalogue Place Type from the official CSV (e.g. "Historic castle"). */
+  cataloguePlaceType?: string | null
   tags?: PlaceTag[]
   tourCount?: number
   region?: string | null
@@ -214,6 +252,9 @@ export function derivePlaceBadges(input: PlaceBadgeInput): ExploreBadge[] {
         type: input.placeType,
         category: input.category,
         name: input.name,
+        listingGroup: input.listingGroup,
+        primaryCategory: input.primaryCategory,
+        placeType: input.cataloguePlaceType,
       }),
     )
     if (kindBadge) push(badges, kindBadge)

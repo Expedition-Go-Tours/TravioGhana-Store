@@ -116,7 +116,13 @@ function placeSummaryFromDetail(place: PlaceDetail['place']): PlaceSummary {
         name: place.name,
         type: place.placeType === 'Major City' ? 'city' : place.placeType === 'Town' ? 'town' : 'attraction',
         category: place.category,
+        listingGroup: place.listingGroup,
+        primaryCategory: place.primaryCategory,
+        placeType: place.placeType,
       }),
+    placeType: place.placeType ?? null,
+    listingGroup: place.listingGroup ?? null,
+    primaryCategory: place.primaryCategory ?? null,
     city: place.town,
     region: place.region,
     lat: place.latitude,
@@ -308,28 +314,36 @@ export default function PlaceDetailPage() {
     () =>
       (data?.nearby ?? [])
         .filter((item) => item.slug)
-        .map((item) => ({
-          name: item.name,
-          type: item.placeType || 'place',
-          placeKind:
+        .map((item) => {
+          const placeKind =
             item.placeKind ??
             placeKindOf({
               name: item.name,
-              type: item.placeType,
               category: item.category,
-            }),
-          city: item.town,
-          region: item.region,
-          lat: null,
-          lng: null,
-          slug: item.slug,
-          image: item.heroImage,
-          about: null,
-          category: item.category,
-          tourCount: item.tourCount,
-          avgRating: item.avgRating,
-          startingPrice: item.startingPrice,
-        })),
+              listingGroup: item.listingGroup,
+              primaryCategory: item.primaryCategory,
+              placeType: item.placeType,
+            })
+          return {
+            name: item.name,
+            type: placeKind === 'city' || placeKind === 'town' ? placeKind : 'attraction',
+            placeKind,
+            placeType: item.placeType ?? null,
+            listingGroup: item.listingGroup ?? null,
+            primaryCategory: item.primaryCategory ?? null,
+            city: item.town,
+            region: item.region,
+            lat: null,
+            lng: null,
+            slug: item.slug,
+            image: item.heroImage,
+            about: null,
+            category: item.category,
+            tourCount: item.tourCount,
+            avgRating: item.avgRating,
+            startingPrice: item.startingPrice,
+          }
+        }),
     [data?.nearby],
   )
   const placeRestaurantsQuery = useRestaurantVenues(
@@ -425,7 +439,17 @@ export default function PlaceDetailPage() {
       region: place.region,
       category: place.category,
       placeType: place.placeType,
-      placeKind: place.placeKind ?? placeKindOf({ name: place.name, type: place.placeType, category: place.category }),
+      placeKind:
+        place.placeKind ??
+        placeKindOf({
+          name: place.name,
+          category: place.category,
+          listingGroup: place.listingGroup,
+          primaryCategory: place.primaryCategory,
+          placeType: place.placeType,
+        }),
+      listingGroup: place.listingGroup ?? null,
+      primaryCategory: place.primaryCategory ?? null,
       avgRating: place.avgRating,
       reviewAvgRating: place.reviewAvgRating ?? null,
       reviewCount: place.reviewCount ?? 0,

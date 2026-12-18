@@ -10,15 +10,21 @@ export type PlaceKind =
   | 'town'
   | 'nightlife'
   | 'transport'
+  | 'landmark'
   | 'shopping'
+  | 'leisure'
   | 'other'
 
 export interface PlaceSummary {
   id?: string
   name: string
   type: string
-  /** Curated semantic kind (attraction, city, town, nightlife, transport, shopping). */
+  /** Curated semantic kind from the official catalogue classification. */
   placeKind?: PlaceKind | null
+  /** Raw official catalogue fields (null for legacy/unimported rows). */
+  placeType?: string | null
+  listingGroup?: string | null
+  primaryCategory?: string | null
   city: string | null
   region: string | null
   lat: number | null
@@ -81,6 +87,8 @@ export interface PlaceDetailRecord {
   category: string | null
   placeType: string | null
   placeKind?: PlaceKind | null
+  listingGroup?: string | null
+  primaryCategory?: string | null
   about: string | null
   aliases: string | null
   latitude: number | null
@@ -120,6 +128,8 @@ export interface NearbyPlace {
   category: string | null
   placeType: string | null
   placeKind?: PlaceKind | null
+  listingGroup?: string | null
+  primaryCategory?: string | null
   heroImage: string | null
   tourCount: number
   avgRating: number | null
