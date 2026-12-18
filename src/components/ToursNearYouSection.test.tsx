@@ -76,7 +76,7 @@ describe('ToursNearYouSection', () => {
     )
 
     expect(screen.getByRole('heading', { name: 'Experiences near Kumasi' })).toBeInTheDocument()
-    expect(screen.getByText('Based on your approximate network location')).toBeInTheDocument()
+    expect(screen.queryByText('Based on your approximate network location')).toBeNull()
     expect(screen.getByText('Kumasi Walk')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /View all/i })).toHaveAttribute(
       'href',
@@ -111,7 +111,7 @@ describe('ToursNearYouSection', () => {
     )
 
     expect(screen.getByRole('heading', { name: 'Experiences near you' })).toBeInTheDocument()
-    expect(screen.getByText('Based on your approximate network location')).toBeInTheDocument()
+    expect(screen.queryByText('Based on your approximate network location')).toBeNull()
     expect(screen.getByRole('link', { name: /View all/i })).toHaveAttribute(
       'href',
       '/tours?nearLat=8&nearLng=-2',
