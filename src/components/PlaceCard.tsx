@@ -227,6 +227,11 @@ export default function PlaceCard({ place, priority = false, section = 'places',
           score: score?.rating ?? null,
         })
       : []
+  // The kind/type badge lives on the photo's top-left; supporting pills stay
+  // in the body on mobile result cards without duplicating it.
+  const supportBadges = resultBadges.filter(
+    (badge) => !typeBadge || badge.label !== typeBadge.label,
+  )
 
   const onNavigate = () => {
     if (swipeJustHappened.current) {
@@ -358,6 +363,19 @@ export default function PlaceCard({ place, priority = false, section = 'places',
           </>
         )}
 
+        {typeBadge && (
+          <span
+            className={`place-card__type-badge xp-card__badge xp-card__badge--${typeBadge.tone}`}
+          >
+            {createElement(typeBadge.icon, {
+              size: 10,
+              strokeWidth: 2.3,
+              'aria-hidden': true,
+            })}
+            <span>{typeBadge.label}</span>
+          </span>
+        )}
+
         <button
           type="button"
           className={`place-card__heart${saved ? ' place-card__heart--saved' : ''}`}
@@ -408,18 +426,8 @@ export default function PlaceCard({ place, priority = false, section = 'places',
 
         {variant === 'results' ? (
           <>
-            {(typeBadge || place.category || (place.tourCount ?? 0) > 0) && (
+            {(place.category || (place.tourCount ?? 0) > 0) && (
               <div className="place-card__facts">
-                {typeBadge && (
-                  <span className={`xp-card__badge xp-card__badge--${typeBadge.tone}`}>
-                    {createElement(typeBadge.icon, {
-                      size: 10,
-                      strokeWidth: 2.3,
-                      'aria-hidden': true,
-                    })}
-                    <span>{typeBadge.label}</span>
-                  </span>
-                )}
                 {place.category && (
                   <span className="place-card__category">{place.category}</span>
                 )}
@@ -430,9 +438,9 @@ export default function PlaceCard({ place, priority = false, section = 'places',
                 )}
               </div>
             )}
-            {resultBadges.length > 0 && (
+            {supportBadges.length > 0 && (
               <div className="place-card__result-badges xp-card__badges">
-                {resultBadges.map((badge) => (
+                {supportBadges.map((badge) => (
                   <span
                     key={badge.label}
                     className={`xp-card__badge xp-card__badge--${badge.tone}`}
@@ -449,26 +457,12 @@ export default function PlaceCard({ place, priority = false, section = 'places',
             )}
           </>
         ) : (
-          <>
-            {typeBadge && (
-              <div className="place-card__type-row xp-card__badges">
-                <span className={`xp-card__badge xp-card__badge--${typeBadge.tone}`}>
-                  {createElement(typeBadge.icon, {
-                    size: 10,
-                    strokeWidth: 2.3,
-                    'aria-hidden': true,
-                  })}
-                  <span>{typeBadge.label}</span>
-                </span>
-              </div>
-            )}
-            {signature && (
-              <p className="place-card__signature">
-                {createElement(signatureIcon, { 'aria-hidden': true })}
-                <span>{signature}</span>
-              </p>
-            )}
-          </>
+          signature && (
+            <p className="place-card__signature">
+              {createElement(signatureIcon, { 'aria-hidden': true })}
+              <span>{signature}</span>
+            </p>
+          )
         )}
       </div>
     </article>

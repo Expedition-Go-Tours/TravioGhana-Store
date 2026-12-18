@@ -99,20 +99,23 @@ describe('PlaceCard content', () => {
     expect(screen.queryByRole('button', { name: /Photo 1 of/ })).toBeNull()
   })
 
-  it('adds compact supporting badges on mobile result cards with Attraction first', () => {
+  it('renders the Attraction badge on the photo top-left and supporting badges below', () => {
     render(
       <MemoryRouter>
         <PlaceCard place={base} variant="results" />
       </MemoryRouter>,
     )
 
+    const overlay = document.querySelector('.place-card__shot .place-card__type-badge')
+    expect(overlay?.textContent?.trim()).toBe('Attraction')
+    expect(document.querySelector('.place-card__facts')?.textContent).not.toContain('Attraction')
     const labels = Array.from(
       document.querySelectorAll('.place-card__result-badges .xp-card__badge'),
     ).map((badge) => badge.textContent?.trim())
-    expect(labels).toEqual(['Attraction', 'Nature', 'National park'])
+    expect(labels).toEqual(['Nature', 'National park'])
   })
 
-  it('shows the type badge in desktop result facts as well', () => {
+  it('keeps the desktop result facts to category and tour count without duplicating the type badge', () => {
     render(
       <MemoryRouter>
         <PlaceCard place={base} variant="results" />
@@ -120,12 +123,12 @@ describe('PlaceCard content', () => {
     )
 
     const facts = document.querySelector('.place-card__facts')?.textContent?.replace(/\s+/g, ' ').trim()
-    expect(facts).toContain('Attraction')
+    expect(facts).not.toContain('Attraction')
     expect(facts).toContain('National park')
     expect(facts).toContain('2 tours')
   })
 
-  it('never labels a non-attraction as Attraction', () => {
+  it('never labels a non-attraction as Attraction and puts its kind badge on the photo', () => {
     render(
       <MemoryRouter>
         <PlaceCard
@@ -142,19 +145,23 @@ describe('PlaceCard content', () => {
     )
 
     const facts = document.querySelector('.place-card__facts')?.textContent ?? ''
+    const overlay = document.querySelector('.place-card__shot .place-card__type-badge')
     const badges = Array.from(
       document.querySelectorAll('.place-card__result-badges .xp-card__badge'),
     ).map((badge) => badge.textContent?.trim())
-    expect(facts).toContain('Shopping')
+    expect(overlay?.textContent?.trim()).toBe('Shopping')
+    expect(facts).not.toContain('Shopping')
     expect(facts).not.toContain('Attraction')
     expect(badges).not.toContain('Attraction')
+    expect(badges).not.toContain('Shopping')
   })
 
-  it('shows the type badge on default place cards too', () => {
+  it('shows the type badge on the photo for default place cards too', () => {
     renderCard()
 
-    const row = document.querySelector('.place-card__type-row')
-    expect(row?.textContent?.trim()).toBe('Attraction')
+    const overlay = document.querySelector('.place-card__shot .place-card__type-badge')
+    expect(overlay?.textContent?.trim()).toBe('Attraction')
+    expect(document.querySelector('.place-card__type-row')).toBeNull()
   })
 })
 

@@ -6,7 +6,7 @@ import { toPlaceWishlistItem, useOptionalWishlist } from '../../context/Wishlist
 import { trackPlaceClick } from '../../lib/analytics'
 import { placeIcon } from '../../lib/placeIcons'
 import { formatRecentViewedTime } from '../../lib/placeHistory'
-import { derivePlaceBadges, placeKindOf } from '../../lib/exploreBadges'
+import { derivePlaceBadges, placeKindBadge, placeKindOf } from '../../lib/exploreBadges'
 import type { PlaceSummary } from '../../hooks/usePlaces'
 import '../ContinuePlanningCard.css'
 import '../ContinueExploringCard.css'
@@ -70,16 +70,18 @@ export default function PlaceContinuePlanningCard({
     return null
   })()
 
+  const kind = placeKindOf(place)
+  const typeBadge = placeKindBadge(kind)
   const badges = derivePlaceBadges({
     name: place.name,
     category: place.category,
     placeType: place.type,
-    placeKind: placeKindOf(place),
+    placeKind: kind,
     tags: place.tags,
     tourCount: place.tourCount,
     region: place.region,
     score: score?.rating ?? null,
-  })
+  }).filter((badge) => !typeBadge || badge.label !== typeBadge.label)
 
   const tourLabel =
     (place.tourCount ?? 0) > 0
@@ -150,6 +152,15 @@ export default function PlaceContinuePlanningCard({
           <span className="xp-card__recent-full">Recently viewed</span>
           <span className="xp-card__recent-short">Recent</span>
         </span>
+
+        {typeBadge && (
+          <span
+            className={`cp-card__type-badge xp-card__badge xp-card__badge--${typeBadge.tone}`}
+          >
+            {createElement(typeBadge.icon, { size: 10, strokeWidth: 2.3, 'aria-hidden': true })}
+            <span>{typeBadge.label}</span>
+          </span>
+        )}
 
         {canSave && (
           <button

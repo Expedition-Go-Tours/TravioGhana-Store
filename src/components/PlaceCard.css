@@ -367,12 +367,33 @@
   margin-top: 8px;
 }
 
-.place-card__facts .xp-card__badge {
-  flex: 0 0 auto;
+/* Type badge sits on the photo's top-left, mirroring the tour-card badge. */
+.place-card__type-badge {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: calc(100% - 58px);
+  padding: 4px 8px;
+  border: 1px solid rgb(255 255 255 / 72%);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 94%);
+  box-shadow: 0 2px 8px rgb(15 23 42 / 16%);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  font-family: var(--font-body, 'DM Sans', sans-serif);
+  font-size: 10.5px;
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+  pointer-events: none;
 }
 
-.place-card__type-row {
-  margin-top: 7px;
+.place-card__type-badge svg {
+  flex: none;
 }
 
 .place-card__category {
@@ -416,6 +437,22 @@
 @media (max-width: 768px) {
   .place-card__shot {
     aspect-ratio: 1.45;
+  }
+}
+
+@media (max-width: 640px) {
+  .place-card__type-badge {
+    top: 8px;
+    left: 8px;
+    gap: 3px;
+    max-width: calc(100% - 46px);
+    padding: 2px 6px;
+    font-size: 9.5px;
+  }
+
+  .place-card__type-badge svg {
+    width: 9px;
+    height: 9px;
   }
 }
 
