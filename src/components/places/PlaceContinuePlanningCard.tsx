@@ -6,7 +6,7 @@ import { toPlaceWishlistItem, useOptionalWishlist } from '../../context/Wishlist
 import { trackPlaceClick } from '../../lib/analytics'
 import { placeIcon } from '../../lib/placeIcons'
 import { formatRecentViewedTime } from '../../lib/placeHistory'
-import { derivePlaceBadges, placeKindBadge, placeKindOf } from '../../lib/exploreBadges'
+import { derivePlaceBadges, placeKindOf, placeTypeBadge } from '../../lib/exploreBadges'
 import type { PlaceSummary } from '../../hooks/usePlaces'
 import '../ContinuePlanningCard.css'
 import '../ContinueExploringCard.css'
@@ -71,7 +71,7 @@ export default function PlaceContinuePlanningCard({
   })()
 
   const kind = placeKindOf(place)
-  const typeBadge = placeKindBadge(kind)
+  const typeBadge = placeTypeBadge(place)
   const badges = derivePlaceBadges({
     name: place.name,
     category: place.category,

@@ -22,6 +22,9 @@ const venue: RestaurantVenue = {
   country: 'Ghana',
   neighbourhood: 'Osu',
   addressLine: null,
+  listingGroup: 'Cuisine Restaurants',
+  primaryCategory: 'Multi-Cuisine Restaurants',
+  venueType: 'Multi-Cuisine Restaurant',
   cuisines: ['Ghanaian', 'Seafood', 'West African'],
   dietary: ['vegetarian', 'vegan'],
   priceBand: 2,
@@ -76,7 +79,8 @@ describe('RestaurantContinuePlanningMobileCard', () => {
 
     // Image tags: live offer wins over the demand/featured pills.
     expect(screen.getByText('Special Offer')).toBeInTheDocument()
-    expect(screen.getByText('Restaurant')).toBeInTheDocument()
+    expect(screen.getByText('Multi-cuisine')).toBeInTheDocument()
+    expect(document.querySelector('.tour-card-image .restaurant-type-badge')?.textContent?.trim()).toBe('Multi-cuisine')
 
     // Body tags mirror the standard restaurant card.
     expect(screen.getByText('#4')).toBeInTheDocument()

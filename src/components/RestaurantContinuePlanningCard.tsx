@@ -5,9 +5,11 @@ import i18n from '../i18n/config'
 import OptimizedImage from './shared/OptimizedImage'
 import { trackRestaurantClick } from '../lib/analytics'
 import type { RestaurantVenue } from '../hooks/useRestaurantVenues'
+import { restaurantTypeBadge } from '../lib/exploreBadges'
 import { useWishlist, toRestaurantWishlistItem } from '../context/WishlistContext'
 import './ContinuePlanningCard.css'
 import './RestaurantContinuePlanningCard.css'
+import './RestaurantTypeBadge.css'
 
 function locationLabel(venue: RestaurantVenue): string {
   return [venue.neighbourhood, venue.city, venue.region]
@@ -43,6 +45,8 @@ export default function RestaurantContinuePlanningCard({
   const image = venue.coverPhoto || venue.photos[0] || null
   const cuisines = venue.cuisines.slice(0, 3).map(displayLabel)
   const item = toRestaurantWishlistItem(venue)
+  const typeBadge = restaurantTypeBadge(venue)
+  const TypeBadgeIcon = typeBadge?.icon
   const { isInWishlist, addToWishlist, removeFromWishlist } = useWishlist()
   const inWishlist = isInWishlist(item.id)
 
@@ -111,10 +115,17 @@ export default function RestaurantContinuePlanningCard({
         ) : (
           <span className="restaurant-cp-card__no-image">No photo yet</span>
         )}
-        <span className="cp-card-type-badge cp-card-type-badge-default restaurant-cp-card__badge">
-          <UtensilsCrossed size={11} strokeWidth={2.4} aria-hidden="true" />
-          Restaurant
-        </span>
+        {typeBadge && (
+          <span
+            className={`restaurant-type-badge restaurant-type-badge--continue xp-card__badge--${typeBadge.tone}`}
+            title={typeBadge.label}
+          >
+            {TypeBadgeIcon && (
+              <TypeBadgeIcon size={10} strokeWidth={2.4} aria-hidden="true" />
+            )}
+            <span>{typeBadge.label}</span>
+          </span>
+        )}
         <button
           type="button"
           className={`cp-card-wishlist${inWishlist ? ' wishlist-active' : ''}`}

@@ -1575,6 +1575,12 @@
     height: 30px;
   }
 
+  .restaurants-grid .restaurant-type-badge {
+    top: 44px;
+    right: 8px;
+    max-width: calc(100% - 16px);
+  }
+
   .restaurants-grid .rv-card__heart svg {
     width: 14px;
     height: 14px;

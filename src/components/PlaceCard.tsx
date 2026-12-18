@@ -18,7 +18,7 @@ import { toPlaceWishlistItem, useOptionalWishlist } from '../context/WishlistCon
 import { trackPlaceClick, trackPlaceSaved } from '../lib/analytics'
 import { placeIcon } from '../lib/placeIcons'
 import { placeSignature } from '../data/placeSignatures'
-import { derivePlaceBadges, placeKindBadge, placeKindOf } from '../lib/exploreBadges'
+import { derivePlaceBadges, placeKindOf, placeTypeBadge } from '../lib/exploreBadges'
 import type { PlaceSummary, PlaceTag } from '../hooks/usePlaces'
 import './TourCard.css'
 import './PlaceCard.css'
@@ -213,7 +213,7 @@ export default function PlaceCard({ place, priority = false, section = 'places',
     : null
 
   const placeKind = placeKindOf(place)
-  const typeBadge = placeKindBadge(placeKind)
+  const typeBadge = placeTypeBadge(place)
   const resultBadges =
     variant === 'results'
       ? derivePlaceBadges({

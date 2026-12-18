@@ -32,6 +32,10 @@ const base: PlaceSummary = {
   id: 'p1',
   name: 'Kakum National Park',
   type: 'attraction',
+  placeKind: 'attraction',
+  placeType: 'National park',
+  listingGroup: 'Nature & Outdoor Attractions',
+  primaryCategory: 'National Parks',
   city: 'Cape Coast',
   region: 'Central',
   lat: null,
@@ -99,7 +103,7 @@ describe('PlaceCard content', () => {
     expect(screen.queryByRole('button', { name: /Photo 1 of/ })).toBeNull()
   })
 
-  it('renders the Attraction badge on the photo top-left and supporting badges below', () => {
+  it('renders the specific catalogue badge on the photo top-left instead of generic Attraction', () => {
     render(
       <MemoryRouter>
         <PlaceCard place={base} variant="results" />
@@ -107,12 +111,14 @@ describe('PlaceCard content', () => {
     )
 
     const overlay = document.querySelector('.place-card__shot .place-card__type-badge')
-    expect(overlay?.textContent?.trim()).toBe('Attraction')
+    expect(overlay?.textContent?.trim()).toBe('National park')
     expect(document.querySelector('.place-card__facts')?.textContent).not.toContain('Attraction')
     const labels = Array.from(
       document.querySelectorAll('.place-card__result-badges .xp-card__badge'),
     ).map((badge) => badge.textContent?.trim())
-    expect(labels).toEqual(['Nature', 'National park'])
+    expect(labels).toEqual(['Nature', '2 tours'])
+    expect(labels).not.toContain('Attraction')
+    expect(labels).not.toContain('National park')
   })
 
   it('keeps the desktop result facts to category and tour count without duplicating the type badge', () => {
@@ -138,6 +144,9 @@ describe('PlaceCard content', () => {
             slug: 'accra-mall',
             category: 'Family & Recreation',
             placeKind: 'shopping',
+            placeType: 'Shopping mall and retail centre',
+            listingGroup: 'Shopping',
+            primaryCategory: 'Markets, Shopping & Fashion',
           }}
           variant="results"
         />
@@ -160,7 +169,7 @@ describe('PlaceCard content', () => {
     renderCard()
 
     const overlay = document.querySelector('.place-card__shot .place-card__type-badge')
-    expect(overlay?.textContent?.trim()).toBe('Attraction')
+    expect(overlay?.textContent?.trim()).toBe('National park')
     expect(document.querySelector('.place-card__type-row')).toBeNull()
   })
 })

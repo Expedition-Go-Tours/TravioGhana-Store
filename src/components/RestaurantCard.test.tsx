@@ -42,6 +42,9 @@ const venue: RestaurantVenue = {
   country: 'Ghana',
   neighbourhood: 'Osu',
   addressLine: null,
+  listingGroup: 'Cuisine Restaurants',
+  primaryCategory: 'Ghanaian & Local Food',
+  venueType: 'Ghanaian Food Restaurant',
   cuisines: ['Ghanaian', 'Seafood'],
   dietary: ['vegetarian'],
   priceBand: 2,
@@ -148,6 +151,14 @@ describe('RestaurantCard', () => {
       'title',
       'Based on recent diner interest on TravioGhana.',
     )
+  })
+
+  it('shows the catalogue classification badge at the top-right of the photo', () => {
+    const { container } = renderCard()
+
+    const badge = container.querySelector('.rv-card__photo .restaurant-type-badge')
+    expect(badge?.textContent?.trim()).toBe('Ghanaian')
+    expect(badge?.className).toContain('xp-card__badge--history')
   })
 
   it('saves the venue from the heart, same button class as tour cards', () => {

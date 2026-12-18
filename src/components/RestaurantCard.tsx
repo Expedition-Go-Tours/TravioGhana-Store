@@ -5,10 +5,11 @@ import { toast } from 'sonner'
 import i18n from '../i18n/config'
 import OptimizedImage from './shared/OptimizedImage'
 import { trackRestaurantClick } from '../lib/analytics'
-import { deriveRestaurantBadges } from '../lib/exploreBadges'
+import { deriveRestaurantBadges, restaurantTypeBadge } from '../lib/exploreBadges'
 import type { RestaurantVenue } from '../hooks/useRestaurantVenues'
 import { useWishlist, toRestaurantWishlistItem } from '../context/WishlistContext'
 import './RestaurantCard.css'
+import './RestaurantTypeBadge.css'
 import './ContinueExploringCard.css'
 
 const MAX_PHOTO_DOTS = 5
@@ -85,6 +86,7 @@ export default function RestaurantCard({ venue, section, position }: RestaurantC
   const metaPlace = venue.city || venue.region
   const metaCuisine = venue.cuisines[0] ? displayLabel(venue.cuisines[0]) : null
   const resultBadges = deriveRestaurantBadges(venue, { includeProminence: false })
+  const typeBadge = restaurantTypeBadge(venue)
 
   useEffect(() => {
     setCurrent(0)
@@ -197,6 +199,20 @@ export default function RestaurantCard({ venue, section, position }: RestaurantC
         {badge && (
           <span className="rv-card__badge" title={badge.title}>
             {badge.label}
+          </span>
+        )}
+
+        {typeBadge && (
+          <span
+            className={`restaurant-type-badge xp-card__badge--${typeBadge.tone}`}
+            title={typeBadge.label}
+          >
+            {createElement(typeBadge.icon, {
+              size: 10,
+              strokeWidth: 2.3,
+              'aria-hidden': true,
+            })}
+            <span>{typeBadge.label}</span>
           </span>
         )}
 

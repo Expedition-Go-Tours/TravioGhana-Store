@@ -1,10 +1,12 @@
 import { Link, useNavigate } from 'react-router-dom'
-import { BadgeCheck, Leaf, MapPin, TrendingUp, UtensilsCrossed } from 'lucide-react'
+import { BadgeCheck, Leaf, MapPin, TrendingUp } from 'lucide-react'
 import OptimizedImage from './shared/OptimizedImage'
 import { trackRestaurantClick } from '../lib/analytics'
 import type { RestaurantVenue } from '../hooks/useRestaurantVenues'
+import { restaurantTypeBadge } from '../lib/exploreBadges'
 import './TourCard.css'
 import './RestaurantCard.css'
+import './RestaurantTypeBadge.css'
 
 const EXTERNAL_LABELS: Record<string, string> = {
   GOOGLE: 'Google',
@@ -53,6 +55,8 @@ export default function RestaurantContinuePlanningMobileCard({
   const image = venue.coverPhoto || venue.photos[0] || null
   const activeOffer = (venue.offers ?? [])[0]
   const cuisines = venue.cuisines.slice(0, 3).map(displayLabel)
+  const typeBadge = restaurantTypeBadge(venue)
+  const TypeBadgeIcon = typeBadge?.icon
   const dietary = venue.dietary.slice(0, 2).map(displayLabel)
   const amenities = venue.amenities.slice(0, 2).map(displayLabel)
 
@@ -136,10 +140,17 @@ export default function RestaurantContinuePlanningMobileCard({
           <div className="restaurant-card__no-image">No photo yet</div>
         )}
 
-        <span className="tour-card-image-type-badge restaurant-card__type-badge">
-          <UtensilsCrossed size={12} strokeWidth={2.4} />
-          Restaurant
-        </span>
+        {typeBadge && (
+          <span
+            className={`restaurant-type-badge restaurant-type-badge--mobile xp-card__badge--${typeBadge.tone}`}
+            title={typeBadge.label}
+          >
+            {TypeBadgeIcon && (
+              <TypeBadgeIcon size={11} strokeWidth={2.4} aria-hidden="true" />
+            )}
+            <span>{typeBadge.label}</span>
+          </span>
+        )}
       </div>
 
       <div className="tour-card-body">
