@@ -59,6 +59,7 @@ import { useMyRestaurantClaim } from '../../hooks/useRestaurantActions'
 import { usePlacesDirectory, type PlaceSummary } from '../../hooks/usePlaces'
 import { useNearbyTours } from '../../hooks/useExpeditionTours'
 import { useBackNavigation } from '../../hooks/useBackNavigation'
+import { straightLineKm } from '../../lib/drivingEta'
 import {
   displayLabel,
   formatHourValue,
@@ -76,6 +77,22 @@ const SECTION_LABELS: Record<string, string> = {
   hours: 'Hours',
   location: 'Location',
   reviews: 'Reviews',
+}
+
+const NEARBY_TOUR_RADIUS_KM = 25
+const NEARBY_PLACE_LIMIT = 6
+const NEARBY_PLACE_RADIUS_KM = 50
+const NEARBY_RESTAURANT_RADIUS_KM = 15
+const NEARBY_RESTAURANT_PAGE_SIZE = 50
+
+function distanceKmFrom(
+  origin: { lat: number; lng: number } | null,
+  lat: number | null | undefined,
+  lng: number | null | undefined,
+): number | null {
+  if (!origin || lat == null || lng == null) return null
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null
+  return Math.round(straightLineKm(origin, { lat, lng }) * 10) / 10
 }
 
 /** Matches the section scroll-margin so a heading becomes active under the sticky nav. */
@@ -320,53 +337,140 @@ export default function RestaurantDetailPage() {
   // Older API builds do not return the menu fields; treat them as empty until
   // the backend deploy catches up rather than rendering undefined.
   const mealTypes = venue?.mealTypes ?? []
-  const nearbyQuery = useRestaurantVenues({ city: venue?.city ?? undefined, sort: 'rating' })
 
-  // ── Cross-vertical "explore" modules ──────────────────────────────────
-  // "Things to do near {name}" and "Places near {name}" — the reverse links
-  // of the tour/place modules, so all three verticals connect both ways.
-  // Mirrors the prerenderer's blocks in prerenderController.
+  // ── Nearby modules ───────────────────────────────────────────────────
+  // All three "near" rails use the venue's coordinates, not just its city.
+  // Places fall back to the region and restaurants to the city when a venue
+  // has no coordinates, so the rails stay useful without inventing proximity.
   const exploreCoords =
     venue && venue.latitude != null && venue.longitude != null
       ? { lat: venue.latitude, lng: venue.longitude }
       : null
+  const exploreLat = exploreCoords?.lat ?? null
+  const exploreLng = exploreCoords?.lng ?? null
+
+  const nearbyQuery = useRestaurantVenues(
+    exploreCoords
+      ? {
+          lat: exploreCoords.lat,
+          lng: exploreCoords.lng,
+          radiusKm: NEARBY_RESTAURANT_RADIUS_KM,
+          sort: 'rating',
+          limit: NEARBY_RESTAURANT_PAGE_SIZE,
+        }
+      : { city: venue?.city ?? undefined, sort: 'rating' },
+    { enabled: Boolean(venue) },
+  )
   const nearbyToursQuery = useNearbyTours({
-    lat: exploreCoords ? exploreCoords.lat : null,
-    lng: exploreCoords ? exploreCoords.lng : null,
+    lat: exploreLat,
+    lng: exploreLng,
     city: venue?.city || undefined,
-    radiusKm: 25,
+    radiusKm: NEARBY_TOUR_RADIUS_KM,
     limit: 6,
+    exact: true,
     enabled: Boolean(venue),
   })
   const nearbyPlacesQuery = usePlacesDirectory({
-    limit: 100,
+    limit: 24,
     position: exploreCoords,
+    sort: exploreCoords ? 'nearby' : '',
+    region: exploreCoords ? '' : venue?.region || '',
     enabled: Boolean(venue),
   })
+
   const explorePlaces: PlaceSummary[] = useMemo(() => {
+    const origin = exploreLat != null && exploreLng != null
+      ? { lat: exploreLat, lng: exploreLng }
+      : null
     const rows = (nearbyPlacesQuery.data?.rows ?? []).filter((row) => row.slug)
+    const ranked = rows.map((row, index) => ({
+      row,
+      index,
+      distanceKm:
+        row.distanceKm != null && Number.isFinite(row.distanceKm)
+          ? row.distanceKm
+          : distanceKmFrom(origin, row.lat, row.lng),
+    }))
+    if (origin) {
+      ranked.sort((a, b) => {
+        const da = a.distanceKm ?? Infinity
+        const db = b.distanceKm ?? Infinity
+        return da !== db ? da - db : a.index - b.index
+      })
+    }
+    return ranked
+      .filter(({ distanceKm }) =>
+        !origin || (distanceKm != null && distanceKm <= NEARBY_PLACE_RADIUS_KM),
+      )
+      .slice(0, NEARBY_PLACE_LIMIT)
+      .map(({ row }) => row)
+  }, [nearbyPlacesQuery.data, exploreLat, exploreLng])
+
+  const exploreTours = useMemo(() => {
+    const origin = exploreLat != null && exploreLng != null
+      ? { lat: exploreLat, lng: exploreLng }
+      : null
+    const rows = (nearbyToursQuery.data ?? []).map((tour, index) => ({
+      tour,
+      index,
+      distanceKm:
+        tour.distanceKm != null && Number.isFinite(tour.distanceKm)
+          ? tour.distanceKm
+          : distanceKmFrom(origin, tour.latitude, tour.longitude),
+    }))
+    if (!origin) return rows.slice(0, 6).map(({ tour }) => tour)
     return rows
-      .slice()
-      .sort((a, b) => (a.distanceKm ?? Infinity) - (b.distanceKm ?? Infinity))
+      .filter(({ distanceKm }) =>
+        distanceKm != null && distanceKm <= NEARBY_TOUR_RADIUS_KM,
+      )
+      .sort((a, b) => (a.distanceKm! - b.distanceKm!) || a.index - b.index)
       .slice(0, 6)
-  }, [nearbyPlacesQuery.data])
-  const exploreTours = nearbyToursQuery.data ?? []
-  const mapNearbyRestaurants = useMemo(() => {
+      .map(({ tour }) => tour)
+  }, [nearbyToursQuery.data, exploreLat, exploreLng])
+
+  const nearbyRestaurants = useMemo(() => {
+    const origin = exploreLat != null && exploreLng != null
+      ? { lat: exploreLat, lng: exploreLng }
+      : null
     const rows = nearbyQuery.data?.pages.flatMap((page) => page.venues) ?? []
-    return rows
-      .filter((row) => row.id !== venue?.id)
-      .slice(0, 8)
-      .map((row) => ({
-        name: row.name,
-        slug: row.slug,
-        lat: row.latitude ?? null,
-        lng: row.longitude ?? null,
-        type: row.cuisines?.length ? row.cuisines.slice(0, 2).join(' · ') : 'Restaurant',
-        city: row.neighbourhood || row.city,
-        region: row.region,
-        image: row.coverPhoto || row.photos?.[0] || null,
-      }))
-  }, [nearbyQuery.data, venue?.id])
+    const seen = new Set<string>()
+    const ranked = []
+    for (const row of rows) {
+      if (row.id === venue?.id || seen.has(row.slug)) continue
+      seen.add(row.slug)
+      ranked.push({
+        row,
+        index: ranked.length,
+        distanceKm: distanceKmFrom(origin, row.latitude, row.longitude),
+      })
+    }
+    if (origin) {
+      ranked.sort((a, b) => {
+        const da = a.distanceKm ?? Infinity
+        const db = b.distanceKm ?? Infinity
+        return da !== db ? da - db : a.index - b.index
+      })
+    }
+    return ranked
+      .filter(({ distanceKm }) =>
+        !origin || (distanceKm != null && distanceKm <= NEARBY_RESTAURANT_RADIUS_KM),
+      )
+      .map(({ row }) => row)
+  }, [nearbyQuery.data, venue?.id, exploreLat, exploreLng])
+
+  const nearby = nearbyRestaurants.slice(0, 4)
+  const mapNearbyRestaurants = useMemo(() => {
+    return nearbyRestaurants.slice(0, 8).map((row) => ({
+      name: row.name,
+      slug: row.slug,
+      lat: row.latitude ?? null,
+      lng: row.longitude ?? null,
+      type: row.cuisines?.length ? row.cuisines.slice(0, 2).join(' · ') : 'Restaurant',
+      city: row.neighbourhood || row.city,
+      region: row.region,
+      image: row.coverPhoto || row.photos?.[0] || null,
+    }))
+  }, [nearbyRestaurants])
   const images = useMemo(() => (venue ? galleryImages(venue) : []), [venue])
 
   const firstReviewsPage = reviewsQuery.data?.pages?.[0] ?? null
@@ -402,11 +506,6 @@ export default function RestaurantDetailPage() {
     }
     return rows
   }, [reviews])
-
-  const nearby = useMemo(() => {
-    const rows = nearbyQuery.data?.pages.flatMap((page) => page.venues) ?? []
-    return rows.filter((row) => row.id !== venue?.id).slice(0, 4)
-  }, [nearbyQuery.data, venue?.id])
 
   if (venueQuery.isPending) {
     return <RestaurantDetailSkeleton />

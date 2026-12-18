@@ -29,6 +29,9 @@ const mocks = vi.hoisted(() => ({
   uploadMutate: vi.fn(),
   claimMutate: vi.fn(),
   updateMutate: vi.fn(),
+  placesHookCalls: [] as Array<Record<string, unknown>>,
+  tourHookCalls: [] as Array<Record<string, unknown>>,
+  restaurantHookCalls: [] as Array<{ filters?: Record<string, unknown>; options?: unknown }>,
 }))
 
 vi.mock('../../hooks/useAuthUser', () => ({ useAuthUser: () => mocks.useAuthUser() }))
@@ -73,6 +76,13 @@ vi.mock('../../components/TourCard', () => ({
   ),
 }))
 vi.mock('../../components/Footer', () => ({ default: () => <footer /> }))
+vi.mock('../../components/RestaurantCard', () => ({
+  default: ({ venue: card }: { venue: { name: string; slug?: string } }) => (
+    <div data-testid="restaurant-card" data-slug={card.slug}>
+      {card.name}
+    </div>
+  ),
+}))
 vi.mock('../../components/shared/OptimizedImage', () => ({
   default: ({ alt }: { alt?: string }) => <img alt={alt ?? ''} />,
 }))
@@ -83,12 +93,14 @@ vi.mock('../places/DeferredLocationMap', () => ({
     latitude,
     longitude,
     nearbyPlaces = [],
+    nearbyRestaurants = [],
   }: {
     entityKind?: string
     placeName: string
     latitude: number
     longitude: number
     nearbyPlaces?: unknown[]
+    nearbyRestaurants?: unknown[]
   }) => (
     <div
       data-testid="place-location-map"
@@ -97,6 +109,7 @@ vi.mock('../places/DeferredLocationMap', () => ({
       data-lat={latitude}
       data-lng={longitude}
       data-places={nearbyPlaces.length}
+      data-restaurants={nearbyRestaurants.length}
     />
   ),
 }))
@@ -104,24 +117,44 @@ vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 
 let mockExplorePlaces: unknown[] = []
 let mockExploreTours: unknown[] = []
+let mockNearbyVenues: unknown[] = []
 vi.mock('../../hooks/usePlaces', () => ({
-  usePlacesDirectory: () => ({
-    data: { rows: mockExplorePlaces },
-    isPending: false,
-    isLoading: false,
-  }),
+  usePlacesDirectory: (filters: Record<string, unknown>) => {
+    mocks.placesHookCalls.push(filters)
+    return {
+      data: { rows: mockExplorePlaces },
+      isPending: false,
+      isLoading: false,
+    }
+  },
 }))
 vi.mock('../../hooks/useExpeditionTours', () => ({
-  useNearbyTours: () => ({ data: mockExploreTours, isLoading: false }),
+  useNearbyTours: (filters: Record<string, unknown>) => {
+    mocks.tourHookCalls.push(filters)
+    return { data: mockExploreTours, isLoading: false }
+  },
 }))
 vi.mock('../../hooks/useRestaurantVenues', () => ({
   useRestaurantVenue: () => mocks.useRestaurantVenue(),
   useRestaurantVenueReviews: () => mocks.useRestaurantVenueReviews(),
-  useRestaurantVenues: () => ({
-    data: { pages: [{ venues: [], pagination: { hasMore: false, nextCursor: null, limit: 12 } }] },
-    isPending: false,
-    isError: false,
-  }),
+  useRestaurantVenues: (
+    filters?: Record<string, unknown>,
+    options?: unknown,
+  ) => {
+    mocks.restaurantHookCalls.push({ filters, options })
+    return {
+      data: {
+        pages: [
+          {
+            venues: mockNearbyVenues,
+            pagination: { hasMore: false, nextCursor: null, limit: 12 },
+          },
+        ],
+      },
+      isPending: false,
+      isError: false,
+    }
+  },
 }))
 
 vi.mock('../../hooks/useRestaurantActions', () => ({
@@ -299,6 +332,12 @@ function setDefaultMocks() {
 beforeEach(() => {
   localStorage.clear()
   setDefaultMocks()
+  mockExplorePlaces = []
+  mockExploreTours = []
+  mockNearbyVenues = []
+  mocks.placesHookCalls.length = 0
+  mocks.tourHookCalls.length = 0
+  mocks.restaurantHookCalls.length = 0
 })
 
 describe('RestaurantDetailPage', () => {
@@ -340,7 +379,7 @@ describe('RestaurantDetailPage', () => {
     )
   })
 
-  it('connects the other verticals with the explore modules', () => {
+  it('connects the other verticals using coordinate-based nearby queries', () => {
     mockExploreTours = [
       {
         id: 't1',
@@ -358,6 +397,26 @@ describe('RestaurantDetailPage', () => {
         durationMinutes: 180,
         priceValue: 40,
         ratingValue: 4.8,
+        latitude: 5.56,
+        longitude: -0.19,
+        distanceKm: 4.2,
+      },
+      {
+        id: 't2',
+        title: 'Far Away Tour',
+        category: 'Adventure',
+        duration: '6 days',
+        features: '',
+        price: '$900',
+        rating: '4.5',
+        reviews: 3,
+        location: 'Kumasi, Ghana',
+        image: '',
+        source: 'expedition-go',
+        slug: 'far-away-tour',
+        latitude: 6.6885,
+        longitude: -1.6244,
+        distanceKm: 210,
       },
     ]
     mockExplorePlaces = [
@@ -366,8 +425,9 @@ describe('RestaurantDetailPage', () => {
         type: 'Heritage',
         city: 'Accra',
         region: 'Greater Accra',
-        lat: null,
-        lng: null,
+        lat: 5.55,
+        lng: -0.19,
+        distanceKm: 6.1,
         slug: 'osu-castle',
         image: null,
         about: null,
@@ -375,6 +435,84 @@ describe('RestaurantDetailPage', () => {
         tourCount: 5,
         avgRating: 4.4,
         startingPrice: 50,
+      },
+      {
+        name: 'Far Place',
+        type: 'Heritage',
+        city: 'Kumasi',
+        region: 'Ashanti',
+        lat: 6.6885,
+        lng: -1.6244,
+        distanceKm: 210,
+        slug: 'far-place',
+        image: null,
+        about: null,
+        category: 'Heritage',
+        tourCount: 2,
+        avgRating: 4.1,
+        startingPrice: 20,
+      },
+    ]
+    mockNearbyVenues = [
+      {
+        id: 'v1',
+        slug: 'the-place',
+        name: 'The Place',
+        city: 'Accra',
+        region: 'Greater Accra',
+        neighbourhood: 'Osu',
+        latitude: 5.5,
+        longitude: -0.2,
+        cuisines: ['Ghanaian'],
+        rating: 4.6,
+        reviewCount: 10,
+        coverPhoto: null,
+        photos: [],
+      },
+      {
+        id: 'v2',
+        slug: 'near-tunnel-lounge',
+        name: 'Near Tunnel Lounge',
+        city: 'Accra',
+        region: 'Greater Accra',
+        neighbourhood: 'Osu',
+        latitude: 5.503,
+        longitude: -0.199,
+        cuisines: ['African'],
+        rating: 4.1,
+        reviewCount: 5,
+        coverPhoto: null,
+        photos: [],
+      },
+      {
+        id: 'v3',
+        slug: 'near-simret',
+        name: 'Near Simret',
+        city: 'Accra',
+        region: 'Greater Accra',
+        neighbourhood: 'Cantonments',
+        latitude: 5.57,
+        longitude: -0.18,
+        cuisines: ['Ethiopian'],
+        rating: 4.4,
+        reviewCount: 8,
+        coverPhoto: null,
+        photos: [],
+      },
+      {
+        id: 'v4',
+        slug: 'too-far-restaurant',
+        name: 'Too Far Restaurant',
+        city: 'Accra',
+        region: 'Greater Accra',
+        neighbourhood: 'Outskirts',
+        latitude: 5.75,
+        longitude: -0.1,
+        cuisines: ['African'],
+        rating: 4.9,
+        reviewCount: 2,
+        coverPhoto: null,
+        photos: [],
       },
     ]
     renderAt('/restaurants/the-place', '/restaurants/:slug', <RestaurantDetailPage />)
@@ -390,14 +528,73 @@ describe('RestaurantDetailPage', () => {
     expect(tourCard).toHaveAttribute('data-body-offers', 'true')
     expect(tourCard).toHaveAttribute('data-image-clean', 'true')
     expect(tourCard).toHaveAttribute('data-hide-features', 'true')
+    expect(screen.queryByText('Far Away Tour')).toBeNull()
     expect(screen.getByRole('heading', { name: 'Places near The Place' })).toBeInTheDocument()
-    expect(screen.getByTestId('place-location-map')).toHaveAttribute('data-places', '1')
+    expect(screen.queryByText('Far Place')).toBeNull()
+    const map = screen.getByTestId('place-location-map')
+    expect(map).toHaveAttribute('data-places', '1')
+    expect(map).toHaveAttribute('data-restaurants', '2')
+    expect(screen.getByRole('heading', { name: 'More restaurants nearby' })).toBeInTheDocument()
+    expect(
+      screen.getAllByTestId('restaurant-card').map((card) => card.textContent?.trim()),
+    ).toEqual(['Near Tunnel Lounge', 'Near Simret'])
     expect(screen.getByRole('link', { name: 'See all things to do in Accra' })).toHaveAttribute(
       'href',
       '/tours?place=Accra',
     )
-    mockExploreTours = []
-    mockExplorePlaces = []
+
+    expect(mocks.tourHookCalls.at(-1)).toMatchObject({
+      lat: 5.5,
+      lng: -0.2,
+      city: 'Accra',
+      radiusKm: 25,
+      limit: 6,
+      exact: true,
+      enabled: true,
+    })
+    expect(mocks.placesHookCalls.at(-1)).toMatchObject({
+      limit: 24,
+      position: { lat: 5.5, lng: -0.2 },
+      sort: 'nearby',
+      region: '',
+      enabled: true,
+    })
+    expect(mocks.restaurantHookCalls.at(-1)?.filters).toEqual({
+      lat: 5.5,
+      lng: -0.2,
+      radiusKm: 15,
+      sort: 'rating',
+      limit: 50,
+    })
+    expect(mocks.restaurantHookCalls.at(-1)?.options).toEqual({ enabled: true })
+  })
+
+  it('falls back to region and city rails when the restaurant has no coordinates', () => {
+    mocks.useRestaurantVenue.mockReturnValue({
+      data: { ...venue, latitude: null, longitude: null },
+      isPending: false,
+      isError: false,
+      refetch: vi.fn(),
+    })
+    renderAt('/restaurants/the-place', '/restaurants/:slug', <RestaurantDetailPage />)
+
+    expect(mocks.tourHookCalls.at(-1)).toMatchObject({
+      lat: null,
+      lng: null,
+      city: 'Accra',
+      radiusKm: 25,
+      exact: true,
+    })
+    expect(mocks.placesHookCalls.at(-1)).toMatchObject({
+      position: null,
+      sort: '',
+      region: 'Greater Accra',
+    })
+    expect(mocks.restaurantHookCalls.at(-1)?.filters).toEqual({
+      city: 'Accra',
+      sort: 'rating',
+    })
+    expect(screen.queryByTestId('place-location-map')).toBeNull()
   })
 
   it('keeps one share and one write-review action on the page', () => {
