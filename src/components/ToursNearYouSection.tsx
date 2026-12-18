@@ -107,11 +107,6 @@ export default function ToursNearYouSection() {
               city: locationLabel,
             })
           : t('sections.toursNearYouApprox', { defaultValue: 'Experiences near you' })
-  const subtitle = near.source === 'approximate' && !beyondNearRadius
-    ? t('sections.toursApproximateHint', {
-        defaultValue: 'Based on your approximate network location',
-      })
-    : undefined
 
   return (
     <section className="toursnear-section">
@@ -119,7 +114,6 @@ export default function ToursNearYouSection() {
         <div className="toursnear-viewport">
           <SectionHeading
             title={heading}
-            subtitle={subtitle}
             viewAllLink={nearbyToursViewAllHref(near)}
             onScrollLeft={() => scroll('left')}
             onScrollRight={() => scroll('right')}
