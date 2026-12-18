@@ -320,115 +320,82 @@
 }
 
 
-/* ── Prototype browse hero tab switch ───────────────────────────────────
-   Scoped to the browse hero so the Stays card and the compact browse-header
-   pill keep their existing treatment. */
-.hero--browse .vertical-switch--hero {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  width: auto;
-  max-width: 100%;
-  margin: 0 auto 14px;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-  overflow: visible;
-}
-
-.hero--browse .vertical-switch--hero .vertical-switch__option {
-  position: relative;
-  display: inline-flex;
-  flex: 0 0 auto;
-  flex-direction: row;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  min-width: 0;
-  min-height: 0;
-  padding: 8px 14px;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: #102a34;
-  font-family: Inter, "Helvetica Neue", Arial, sans-serif;
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 1.2;
-  text-align: center;
-  text-decoration: none;
-  white-space: nowrap;
-  transition: background-color 0.18s ease, color 0.18s ease;
-  box-shadow: none;
-}
-
-.hero--browse .vertical-switch--hero .vertical-switch__option::after {
-  display: none;
-  content: none;
-}
-
-.hero--browse .vertical-switch--hero .vertical-switch__option:hover {
-  background: #ddf3e6;
-  color: #102a34;
-}
-
-.hero--browse .vertical-switch--hero .vertical-switch__option--active,
-.hero--browse .vertical-switch--hero .vertical-switch__option--active:hover {
-  background: #16a34a;
-  color: #fff;
-}
-
-.hero--browse .vertical-switch--hero .vertical-switch__option:focus-visible {
-  outline: 3px solid #d6891d;
-  outline-offset: 2px;
-}
-
-.hero--browse .vertical-switch--hero .vertical-switch__icon {
-  flex: 0 0 auto;
-  width: 17px;
-  height: 17px;
-}
-
-.hero--browse .vertical-switch--hero .vertical-switch__label-short {
-  display: none;
-}
-
-.hero--browse .vertical-switch--hero .vertical-switch__label-long {
-  display: inline;
-}
-
-@media (max-width: 650px) {
+/* ── Browse hero tabs: desktop floating pills, mobile bordered grid ───── */
+@media (min-width: 651px) {
   .hero--browse .vertical-switch--hero {
     display: flex;
-    width: 100%;
+    align-items: center;
+    justify-content: center;
     gap: 4px;
+    width: auto;
+    max-width: 100%;
     margin: 0 auto 14px;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    overflow: visible;
   }
 
   .hero--browse .vertical-switch--hero .vertical-switch__option {
-    flex: 1 1 0;
+    position: relative;
+    display: inline-flex;
+    flex: 0 0 auto;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
     min-width: 0;
-    flex-direction: column;
-    gap: 4px;
-    padding: 8px 6px;
-    border-radius: 12px;
-    font-size: clamp(11px, 3vw, 13px);
+    min-height: 0;
+    padding: 8px 14px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: #102a34;
+    font-family: Inter, "Helvetica Neue", Arial, sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.2;
+    text-align: center;
+    text-decoration: none;
     white-space: nowrap;
+    transition: background-color 0.18s ease, color 0.18s ease;
+    box-shadow: none;
+  }
+
+  .hero--browse .vertical-switch--hero .vertical-switch__option::after {
+    display: none;
+    content: none;
+  }
+
+  .hero--browse .vertical-switch--hero .vertical-switch__option:hover {
+    background: #ddf3e6;
+    color: #102a34;
+  }
+
+  .hero--browse .vertical-switch--hero .vertical-switch__option--active,
+  .hero--browse .vertical-switch--hero .vertical-switch__option--active:hover {
+    background: #16a34a;
+    color: #fff;
+  }
+
+  .hero--browse .vertical-switch--hero .vertical-switch__option:focus-visible {
+    outline: 3px solid #d6891d;
+    outline-offset: 2px;
   }
 
   .hero--browse .vertical-switch--hero .vertical-switch__icon {
-    width: 16px;
-    height: 16px;
-  }
-
-  .hero--browse .vertical-switch--hero .vertical-switch__label-long {
-    display: inline;
+    flex: 0 0 auto;
+    width: 17px;
+    height: 17px;
   }
 
   .hero--browse .vertical-switch--hero .vertical-switch__label-short {
     display: none;
+  }
+
+  .hero--browse .vertical-switch--hero .vertical-switch__label-long {
+    display: inline;
   }
 }
