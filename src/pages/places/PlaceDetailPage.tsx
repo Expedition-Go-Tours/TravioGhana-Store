@@ -25,6 +25,7 @@ import { usePlaceTours, mapToTourCard } from '../../hooks/useHomepageSections'
 import { useRestaurantVenues } from '../../hooks/useRestaurantVenues'
 import { useAllExpeditionTours, useNearbyTours } from '../../hooks/useExpeditionTours'
 import type { TourCardData } from '../../hooks/useExpeditionTours'
+import { placeKindOf } from '../../lib/exploreBadges'
 import { recordRecentPlace } from '../../lib/placeHistory'
 import { useBackNavigation } from '../../hooks/useBackNavigation'
 import PlaceReviewsSection from '../../components/place-reviews/PlaceReviewsSection'
@@ -109,6 +110,13 @@ function placeSummaryFromDetail(place: PlaceDetail['place']): PlaceSummary {
     name: place.name,
     slug: place.slug,
     type: place.placeType === 'Major City' ? 'city' : place.placeType === 'Town' ? 'town' : 'attraction',
+    placeKind:
+      place.placeKind ??
+      placeKindOf({
+        name: place.name,
+        type: place.placeType === 'Major City' ? 'city' : place.placeType === 'Town' ? 'town' : 'attraction',
+        category: place.category,
+      }),
     city: place.town,
     region: place.region,
     lat: place.latitude,
@@ -303,6 +311,13 @@ export default function PlaceDetailPage() {
         .map((item) => ({
           name: item.name,
           type: item.placeType || 'place',
+          placeKind:
+            item.placeKind ??
+            placeKindOf({
+              name: item.name,
+              type: item.placeType,
+              category: item.category,
+            }),
           city: item.town,
           region: item.region,
           lat: null,
@@ -410,6 +425,7 @@ export default function PlaceDetailPage() {
       region: place.region,
       category: place.category,
       placeType: place.placeType,
+      placeKind: place.placeKind ?? placeKindOf({ name: place.name, type: place.placeType, category: place.category }),
       avgRating: place.avgRating,
       reviewAvgRating: place.reviewAvgRating ?? null,
       reviewCount: place.reviewCount ?? 0,

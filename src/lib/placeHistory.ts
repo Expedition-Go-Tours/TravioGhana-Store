@@ -13,6 +13,7 @@ export interface RecentPlace {
   category: string | null
   /** Detail-page extras, optional so older stored entries keep working. */
   placeType?: string | null
+  placeKind?: string | null
   avgRating?: number | null
   reviewAvgRating?: number | null
   reviewCount?: number
