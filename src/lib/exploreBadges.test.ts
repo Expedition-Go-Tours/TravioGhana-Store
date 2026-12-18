@@ -86,6 +86,16 @@ describe('derivePlaceBadges', () => {
     ).not.toContain('Attraction')
   })
 
+  it('maps the official catalogue Listing Group / Primary Category / Place Type', () => {
+    expect(placeKindOf({ name: 'Aqua Safari Resort', listingGroup: 'Resorts & Leisure', primaryCategory: 'Resorts, Wellness & Day Escapes', placeType: 'Riverside resort' })).toBe('leisure')
+    expect(placeKindOf({ name: 'Jamestown Lighthouse', listingGroup: 'Transport & Civic Landmarks', primaryCategory: 'Civic, Transport & Infrastructure Landmarks', placeType: 'Lighthouse' })).toBe('landmark')
+    expect(placeKindOf({ name: 'Accra International Airport', listingGroup: 'Transport & Civic Landmarks', primaryCategory: 'Civic, Transport & Infrastructure Landmarks', placeType: 'International airport' })).toBe('transport')
+    expect(placeKindOf({ name: 'Makola Market', listingGroup: 'Shopping', primaryCategory: 'Markets, Shopping & Fashion', placeType: 'Local market' })).toBe('shopping')
+    expect(placeKindOf({ name: 'Twist Lounge', listingGroup: 'Arts, Education & Entertainment', primaryCategory: 'Nightlife & Entertainment', placeType: 'Nightclub' })).toBe('nightlife')
+    expect(placeKindOf({ name: 'Kakum National Park', listingGroup: 'Nature & Outdoor Attractions', primaryCategory: 'National Parks', placeType: 'National park' })).toBe('attraction')
+    expect(placeKindOf({ name: 'Elmina Castle', listingGroup: 'Historical & Cultural Attractions', primaryCategory: 'History, Heritage & Monuments', placeType: 'Historic castle' })).toBe('attraction')
+  })
+
   it('falls back to the curated kind rules when an older payload has no placeKind', () => {
     expect(placeKindOf({ name: 'Accra Mall', type: 'attraction', category: 'Family & Recreation' })).toBe('shopping')
     expect(placeKindOf({ name: 'Kona Grill & Lounge', type: 'attraction', category: 'Bar & Grill' })).toBe('nightlife')

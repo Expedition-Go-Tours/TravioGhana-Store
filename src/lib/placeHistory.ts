@@ -14,6 +14,8 @@ export interface RecentPlace {
   /** Detail-page extras, optional so older stored entries keep working. */
   placeType?: string | null
   placeKind?: string | null
+  listingGroup?: string | null
+  primaryCategory?: string | null
   avgRating?: number | null
   reviewAvgRating?: number | null
   reviewCount?: number

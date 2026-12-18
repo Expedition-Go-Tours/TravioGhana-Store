@@ -9,13 +9,23 @@ import { placeKindOf } from '../../lib/exploreBadges'
 import './PlaceHistorySection.css'
 
 function toPlaceSummary(item: RecentPlace): PlaceSummary {
+  const placeKind = item.placeKind
+    ? (item.placeKind as PlaceSummary['placeKind'])
+    : placeKindOf({
+        name: item.name,
+        category: item.category,
+        listingGroup: item.listingGroup,
+        primaryCategory: item.primaryCategory,
+        placeType: item.placeType,
+      })
   return {
     id: item.id,
     name: item.name,
-    type: item.placeType || 'attraction',
-    placeKind: item.placeKind
-      ? (item.placeKind as PlaceSummary['placeKind'])
-      : placeKindOf({ name: item.name, type: item.placeType, category: item.category }),
+    type: placeKind === 'city' || placeKind === 'town' ? placeKind : 'attraction',
+    placeKind,
+    placeType: item.placeType ?? null,
+    listingGroup: item.listingGroup ?? null,
+    primaryCategory: item.primaryCategory ?? null,
     city: item.town,
     region: item.region,
     lat: null,
