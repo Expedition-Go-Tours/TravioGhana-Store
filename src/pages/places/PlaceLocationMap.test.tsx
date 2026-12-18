@@ -133,6 +133,26 @@ function nearbyPlace(overrides: Record<string, unknown> = {}) {
   }
 }
 
+function nearbyRestaurant(overrides: Record<string, unknown> = {}) {
+  return {
+    name: 'Abi Chop Bar',
+    slug: 'abi-chop-bar-konongo',
+    type: 'Ghanaian · Local',
+    category: null,
+    city: 'Konongo',
+    region: 'Ashanti',
+    lat: 5.37,
+    lng: -1.39,
+    image: '',
+    ...overrides,
+  }
+}
+
+function legendLabels(): string[] {
+  return [...document.querySelectorAll('.pl-map__legend-item')]
+    .map((item) => item.textContent?.replace(/\s+/g, ' ').trim() ?? '')
+}
+
 function renderMap(
   props: Partial<React.ComponentProps<typeof PlaceLocationMap>> = {},
 ) {
@@ -154,6 +174,7 @@ function renderMap(
         />
         <Route path="/tour/:id/:slug" element={<div data-testid="tour-page" />} />
         <Route path="/places/:slug" element={<div data-testid="place-page" />} />
+        <Route path="/restaurants/:slug" element={<div data-testid="restaurant-page" />} />
       </Routes>
     </MemoryRouter>,
   )
@@ -399,9 +420,8 @@ describe('PlaceLocationMap component', () => {
     expect(container?.textContent).not.toContain('Cape Coast Day Trip')
     expect(railPin).toHaveAttribute('aria-expanded', 'false')
 
-    expect(screen.getByRole('region', { name: 'Map showing Kakum National Park' })
-      .querySelector('.pl-map__legend')?.textContent).toContain('Place')
-    expect(screen.getByText('2 tours')).toBeInTheDocument()
+    expect(legendLabels()).toEqual(['Nearby places (1)', 'Nearby tours (2)'])
+    expect(screen.getByText('Nearby tours (2)')).toBeInTheDocument()
     expect(mocks.map.fitBounds).toHaveBeenCalled()
   })
 
@@ -417,8 +437,7 @@ describe('PlaceLocationMap component', () => {
     const entityPin = container?.querySelector('.pl-map-pin--restaurant') ?? null
     expect(entityPin).toHaveAttribute('aria-label', 'Kakum National Park')
     expect(pinFill(entityPin)).toBe('#c2410c')
-    expect(screen.getByRole('region', { name: 'Map showing Kakum National Park' })
-      .querySelector('.pl-map__legend')?.textContent).toContain('Restaurant')
+    expect(legendLabels()).toEqual(['Nearby restaurants (1)'])
     expect(screen.getByRole('region', { name: 'Map showing Kakum National Park' }))
       .toHaveAttribute('data-entity', 'restaurant')
   })
@@ -447,12 +466,11 @@ describe('PlaceLocationMap component', () => {
     expect(pinFill(placePin)).toBe('#047857')
     expect(document.querySelector('.pl-map-pin__card')).toBeNull()
 
-    const legend = screen
-      .getByRole('region', { name: 'Map showing Kakum National Park' })
-      .querySelector('.pl-map__legend')?.textContent
-    expect(legend).toContain('Restaurant')
-    expect(legend).toContain('1 place')
-    expect(legend).toContain('1 tour')
+    expect(legendLabels()).toEqual([
+      'Nearby restaurants (1)',
+      'Nearby places (1)',
+      'Nearby tours (1)',
+    ])
 
     fireEvent.mouseEnter(placePin)
     const shell = popupShell()
@@ -466,6 +484,41 @@ describe('PlaceLocationMap component', () => {
 
     fireEvent.click(placePin)
     expect(screen.getByTestId('place-page')).toBeInTheDocument()
+  })
+
+  it('shows nearby restaurant pins and orders place-map legend places, tours, restaurants', async () => {
+    const restaurant = nearbyRestaurant()
+    renderMap({
+      entityKind: 'place',
+      railTours: [tour()],
+      nearbyPlaces: [nearbyPlace()],
+      nearbyRestaurants: [restaurant, nearbyRestaurant({ slug: 'no-coords', lat: null, lng: null })],
+    })
+
+    await act(async () => {
+      mocks.handlers.load?.()
+    })
+    await waitFor(() => expect(mocks.markers.length).toBe(4))
+
+    const restaurantPin = screen.getByRole('link', {
+      name: 'Abi Chop Bar, Ghanaian · Local · Konongo',
+    })
+    expect(restaurantPin).toHaveAttribute('href', '/restaurants/abi-chop-bar-konongo')
+    expect(restaurantPin).toHaveClass('pl-map-pin--nearby-restaurant')
+    expect(pinFill(restaurantPin)).toBe('#c2410c')
+    expect(legendLabels()).toEqual([
+      'Nearby places (2)',
+      'Nearby tours (1)',
+      'Nearby restaurants (1)',
+    ])
+
+    fireEvent.mouseEnter(restaurantPin)
+    const item = popupShell()?.querySelector('.pl-map-popup__item--restaurant')
+    expect(item?.textContent).toContain('Abi Chop Bar')
+    expect(item?.textContent).toContain('Ghanaian · Local · Konongo')
+
+    fireEvent.click(restaurantPin)
+    expect(screen.getByTestId('restaurant-page')).toBeInTheDocument()
   })
 
   it('skips places without coordinates and shifts place pins left when they share the restaurant spot', async () => {

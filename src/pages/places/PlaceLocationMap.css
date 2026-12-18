@@ -154,7 +154,9 @@
 .pl-map-pin--tour:hover .pl-map-pin__stem,
 .pl-map-pin--tour:focus-visible .pl-map-pin__stem,
 .pl-map-pin--nearby-place:hover .pl-map-pin__stem,
-.pl-map-pin--nearby-place:focus-visible .pl-map-pin__stem {
+.pl-map-pin--nearby-place:focus-visible .pl-map-pin__stem,
+.pl-map-pin--nearby-restaurant:hover .pl-map-pin__stem,
+.pl-map-pin--nearby-restaurant:focus-visible .pl-map-pin__stem {
   filter: drop-shadow(0 4px 7px rgba(15, 23, 42, 0.3));
   transform: translateX(var(--pl-pin-shift)) scale(1.1);
 }
@@ -190,7 +192,8 @@
 }
 
 .pl-map-pin--tour,
-.pl-map-pin--nearby-place {
+.pl-map-pin--nearby-place,
+.pl-map-pin--nearby-restaurant {
   z-index: 3;
 }
 
@@ -350,6 +353,15 @@
   outline-color: #047857;
 }
 
+.pl-map-popup__item--restaurant:hover {
+  background: #fff7ed;
+}
+
+.pl-map-popup__item--restaurant:focus-visible {
+  background: #fff7ed;
+  outline-color: #c2410c;
+}
+
 .pl-map-popup__thumb {
   flex: none;
   width: 40px;
@@ -390,6 +402,10 @@
 
 .pl-map-popup__item--place .pl-map-popup__meta {
   color: #047857;
+}
+
+.pl-map-popup__item--restaurant .pl-map-popup__meta {
+  color: #c2410c;
 }
 
 .pl-map-popup--single {

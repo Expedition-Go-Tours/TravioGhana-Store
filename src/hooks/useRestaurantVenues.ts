@@ -46,6 +46,9 @@ export interface RestaurantVenue {
   slug: string
   name: string
   status?: 'DRAFT' | 'ACTIVE' | 'PAUSED' | 'CLOSED'
+  /** Coordinates returned by the public DTO; used for detail-page map pins. */
+  latitude?: number | null
+  longitude?: number | null
   city: string | null
   region: string | null
   country: string | null

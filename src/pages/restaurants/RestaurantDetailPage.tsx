@@ -351,6 +351,22 @@ export default function RestaurantDetailPage() {
       .slice(0, 6)
   }, [nearbyPlacesQuery.data])
   const exploreTours = nearbyToursQuery.data ?? []
+  const mapNearbyRestaurants = useMemo(() => {
+    const rows = nearbyQuery.data?.pages.flatMap((page) => page.venues) ?? []
+    return rows
+      .filter((row) => row.id !== venue?.id)
+      .slice(0, 8)
+      .map((row) => ({
+        name: row.name,
+        slug: row.slug,
+        lat: row.latitude ?? null,
+        lng: row.longitude ?? null,
+        type: row.cuisines?.length ? row.cuisines.slice(0, 2).join(' · ') : 'Restaurant',
+        city: row.neighbourhood || row.city,
+        region: row.region,
+        image: row.coverPhoto || row.photos?.[0] || null,
+      }))
+  }, [nearbyQuery.data, venue?.id])
   const images = useMemo(() => (venue ? galleryImages(venue) : []), [venue])
 
   const firstReviewsPage = reviewsQuery.data?.pages?.[0] ?? null
@@ -953,6 +969,7 @@ export default function RestaurantDetailPage() {
                     railTours={[]}
                     nearbyTours={exploreTours}
                     nearbyPlaces={explorePlaces}
+                    nearbyRestaurants={mapNearbyRestaurants}
                   />
                 ) : (
                   <div className="rvd-map__empty">
