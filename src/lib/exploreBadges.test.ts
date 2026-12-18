@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import type { RestaurantVenue } from '../hooks/useRestaurantVenues'
-import { derivePlaceBadges, deriveRestaurantBadges, placeKindOf } from './exploreBadges'
+import {
+  derivePlaceBadges,
+  deriveRestaurantBadges,
+  placeKindOf,
+  placeTypeBadge,
+  restaurantTypeBadge,
+} from './exploreBadges'
 
 function venue(overrides: Partial<RestaurantVenue> = {}): RestaurantVenue {
   return {
@@ -34,32 +40,64 @@ function venue(overrides: Partial<RestaurantVenue> = {}): RestaurantVenue {
 }
 
 describe('derivePlaceBadges', () => {
-  it('always leads attraction badges with Attraction before category/feature pills', () => {
+  it('leads with the specific catalogue badge and never the generic Attraction label', () => {
     const labels = derivePlaceBadges({
       name: 'Kakum National Park',
       category: 'Nature & Wildlife',
       placeType: 'Attraction',
       placeKind: 'attraction',
+      listingGroup: 'Nature & Outdoor Attractions',
+      primaryCategory: 'National Parks',
+      cataloguePlaceType: 'National park',
       tags: ['popular'],
       tourCount: 4,
       region: 'Central',
       score: 4.6,
     }).map((badge) => badge.label)
 
-    expect(labels).toEqual(['Attraction', 'Nature', 'National park'])
+    expect(labels).toEqual(['National park', 'Nature', 'Trending place'])
+    expect(labels).not.toContain('Attraction')
   })
 
-  it('keeps Attraction first for iconic attractions with sparse data', () => {
+  it('replaces Attraction with the catalogue category for iconic attractions', () => {
     const labels = derivePlaceBadges({
       name: 'Elmina Castle',
       category: 'Heritage & History',
       placeKind: 'attraction',
+      listingGroup: 'Historical & Cultural Attractions',
+      primaryCategory: 'History, Heritage & Monuments',
+      cataloguePlaceType: 'Historic castle',
       tourCount: 4,
     }).map((badge) => badge.label)
 
-    expect(labels[0]).toBe('Attraction')
+    expect(labels[0]).toBe('History & heritage')
+    expect(labels).not.toContain('Attraction')
     expect(labels).toContain('History & culture')
     expect(labels).toContain('Castle')
+  })
+
+  it('maps every official place Primary Category to one specific badge', () => {
+    expect(placeTypeBadge({ name: 'Kakum National Park', placeKind: 'attraction', listingGroup: 'Nature & Outdoor Attractions', primaryCategory: 'National Parks', placeType: 'National park' })?.label).toBe('National park')
+    expect(placeTypeBadge({ name: 'Wli Waterfalls', placeKind: 'attraction', primaryCategory: 'Waterfalls' })?.label).toBe('Waterfall')
+    expect(placeTypeBadge({ name: 'Labadi Beach', placeKind: 'attraction', primaryCategory: 'Beaches & Coastal Escapes' })?.label).toBe('Beach & coast')
+    expect(placeTypeBadge({ name: 'Accra Art District', placeKind: 'attraction', primaryCategory: 'Art Galleries & Creative Spaces' })?.label).toBe('Art & galleries')
+    expect(placeTypeBadge({ name: 'Makola Market', placeKind: 'shopping', primaryCategory: 'Markets, Shopping & Fashion' })?.label).toBe('Shopping')
+    expect(placeTypeBadge({ name: 'Twist Lounge', placeKind: 'nightlife', primaryCategory: 'Nightlife & Entertainment' })?.label).toBe('Nightlife')
+    expect(placeTypeBadge({ name: 'Aqua Safari Resort', placeKind: 'leisure', primaryCategory: 'Resorts, Wellness & Day Escapes' })?.label).toBe('Resort & wellness')
+    expect(placeTypeBadge({ name: 'Accra International Airport', placeKind: 'transport', primaryCategory: 'Civic, Transport & Infrastructure Landmarks', placeType: 'International airport' })?.label).toBe('Airport')
+    expect(placeTypeBadge({ name: 'Jamestown Lighthouse', placeKind: 'landmark', primaryCategory: 'Civic, Transport & Infrastructure Landmarks', placeType: 'Lighthouse' })?.label).toBe('Lighthouse')
+    expect(placeTypeBadge({ name: 'Adomi Bridge Viewpoint', placeKind: 'landmark', primaryCategory: 'Civic, Transport & Infrastructure Landmarks', placeType: 'Historic bridge and viewpoint' })?.label).toBe('Bridge')
+    expect(placeTypeBadge({ name: 'Port of Tema', placeKind: 'landmark', primaryCategory: 'Civic, Transport & Infrastructure Landmarks', placeType: 'Commercial port' })?.label).toBe('Port')
+    expect(placeTypeBadge({ name: 'Jubilee House', placeKind: 'landmark', primaryCategory: 'Civic, Transport & Infrastructure Landmarks', placeType: 'Government and civic landmark' })?.label).toBe('Civic landmark')
+    expect(placeTypeBadge({ name: 'Accra', placeKind: 'city', category: 'City / Town', placeType: 'Major City' })?.label).toBe('City')
+    expect(placeTypeBadge({ name: 'Aburi', placeKind: 'town', category: 'City / Town', placeType: 'Town' })?.label).toBe('Town')
+  })
+
+  it('falls back to a grounded name/category badge and never generic Attraction when classification is absent', () => {
+    const badge = placeTypeBadge({ name: 'Unknown Site', placeKind: 'attraction', type: 'attraction' })
+    expect(badge).toBeNull()
+    expect(placeTypeBadge({ name: 'Wli Waterfalls', placeKind: 'attraction' })?.label).toBe('Waterfall')
+    expect(placeTypeBadge({ name: 'Somewhere', placeKind: 'attraction', category: 'Heritage & History' })?.label).toBe('History & culture')
   })
 
   it('uses the semantic kind badge and never labels non-attractions as Attraction', () => {
@@ -113,10 +151,10 @@ describe('derivePlaceBadges', () => {
       region: 'Volta',
     }).map((badge) => badge.label)
 
-    expect(labels).toEqual(['Nature', 'Waterfall', 'Scenic views'])
+    expect(labels).toEqual(['Waterfall', 'Nature', 'Scenic views'])
   })
 
-  it('always returns three unique badges even for a sparse old history entry', () => {
+  it('returns unique supporting badges without inventing generic Attraction for a sparse old history entry', () => {
     const badges = derivePlaceBadges({
       name: 'Unknown Site',
       category: null,
@@ -125,8 +163,25 @@ describe('derivePlaceBadges', () => {
       region: null,
     })
 
-    expect(badges.length).toBeGreaterThanOrEqual(3)
+    expect(badges.map((badge) => badge.label)).toEqual(['Ghana', 'Sightseeing'])
     expect(new Set(badges.map((badge) => badge.label)).size).toBe(badges.length)
+  })
+})
+
+describe('restaurantTypeBadge', () => {
+  it('maps the official restaurant Primary Category to one specific badge', () => {
+    expect(restaurantTypeBadge({ name: 'Buka', listingGroup: 'Cuisine Restaurants', primaryCategory: 'Ghanaian & Local Food', venueType: 'Ghanaian Food Restaurant' })?.label).toBe('Ghanaian')
+    expect(restaurantTypeBadge({ name: 'Pizza Inn', listingGroup: 'Cuisine Restaurants', primaryCategory: 'Italian & Pizza', venueType: 'Pizzeria' })?.label).toBe('Italian & pizza')
+    expect(restaurantTypeBadge({ name: 'Sky Bar', listingGroup: 'Bars & Nightlife', primaryCategory: 'Bars, Pubs & Lounges', venueType: 'Bar & Restaurant' })?.label).toBe('Bar & lounge')
+    expect(restaurantTypeBadge({ name: 'Café ABC', listingGroup: 'Cafés & Coffee', primaryCategory: 'Cafés & Coffee Shops', venueType: 'Café / Coffee Shop' })?.label).toBe('Café & coffee')
+    expect(restaurantTypeBadge({ name: 'Sweet', listingGroup: 'Bakeries & Desserts', primaryCategory: 'Desserts & Ice Cream', venueType: 'Dessert Shop / Ice Cream Parlour' })?.label).toBe('Desserts')
+  })
+
+  it('falls back to the Listing Group, then first cuisine, then Restaurant', () => {
+    expect(restaurantTypeBadge({ name: 'Lounge', listingGroup: 'Bars & Nightlife' })?.label).toBe('Bar & nightlife')
+    expect(restaurantTypeBadge({ name: 'Lounge', listingGroup: 'Cafés & Coffee' })?.label).toBe('Café & coffee')
+    expect(restaurantTypeBadge({ name: 'Place', cuisines: ['seafood'] })?.label).toBe('Seafood')
+    expect(restaurantTypeBadge({ name: 'Place' })?.label).toBe('Restaurant')
   })
 })
 

@@ -49,6 +49,10 @@ export interface RestaurantVenue {
   /** Coordinates returned by the public DTO; used for detail-page map pins. */
   latitude?: number | null
   longitude?: number | null
+  /** Official TravioGhana restaurant catalogue classification. */
+  listingGroup?: string | null
+  primaryCategory?: string | null
+  venueType?: string | null
   city: string | null
   region: string | null
   country: string | null

@@ -1,28 +1,45 @@
 import {
+  Anchor,
   Award,
   BadgeCheck,
+  Bird,
   Building2,
   Castle,
+  Church,
   Coffee,
   Compass,
+  Croissant,
   Crown,
+  Droplets,
+  Dumbbell,
+  Fish,
   Flame,
+  FlaskConical,
   Flower2,
+  Gamepad2,
+  GraduationCap,
   Hotel,
   House,
+  IceCreamBowl,
   Landmark,
   Leaf,
   MapPin,
+  Martini,
   Mountain,
+  Palette,
+  Pizza,
   Plane,
+  Sandwich,
+  Ship,
+  Soup,
   Sparkles,
   Star,
   Store,
-  Ticket,
   Trees,
   TrendingUp,
   UtensilsCrossed,
   Waves,
+  Wine,
   type LucideIcon,
 } from 'lucide-react'
 import type { PlaceKind, PlaceTag } from '../hooks/usePlaces'
@@ -124,7 +141,9 @@ function placeNameFeatureBadge(name: string): ExploreBadge | null {
 }
 
 const PLACE_KIND_BADGES: Record<PlaceKind, ExploreBadge | null> = {
-  attraction: { label: 'Attraction', tone: 'place', icon: Ticket },
+  // Generic "Attraction" is intentionally retired: every catalogue place carries
+  // a specific classification badge from placeTypeBadge below.
+  attraction: null,
   city: { label: 'City', tone: 'place', icon: Building2 },
   town: { label: 'Town', tone: 'place', icon: House },
   nightlife: { label: 'Nightlife', tone: 'trending', icon: Sparkles },
@@ -212,9 +231,133 @@ export function placeKindOf(place: {
   return 'attraction'
 }
 
-/** The single type badge for a semantic place kind. */
+/** The single type badge for a semantic place kind (legacy fallback). */
 export function placeKindBadge(kind: PlaceKind): ExploreBadge | null {
   return PLACE_KIND_BADGES[kind] ?? null
+}
+
+export interface PlaceTypeInput {
+  name: string
+  /** Legacy semantic type ('attraction' | 'city' | 'town'). */
+  type?: string | null
+  category?: string | null
+  placeKind?: string | null
+  listingGroup?: string | null
+  primaryCategory?: string | null
+  /** Raw official catalogue Place Type (e.g. "Historic castle"). */
+  placeType?: string | null
+}
+
+/**
+ * One specific type badge per place, derived from the official 356-place
+ * catalogue classification (Primary Category, then Listing Group) and never
+ * the generic "Attraction" label. City/Town destinations keep their own badge.
+ */
+const PLACE_PRIMARY_CATEGORY_BADGES = new Map<string, ExploreBadge>(
+  (
+    [
+      ['History, Heritage & Monuments', { label: 'History & heritage', tone: 'history', icon: Landmark }],
+      ['Museums', { label: 'Museum', tone: 'history', icon: Landmark }],
+      ['Religious & Spiritual Sites', { label: 'Religious sites', tone: 'history', icon: Church }],
+      ['Traditional Culture, Crafts & Community Experiences', { label: 'Culture & crafts', tone: 'history', icon: Sparkles }],
+      ['Art Galleries & Creative Spaces', { label: 'Art & galleries', tone: 'history', icon: Palette }],
+      ['Events, Festivals & Performing Arts', { label: 'Events & arts', tone: 'trending', icon: Sparkles }],
+      ['Family Recreation, Amusement & Games', { label: 'Family fun', tone: 'family', icon: Gamepad2 }],
+      ['Beaches & Coastal Escapes', { label: 'Beach & coast', tone: 'water', icon: Waves }],
+      ['Waterfalls', { label: 'Waterfall', tone: 'water', icon: Droplets }],
+      ['Wildlife, Sanctuaries & Conservation', { label: 'Wildlife', tone: 'nature', icon: Bird }],
+      ['National Parks', { label: 'National park', tone: 'nature', icon: Trees }],
+      ['Parks, Gardens & Green Spaces', { label: 'Parks & gardens', tone: 'nature', icon: Flower2 }],
+      ['Mountains, Caves & Natural Landmarks', { label: 'Mountains & caves', tone: 'scenic', icon: Mountain }],
+      ['Lakes, Rivers & Lagoons', { label: 'Lakes & rivers', tone: 'water', icon: Waves }],
+      ['Fishing Villages & Waterfronts', { label: 'Waterfront', tone: 'water', icon: Anchor }],
+      ['Adventure & Outdoor Sports', { label: 'Adventure', tone: 'nature', icon: Compass }],
+      ['Water Sports & Surfing', { label: 'Water sports', tone: 'water', icon: Waves }],
+      ['Food, Drink & Hands-on Workshops', { label: 'Food & workshops', tone: 'history', icon: Coffee }],
+      ['Sports & Fitness', { label: 'Sports & fitness', tone: 'place', icon: Dumbbell }],
+      ['Science, Education & Learning', { label: 'Science & learning', tone: 'place', icon: FlaskConical }],
+      ['Farms & Agro-Tourism', { label: 'Farm & agro-tourism', tone: 'nature', icon: Leaf }],
+      ['Campus & Institutional Visits', { label: 'Campus visits', tone: 'place', icon: GraduationCap }],
+      ['Nightlife & Entertainment', { label: 'Nightlife', tone: 'trending', icon: Sparkles }],
+      ['Markets, Shopping & Fashion', { label: 'Shopping', tone: 'place', icon: Store }],
+      ['Resorts, Wellness & Day Escapes', { label: 'Resort & wellness', tone: 'featured', icon: Hotel }],
+    ] as const
+  ).map(([key, badge]) => [key.toLowerCase(), badge]),
+)
+
+const PLACE_LISTING_GROUP_BADGES = new Map<string, ExploreBadge>(
+  (
+    [
+      ['Historical & Cultural Attractions', { label: 'History & heritage', tone: 'history', icon: Landmark }],
+      ['Nature & Outdoor Attractions', { label: 'Nature & outdoors', tone: 'nature', icon: Leaf }],
+      ['Activities & Experiences', { label: 'Activities', tone: 'nature', icon: Compass }],
+      ['Arts, Education & Entertainment', { label: 'Arts & entertainment', tone: 'history', icon: Sparkles }],
+      ['Shopping', { label: 'Shopping', tone: 'place', icon: Store }],
+      ['Resorts & Leisure', { label: 'Resort & wellness', tone: 'featured', icon: Hotel }],
+    ] as const
+  ).map(([key, badge]) => [key.toLowerCase(), badge]),
+)
+
+function isCataloguePlaceType(value: string): boolean {
+  const lower = value.toLowerCase()
+  return Boolean(value) && lower !== 'attraction' && lower !== 'city' && lower !== 'town'
+    && lower !== 'major city' && !lower.includes('city / town')
+}
+
+function civicLandmarkBadge(name: string, placeType: string, kind: PlaceKind): ExploreBadge {
+  const type = isCataloguePlaceType(placeType) ? placeType : ''
+  const source = `${type} ${name}`.toLowerCase()
+  if (/\b(?:airport|airfield)\b/.test(source)) {
+    return { label: 'Airport', tone: 'place', icon: Plane }
+  }
+  if (/\blighthouse\b/.test(source)) {
+    return { label: 'Lighthouse', tone: 'water', icon: Anchor }
+  }
+  if (/\bport\b/.test(source)) {
+    return { label: 'Port', tone: 'water', icon: Ship }
+  }
+  if (/\bbridge\b/.test(source)) {
+    return { label: 'Bridge', tone: 'scenic', icon: Landmark }
+  }
+  if (/\b(?:dam|hydroelectric)\b/.test(source)) {
+    return { label: 'Dam', tone: 'place', icon: Landmark }
+  }
+  if (/\b(?:parliament|government|court|public gallery)\b/.test(source)) {
+    return { label: 'Civic landmark', tone: 'history', icon: Landmark }
+  }
+  return kind === 'transport'
+    ? { label: 'Transport', tone: 'place', icon: Plane }
+    : { label: 'Landmark', tone: 'history', icon: Landmark }
+}
+
+export function placeTypeBadge(place: PlaceTypeInput): ExploreBadge | null {
+  const kind = placeKindOf(place)
+  if (kind === 'city') return { label: 'City', tone: 'place', icon: Building2 }
+  if (kind === 'town') return { label: 'Town', tone: 'place', icon: House }
+  if (kind === 'other') return null
+
+  const primaryCategory = String(place.primaryCategory || '').trim().toLowerCase()
+  if (primaryCategory) {
+    if (primaryCategory === 'civic, transport & infrastructure landmarks') {
+      return civicLandmarkBadge(place.name, String(place.placeType || ''), kind)
+    }
+    const mapped = PLACE_PRIMARY_CATEGORY_BADGES.get(primaryCategory)
+    if (mapped) return mapped
+  }
+
+  const listingGroup = String(place.listingGroup || '').trim().toLowerCase()
+  if (listingGroup) {
+    if (listingGroup === 'transport & civic landmarks') {
+      return civicLandmarkBadge(place.name, String(place.placeType || ''), kind)
+    }
+    const mapped = PLACE_LISTING_GROUP_BADGES.get(listingGroup)
+    if (mapped) return mapped
+  }
+
+  // Legacy payloads without catalogue classification: keep a grounded badge
+  // from the name/category instead of falling back to generic "Attraction".
+  if (kind !== 'attraction') return PLACE_KIND_BADGES[kind] ?? null
+  return placeNameFeatureBadge(place.name) ?? placeCategoryBadge(place.category)
 }
 
 export interface PlaceBadgeInput {
@@ -241,24 +384,19 @@ export interface PlaceBadgeInput {
 export function derivePlaceBadges(input: PlaceBadgeInput): ExploreBadge[] {
   const badges: ExploreBadge[] = []
 
-  // Type is a first-class badge: every attraction gets "Attraction" regardless
-  // of how many category/tag pills also apply. Non-attractions carry their own
-  // kind (City, Town, Shopping, Transport, Nightlife) or none.
-  const rawKind = input.placeKind ?? input.placeType
-  if (rawKind) {
-    const kindBadge = placeKindBadge(
-      placeKindOf({
-        placeKind: input.placeKind,
-        type: input.placeType,
-        category: input.category,
-        name: input.name,
-        listingGroup: input.listingGroup,
-        primaryCategory: input.primaryCategory,
-        placeType: input.cataloguePlaceType,
-      }),
-    )
-    if (kindBadge) push(badges, kindBadge)
-  }
+  // Type is a first-class badge: every place gets its one specific catalogue
+  // badge (never generic "Attraction") regardless of how many supporting
+  // category/tag pills also apply.
+  const typeBadge = placeTypeBadge({
+    name: input.name,
+    type: input.placeType,
+    category: input.category,
+    placeKind: input.placeKind,
+    listingGroup: input.listingGroup,
+    primaryCategory: input.primaryCategory,
+    placeType: input.cataloguePlaceType,
+  })
+  if (typeBadge) push(badges, typeBadge)
 
   const category = placeCategoryBadge(input.category)
   if (category) push(badges, category)
@@ -325,6 +463,95 @@ function displayedScore(venue: RestaurantVenue): number | null {
   if (venue.external?.rating != null && venue.external.rating > 0) return venue.external.rating
   if (venue.rating != null && venue.rating > 0 && venue.reviewCount > 0) return venue.rating
   return null
+}
+
+export interface RestaurantTypeInput {
+  name?: string | null
+  listingGroup?: string | null
+  primaryCategory?: string | null
+  venueType?: string | null
+  cuisines?: string[] | null
+}
+
+/**
+ * One specific type badge per restaurant from the official 940-row catalogue
+ * classification (Primary Category, then Listing Group, then first cuisine).
+ * Falls back to a neutral Restaurant badge only for legacy/unclassified rows.
+ */
+const RESTAURANT_PRIMARY_CATEGORY_BADGES = new Map<string, ExploreBadge>(
+  (
+    [
+      ['Bars, Pubs & Lounges', { label: 'Bar & lounge', tone: 'trending', icon: Martini }],
+      ['Multi-Cuisine Restaurants', { label: 'Multi-cuisine', tone: 'place', icon: UtensilsCrossed }],
+      ['Cafés & Coffee Shops', { label: 'Café & coffee', tone: 'featured', icon: Coffee }],
+      ['African Cuisine', { label: 'African', tone: 'history', icon: UtensilsCrossed }],
+      ['General Restaurants & Eateries', { label: 'Eatery', tone: 'place', icon: UtensilsCrossed }],
+      ['International & Fusion', { label: 'International', tone: 'scenic', icon: UtensilsCrossed }],
+      ['Ghanaian & Local Food', { label: 'Ghanaian', tone: 'history', icon: Flame }],
+      ['Fast Food & Quick Bites', { label: 'Fast food', tone: 'trending', icon: Sandwich }],
+      ['Italian & Pizza', { label: 'Italian & pizza', tone: 'scenic', icon: Pizza }],
+      ['Hotel & Resort Dining', { label: 'Hotel dining', tone: 'featured', icon: Hotel }],
+      ['Grills, Barbecue & Steakhouses', { label: 'Grills & BBQ', tone: 'trending', icon: Flame }],
+      ['Chinese Food', { label: 'Chinese', tone: 'history', icon: Soup }],
+      ['Desserts & Ice Cream', { label: 'Desserts', tone: 'featured', icon: IceCreamBowl }],
+      ['Indian & South Asian Food', { label: 'Indian & South Asian', tone: 'history', icon: UtensilsCrossed }],
+      ['Bakeries & Pastries', { label: 'Bakery & pastries', tone: 'featured', icon: Croissant }],
+      ['Beach & Waterfront Dining', { label: 'Beach & waterfront', tone: 'water', icon: Waves }],
+      ['European & Mediterranean Food', { label: 'European & Med', tone: 'scenic', icon: Wine }],
+      ['Seafood Restaurants', { label: 'Seafood', tone: 'water', icon: Fish }],
+      ['Caribbean Food', { label: 'Caribbean', tone: 'water', icon: UtensilsCrossed }],
+      ['West African Food', { label: 'West African', tone: 'history', icon: UtensilsCrossed }],
+      ['Healthy & Plant-Based Food', { label: 'Healthy & plant-based', tone: 'nature', icon: Leaf }],
+      ['Middle Eastern Food', { label: 'Middle Eastern', tone: 'history', icon: UtensilsCrossed }],
+      ['American & North American Food', { label: 'American', tone: 'place', icon: UtensilsCrossed }],
+      ['Asian & Pan-Asian Food', { label: 'Asian & Pan-Asian', tone: 'history', icon: UtensilsCrossed }],
+      ['Japanese & Sushi', { label: 'Japanese & sushi', tone: 'history', icon: UtensilsCrossed }],
+      ['Delivery & Takeaway Kitchens', { label: 'Takeaway', tone: 'place', icon: Sandwich }],
+      ['East African Food', { label: 'East African', tone: 'history', icon: UtensilsCrossed }],
+      ['Latin American & Mexican Food', { label: 'Latin & Mexican', tone: 'trending', icon: Flame }],
+      ['Fine Dining', { label: 'Fine dining', tone: 'featured', icon: Wine }],
+    ] as const
+  ).map(([key, badge]) => [key.toLowerCase(), badge]),
+)
+
+const RESTAURANT_LISTING_GROUP_BADGES = new Map<string, ExploreBadge>(
+  (
+    [
+      ['Bars & Nightlife', { label: 'Bar & nightlife', tone: 'trending', icon: Martini }],
+      ['Cafés & Coffee', { label: 'Café & coffee', tone: 'featured', icon: Coffee }],
+      ['Bakeries & Desserts', { label: 'Bakery & desserts', tone: 'featured', icon: Croissant }],
+      ['Quick-Service Dining', { label: 'Quick bites', tone: 'trending', icon: Sandwich }],
+      ['Speciality Dining', { label: 'Speciality dining', tone: 'featured', icon: UtensilsCrossed }],
+      ['Hotel & Special Setting Dining', { label: 'Hotel dining', tone: 'featured', icon: Hotel }],
+      ['General Dining', { label: 'Dining', tone: 'place', icon: UtensilsCrossed }],
+    ] as const
+  ).map(([key, badge]) => [key.toLowerCase(), badge]),
+)
+
+export function restaurantTypeBadge(venue: RestaurantTypeInput): ExploreBadge | null {
+  const primary = String(venue.primaryCategory || '').trim().toLowerCase()
+  if (primary) {
+    const mapped = RESTAURANT_PRIMARY_CATEGORY_BADGES.get(primary)
+    if (mapped) return mapped
+  }
+
+  const group = String(venue.listingGroup || '').trim().toLowerCase()
+  if (group) {
+    const mapped = RESTAURANT_LISTING_GROUP_BADGES.get(group)
+    if (mapped) return mapped
+  }
+
+  const firstCuisine = (venue.cuisines || [])
+    .map((cuisine) => titleCase(String(cuisine)))
+    .find(Boolean)
+  if (firstCuisine) {
+    return {
+      label: firstCuisine,
+      tone: cuisineTone(firstCuisine),
+      icon: cuisineIcon(firstCuisine),
+    }
+  }
+  return { label: 'Restaurant', tone: 'place', icon: UtensilsCrossed }
 }
 
 /**
