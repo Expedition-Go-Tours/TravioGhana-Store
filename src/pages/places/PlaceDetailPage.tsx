@@ -20,7 +20,7 @@ import TourImageGallery from '../tour-detail/TourImageGallery'
 import PlaceDetailSkeleton from '../../components/places/PlaceDetailSkeleton'
 import TourCard from '../../components/TourCard'
 import NotFoundPage from '../NotFoundPage'
-import { usePlaceDetail, type PlaceDetail, type PlaceSummary } from '../../hooks/usePlaces'
+import { usePlaceDetail, usePlacesDirectory, type PlaceDetail, type PlaceSummary } from '../../hooks/usePlaces'
 import { usePlaceTours, mapToTourCard } from '../../hooks/useHomepageSections'
 import { useRestaurantVenues } from '../../hooks/useRestaurantVenues'
 import { useAllExpeditionTours, useNearbyTours } from '../../hooks/useExpeditionTours'
@@ -323,7 +323,40 @@ export default function PlaceDetailPage() {
       : { city: place?.town || undefined, limit: 6 },
     { enabled: Boolean(place) },
   )
-  const placeRestaurants = placeRestaurantsQuery.data?.pages?.[0]?.venues ?? []
+  const placeRestaurants = useMemo(
+    () => placeRestaurantsQuery.data?.pages?.[0]?.venues ?? [],
+    [placeRestaurantsQuery.data],
+  )
+  const placeMapPosition =
+    place && place.latitude != null && place.longitude != null
+      ? { lat: place.latitude, lng: place.longitude }
+      : null
+  const mapPlacesQuery = usePlacesDirectory({
+    limit: 100,
+    position: placeMapPosition,
+    enabled: Boolean(place),
+  })
+  const mapNearbyPlaces = useMemo(() => {
+    const rows = (mapPlacesQuery.data?.rows ?? []).filter((row) => row.slug)
+    return rows
+      .slice()
+      .sort((a, b) => (a.distanceKm ?? Infinity) - (b.distanceKm ?? Infinity))
+      .slice(0, 8)
+  }, [mapPlacesQuery.data])
+  const mapNearbyRestaurants = useMemo(
+    () =>
+      placeRestaurants.map((venue) => ({
+        name: venue.name,
+        slug: venue.slug,
+        lat: venue.latitude ?? null,
+        lng: venue.longitude ?? null,
+        type: venue.cuisines?.length ? venue.cuisines.slice(0, 2).join(' · ') : 'Restaurant',
+        city: venue.neighbourhood || venue.city,
+        region: venue.region,
+        image: venue.coverPhoto || venue.photos?.[0] || null,
+      })),
+    [placeRestaurants],
+  )
 
   const cityPlace = place ? isCityPlace(place) : false
 
@@ -888,6 +921,8 @@ export default function PlaceDetailPage() {
                       longitude={place.longitude}
                       railTours={includingTours}
                       nearbyTours={mapNearbyTours}
+                      nearbyPlaces={mapNearbyPlaces}
+                      nearbyRestaurants={mapNearbyRestaurants}
                     />
                   ) : (
                     <div className="place-detail__map-empty">

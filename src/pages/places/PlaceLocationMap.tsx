@@ -29,9 +29,15 @@ const PIN_COLORS = {
   tour: '#2563eb',
 } as const
 
-const ENTITY_LABELS: Record<LocationEntityKind, string> = {
-  place: 'Place',
-  restaurant: 'Restaurant',
+const LEGEND_LABELS: Record<'place' | 'restaurant' | 'tour', string> = {
+  place: 'Nearby places',
+  restaurant: 'Nearby restaurants',
+  tour: 'Nearby tours',
+}
+
+const LEGEND_ORDER: Record<LocationEntityKind, Array<'place' | 'restaurant' | 'tour'>> = {
+  place: ['place', 'tour', 'restaurant'],
+  restaurant: ['restaurant', 'place', 'tour'],
 }
 
 export type LocationEntityKind = 'place' | 'restaurant'
@@ -79,8 +85,10 @@ interface PlaceLocationMapProps {
   railTours: TourCardData[]
   /** Wider nearby tours used to enrich the map without duplicating rail pins. */
   nearbyTours?: TourCardData[]
-  /** Nearby places shown as place-coloured pins (restaurant detail map). */
+  /** Nearby places shown as place-coloured pins. */
   nearbyPlaces?: MapPlace[]
+  /** Nearby restaurants shown as restaurant-coloured pins. */
+  nearbyRestaurants?: MapPlace[]
 }
 
 function finiteCoord(value: number | null | undefined): value is number {
@@ -442,6 +450,47 @@ function createNearbyPlaceMarkerElement(
   return element
 }
 
+function createNearbyRestaurantMarkerElement(
+  restaurant: PlaceMapPlace,
+  onNavigate: (path: string) => void,
+  handlers: MarkerPreviewHandlers,
+): HTMLAnchorElement {
+  const path = `/restaurants/${restaurant.slug}`
+  const element = document.createElement('a')
+  element.className = 'maplibregl-marker pl-map-pin pl-map-pin--nearby-restaurant'
+  element.href = path
+  element.title = [restaurant.name, restaurant.metaLabel].filter(Boolean).join(' — ')
+  element.setAttribute(
+    'aria-label',
+    [restaurant.name, restaurant.metaLabel].filter(Boolean).join(', '),
+  )
+  element.setAttribute('aria-expanded', 'false')
+  bindPreviewEvents(element, handlers)
+  appendStem(element, PIN_COLORS.restaurant)
+  element.addEventListener('click', (event) => {
+    if (
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey ||
+      event.button !== 0
+    ) {
+      return
+    }
+    // Touch devices have no hover: first tap reveals the restaurant preview,
+    // a second tap opens the restaurant detail page.
+    if (isTouchOnly() && element.dataset.previewing !== 'true') {
+      event.preventDefault()
+      event.stopPropagation()
+      element.dataset.previewing = 'true'
+      handlers.onPreview(element)
+      return
+    }
+    handleMapLinkClick(event, path, onNavigate)
+  })
+  return element
+}
+
 function createClusterMarkerElement(
   group: PlaceMapPinGroup,
   handlers: MarkerPreviewHandlers,
@@ -551,6 +600,38 @@ function createPlacePopupItem(
   return link
 }
 
+function createRestaurantPopupItem(
+  restaurant: PlaceMapPlace,
+  onNavigate: (path: string) => void,
+): HTMLAnchorElement {
+  const path = `/restaurants/${restaurant.slug}`
+  const link = document.createElement('a')
+  link.className = 'pl-map-popup__item pl-map-popup__item--restaurant'
+  link.href = path
+  link.append(createThumb(restaurant.image))
+  const copy = document.createElement('span')
+  copy.className = 'pl-map-popup__copy'
+  const title = document.createElement('strong')
+  title.textContent = restaurant.name
+  const meta = document.createElement('span')
+  meta.className = 'pl-map-popup__meta'
+  meta.textContent = restaurant.metaLabel || 'Restaurant'
+  copy.append(title, meta)
+  link.append(copy)
+  link.addEventListener('click', (event) => handleMapLinkClick(event, path, onNavigate))
+  return link
+}
+
+function createRestaurantPreviewContent(
+  restaurant: PlaceMapPlace,
+  onNavigate: (path: string) => void,
+): HTMLElement {
+  const root = document.createElement('div')
+  root.className = 'pl-map-popup pl-map-popup--single'
+  root.append(createRestaurantPopupItem(restaurant, onNavigate))
+  return root
+}
+
 function createPlacePreviewContent(
   place: PlaceMapPlace,
   onNavigate: (path: string) => void,
@@ -601,6 +682,7 @@ export default function PlaceLocationMap({
   railTours,
   nearbyTours = [],
   nearbyPlaces = [],
+  nearbyRestaurants = [],
 }: PlaceLocationMapProps) {
   const navigate = useNavigate()
   const rootRef = useRef<HTMLDivElement | null>(null)
@@ -622,9 +704,16 @@ export default function PlaceLocationMap({
     () => nearbyPlacesForMap(nearbyPlaces),
     [nearbyPlaces],
   )
+  const pinRestaurants = useMemo(
+    () => nearbyPlacesForMap(nearbyRestaurants),
+    [nearbyRestaurants],
+  )
   const pinnedTourCount = pinGroups.reduce((sum, group) => sum + group.tours.length, 0)
-  const pinnedPlaceCount = pinPlaces.length
-  const entityLabel = ENTITY_LABELS[entityKind]
+  const legendCounts = {
+    place: pinPlaces.length + (entityKind === 'place' ? 1 : 0),
+    tour: pinnedTourCount,
+    restaurant: pinRestaurants.length + (entityKind === 'restaurant' ? 1 : 0),
+  }
 
   useEffect(() => {
     const container = containerRef.current
@@ -900,11 +989,38 @@ export default function PlaceLocationMap({
         .addTo(map)
       markers.push(marker)
     }
+
+    for (const restaurant of pinRestaurants) {
+      const sameSpotAsEntity = `${restaurant.lat.toFixed(GROUP_DECIMALS)}|${restaurant.lng.toFixed(GROUP_DECIMALS)}` === placeGroupKey
+      const nearEntity = Math.abs(restaurant.lat - latitude) <= 0.015 && Math.abs(restaurant.lng - longitude) <= 0.015
+      const pinShiftX = sameSpotAsEntity ? -30 : nearEntity ? -22 : 0
+      const previewHandlers: MarkerPreviewHandlers = {
+        onPreview: (markerEl) => openPopup(
+          { lat: restaurant.lat, lng: restaurant.lng },
+          createRestaurantPreviewContent(restaurant, navigate),
+          markerEl,
+          pinShiftX,
+        ),
+        onLeave: scheduleClose,
+      }
+      const element = createNearbyRestaurantMarkerElement(restaurant, navigate, previewHandlers)
+      if (nearEntity) {
+        element.classList.add('pl-map-pin--shift-left')
+        if (sameSpotAsEntity) element.classList.add('pl-map-pin--same-spot-left')
+      }
+      const marker = new maplibregl.Marker({
+        element,
+        anchor: 'bottom',
+      })
+        .setLngLat([restaurant.lng, restaurant.lat])
+        .addTo(map)
+      markers.push(marker)
+    }
     markersRef.current = markers
 
     const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
     const duration = reducedMotion ? 0 : 550
-    if (pinGroups.length === 0 && pinPlaces.length === 0) {
+    if (pinGroups.length === 0 && pinPlaces.length === 0 && pinRestaurants.length === 0) {
       map.jumpTo({ center: [longitude, latitude], zoom: 13 })
     } else {
       let minLat = latitude
@@ -922,6 +1038,12 @@ export default function PlaceLocationMap({
         maxLat = Math.max(maxLat, place.lat)
         minLng = Math.min(minLng, place.lng)
         maxLng = Math.max(maxLng, place.lng)
+      }
+      for (const restaurant of pinRestaurants) {
+        minLat = Math.min(minLat, restaurant.lat)
+        maxLat = Math.max(maxLat, restaurant.lat)
+        minLng = Math.min(minLng, restaurant.lng)
+        maxLng = Math.max(maxLng, restaurant.lng)
       }
       map.fitBounds(
         [[minLng, minLat], [maxLng, maxLat]],
@@ -941,7 +1063,7 @@ export default function PlaceLocationMap({
       for (const marker of markers) marker.remove()
       markersRef.current = []
     }
-  }, [mapState, pinGroups, pinPlaces, latitude, longitude, placeName, entityKind, navigate])
+  }, [mapState, pinGroups, pinPlaces, pinRestaurants, latitude, longitude, placeName, entityKind, navigate])
 
   return (
     <div
@@ -970,19 +1092,15 @@ export default function PlaceLocationMap({
       )}
       {mapState !== 'error' && (
         <div className="pl-map__legend" aria-hidden="true">
-          <span className="pl-map__legend-item">
-            <i className={`pl-map__dot pl-map__dot--${entityKind}`} /> {entityLabel}
-          </span>
-          {pinnedPlaceCount > 0 && (
-            <span className="pl-map__legend-item">
-              <i className="pl-map__dot pl-map__dot--place" /> {pinnedPlaceCount} {pinnedPlaceCount === 1 ? 'place' : 'places'}
-            </span>
-          )}
-          {pinnedTourCount > 0 && (
-            <span className="pl-map__legend-item">
-              <i className="pl-map__dot pl-map__dot--tour" /> {pinnedTourCount} {pinnedTourCount === 1 ? 'tour' : 'tours'}
-            </span>
-          )}
+          {LEGEND_ORDER[entityKind].map((kind) => {
+            const count = legendCounts[kind]
+            if (count <= 0) return null
+            return (
+              <span key={kind} className="pl-map__legend-item">
+                <i className={`pl-map__dot pl-map__dot--${kind}`} /> {LEGEND_LABELS[kind]} ({count})
+              </span>
+            )
+          })}
         </div>
       )}
     </div>
