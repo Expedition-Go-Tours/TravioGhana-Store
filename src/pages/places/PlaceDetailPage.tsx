@@ -734,6 +734,8 @@ export default function PlaceDetailPage() {
                 </section>
               )}
 
+              <PlaceReviewsSection slug={place.slug} />
+
               <section className="place-detail__section" id="place-tours" aria-labelledby="place-tours-title">
                 <div className="place-detail__section-head">
                   <div>
@@ -748,10 +750,6 @@ export default function PlaceDetailPage() {
                 </div>
                 <TourGrid tours={includingTours} />
               </section>
-
-
-
-              <PlaceReviewsSection slug={place.slug} />
 
               <NearbyExploreRail
                 title={`More Places near ${place.name}`}
