@@ -39,6 +39,9 @@ export interface TravelerSelectionOptions {
   initialCounts?: Record<string, number>
   /** Seed headcount for per-group pricing. */
   initialHeadcount?: number
+  /** Unseeded primary-category default (2 outside combo checkout; combo tour
+      cards pass 1 so each tour starts with one adult unless its minimum is higher). */
+  defaultAdultCount?: number
   /** Date-specific party minimum (already resolved server-side as
       max(tour minimum, date override)). Never auto-bumps the party — it only
       raises the stepper floor and the validation bound. */
@@ -46,13 +49,17 @@ export interface TravelerSelectionOptions {
 }
 
 /** Seed the per-category counts: the first adult-like category defaults to at
-    least 2 (or the supplier's minimum party size, whichever is higher), all
-    others 0. */
-export function defaultCountsFor(categories: TravelerPricing[], minTravelers = 2): Record<string, number> {
+    least `adultSeed` (2 by default, or the supplier's minimum party size if
+    higher), all others 0. */
+export function defaultCountsFor(
+  categories: TravelerPricing[],
+  minTravelers = 2,
+  adultSeed = 2,
+): Record<string, number> {
   const counts: Record<string, number> = {}
   const primary = categories.findIndex((g) => /adult/i.test(g.label))
   const adultIdx = primary >= 0 ? primary : 0
-  const seed = Math.max(2, minTravelers)
+  const seed = Math.max(adultSeed, minTravelers)
   categories.forEach((g, i) => {
     counts[categoryKey(g.label)] = i === adultIdx ? seed : 0
   })
@@ -123,15 +130,16 @@ export function useTravelerSelection(tour: TravelerSelectionTour, options?: Trav
   // exact mix; otherwise the widget defaults to 2 adults (or the supplier's
   // minimum party size when that is higher, so the picker never starts below
   // what checkout would reject).
+  const defaultAdultCount = options?.defaultAdultCount ?? 2
   const [categoryCounts, setCategoryCounts] = useState<Record<string, number>>(() => {
     if (isPerGroup) return {}
     if (options?.initialCounts && Object.keys(options.initialCounts).length > 0) {
       return { ...options.initialCounts }
     }
-    return defaultCountsFor(travelerGroups, bookableBounds.min)
+    return defaultCountsFor(travelerGroups, bookableBounds.min, defaultAdultCount)
   })
   const [groupHeadcount, setGroupHeadcount] = useState(
-    options?.initialHeadcount ?? Math.max(2, bookableBounds.min),
+    options?.initialHeadcount ?? Math.max(defaultAdultCount, bookableBounds.min),
   )
 
   // Re-seed when the categories become available (the widget receives pricing
@@ -145,7 +153,7 @@ export function useTravelerSelection(tour: TravelerSelectionTour, options?: Trav
     !!(options?.initialCounts && Object.keys(options.initialCounts).length > 0)
   if (!isPerGroup && !hasProvidedInitialCounts && travelerGroups.length > 0 && prevCategories !== travelerGroups) {
     setPrevCategories(travelerGroups)
-    setCategoryCounts(defaultCountsFor(travelerGroups, bookableBounds.min))
+    setCategoryCounts(defaultCountsFor(travelerGroups, bookableBounds.min, defaultAdultCount))
   }
 
   const totalTravelers = useMemo(() => {

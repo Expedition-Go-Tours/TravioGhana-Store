@@ -64,6 +64,14 @@ import amexLogo from '../../assets/payments/amex-mark.svg'
 import discoverLogo from '../../assets/payments/discover-mark.svg'
 import type { DayAvailability } from '../../lib/tourAvailability'
 import type { TourOption } from '../../lib/tourTypes'
+import {
+  areAllComboGuestsValid,
+  buildComboConfirmItems,
+  buildComboQuoteItems,
+  formatGuestCount,
+  guestCountFromTravelers,
+  type ComboTourGuestSnapshot,
+} from './comboCheckoutGuests'
 import './ComboCheckoutPage.css'
 
 function formatDateLabel(iso: string): string {
@@ -101,6 +109,10 @@ function campaignDateBounds(config: DecemberDealsConfig) {
     minLabel: format(minDate),
     maxLabel: format(maxDate),
   }
+}
+
+function selectableOptions(tour: TourDetailData): TourOption[] {
+  return (Array.isArray(tour.options) ? tour.options : []).filter((option) => !option.isPrivate)
 }
 
 function pickupRequiredForTour(tour: TourDetailData): boolean {
@@ -251,6 +263,165 @@ function ComboDatePicker({
 }
 
 /* ────────────────────────────────────────────────────────────── */
+/* Per-tour card with its own guest selector                       */
+/* ────────────────────────────────────────────────────────────── */
+
+function ComboTourCard({
+  tour,
+  index,
+  isExtra,
+  discountPct,
+  image,
+  date,
+  onDateChange,
+  options,
+  chosenOption,
+  onOptionChange,
+  disabled,
+  bounds,
+  onGuestsChange,
+}: {
+  tour: TourDetailData
+  index: number
+  isExtra: boolean
+  discountPct?: number
+  image: string
+  date?: string
+  onDateChange: (dateISO: string) => void
+  options: TourOption[]
+  chosenOption?: string
+  onOptionChange: (optionId: string) => void
+  disabled: boolean
+  bounds: ReturnType<typeof campaignDateBounds>
+  onGuestsChange: (tourId: string, snapshot: ComboTourGuestSnapshot) => void
+}) {
+  const {
+    travelerOptions,
+    increment,
+    decrement,
+    canIncrementCount,
+    canDecrementCount,
+    travelersPayload,
+    totalTravelers,
+    mixIssues,
+  } = useTravelerSelection(tour, { defaultAdultCount: 1 })
+  const guestsValid = totalTravelers >= 1 && mixIssues.length === 0
+
+  useEffect(() => {
+    onGuestsChange(tour.id, {
+      travelersPayload,
+      totalTravelers,
+      valid: guestsValid,
+    })
+  }, [tour.id, travelersPayload, totalTravelers, guestsValid, onGuestsChange])
+
+  return (
+    <article className="dc-tour-card">
+      <div className="dc-tour-head">
+        <div className="dc-tour-thumb">
+          {image ? (
+            <OptimizedImage
+              src={image}
+              alt=""
+              width={72}
+              height={72}
+              widths={[72, 144]}
+              crop="limit"
+              sizes="72px"
+              loading="lazy"
+            />
+          ) : null}
+        </div>
+        <div className="dc-tour-info">
+          <p className="dc-tour-kicker">
+            {isExtra
+              ? `Fourth tour · ${discountPct}% off`
+              : HERO_TOUR_LABELS[tour.id] || `Hero tour ${index + 1}`}
+          </p>
+          <h3 className="dc-tour-title">{tour.title}</h3>
+          <p className="dc-tour-meta">
+            {[tour.location, tour.duration, tour.category].filter(Boolean).join(' · ')}
+          </p>
+        </div>
+      </div>
+      <div className="dc-tour-fields">
+        <div className="dc-field">
+          <span className="dc-field-label">Date</span>
+          <ComboDatePicker
+            tour={tour}
+            value={date}
+            onChange={onDateChange}
+            disabled={disabled}
+            bounds={bounds}
+          />
+        </div>
+        {options.length > 1 && (
+          <label className="dc-field dc-field-select">
+            <span className="dc-field-label">Option</span>
+            <select
+              value={chosenOption || ''}
+              onChange={(event) => onOptionChange(event.target.value)}
+              disabled={disabled}
+            >
+              {options.map((option) => (
+                <option key={option.id} value={option.id}>{option.title}</option>
+              ))}
+            </select>
+          </label>
+        )}
+      </div>
+      <div className="dc-tour-guests">
+        <div className="dc-tour-guests-head">
+          <span className="dc-field-label">Guests for this tour</span>
+          <span className="dc-tour-guests-total">{formatGuestCount(totalTravelers)}</span>
+        </div>
+        <div className="dc-travelers">
+          {travelerOptions.map((option) => (
+            <div className="dc-traveler-row" key={option.key}>
+              <div className="dc-traveler-copy">
+                <p className="dc-traveler-label">{option.label}</p>
+                <p className="dc-traveler-age">
+                  {[option.age, option.price].filter(Boolean).join(' · ')}
+                </p>
+              </div>
+              <div className="dc-stepper">
+                <button
+                  type="button"
+                  onClick={() => decrement(option.key)}
+                  disabled={!canDecrementCount(option.key) || disabled}
+                  aria-label={`Remove ${option.label} for ${tour.title}`}
+                >
+                  <Minus size={15} />
+                </button>
+                <span aria-live="polite">{option.count}</span>
+                <button
+                  type="button"
+                  onClick={() => increment(option.key)}
+                  disabled={!canIncrementCount(option.key) || disabled}
+                  aria-label={`Add ${option.label} for ${tour.title}`}
+                >
+                  <Plus size={15} />
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+        {mixIssues.length > 0 && (
+          <p className="dc-inline-warning" role="alert">
+            <AlertCircle size={15} aria-hidden="true" /> {mixIssues[0].message}
+          </p>
+        )}
+      </div>
+      {isExtra && discountPct != null && (
+        <p className="dc-tour-note">
+          Your TravioGhana Special discount of {discountPct}% applies to this tour only.
+        </p>
+      )}
+    </article>
+  )
+}
+
+/* ────────────────────────────────────────────────────────────── */
 /* Route entry + state gates                                       */
 /* ────────────────────────────────────────────────────────────── */
 
@@ -366,7 +537,7 @@ function ComboCheckoutBuilder({ config }: { config: DecemberDealsConfig }) {
 }
 
 /* ────────────────────────────────────────────────────────────── */
-/* Checkout form: per-tour dates, shared travelers, pickup, pay   */
+/* Checkout form: per-tour dates + guests, pickup, pay             */
 /* ────────────────────────────────────────────────────────────── */
 
 function ComboCheckoutForm({
@@ -398,19 +569,21 @@ function ComboCheckoutForm({
   const paypalAvailable = Boolean(capabilities.data?.paypal.available)
   const [paymentMethodChoice, setPaymentMethodChoice] = useState<'card' | 'paypal'>('card')
   const paymentMethod = resolveMethod(paymentMethodChoice, paypalAvailable)
-
-  const baseTour = tours[0]
-  const traveler = useTravelerSelection(baseTour)
-  const {
-    travelerOptions,
-    increment,
-    decrement,
-    canIncrementCount,
-    canDecrementCount,
-    travelersPayload,
-    totalTravelers,
-    mixIssues,
-  } = traveler
+  const [travelersByTour, setTravelersByTour] = useState<Record<string, ComboTourGuestSnapshot>>({})
+  const handleTourGuestsChange = useCallback((tourId: string, snapshot: ComboTourGuestSnapshot) => {
+    setTravelersByTour((prev) => {
+      const current = prev[tourId]
+      if (
+        current &&
+        current.totalTravelers === snapshot.totalTravelers &&
+        current.valid === snapshot.valid &&
+        JSON.stringify(current.travelersPayload) === JSON.stringify(snapshot.travelersPayload)
+      ) {
+        return prev
+      }
+      return { ...prev, [tourId]: snapshot }
+    })
+  }, [])
 
   const pickupTours = useMemo(() => tours.filter(pickupRequiredForTour), [tours])
   const pickupSearchOrigin = useMemo(() => pickupSearchOriginFor(pickupTours), [pickupTours])
@@ -431,17 +604,14 @@ function ComboCheckoutForm({
   const pickupDeferred = pickupTours.length > 0 && (pickupChoice === 'later' || !hasConfirmedPickup)
   const pickupReady = pickupTours.length === 0 || !pickupExcluded
 
-  const selectableOptions = (tour: TourDetailData): TourOption[] =>
-    (Array.isArray(tour.options) ? tour.options : []).filter((option) => !option.isPrivate)
-
-  const optionIdFor = (tour: TourDetailData): string | undefined => {
+  const optionIdFor = useCallback((tour: TourDetailData): string | undefined => {
     const options = selectableOptions(tour)
     if (options.length === 0) return undefined
     const stored = optionIds[tour.id]
     if (stored && options.some((option) => option.id === stored)) return stored
     if (tour.defaultOptionId && options.some((option) => option.id === tour.defaultOptionId)) return tour.defaultOptionId
     return options[0]?.id
-  }
+  }, [optionIds])
 
   const allDatesChosen = tours.every((tour) => Boolean(dates[tour.id]))
   const datesWithinCampaign = tours.every((tour) => {
@@ -455,19 +625,11 @@ function ComboCheckoutForm({
   )
   const datesDistinct = duplicateDate == null
   const datesValid = allDatesChosen && datesWithinCampaign && datesDistinct
-  const travelersOk = totalTravelers >= 1 && mixIssues.length === 0
+  const travelersOk = areAllComboGuestsValid(tours, travelersByTour)
 
   const quoteItems = useMemo<ComboCheckoutItemInput[]>(
-    () =>
-      tours.map((tour) => ({
-        tourId: tour.id,
-        travelDate: dates[tour.id] || '',
-        optionId: optionIdFor(tour) || undefined,
-        travelers: travelersPayload,
-      })),
-    // optionIds/travelersPayload changes should rekey the quote
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [tours, dates, optionIds, travelersPayload],
+    () => buildComboQuoteItems(tours, dates, travelersByTour, optionIdFor),
+    [tours, dates, travelersByTour, optionIdFor],
   )
 
   const quoteEnabled = datesValid && travelersOk
@@ -519,20 +681,20 @@ function ComboCheckoutForm({
     if (!canPay || !quoteData || !phoneE164 || confirmCombo.isPending || submitLockRef.current) return
     submitLockRef.current = true
     setSubmitError(null)
-    const travelersWithDetails = {
-      ...travelersPayload,
+    const sharedTravelerFields = {
       phoneNumber: phoneE164,
       ...(!pickupDeferred && pickupAddress.trim() ? { location: pickupAddress.trim() } : {}),
       details: [{ name: fullName.trim(), ageGroup: 'adult' }],
     }
     try {
       const result = await confirmCombo.mutateAsync({
-        items: tours.map((tour) => ({
-          tourId: tour.id,
-          travelDate: dates[tour.id],
-          optionId: optionIdFor(tour),
-          travelers: travelersWithDetails,
-        })),
+        items: buildComboConfirmItems(
+          tours,
+          dates,
+          travelersByTour,
+          optionIdFor,
+          sharedTravelerFields,
+        ),
         ...(pickupPayload ? { pickup: pickupPayload } : {}),
         paymentProvider: paymentMethod === 'paypal' ? 'paypal' : 'stripe',
         leadTraveler: {
@@ -592,7 +754,7 @@ function ComboCheckoutForm({
           <p className="dc-eyebrow">Massive December Deals</p>
           <h1 className="dc-title">Plan your December combo</h1>
           <p className="dc-lead">
-            Pick a date for each tour, confirm your travelers and pickup (now or later), then pay
+            Pick a date and guests for each tour, confirm your pickup (now or later), then pay
             once for the whole combo. Combo savings are applied on top of each tour’s existing
             December Sale price.
           </p>
@@ -600,15 +762,15 @@ function ComboCheckoutForm({
 
         <div className="dc-layout">
           <div className="dc-main">
-            {/* Tours + dates */}
+            {/* Tours + dates + per-tour guests */}
             <section className="dc-block" aria-labelledby="dc-dates-title">
               <h2 className="dc-block-title" id="dc-dates-title">
-                <span>1</span> Pick your dates
+                <span>1</span> Pick dates &amp; guests
               </h2>
               <p className="dc-block-sub">
-                Each experience must be on a different day. Choose a date for every tour in your{' '}
-                {tierName}. Travel dates must fall between {campaignBounds.minLabel} and{' '}
-                {campaignBounds.maxLabel}.
+                Each experience must be on a different day. Choose a date and guest count for every
+                tour in your {tierName}; guests can differ per tour. Travel dates must fall between{' '}
+                {campaignBounds.minLabel} and {campaignBounds.maxLabel}.
               </p>
               {duplicateDate && (
                 <p className="dc-inline-warning" role="alert">
@@ -617,131 +779,40 @@ function ComboCheckoutForm({
               )}
               <div className="dc-tour-list">
                 {tours.map((tour, index) => {
-                  const options = selectableOptions(tour)
                   const isExtra = classification.tier?.key === 'SPECIAL' && tour.id === classification.extraTourId
                   const img = tour.coverPhoto || tour.images?.[0] || ''
-                  const chosenOption = optionIdFor(tour)
                   return (
-                    <article className="dc-tour-card" key={tour.id}>
-                      <div className="dc-tour-head">
-                        <div className="dc-tour-thumb">
-                          {img ? (
-                            <OptimizedImage
-                              src={img}
-                              alt=""
-                              width={72}
-                              height={72}
-                              widths={[72, 144]}
-                              crop="limit"
-                              sizes="72px"
-                              loading="lazy"
-                            />
-                          ) : null}
-                        </div>
-                        <div className="dc-tour-info">
-                          <p className="dc-tour-kicker">
-                            {isExtra
-                              ? `Fourth tour · ${classification.tier?.discountPct}% off`
-                              : HERO_TOUR_LABELS[tour.id] || `Hero tour ${index + 1}`}
-                          </p>
-                          <h3 className="dc-tour-title">{tour.title}</h3>
-                          <p className="dc-tour-meta">
-                            {[tour.location, tour.duration, tour.category].filter(Boolean).join(' · ')}
-                          </p>
-                        </div>
-                      </div>
-                      <div className="dc-tour-fields">
-                        <div className="dc-field">
-                          <span className="dc-field-label">Date</span>
-                          <ComboDatePicker
-                            tour={tour}
-                            value={dates[tour.id]}
-                            onChange={(dateISO) => {
-                              setDates((prev) => ({ ...prev, [tour.id]: dateISO }))
-                              setSubmitError(null)
-                            }}
-                            disabled={confirmCombo.isPending}
-                            bounds={campaignBounds}
-                          />
-                        </div>
-                        {options.length > 1 && (
-                          <label className="dc-field dc-field-select">
-                            <span className="dc-field-label">Option</span>
-                            <select
-                              value={chosenOption || ''}
-                              onChange={(event) => setOptionIds((prev) => ({ ...prev, [tour.id]: event.target.value }))}
-                              disabled={confirmCombo.isPending}
-                            >
-                              {options.map((option) => (
-                                <option key={option.id} value={option.id}>{option.title}</option>
-                              ))}
-                            </select>
-                          </label>
-                        )}
-                      </div>
-                      {classification.tier?.key === 'SPECIAL' && isExtra && (
-                        <p className="dc-tour-note">
-                          Your TravioGhana Special discount of {classification.tier.discountPct}% applies to this tour only.
-                        </p>
-                      )}
-                    </article>
+                    <ComboTourCard
+                      key={tour.id}
+                      tour={tour}
+                      index={index}
+                      isExtra={isExtra}
+                      discountPct={isExtra ? classification.tier?.discountPct : undefined}
+                      image={img}
+                      date={dates[tour.id]}
+                      onDateChange={(dateISO) => {
+                        setDates((prev) => ({ ...prev, [tour.id]: dateISO }))
+                        setSubmitError(null)
+                      }}
+                      options={selectableOptions(tour)}
+                      chosenOption={optionIdFor(tour)}
+                      onOptionChange={(optionId) => {
+                        setOptionIds((prev) => ({ ...prev, [tour.id]: optionId }))
+                      }}
+                      disabled={confirmCombo.isPending}
+                      bounds={campaignBounds}
+                      onGuestsChange={handleTourGuestsChange}
+                    />
                   )
                 })}
               </div>
-            </section>
-
-            {/* Travelers */}
-            <section className="dc-block" aria-labelledby="dc-travelers-title">
-              <h2 className="dc-block-title" id="dc-travelers-title">
-                <span>2</span> Travelers
-              </h2>
-              <p className="dc-block-sub">
-                The same group travels on every tour in the combo. Prices update automatically for
-                your chosen dates and traveler mix.
-              </p>
-              <div className="dc-travelers">
-                {travelerOptions.map((option) => (
-                  <div className="dc-traveler-row" key={option.key}>
-                    <div>
-                      <p className="dc-traveler-label">{option.label}</p>
-                      <p className="dc-traveler-age">
-                        {[option.age, option.price].filter(Boolean).join(' · ')}
-                      </p>
-                    </div>
-                    <div className="dc-stepper">
-                      <button
-                        type="button"
-                        onClick={() => decrement(option.key)}
-                        disabled={!canDecrementCount(option.key) || confirmCombo.isPending}
-                        aria-label={`Remove ${option.label}`}
-                      >
-                        <Minus size={15} />
-                      </button>
-                      <span aria-live="polite">{option.count}</span>
-                      <button
-                        type="button"
-                        onClick={() => increment(option.key)}
-                        disabled={!canIncrementCount(option.key) || confirmCombo.isPending}
-                        aria-label={`Add ${option.label}`}
-                      >
-                        <Plus size={15} />
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-              {mixIssues.length > 0 && (
-                <p className="dc-inline-warning" role="alert">
-                  <AlertCircle size={15} aria-hidden="true" /> {mixIssues[0].message}
-                </p>
-              )}
             </section>
 
             {/* Shared pickup */}
             {pickupTours.length > 0 && (
               <section className="dc-block dc-pickup-block" aria-labelledby="dc-pickup-title">
                 <h2 className="dc-block-title" id="dc-pickup-title">
-                  <span>3</span> Pickup location
+                  <span>2</span> Pickup location
                 </h2>
                 <p className="dc-block-sub">
                   Choose one pickup location for the whole combo now, or choose later and add it
@@ -863,7 +934,7 @@ function ComboCheckoutForm({
             {/* Contact */}
             <section className="dc-block" aria-labelledby="dc-contact-title">
               <h2 className="dc-block-title" id="dc-contact-title">
-                <span>{pickupTours.length > 0 ? '4' : '3'}</span> Lead traveler details
+                <span>{pickupTours.length > 0 ? '3' : '2'}</span> Lead traveler details
               </h2>
               <p className="dc-block-sub">
                 We’ll send all booking confirmations to this contact. Your phone number is shared
@@ -913,7 +984,7 @@ function ComboCheckoutForm({
             {/* Payment method */}
             <section className="dc-block" aria-labelledby="dc-payment-title">
               <h2 className="dc-block-title" id="dc-payment-title">
-                <span>{pickupTours.length > 0 ? '5' : '4'}</span> Payment method
+                <span>{pickupTours.length > 0 ? '4' : '3'}</span> Payment method
               </h2>
               <p className="dc-block-sub">
                 Choose how you’d like to pay for your December combo. Stripe and PayPal are handled
@@ -985,6 +1056,7 @@ function ComboCheckoutForm({
               {tours.map((tour) => {
                 const item = quoteData?.items.find((entry) => entry.tourId === tour.id)
                 const isExtra = classification.tier?.key === 'SPECIAL' && tour.id === classification.extraTourId
+                const guestState = travelersByTour[tour.id]
                 return (
                   <li key={tour.id} className="dc-summary-tour">
                     <span className="dc-summary-tour-name">
@@ -992,7 +1064,10 @@ function ComboCheckoutForm({
                       {isExtra ? <em> · 4th tour</em> : null}
                     </span>
                     <span className="dc-summary-tour-meta">
-                      {dates[tour.id] ? formatDateLabel(dates[tour.id]) : 'Date not chosen'}
+                      {[
+                        dates[tour.id] ? formatDateLabel(dates[tour.id]) : 'Date not chosen',
+                        guestState ? formatGuestCount(guestState.totalTravelers) : '',
+                      ].filter(Boolean).join(' · ')}
                     </span>
                     {item && (
                       <span className="dc-summary-tour-price">
@@ -1021,7 +1096,7 @@ function ComboCheckoutForm({
                 <p className="dc-summary-hint">Choose a different date for each tour to see your live price.</p>
               )}
               {datesValid && !travelersOk && (
-                <p className="dc-summary-hint">Fix the traveler selection to continue.</p>
+                <p className="dc-summary-hint">Fix the guest selection for each tour to continue.</p>
               )}
               {quoteLoading && quoteEnabled && (
                 <p className="dc-summary-hint dc-summary-loading">
@@ -1344,39 +1419,43 @@ function ComboPaymentStep({ groupId }: { groupId: string }) {
             <div className="dc-pay-summary">
               <h2 className="dc-block-title">Order summary</h2>
               <ul className="dc-pay-items">
-                {group.items.map((item) => (
-                  <li key={item.tourId} className="dc-pay-item">
-                    <div className="dc-pay-item-thumb">
-                      {item.coverPhoto ? (
-                        <OptimizedImage
-                          src={item.coverPhoto}
-                          alt=""
-                          width={64}
-                          height={56}
-                          widths={[64, 128]}
-                          crop="limit"
-                          sizes="64px"
-                          loading="lazy"
-                          className="dc-pay-item-img"
-                        />
-                      ) : (
-                        <span className="dc-pay-item-thumb-fallback" aria-hidden="true">
-                          <MapPin size={18} />
+                {group.items.map((item) => {
+                  const guestCount = guestCountFromTravelers(item.travelers)
+                  return (
+                    <li key={item.tourId} className="dc-pay-item">
+                      <div className="dc-pay-item-thumb">
+                        {item.coverPhoto ? (
+                          <OptimizedImage
+                            src={item.coverPhoto}
+                            alt=""
+                            width={64}
+                            height={56}
+                            widths={[64, 128]}
+                            crop="limit"
+                            sizes="64px"
+                            loading="lazy"
+                            className="dc-pay-item-img"
+                          />
+                        ) : (
+                          <span className="dc-pay-item-thumb-fallback" aria-hidden="true">
+                            <MapPin size={18} />
+                          </span>
+                        )}
+                      </div>
+                      <div className="dc-pay-item-main">
+                        <span className="dc-pay-item-title">{item.title}</span>
+                        <span className="dc-pay-item-meta">
+                          {formatDateLabel(String(item.travelDate).slice(0, 10))}
+                          {guestCount > 0 ? ` · ${formatGuestCount(guestCount)}` : ''}
+                          {item.pricing.comboDiscount > 0 ? ` · −${formatUsd(item.pricing.comboDiscount)} combo saving` : ''}
                         </span>
-                      )}
-                    </div>
-                    <div className="dc-pay-item-main">
-                      <span className="dc-pay-item-title">{item.title}</span>
-                      <span className="dc-pay-item-meta">
-                        {formatDateLabel(String(item.travelDate).slice(0, 10))}
-                        {item.pricing.comboDiscount > 0 ? ` · −${formatUsd(item.pricing.comboDiscount)} combo saving` : ''}
+                      </div>
+                      <span className="dc-pay-item-price">
+                        {item.pricing.total != null ? formatUsd(item.pricing.total) : ''}
                       </span>
-                    </div>
-                    <span className="dc-pay-item-price">
-                      {item.pricing.total != null ? formatUsd(item.pricing.total) : ''}
-                    </span>
-                  </li>
-                ))}
+                    </li>
+                  )
+                })}
               </ul>
               <div className="dc-summary-total dc-pay-total">
                 <span>Total due today</span>

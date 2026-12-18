@@ -163,6 +163,36 @@ describe('useTravelerSelection', () => {
     expect(result.current.totalTravelers).toBe(1)
   })
 
+  it('combo seed option defaults a tour to 1 adult while respecting its minimum', () => {
+    const singleAdultTour = { ...perPersonTour, minParticipants: 1 }
+    const { result } = renderHook(() =>
+      useTravelerSelection(singleAdultTour, { defaultAdultCount: 1 }),
+    )
+    expect(result.current.categoryCounts.adult).toBe(1)
+    expect(result.current.totalTravelers).toBe(1)
+    expect(result.current.mixIssues).toEqual([])
+
+    const { result: minThree } = renderHook(() =>
+      useTravelerSelection(perPersonTour, { defaultAdultCount: 1 }),
+    )
+    expect(minThree.current.categoryCounts.adult).toBe(3)
+    expect(minThree.current.totalTravelers).toBe(3)
+
+    const groupTour = {
+      pricingModel: 'perGroup' as const,
+      groupSizePricing: [
+        { from: 1, to: 1, price: 100 },
+        { from: 2, to: 50, price: 250 },
+      ],
+      minParticipants: 1,
+      maxParticipants: 50,
+    }
+    const { result: groupSingle } = renderHook(() =>
+      useTravelerSelection(groupTour, { defaultAdultCount: 1 }),
+    )
+    expect(groupSingle.current.groupHeadcount).toBe(1)
+  })
+
   it('per-group: seeds to the minimum, caps increment at the supplier maximum', () => {
     const { result } = renderHook(() => useTravelerSelection(perGroupTour))
     expect(result.current.bookableBounds).toEqual({ min: 3, max: 10 })
