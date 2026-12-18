@@ -10,7 +10,7 @@ import './Hero.css'
 // One headline for every browse vertical (tours, places, restaurants): the
 // brand sells the whole of Ghana — tours, attractions and tables — not one
 // corner of it. Stays keeps its own copy.
-const TITLE = 'Discover the best things to do in Ghana'
+const TITLE = 'Discover the Best Things to Do in Ghana'
 const SUBTITLE = 'Book tours, explore attractions and find restaurants.'
 const STAYS_TITLE = 'Find Your Perfect Stay in Ghana'
 const STAYS_SUBTITLE = 'Compare hotels, apartments and unique stays from trusted local hosts.'
@@ -41,8 +41,11 @@ export default function Hero() {
         <h1 className="hero-headline">
           {!isStays && title === TITLE ? (
             <>
-              <span className="hero-headline-line">Discover the best things</span>{' '}
-              <span className="hero-headline-line">to do in <em className="hero-headline-emphasis">Ghana<svg className="hero-headline-swoosh" viewBox="0 0 200 14" preserveAspectRatio="none" aria-hidden="true"><path d="M1 12Q83 -8 199 7Q101 4 1 14" fill="#edb635" /></svg></em></span>
+              Discover the Best{' '}
+              <span className="hero-headline-break hero-headline-break--mobile" aria-hidden="true" />
+              <span className="hero-headline-nowrap">Things</span>
+              <span className="hero-headline-break hero-headline-break--desktop" aria-hidden="true" />
+              {' '}to Do in <em className="hero-headline-emphasis">Ghana<svg className="hero-headline-swoosh" viewBox="0 0 200 14" preserveAspectRatio="none" aria-hidden="true"><path d="M1 12Q83 -8 199 7Q101 4 1 14" fill="#edb635" /></svg></em>
             </>
           ) : title}
         </h1>
