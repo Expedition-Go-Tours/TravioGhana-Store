@@ -310,7 +310,11 @@ describe('PlaceDetailPage', () => {
     expect(screen.queryByText('Be the first to put this place on the map')).toBeNull()
     expect(screen.queryByText('A traveller favourite, according to Tripadvisor')).toBeNull()
     // The merged review rail is the single traveller-voice section now.
-    expect(screen.getByTestId('place-reviews')).toBeInTheDocument()
+    const reviews = screen.getByTestId('place-reviews')
+    expect(reviews).toBeInTheDocument()
+    const tours = document.querySelector('#place-tours')
+    expect(tours).not.toBeNull()
+    expect(reviews.compareDocumentPosition(tours!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
   it('renders the interactive location map with rail and nearby tours', () => {
