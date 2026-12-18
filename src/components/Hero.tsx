@@ -50,20 +50,17 @@ export default function Hero() {
           ) : title}
         </h1>
         <p className="hero-tagline">{subtitle}</p>
-        {isStays ? (
-          <div className="hero-search-card">
-            <VerticalSwitch variant="hero" />
-            <div className="hero-search-card__divider" aria-hidden="true" />
+        <div className="hero-search-card">
+          <VerticalSwitch variant="hero" />
+          <div className="hero-search-card__divider" aria-hidden="true" />
+          {isStays ? (
             <StaysSearchBar />
-          </div>
-        ) : (
-          <>
-            <VerticalSwitch variant="hero" />
+          ) : (
             <SearchBar
               variant={isRestaurants ? 'restaurants' : isPlaces ? 'places' : 'tours'}
             />
-          </>
-        )}
+          )}
+        </div>
       </div>
     </section>
   )

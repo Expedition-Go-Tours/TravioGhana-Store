@@ -730,63 +730,27 @@ body.hero--search-sticky .hero-search-card {
   }
 }
 
-
-/* ── Prototype browse hero search pill ───────────────────────────────── */
-.hero--browse .hero-search-wrap {
-  width: 100%;
-  max-width: 760px;
-  margin: 0 auto;
-}
-
+/* ── Browse hero search field — sits inside the shared search card ─────── */
 .hero--browse .hero-search-form {
   position: relative;
   z-index: 105;
   width: 100%;
-  max-width: 760px;
-  margin: 0 auto;
 }
 
 .hero--browse .hero-search-bar {
-  display: flex;
-  align-items: center;
-  width: 100%;
-  min-height: 0;
-  gap: 12px;
-  padding: 8px 10px 8px 24px;
-  border: 1px solid #dbe6de;
-  border-radius: 999px;
+  min-height: 56px;
+  border-radius: 0 0 16px 16px;
   background: #fff;
-  box-shadow: 0 10px 26px rgba(18, 61, 48, 0.07), 0 2px 5px rgba(18, 61, 48, 0.03);
   transition: border-color 0.18s ease;
 }
 
-.hero--browse .hero-search-bar:focus {
-  border-color: #dbe6de;
-}
-
-.hero--browse .hero-search-bar:focus-within {
-  border-color: #16a34a;
-}
-
 .hero--browse .hero-search-input-wrap {
-  display: flex;
-  flex: 1;
-  min-width: 0;
-  align-items: center;
   gap: 12px;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
+  padding: 10px 8px 10px 20px;
 }
 
 .hero--browse .hero-search-icon-slot {
-  display: inline-flex;
-  flex-shrink: 0;
   align-self: center;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
   color: #16a34a;
 }
 
@@ -796,52 +760,28 @@ body.hero--search-sticky .hero-search-card {
   color: inherit;
 }
 
-.hero--browse .hero-search-input-inner {
-  display: flex;
-  min-width: 0;
-  flex: 1;
-  flex-direction: column;
-  justify-content: center;
-  gap: 0;
-}
-
 .hero--browse .hero-search-input {
-  width: 100%;
-  border: 0;
-  outline: none;
-  background: transparent;
-  color: #102a34;
   font-family: Inter, "Helvetica Neue", Arial, sans-serif;
-  font-size: 17px;
-  line-height: 1.4;
-  text-align: left;
+  font-size: 16px;
+  color: #102a34;
 }
 
 .hero--browse .hero-search-input::placeholder {
   color: #69777d;
-  font-weight: 400;
   opacity: 1;
 }
 
 .hero--browse .hero-search-btn-wrap {
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
-  padding: 0;
+  padding: 7px 10px 7px 0;
 }
 
 .hero--browse .hero-search-submit {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
   width: 42px;
   height: 42px;
   padding: 0;
-  border: 0;
   border-radius: 999px;
   background: transparent;
   color: #16a34a;
-  cursor: pointer;
   transition: background-color 0.18s ease, color 0.18s ease;
 }
 
@@ -857,45 +797,71 @@ body.hero--search-sticky .hero-search-card {
 }
 
 .hero--browse .hero-search-submit-icon {
-  flex-shrink: 0;
   width: 22px;
   height: 22px;
   color: currentColor;
 }
 
 .hero--browse .search-dropdown {
-  top: calc(100% + 10px);
+  top: calc(100% + 8px);
   border-radius: 16px;
   box-shadow: 0 12px 32px rgba(18, 61, 48, 0.14);
 }
 
+
+/* Desktop: standalone pill search bar (mobile keeps the in-card field). */
+@media (min-width: 651px) {
+  .hero--browse .hero-search-bar {
+    min-height: 0;
+    gap: 12px;
+    padding: 8px 10px 8px 24px;
+    border: 1px solid #dbe6de;
+    border-radius: 999px;
+    background: #fff;
+    box-shadow: 0 10px 26px rgba(18, 61, 48, 0.07), 0 2px 5px rgba(18, 61, 48, 0.03);
+    transition: border-color 0.18s ease;
+  }
+
+  .hero--browse .hero-search-bar:focus {
+    border-color: #dbe6de;
+  }
+
+  .hero--browse .hero-search-bar:focus-within {
+    border-color: #16a34a;
+  }
+
+  .hero--browse .hero-search-input-wrap {
+    gap: 12px;
+    padding: 0;
+  }
+
+  .hero--browse .hero-search-input {
+    font-size: 17px;
+  }
+
+  .hero--browse .hero-search-btn-wrap {
+    padding: 0;
+  }
+}
+
 @media (max-width: 650px) {
   .hero--browse .hero-search-bar {
-    gap: 4px;
-    padding: 5px 6px 5px 14px;
-    border-radius: 999px;
+    min-height: 48px;
+    padding: 0;
+    border-radius: 0 0 12px 12px;
   }
 
   .hero--browse .hero-search-input-wrap {
     gap: 8px;
-    padding: 0;
+    padding: 9px 4px 9px 14px;
     border: 0;
     border-radius: 0;
     background: transparent;
   }
 
-  .hero--browse .hero-search-icon-slot {
-    align-self: center;
-    padding-right: 0;
-  }
-
   .hero--browse .hero-search-icon {
     width: 19px;
     height: 19px;
-  }
-
-  .hero--browse .hero-search-input-inner {
-    gap: 0;
   }
 
   .hero--browse .hero-search-input {
@@ -904,16 +870,11 @@ body.hero--search-sticky .hero-search-card {
 
   .hero--browse .hero-search-btn-wrap {
     position: static;
-    top: auto;
-    right: auto;
-    bottom: auto;
-    width: auto;
-    padding: 0;
+    padding: 6px 8px 6px 0;
     transform: none;
   }
 
   .hero--browse .hero-search-submit {
-    display: inline-flex;
     width: 36px;
     height: 36px;
     padding: 0;
