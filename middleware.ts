@@ -804,12 +804,16 @@ export default async function middleware(request: Request) {
   // backend treats /tours/ and /about-us/ as unknown routes and returns 404,
   // while our sitemap and app use the bare path. Consolidate both visitors
   // and crawlers before selecting either the prerender or SPA handler.
-  const barePath = pathname.replace(/\/+$/, '') || '/'
-  const isPublicPage = PRERENDER_ROUTES.has(barePath)
-    || barePath === '/tours'
-    || /^\/tour\/[^/]+(?:\/[^/]+)?$/.test(barePath)
-  if (isReadMethod(request.method) && pathname !== barePath && isPublicPage) {
-    url.pathname = barePath
+  // Repeated slashes and casing variants of /december-deals are normalized too
+  // so a shared combo link never falls through to a 404.
+  const collapsedPath = pathname.replace(/\/+/g, '/')
+  const barePath = collapsedPath.replace(/\/+$/, '') || '/'
+  const canonicalPath = barePath.toLowerCase() === '/december-deals' ? '/december-deals' : barePath
+  const isPublicPage = PRERENDER_ROUTES.has(canonicalPath)
+    || canonicalPath === '/tours'
+    || /^\/tour\/[^/]+(?:\/[^/]+)?$/.test(canonicalPath)
+  if (isReadMethod(request.method) && pathname !== canonicalPath && isPublicPage) {
+    url.pathname = canonicalPath
     return new Response(null, {
       status: 308,
       headers: { Location: url.toString() },

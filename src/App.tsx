@@ -46,6 +46,7 @@ import { useHomepage, useHomepageByCity } from './hooks/useHomepageSections'
 import GuestClaimPrompt from '@/components/account/GuestClaimPrompt'
 import { enrichToursWithCombinedStats, useExternalReviewStatsData } from './hooks/useExternalReviews'
 import { resolveStoryRedirect } from './lib/storyRedirects'
+import { resolveComboRecovery } from './lib/comboLinkRecovery'
 
 // Route-level code splitting
 const AuthForm = lazy(() => import('./pages/AuthForm'))
@@ -108,6 +109,17 @@ const BlogArticlePage = lazy(() => import('./pages/BlogArticlePage'))
 const PressPage = lazy(() => import('./pages/PressPage'))
 const PartnerResourcesPage = lazy(() => import('./pages/PartnerResourcesPage'))
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'))
+
+/**
+ * Catch-all route gate: recover malformed shared combo links (or trailing/
+ * repeated-slash variants of /december-deals) before rendering the 404 page.
+ */
+function StorefrontFallbackRoute() {
+  const location = useLocation()
+  const recovery = resolveComboRecovery(location.pathname, location.search, location.hash)
+  if (recovery) return <Navigate to={recovery} replace />
+  return <NotFoundPage />
+}
 
 // Below-fold homepage sections (lazy loaded, mounted on scroll)
 const TopRatedSection = lazy(() => import('./components/TopRatedSection'))
@@ -574,8 +586,8 @@ function AppContent() {
               the real auth route instead. */}
           <Route path="/signin" element={<Navigate to="/login" replace />} />
           <Route path="/signup" element={<Navigate to="/login?mode=signup" replace />} />
-          {/* Anything else: a real 404 instead of a silent homepage render. */}
-          <Route path="*" element={<NotFoundPage />} />
+          {/* Anything else: recover malformed combo links, then a real 404. */}
+          <Route path="*" element={<StorefrontFallbackRoute />} />
         </Routes>
         </Suspense>
         </RouteErrorBoundary>

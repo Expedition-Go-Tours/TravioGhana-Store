@@ -92,3 +92,17 @@ describe('CSP lets the service worker fetch what it caches', () => {
     expect(directive('worker-src')).toContain("'self'")
   })
 })
+
+describe('service worker navigations stay fresh', () => {
+  const config = read('vite.config.ts')
+
+  it('does not pin every navigation to a precached stale app shell', () => {
+    expect(config).not.toMatch(/navigateFallback:\s*['"]\/index\.html['"]/)
+  })
+
+  it('uses a network-first navigation route with an offline cache fallback', () => {
+    expect(config).toMatch(/request\.mode === ['"]navigate['"]/)
+    expect(config).toMatch(/handler:\s*['"]NetworkFirst['"]/)
+    expect(config).toMatch(/cacheName:\s*['"]pages['"]/)
+  })
+})

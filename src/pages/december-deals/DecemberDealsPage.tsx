@@ -38,6 +38,7 @@ import {
   computeComboDiscountPreview,
   dealPriceSummary,
   dealRewardPriceSummary,
+  buildComboShareUrl,
   encodeComboSelection,
   formatUsd,
   isCampaignLive,
@@ -581,9 +582,7 @@ export default function DecemberDealsPage() {
 
   const handleShareCombo = async () => {
     if (!canShareCombo || typeof window === 'undefined') return
-    const origin = window.location.origin === 'null' ? SITE_URL : window.location.origin
-    const url = new URL('/december-deals', origin)
-    url.searchParams.set('combo', encodeComboSelection(checkoutIds, config))
+    const shareUrl = buildComboShareUrl(checkoutIds, config, SITE_URL)
     const tierName = classification.tier?.name || 'December combo'
     const tourNames = selectedEntries.map((entry) =>
       entry.isExtra ? entry.title : (HERO_TOUR_LABELS[entry.tourId] || entry.title),
@@ -596,7 +595,7 @@ export default function DecemberDealsPage() {
     try {
       if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
         try {
-          await navigator.share({ title, text, url: url.toString() })
+          await navigator.share({ title, text, url: shareUrl })
           return
         } catch (error) {
           if ((error as { name?: string } | null)?.name === 'AbortError') return
@@ -606,7 +605,7 @@ export default function DecemberDealsPage() {
       if (typeof navigator === 'undefined' || !navigator.clipboard?.writeText) {
         throw new Error('Clipboard unavailable')
       }
-      await navigator.clipboard.writeText(url.toString())
+      await navigator.clipboard.writeText(shareUrl)
       setShareState('copied')
       toast.success('Combo link copied. Share it with your travel crew')
       if (shareResetTimer.current != null) window.clearTimeout(shareResetTimer.current)

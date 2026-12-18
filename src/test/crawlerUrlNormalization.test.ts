@@ -40,6 +40,23 @@ describe('public URL normalization', () => {
     expect(target.searchParams.get('host')).toBe('www.travioghana.com')
   })
 
+  it('normalizes December combo link variants while preserving the combo query', async () => {
+    for (const path of [
+      '/december-deals/?combo=tour-a,tour-b',
+      '/December-Deals?combo=tour-a,tour-b',
+      '//december-deals//?combo=tour-a%2Ctour-b',
+    ]) {
+      const request = new Request(`${origin}${path}`, {
+        headers: { 'user-agent': 'Mozilla/5.0' },
+      })
+      const result = await middleware(request)
+      expect(result?.status).toBe(308)
+      const location = new URL(result!.headers.get('Location')!)
+      expect(location.pathname).toBe('/december-deals')
+      expect(location.searchParams.get('combo')).toBe('tour-a,tour-b')
+    }
+  })
+
   it('does not redirect private routes, assets, unknown pages or POST requests', async () => {
     for (const path of ['/dashboard/', '/booking/', '/api/', '/unknown/', '/assets/icon.svg']) {
       expect((await middleware(new Request(`${origin}${path}`)))?.status).not.toBe(308)

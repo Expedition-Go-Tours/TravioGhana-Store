@@ -3,6 +3,7 @@ import {
   CAMPAIGN_END,
   COMBO_DUPLICATE_DATE_ERROR,
   HERO_TOUR_IDS,
+  buildComboShareUrl,
   canonicalComboTourIds,
   classifyComboSelection,
   computeComboDiscountPreview,
@@ -265,12 +266,37 @@ describe('December Deals combo rules', () => {
     const encoded = encodeComboSelection([OTHER, shaiHills, capeCoast, accraCity])
     expect(parseComboSelection(encoded)?.tourIds).toEqual([capeCoast, accraCity, shaiHills, OTHER])
 
+    // Messaging apps can re-encode commas (%2C -> %252C) or add spaces.
+    const plainCombo = `${capeCoast},${accraCity}`
+    expect(parseComboSelection(encodeURIComponent(plainCombo))?.tourIds).toEqual([capeCoast, accraCity])
+    expect(parseComboSelection(encodeURIComponent(encodeURIComponent(plainCombo)))?.tourIds).toEqual([
+      capeCoast,
+      accraCity,
+    ])
+    expect(parseComboSelection(` ${capeCoast} , ${accraCity} `)?.tourIds).toEqual([capeCoast, accraCity])
+
     expect(parseComboSelection(null)).toBeNull()
     expect(parseComboSelection('')).toBeNull()
     expect(parseComboSelection(`${capeCoast},${capeCoast}`)).toBeNull()
     expect(parseComboSelection(`${capeCoast},${accraCity},${shaiHills}`)?.classification.tier?.key).toBe('SPECIAL')
     expect(parseComboSelection(`${capeCoast},${accraCity},${OTHER}`)).toBeNull()
     expect(parseComboSelection(`${capeCoast},does-not-exist`)).toBeNull()
+  })
+
+  it('builds canonical public share URLs independent of the current origin', () => {
+    const url = buildComboShareUrl(
+      [OTHER, shaiHills, capeCoast, accraCity],
+      FALLBACK_DECEMBER_CONFIG,
+      'https://www.travioghana.com/',
+    )
+    expect(url.startsWith('https://www.travioghana.com/december-deals?combo=')).toBe(true)
+    expect(new URL(url).pathname).toBe('/december-deals')
+    expect(parseComboSelection(new URL(url).searchParams.get('combo'))?.tourIds).toEqual([
+      capeCoast,
+      accraCity,
+      shaiHills,
+      OTHER,
+    ])
   })
 
   it('normalizes partial backend configs with defaults', () => {

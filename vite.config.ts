@@ -222,11 +222,27 @@ export default defineConfig({
           '**/mapbox-gl/**',
           '**/maplibre-gl-*',
         ],
-        navigateFallback: '/index.html',
+        // No navigateFallback: that served a cached old index.html cache-first
+        // for every navigation, so returning visitors could boot an old app
+        // build without newly added routes (e.g. shared /december-deals
+        // links) and hit its catch-all 404 page. Navigations are network-first
+        // below with a cached fallback when offline.
         cleanupOutdatedCaches: true,
         clientsClaim: true,
         skipWaiting: true,
         runtimeCaching: [
+          {
+            // Page navigations: always try the live network first so a
+            // shared deep link boots the current app shell, falling back to
+            // the last cached response only when offline.
+            urlPattern: ({ request }: { request: Request }) => request.mode === 'navigate',
+            handler: 'NetworkFirst',
+            options: {
+              cacheName: 'pages',
+              networkTimeoutSeconds: 3,
+              expiration: { maxEntries: 10, maxAgeSeconds: 60 * 60 * 24 * 7 },
+            },
+          },
           {
             // App code. Vite emits content-hashed, immutable `/assets/*`
             // bundles; cache them the first time a page loads them. Route

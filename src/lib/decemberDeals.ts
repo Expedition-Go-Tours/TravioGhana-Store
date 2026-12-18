@@ -244,13 +244,41 @@ export function encodeComboSelection(
   return canonicalComboTourIds(tourIds, config).map(encodeURIComponent).join(',')
 }
 
+/** Canonical public URL for a combo share link. */
+export function buildComboShareUrl(
+  tourIds: string[],
+  config: Pick<DecemberDealsConfig, 'heroTourIds'> = FALLBACK_DECEMBER_CONFIG,
+  origin = 'https://www.travioghana.com',
+): string {
+  const base = (origin || 'https://www.travioghana.com').replace(/\/+$/, '')
+  const url = new URL('/december-deals', base)
+  url.searchParams.set('combo', encodeComboSelection(tourIds, config))
+  return url.toString()
+}
+
+/** Decode up to two URL-encoding layers so double-encoded links (%252C) still parse. */
+function decodeComboParam(raw: string): string {
+  let value = raw
+  for (let i = 0; i < 2; i += 1) {
+    if (!/%[0-9a-f]{2}/i.test(value)) break
+    try {
+      const next = decodeURIComponent(value)
+      if (next === value) break
+      value = next
+    } catch {
+      break
+    }
+  }
+  return value
+}
+
 /** Parse and validate the `combo` query parameter from a shared builder link. */
 export function parseComboSelection(
   raw: string | null | undefined,
   config: Pick<DecemberDealsConfig, 'heroTourIds' | 'tiers'> = FALLBACK_DECEMBER_CONFIG,
 ): ParsedComboSelection | null {
   if (!raw) return null
-  const ids = raw
+  const ids = decodeComboParam(raw)
     .split(',')
     .map((id) => id.trim())
     .filter(Boolean)

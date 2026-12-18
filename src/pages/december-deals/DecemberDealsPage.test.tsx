@@ -416,7 +416,7 @@ describe('DecemberDealsPage shareable combo links', () => {
 
     await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1))
     const sharedUrl = new URL(writeText.mock.calls[0][0] as string)
-    expect(sharedUrl.origin).toBe(window.location.origin)
+    expect(sharedUrl.origin).toBe('https://www.travioghana.com')
     expect(sharedUrl.pathname).toBe('/december-deals')
     expect(sharedUrl.searchParams.get('combo')).toBe(`${capeCoast},${accraCity}`)
     expect(mocks.toastSuccess).toHaveBeenCalledWith(expect.stringMatching(/link copied/i))
