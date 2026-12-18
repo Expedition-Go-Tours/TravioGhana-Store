@@ -86,7 +86,7 @@
   scroll-snap-type: x mandatory;
   scrollbar-width: none;
   -ms-overflow-style: none;
-  padding-bottom: 8px;
+  padding: 12px 0 16px;
 }
 
 .related-tours-container::-webkit-scrollbar {

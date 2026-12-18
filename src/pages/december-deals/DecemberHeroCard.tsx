@@ -5,7 +5,7 @@ import FormattedPrice from '../../components/FormattedPrice'
 import { toWishlistItem, useWishlist, type WishlistSource } from '../../context/WishlistContext'
 import { useCombinedTourStats } from '../../hooks/useExternalReviews'
 import type { TourCardData } from '../../hooks/useExpeditionTours'
-import { dealPriceSummary } from '../../lib/decemberDeals'
+import { dealPriceSummary, heroTourPulseDelay, isHeroTourId, isHolidayDecorLive } from '../../lib/decemberDeals'
 import { tourPath } from '../../lib/tourPath'
 import i18n from '../../i18n/config'
 import './DecemberHeroCard.css'
@@ -54,6 +54,9 @@ export default function DecemberHeroCard({ tour, label, index, priority = false 
 
   const slug = tour.slug
   const url = tourPath(tour.id, slug)
+  const heroPulseDelay = isHeroTourId(tour.id) && isHolidayDecorLive()
+    ? heroTourPulseDelay(tour.id)
+    : null
 
   const handleWishlist = (event: React.MouseEvent) => {
     event.preventDefault()
@@ -83,7 +86,8 @@ export default function DecemberHeroCard({ tour, label, index, priority = false 
 
   return (
     <article
-      className="dh-card"
+      className={`dh-card${heroPulseDelay ? ' hero-tour-pulse-card' : ''}`}
+      style={heroPulseDelay ? ({ '--hero-pulse-delay': heroPulseDelay } as React.CSSProperties) : undefined}
       role="link"
       tabIndex={0}
       aria-label={`${tour.title} — ${label}`}

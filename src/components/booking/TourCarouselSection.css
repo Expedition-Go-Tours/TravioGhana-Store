@@ -59,7 +59,7 @@
   scroll-snap-type: x mandatory;
   -webkit-overflow-scrolling: touch;
   align-items: stretch;
-  padding: 4px 0 10px;
+  padding: 12px 0 16px;
 }
 
 .carousel-track::-webkit-scrollbar {

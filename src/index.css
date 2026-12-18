@@ -432,24 +432,24 @@ input[type="radio"].pickup-radio:checked:focus {
   box-shadow: inset 0 0 0 3px #179237, 0 0 0 3px rgba(23, 146, 55, 0.2);
 }
 
-/* Homepage hero-tour cards: the four December hero tours get a golden
-   breathing halo and a rotating gold rim wherever their actual tour cards
-   appear on `/`. Scoped to the homepage so the same cards stay quiet in
-   catalogue/search/wishlist lists. */
+/* Hero-tour cards: the four December hero tours get a golden breathing halo
+   and a rotating gold rim wherever their actual tour cards appear across the
+   storefront (homepage, related/supplier rails, catalogues, search, wishlist,
+   recommendations and the December Deals grid). */
 @property --hero-card-pulse-angle {
   syntax: '<angle>';
   inherits: false;
   initial-value: 0deg;
 }
 
-.page-home .hero-tour-pulse-card {
+.hero-tour-pulse-card {
   position: relative;
   border-color: rgba(240, 184, 31, 0.65);
   animation: hero-tour-card-halo 3.4s ease-in-out infinite;
   animation-delay: var(--hero-pulse-delay, 0s);
 }
 
-.page-home .hero-tour-pulse-card::after {
+.hero-tour-pulse-card::after {
   content: '';
   position: absolute;
   inset: 0;
@@ -495,7 +495,7 @@ input[type="radio"].pickup-radio:checked:focus {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .page-home .hero-tour-pulse-card {
+  .hero-tour-pulse-card {
     animation: none;
     box-shadow:
       0 2px 8px rgba(0, 0, 0, 0.04),
@@ -503,7 +503,7 @@ input[type="radio"].pickup-radio:checked:focus {
       0 0 12px rgba(240, 184, 31, 0.16);
   }
 
-  .page-home .hero-tour-pulse-card::after {
+  .hero-tour-pulse-card::after {
     animation: none;
     background: linear-gradient(135deg, #f0b81f, #ffe89a, #d99a00);
   }

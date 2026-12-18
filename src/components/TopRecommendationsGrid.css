@@ -178,7 +178,7 @@
     align-items: stretch;
     scrollbar-width: none;
     -ms-overflow-style: none;
-    padding: 4px 0 8px;
+    padding: 12px 0 16px;
   }
 
   .top-recs-grid::-webkit-scrollbar {

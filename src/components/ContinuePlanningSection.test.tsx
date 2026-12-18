@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 import type { ContinuePlanningItem } from '../context/ContinuePlanningContext'
+import { HERO_TOUR_IDS } from '../lib/decemberDeals'
 
 /**
  * Continue Planning navigation regression tests.
@@ -147,5 +148,19 @@ describe('ContinuePlanningSection — card navigation', () => {
     fireEvent.click(document.querySelector('.cp-card')!)
 
     expect(openSpy).toHaveBeenCalledWith('/tour/alpha-tour', '_blank', 'noopener')
+  })
+
+  it('marks hero tour cards with the golden pulse in Continue Planning', () => {
+    const nowSpy = vi.spyOn(Date, 'now').mockReturnValue(new Date('2026-12-16T12:00:00.000Z').getTime())
+    try {
+      mocks.items = [item({ id: HERO_TOUR_IDS[0], tourId: HERO_TOUR_IDS[0], slug: 'hero-tour' })]
+
+      render(<ContinuePlanningSection />)
+      const card = document.querySelector('.cp-card') as HTMLElement
+      expect(card).toHaveClass('hero-tour-pulse-card')
+      expect(card.style.getPropertyValue('--hero-pulse-delay')).toBe('0s')
+    } finally {
+      nowSpy.mockRestore()
+    }
   })
 })

@@ -710,6 +710,12 @@
   display: none;
 }
 
+/* Room for the hero-tour golden halo inside the clipped carousel */
+.supplier-rail {
+  padding-top: 12px;
+  padding-bottom: 16px;
+}
+
 .supplier-card-wrap,
 .supplier-review-card-wrap {
   width: 295px;

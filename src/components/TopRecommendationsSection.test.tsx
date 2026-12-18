@@ -173,4 +173,26 @@ describe('TopRecommendationsGrid — cards layout', () => {
     expect(screen.queryByRole('button', { name: 'See less' })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'See more' })).toBeInTheDocument()
   })
+
+  it('marks hero tours in the grid cards view with the golden pulse', () => {
+    const nowSpy = vi.spyOn(Date, 'now').mockReturnValue(new Date('2026-12-16T12:00:00.000Z').getTime())
+    try {
+      const { container } = render(
+        <TopRecommendationsGrid
+          layout="cards"
+          items={[
+            { id: HERO_TOUR_IDS[0], title: 'Hero Tour', slug: 'hero', image: 'https://img/hero.jpg' },
+            { id: 'other-tour', title: 'Other Tour', slug: 'other', image: 'https://img/other.jpg' },
+          ]}
+          descriptions={new Map()}
+        />,
+      )
+      const cards = Array.from(container.querySelectorAll<HTMLElement>('.top-rec-item'))
+      expect(cards[0]).toHaveClass('hero-tour-pulse-card')
+      expect(cards[0].style.getPropertyValue('--hero-pulse-delay')).toBe('0s')
+      expect(cards[1]).not.toHaveClass('hero-tour-pulse-card')
+    } finally {
+      nowSpy.mockRestore()
+    }
+  })
 })

@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { render, screen, fireEvent, cleanup } from '@testing-library/react'
 import type { TourCardData, SpecialOfferData } from '../../hooks/useExpeditionTours'
+import { HERO_TOUR_IDS } from '../../lib/decemberDeals'
 
 const mocks = vi.hoisted(() => ({
   addToWishlist: vi.fn(),
@@ -106,6 +107,27 @@ afterEach(() => {
 })
 
 describe('DecemberHeroCard', () => {
+  it('adds the golden pulse to hero tour cards during the campaign', () => {
+    const nowSpy = vi.spyOn(Date, 'now').mockReturnValue(new Date('2026-12-16T12:00:00.000Z').getTime())
+    try {
+      const { container } = render(
+        <DecemberHeroCard
+          tour={makeTour({ id: HERO_TOUR_IDS[1] })}
+          label="Accra City Tour"
+          index={1}
+        />,
+      )
+      const card = container.querySelector('.dh-card') as HTMLElement
+      expect(card).toHaveClass('hero-tour-pulse-card')
+      expect(card.style.getPropertyValue('--hero-pulse-delay')).toBe('0.45s')
+
+      const nonHero = render(<DecemberHeroCard tour={makeTour()} label="Other" index={0} />)
+      expect(nonHero.container.querySelector('.dh-card')).not.toHaveClass('hero-tour-pulse-card')
+    } finally {
+      nowSpy.mockRestore()
+    }
+  })
+
   it('renders the editorial label, sale price, strike-through and computed discount', () => {
     render(<DecemberHeroCard tour={makeTour()} label="Cape Coast & Kakum" index={0} />)
 
