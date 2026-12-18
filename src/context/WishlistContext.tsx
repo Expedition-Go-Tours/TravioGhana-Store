@@ -336,6 +336,7 @@ function mapBackendPlaceToItem(p: any): PlaceWishlistItem {
     name: p.name,
     slug: p.slug,
     type: p.placeType === 'Major City' ? 'city' : p.placeType === 'Town' ? 'town' : 'attraction',
+    placeKind: p.placeKind ?? null,
     city: p.category === 'City / Town' ? p.name : p.town,
     region: p.region ?? null,
     lat: p.latitude ?? null,

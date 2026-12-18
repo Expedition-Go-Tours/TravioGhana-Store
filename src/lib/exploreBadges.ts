@@ -8,20 +8,23 @@ import {
   Crown,
   Flame,
   Flower2,
+  House,
   Landmark,
   Leaf,
   MapPin,
   Mountain,
+  Plane,
   Sparkles,
   Star,
   Store,
+  Ticket,
   Trees,
   TrendingUp,
   UtensilsCrossed,
   Waves,
   type LucideIcon,
 } from 'lucide-react'
-import type { PlaceTag } from '../hooks/usePlaces'
+import type { PlaceKind, PlaceTag } from '../hooks/usePlaces'
 import type { RestaurantVenue } from '../hooks/useRestaurantVenues'
 
 export type ExploreBadgeTone =
@@ -119,10 +122,73 @@ function placeNameFeatureBadge(name: string): ExploreBadge | null {
   return null
 }
 
+const PLACE_KIND_BADGES: Record<PlaceKind, ExploreBadge | null> = {
+  attraction: { label: 'Attraction', tone: 'place', icon: Ticket },
+  city: { label: 'City', tone: 'place', icon: Building2 },
+  town: { label: 'Town', tone: 'place', icon: House },
+  nightlife: { label: 'Nightlife', tone: 'trending', icon: Sparkles },
+  transport: { label: 'Transport', tone: 'place', icon: Plane },
+  shopping: { label: 'Shopping', tone: 'place', icon: Store },
+  other: null,
+}
+
+const KNOWN_PLACE_KINDS = new Set<PlaceKind>([
+  'attraction',
+  'city',
+  'town',
+  'nightlife',
+  'transport',
+  'shopping',
+  'other',
+])
+
+/**
+ * Normalise a place's semantic kind. Prefers the API's `placeKind`, then
+ * mirrors the backend's curated rules as a fallback for pre-existing history
+ * entries and older API payloads that only carry `type`/`placeType`.
+ */
+export function placeKindOf(place: {
+  placeKind?: string | null
+  type?: string | null
+  category?: string | null
+  name?: string | null
+}): PlaceKind {
+  const explicit = String(place.placeKind || '').trim().toLowerCase()
+  if (KNOWN_PLACE_KINDS.has(explicit as PlaceKind)) return explicit as PlaceKind
+
+  const type = String(place.type || '').trim().toLowerCase()
+  if (type === 'city' || type === 'major city') return 'city'
+  if (type === 'town') return 'town'
+
+  const category = String(place.category || '').trim()
+  const name = String(place.name || '').trim()
+  if (/^city\s*\/\s*town$/i.test(category)) {
+    return /major city|regional capital/i.test(type) ? 'city' : 'town'
+  }
+  if (/^(?:bar\s*&\s*grill|bars?\s*&\s*clubs?|night\s*club|nightlife)$/i.test(category)) {
+    return 'nightlife'
+  }
+  if (/\bairport\b/i.test(name)) return 'transport'
+  if (
+    !/^(?:game it up|silverbird cinemas)\b/i.test(name) &&
+    (/\b(?:mall|hypermarket|retail cent(?:re|er)|shopping cent(?:re|er)|supermarket)\b/i.test(name) ||
+      /^the shop\b/i.test(name))
+  ) {
+    return 'shopping'
+  }
+  return 'attraction'
+}
+
+/** The single type badge for a semantic place kind. */
+export function placeKindBadge(kind: PlaceKind): ExploreBadge | null {
+  return PLACE_KIND_BADGES[kind] ?? null
+}
+
 export interface PlaceBadgeInput {
   name: string
   category?: string | null
   placeType?: string | null
+  placeKind?: string | null
   tags?: PlaceTag[]
   tourCount?: number
   region?: string | null
@@ -136,6 +202,22 @@ export interface PlaceBadgeInput {
  */
 export function derivePlaceBadges(input: PlaceBadgeInput): ExploreBadge[] {
   const badges: ExploreBadge[] = []
+
+  // Type is a first-class badge: every attraction gets "Attraction" regardless
+  // of how many category/tag pills also apply. Non-attractions carry their own
+  // kind (City, Town, Shopping, Transport, Nightlife) or none.
+  const rawKind = input.placeKind ?? input.placeType
+  if (rawKind) {
+    const kindBadge = placeKindBadge(
+      placeKindOf({
+        placeKind: input.placeKind,
+        type: input.placeType,
+        category: input.category,
+        name: input.name,
+      }),
+    )
+    if (kindBadge) push(badges, kindBadge)
+  }
 
   const category = placeCategoryBadge(input.category)
   if (category) push(badges, category)
@@ -160,9 +242,6 @@ export function derivePlaceBadges(input: PlaceBadgeInput): ExploreBadge[] {
     })
   }
 
-  if (input.placeType) {
-    push(badges, { label: titleCase(input.placeType), tone: 'place', icon: MapPin })
-  }
   if (input.region) {
     push(badges, { label: input.region, tone: 'place', icon: MapPin })
   }

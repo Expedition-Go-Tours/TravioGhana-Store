@@ -3,10 +3,22 @@ import { fetchWithAuth } from '../lib/api'
 
 export type PlaceTag = 'featured' | 'popular' | 'hidden-gem' | 'top-rated' | 'family' | 'scenic'
 
+/** Semantic kind returned by the Places API; drives the type badge on cards. */
+export type PlaceKind =
+  | 'attraction'
+  | 'city'
+  | 'town'
+  | 'nightlife'
+  | 'transport'
+  | 'shopping'
+  | 'other'
+
 export interface PlaceSummary {
   id?: string
   name: string
   type: string
+  /** Curated semantic kind (attraction, city, town, nightlife, transport, shopping). */
+  placeKind?: PlaceKind | null
   city: string | null
   region: string | null
   lat: number | null
@@ -68,6 +80,7 @@ export interface PlaceDetailRecord {
   region: string | null
   category: string | null
   placeType: string | null
+  placeKind?: PlaceKind | null
   about: string | null
   aliases: string | null
   latitude: number | null
@@ -106,6 +119,7 @@ export interface NearbyPlace {
   region: string | null
   category: string | null
   placeType: string | null
+  placeKind?: PlaceKind | null
   heroImage: string | null
   tourCount: number
   avgRating: number | null

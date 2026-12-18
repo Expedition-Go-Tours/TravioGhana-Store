@@ -367,6 +367,14 @@
   margin-top: 8px;
 }
 
+.place-card__facts .xp-card__badge {
+  flex: 0 0 auto;
+}
+
+.place-card__type-row {
+  margin-top: 7px;
+}
+
 .place-card__category {
   display: inline-flex;
   align-items: center;

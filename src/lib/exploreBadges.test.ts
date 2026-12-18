@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { RestaurantVenue } from '../hooks/useRestaurantVenues'
-import { derivePlaceBadges, deriveRestaurantBadges } from './exploreBadges'
+import { derivePlaceBadges, deriveRestaurantBadges, placeKindOf } from './exploreBadges'
 
 function venue(overrides: Partial<RestaurantVenue> = {}): RestaurantVenue {
   return {
@@ -34,18 +34,65 @@ function venue(overrides: Partial<RestaurantVenue> = {}): RestaurantVenue {
 }
 
 describe('derivePlaceBadges', () => {
-  it('combines category, name feature and stored tag into grounded pills', () => {
+  it('always leads attraction badges with Attraction before category/feature pills', () => {
     const labels = derivePlaceBadges({
       name: 'Kakum National Park',
       category: 'Nature & Wildlife',
       placeType: 'Attraction',
+      placeKind: 'attraction',
       tags: ['popular'],
       tourCount: 4,
       region: 'Central',
       score: 4.6,
     }).map((badge) => badge.label)
 
-    expect(labels).toEqual(['Nature', 'National park', 'Trending place'])
+    expect(labels).toEqual(['Attraction', 'Nature', 'National park'])
+  })
+
+  it('keeps Attraction first for iconic attractions with sparse data', () => {
+    const labels = derivePlaceBadges({
+      name: 'Elmina Castle',
+      category: 'Heritage & History',
+      placeKind: 'attraction',
+      tourCount: 4,
+    }).map((badge) => badge.label)
+
+    expect(labels[0]).toBe('Attraction')
+    expect(labels).toContain('History & culture')
+    expect(labels).toContain('Castle')
+  })
+
+  it('uses the semantic kind badge and never labels non-attractions as Attraction', () => {
+    expect(
+      derivePlaceBadges({
+        name: 'Accra Mall',
+        category: 'Family & Recreation',
+        placeKind: 'shopping',
+      }).map((badge) => badge.label),
+    ).toEqual(['Shopping', 'Family', 'Ghana'])
+    expect(
+      derivePlaceBadges({
+        name: 'Accra International Airport',
+        category: 'Family & Recreation',
+        placeKind: 'transport',
+      }).map((badge) => badge.label)[0],
+    ).toBe('Transport')
+    expect(
+      derivePlaceBadges({
+        name: 'Twist Lounge',
+        category: 'Night Club',
+        placeKind: 'nightlife',
+      }).map((badge) => badge.label),
+    ).not.toContain('Attraction')
+  })
+
+  it('falls back to the curated kind rules when an older payload has no placeKind', () => {
+    expect(placeKindOf({ name: 'Accra Mall', type: 'attraction', category: 'Family & Recreation' })).toBe('shopping')
+    expect(placeKindOf({ name: 'Kona Grill & Lounge', type: 'attraction', category: 'Bar & Grill' })).toBe('nightlife')
+    expect(placeKindOf({ name: 'Yendi Airport', type: 'attraction', category: 'Family & Recreation' })).toBe('transport')
+    expect(placeKindOf({ name: 'Elmina Castle', type: 'attraction', category: 'Heritage & History' })).toBe('attraction')
+    expect(placeKindOf({ name: 'Accra', type: 'city', category: 'City / Town' })).toBe('city')
+    expect(placeKindOf({ name: 'Aburi', type: 'town', category: 'City / Town' })).toBe('town')
   })
 
   it('surfaces waterfall and scenic tags', () => {

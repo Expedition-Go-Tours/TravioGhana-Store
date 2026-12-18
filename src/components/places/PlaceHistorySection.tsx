@@ -5,6 +5,7 @@ import PlaceContinuePlanningCard from './PlaceContinuePlanningCard'
 import useMediaQuery from '../../hooks/useMediaQuery'
 import { useRecentPlaces, type RecentPlace } from '../../lib/placeHistory'
 import type { PlaceSummary } from '../../hooks/usePlaces'
+import { placeKindOf } from '../../lib/exploreBadges'
 import './PlaceHistorySection.css'
 
 function toPlaceSummary(item: RecentPlace): PlaceSummary {
@@ -12,6 +13,9 @@ function toPlaceSummary(item: RecentPlace): PlaceSummary {
     id: item.id,
     name: item.name,
     type: item.placeType || 'attraction',
+    placeKind: item.placeKind
+      ? (item.placeKind as PlaceSummary['placeKind'])
+      : placeKindOf({ name: item.name, type: item.placeType, category: item.category }),
     city: item.town,
     region: item.region,
     lat: null,

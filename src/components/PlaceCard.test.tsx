@@ -99,7 +99,7 @@ describe('PlaceCard content', () => {
     expect(screen.queryByRole('button', { name: /Photo 1 of/ })).toBeNull()
   })
 
-  it('adds compact supporting badges on mobile result cards', () => {
+  it('adds compact supporting badges on mobile result cards with Attraction first', () => {
     render(
       <MemoryRouter>
         <PlaceCard place={base} variant="results" />
@@ -109,7 +109,52 @@ describe('PlaceCard content', () => {
     const labels = Array.from(
       document.querySelectorAll('.place-card__result-badges .xp-card__badge'),
     ).map((badge) => badge.textContent?.trim())
-    expect(labels).toEqual(['Nature', 'National park', '2 tours'])
+    expect(labels).toEqual(['Attraction', 'Nature', 'National park'])
+  })
+
+  it('shows the type badge in desktop result facts as well', () => {
+    render(
+      <MemoryRouter>
+        <PlaceCard place={base} variant="results" />
+      </MemoryRouter>,
+    )
+
+    const facts = document.querySelector('.place-card__facts')?.textContent?.replace(/\s+/g, ' ').trim()
+    expect(facts).toContain('Attraction')
+    expect(facts).toContain('National park')
+    expect(facts).toContain('2 tours')
+  })
+
+  it('never labels a non-attraction as Attraction', () => {
+    render(
+      <MemoryRouter>
+        <PlaceCard
+          place={{
+            ...base,
+            name: 'Accra Mall',
+            slug: 'accra-mall',
+            category: 'Family & Recreation',
+            placeKind: 'shopping',
+          }}
+          variant="results"
+        />
+      </MemoryRouter>,
+    )
+
+    const facts = document.querySelector('.place-card__facts')?.textContent ?? ''
+    const badges = Array.from(
+      document.querySelectorAll('.place-card__result-badges .xp-card__badge'),
+    ).map((badge) => badge.textContent?.trim())
+    expect(facts).toContain('Shopping')
+    expect(facts).not.toContain('Attraction')
+    expect(badges).not.toContain('Attraction')
+  })
+
+  it('shows the type badge on default place cards too', () => {
+    renderCard()
+
+    const row = document.querySelector('.place-card__type-row')
+    expect(row?.textContent?.trim()).toBe('Attraction')
   })
 })
 

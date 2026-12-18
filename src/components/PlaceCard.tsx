@@ -18,7 +18,7 @@ import { toPlaceWishlistItem, useOptionalWishlist } from '../context/WishlistCon
 import { trackPlaceClick, trackPlaceSaved } from '../lib/analytics'
 import { placeIcon } from '../lib/placeIcons'
 import { placeSignature } from '../data/placeSignatures'
-import { derivePlaceBadges } from '../lib/exploreBadges'
+import { derivePlaceBadges, placeKindBadge, placeKindOf } from '../lib/exploreBadges'
 import type { PlaceSummary, PlaceTag } from '../hooks/usePlaces'
 import './TourCard.css'
 import './PlaceCard.css'
@@ -212,12 +212,15 @@ export default function PlaceCard({ place, priority = false, section = 'places',
     ? `${score.rating.toFixed(1)} out of 5${score.reviews != null ? `, ${score.reviews.toLocaleString()} reviews` : ''} on ${score.source === 'tripadvisor' ? 'Tripadvisor' : 'Travio'}`
     : null
 
+  const placeKind = placeKindOf(place)
+  const typeBadge = placeKindBadge(placeKind)
   const resultBadges =
     variant === 'results'
       ? derivePlaceBadges({
           name: place.name,
           category: place.category,
           placeType: place.type,
+          placeKind,
           tags: place.tags,
           tourCount: place.tourCount,
           region: place.region,
@@ -405,8 +408,18 @@ export default function PlaceCard({ place, priority = false, section = 'places',
 
         {variant === 'results' ? (
           <>
-            {(place.category || (place.tourCount ?? 0) > 0) && (
+            {(typeBadge || place.category || (place.tourCount ?? 0) > 0) && (
               <div className="place-card__facts">
+                {typeBadge && (
+                  <span className={`xp-card__badge xp-card__badge--${typeBadge.tone}`}>
+                    {createElement(typeBadge.icon, {
+                      size: 10,
+                      strokeWidth: 2.3,
+                      'aria-hidden': true,
+                    })}
+                    <span>{typeBadge.label}</span>
+                  </span>
+                )}
                 {place.category && (
                   <span className="place-card__category">{place.category}</span>
                 )}
@@ -436,12 +449,26 @@ export default function PlaceCard({ place, priority = false, section = 'places',
             )}
           </>
         ) : (
-          signature && (
-            <p className="place-card__signature">
-              {createElement(signatureIcon, { 'aria-hidden': true })}
-              <span>{signature}</span>
-            </p>
-          )
+          <>
+            {typeBadge && (
+              <div className="place-card__type-row xp-card__badges">
+                <span className={`xp-card__badge xp-card__badge--${typeBadge.tone}`}>
+                  {createElement(typeBadge.icon, {
+                    size: 10,
+                    strokeWidth: 2.3,
+                    'aria-hidden': true,
+                  })}
+                  <span>{typeBadge.label}</span>
+                </span>
+              </div>
+            )}
+            {signature && (
+              <p className="place-card__signature">
+                {createElement(signatureIcon, { 'aria-hidden': true })}
+                <span>{signature}</span>
+              </p>
+            )}
+          </>
         )}
       </div>
     </article>
