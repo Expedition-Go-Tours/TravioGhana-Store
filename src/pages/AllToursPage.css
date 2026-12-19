@@ -571,18 +571,42 @@
   /* Skeleton mirrors the horizontal card layout so it fills the same space */
   .all-tours-grid .tour-card-skeleton {
     flex-direction: row;
+    min-width: 0;
   }
 
   .all-tours-grid .tour-card-skeleton-image {
     width: 35%;
     height: auto;
+    min-height: 148px;
     flex-shrink: 0;
   }
 
   .all-tours-grid .tour-card-skeleton-body {
     flex: 1;
     min-width: 0;
+    padding: 10px 12px;
+    gap: 6px;
     justify-content: center;
+  }
+
+  .all-tours-grid .tour-card-skeleton .skeleton-line-category,
+  .all-tours-grid .tour-card-skeleton .skeleton-line-features {
+    display: none;
+  }
+
+  .all-tours-grid .tour-card-skeleton .skeleton-line-title {
+    width: 88%;
+    height: 14px;
+  }
+
+  .all-tours-grid .tour-card-skeleton .skeleton-line-title-short {
+    width: 60%;
+    height: 14px;
+  }
+
+  .all-tours-grid .tour-card-skeleton .skeleton-row {
+    margin-top: 4px;
+    padding-top: 0;
   }
 }
 
