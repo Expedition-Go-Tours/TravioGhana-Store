@@ -1575,10 +1575,15 @@
     height: 30px;
   }
 
-  .restaurants-grid .restaurant-type-badge {
-    top: 8px;
-    left: 8px;
-    max-width: calc(100% - 48px);
+  /* Mobile results cards are narrow (photo is 35% of the row), so the
+     classification badge moves into the caption badge row instead of being
+     truncated on the photo. */
+  .restaurants-grid .rv-card__photo .restaurant-type-badge {
+    display: none;
+  }
+
+  .restaurants-grid .rv-card__result-badges .restaurant-type-badge-inline {
+    display: inline-flex;
   }
 
   .restaurants-grid .rv-card__heart svg {
@@ -1587,7 +1592,7 @@
   }
 
   .restaurants-grid .rv-card__badge {
-    top: 32px;
+    top: 8px;
     left: 8px;
     max-width: calc(100% - 48px);
     overflow: hidden;
