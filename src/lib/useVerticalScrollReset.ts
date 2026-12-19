@@ -35,16 +35,23 @@ export function prepareVerticalSwitch(mode: 'home' | 'browse' = 'home'): void {
   // lives on <body>: Navbar rewrites its own className on the same commit, so
   // a class added to the <nav> itself would be wiped out.
   document.body.classList.add('vertical-switching')
-  // The incoming route shell animates in from this class. It is removed after
-  // the animation so later (non-tab) navigations stay instant; CSS-only, with
-  // a fixed end state, so an interrupted switch can never leave a page
-  // invisible.
-  document.body.classList.add('vertical-switch-enter')
-  if (verticalEnterTimer) window.clearTimeout(verticalEnterTimer)
-  verticalEnterTimer = window.setTimeout(() => {
+  // Home tab switches animate the page body in beneath the shared hero.
+  // Browse/view-all switches only swap the results tab — the header and
+  // filters stay in place, so a page-level slide/cross-fade reads as noise.
+  if (mode === 'browse') {
+    if (verticalEnterTimer) {
+      window.clearTimeout(verticalEnterTimer)
+      verticalEnterTimer = 0
+    }
     document.body.classList.remove('vertical-switch-enter')
-    verticalEnterTimer = 0
-  }, 420)
+  } else {
+    document.body.classList.add('vertical-switch-enter')
+    if (verticalEnterTimer) window.clearTimeout(verticalEnterTimer)
+    verticalEnterTimer = window.setTimeout(() => {
+      document.body.classList.remove('vertical-switch-enter')
+      verticalEnterTimer = 0
+    }, 420)
+  }
   if (navbar) {
     if (mode === 'home') {
       navbar.classList.remove('scrolled', 'navbar--elevated')

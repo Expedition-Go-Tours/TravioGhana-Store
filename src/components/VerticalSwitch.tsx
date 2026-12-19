@@ -78,7 +78,7 @@ export default function VerticalSwitch({ variant = 'pill', mode = 'home' }: Vert
             key={option.id}
             to={to}
             replace
-            viewTransition
+            viewTransition={mode !== 'browse'}
             className={`vertical-switch__option${isActive ? ' vertical-switch__option--active' : ''}`}
             aria-label={t(option.labelKey, { defaultValue: option.label })}
             aria-current={isActive ? 'page' : undefined}
