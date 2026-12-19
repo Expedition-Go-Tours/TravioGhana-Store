@@ -3,8 +3,12 @@
    height, frosted recency pill and TourCard-style pill badges. Scoped under
    .xp-card so the shared .cp-card surface used elsewhere is unaffected. */
 
+/* A fixed card height keeps every card in both rails (Places and Restaurants)
+   the same size regardless of how a title or badge row wraps. The photo
+   stretches to fill the content box (136px desktop, 118px mobile). */
 .cp-card.xp-card {
   gap: 14px;
+  height: 154px;
   padding: 8px;
   overflow: hidden;
   border: 1px solid #dde9e2;
@@ -118,7 +122,9 @@
   flex-direction: column;
   gap: 3px;
   min-width: 0;
+  min-height: 0;
   padding: 2px 4px 2px 0;
+  overflow: hidden;
 }
 
 .xp-card__eyebrow {
@@ -186,12 +192,18 @@
   white-space: nowrap;
 }
 
+/* One row only: extra pills fade at the edge instead of wrapping the row and
+   changing the card height. */
 .xp-card__badges {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: flex-start;
   gap: 4px;
+  min-width: 0;
   margin-top: 3px;
+  overflow: hidden;
+  mask-image: linear-gradient(to right, #000 88%, transparent);
+  -webkit-mask-image: linear-gradient(to right, #000 88%, transparent);
 }
 
 /* TourCard-style compact pills: icon-led, one soft accent per badge type. */
@@ -273,6 +285,7 @@
 
 .xp-card__footer {
   display: flex;
+  flex: 0 0 auto;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
@@ -326,6 +339,7 @@
 @media (max-width: 768px) {
   .cp-card.xp-card {
     gap: 11px;
+    height: 134px;
     padding: 7px;
     border-radius: 16px;
   }
