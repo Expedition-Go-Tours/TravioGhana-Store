@@ -538,9 +538,17 @@ describe('RestaurantDetailPage', () => {
     expect(
       screen.getAllByTestId('restaurant-card').map((card) => card.textContent?.trim()),
     ).toEqual(['Near Tunnel Lounge', 'Near Simret'])
-    expect(screen.getByRole('link', { name: 'See all things to do in Accra' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'See all things to do near The Place' })).toHaveAttribute(
       'href',
-      '/tours?place=Accra',
+      '/tours?near=The+Place&nearLat=5.5&nearLng=-0.2',
+    )
+    expect(screen.getByRole('link', { name: 'See all places near The Place' })).toHaveAttribute(
+      'href',
+      '/places?view=all&near=The+Place&lat=5.5&lng=-0.2&radiusKm=50',
+    )
+    expect(screen.getByRole('link', { name: 'See all restaurants near The Place' })).toHaveAttribute(
+      'href',
+      '/restaurants?place=The+Place&lat=5.5&lng=-0.2&radiusKm=15',
     )
 
     expect(mocks.tourHookCalls.at(-1)).toMatchObject({

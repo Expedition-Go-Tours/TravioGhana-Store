@@ -60,6 +60,7 @@ import { usePlacesDirectory, type PlaceSummary } from '../../hooks/usePlaces'
 import { useNearbyTours } from '../../hooks/useExpeditionTours'
 import { useBackNavigation } from '../../hooks/useBackNavigation'
 import { straightLineKm } from '../../lib/drivingEta'
+import { nearbyPlacesHref, nearbyRestaurantsHref, nearbyToursHref } from '../../lib/nearbyLinks'
 import {
   displayLabel,
   formatHourValue,
@@ -334,6 +335,15 @@ export default function RestaurantDetailPage() {
   }
 
   const venue = venueQuery.data
+  const nearbyAnchor = venue
+    ? {
+        name: venue.name,
+        lat: venue.latitude,
+        lng: venue.longitude,
+        city: venue.city,
+        region: venue.region,
+      }
+    : null
   // Older API builds do not return the menu fields; treat them as empty until
   // the backend deploy catches up rather than rendering undefined.
   const mealTypes = venue?.mealTypes ?? []
@@ -952,8 +962,8 @@ export default function RestaurantDetailPage() {
             <NearbyExploreRail
                 title={`Things to do near ${venue.name}`}
                 seeAll={{
-                  label: venue.city ? `See all things to do in ${venue.city}` : 'See all things to do in Ghana',
-                  to: venue.city ? `/tours?place=${encodeURIComponent(venue.city)}` : '/tours',
+                  label: `See all things to do near ${venue.name}`,
+                  to: nearbyAnchor ? nearbyToursHref(nearbyAnchor) : '/tours',
                 }}
                 loading={nearbyToursQuery.isLoading}
                 empty={exploreTours.length === 0}
@@ -974,8 +984,8 @@ export default function RestaurantDetailPage() {
               <NearbyExploreRail
                 title={`Places near ${venue.name}`}
                 seeAll={{
-                  label: venue.region ? `See all places in ${venue.region}` : 'See all places in Ghana',
-                  to: venue.region ? `/places?region=${encodeURIComponent(venue.region)}` : '/places?view=all',
+                  label: `See all places near ${venue.name}`,
+                  to: nearbyAnchor ? nearbyPlacesHref(nearbyAnchor, 50) : '/places?view=all',
                 }}
                 loading={nearbyPlacesQuery.isPending}
                 empty={explorePlaces.length === 0}
@@ -996,8 +1006,11 @@ export default function RestaurantDetailPage() {
                   <div>
                     <h2 id="nearby-title">More restaurants nearby</h2>
                   </div>
-                  <Link className="rvd-text-button" to={`/restaurants?city=${encodeURIComponent(venue.city ?? '')}`}>
-                    See all <ChevronRight size={14} aria-hidden="true" />
+                  <Link
+                    className="rvd-text-button"
+                    to={nearbyAnchor ? nearbyRestaurantsHref(nearbyAnchor, 15) : '/restaurants?view=all'}
+                  >
+                    See all restaurants near {venue.name} <ChevronRight size={14} aria-hidden="true" />
                   </Link>
                 </div>
                 <div className="rvd-nearby__rail">

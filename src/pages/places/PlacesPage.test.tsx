@@ -425,6 +425,12 @@ describe('PlacesPage', () => {
     ).toBeNull()
   })
 
+  it('shows a Places near heading with a removable near chip for nearby deep links', () => {
+    renderPage('/places?view=all&near=Cape%20Coast%20Castle&lat=5.1&lng=-1.2&radiusKm=50')
+
+    expect(screen.getByRole('heading', { name: 'Places near Cape Coast Castle' })).toBeInTheDocument()
+  })
+
   it('navigates numbered pagination pages and returns focus to the heading', () => {
     window.scrollTo = vi.fn()
     renderPage('/places?view=all')

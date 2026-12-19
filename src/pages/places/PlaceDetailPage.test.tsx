@@ -383,7 +383,14 @@ describe('PlaceDetailPage', () => {
 
     expect(screen.getByRole('heading', { name: 'More Places near Kakum National Park' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Restaurants near Kakum National Park' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'See all restaurants in Cape Coast' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'See all places near Kakum National Park' })).toHaveAttribute(
+      'href',
+      '/places?view=all&near=Kakum+National+Park&lat=5.35&lng=-1.38&radiusKm=50',
+    )
+    expect(screen.getByRole('link', { name: 'See all restaurants near Kakum National Park' })).toHaveAttribute(
+      'href',
+      '/restaurants?place=Kakum+National+Park&lat=5.35&lng=-1.38&radiusKm=10',
+    )
     expect(screen.getByRole('link', { name: /Cape Coast Castle/ })).toBeInTheDocument()
     mockNearbyPlaces = []
     mockNearbyRestaurants = []
