@@ -100,7 +100,7 @@ export default function RestaurantContinuePlanningMobileCard({
 
   return (
     <div
-      className="tour-card tour-card-clean"
+      className={`tour-card tour-card-clean${typeBadge ? ' tour-card-clean--restaurant-badge' : ''}`}
       role="link"
       tabIndex={0}
       onClick={openRestaurant}

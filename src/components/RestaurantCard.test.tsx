@@ -153,7 +153,7 @@ describe('RestaurantCard', () => {
     )
   })
 
-  it('shows the catalogue classification badge at the top-right of the photo', () => {
+  it('shows the catalogue classification badge at the top-left of the photo', () => {
     const { container } = renderCard()
 
     const badge = container.querySelector('.rv-card__photo .restaurant-type-badge')

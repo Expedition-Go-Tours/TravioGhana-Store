@@ -1576,9 +1576,9 @@
   }
 
   .restaurants-grid .restaurant-type-badge {
-    top: 44px;
-    right: 8px;
-    max-width: calc(100% - 16px);
+    top: 8px;
+    left: 8px;
+    max-width: calc(100% - 48px);
   }
 
   .restaurants-grid .rv-card__heart svg {
@@ -1587,7 +1587,7 @@
   }
 
   .restaurants-grid .rv-card__badge {
-    top: 8px;
+    top: 32px;
     left: 8px;
     max-width: calc(100% - 48px);
     overflow: hidden;
