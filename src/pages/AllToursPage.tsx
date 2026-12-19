@@ -1,6 +1,5 @@
 import { useState, useMemo, useRef, useCallback, useEffect } from 'react'
 import { useSearchParams, useNavigate } from 'react-router-dom'
-import { motion, AnimatePresence } from 'framer-motion'
 import { ArrowLeft } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import TourCard from '../components/TourCard'
@@ -770,6 +769,8 @@ export default function AllToursPage() {
                   : t('allTours.toursFound', { count: totalCount })}
               </p>
             )}
+          </div>
+          <div className="all-tours-head-actions">
             <button
               type="button"
               className="all-tours-back-inline"
@@ -779,12 +780,12 @@ export default function AllToursPage() {
               <ArrowLeft size={16} aria-hidden="true" />
               <span>{t('allTours.back', { defaultValue: 'Back' })}</span>
             </button>
+            <FiltersToggle
+              onClick={() => setDrawerOpen(true)}
+              count={activeChips.length}
+              open={drawerOpen}
+            />
           </div>
-          <FiltersToggle
-            onClick={() => setDrawerOpen(true)}
-            count={activeChips.length}
-            open={drawerOpen}
-          />
         </div>
 
         <div className="cat-layout">
@@ -826,16 +827,8 @@ export default function AllToursPage() {
                 <TopRecommendationsGrid items={topRecItems} descriptions={topRecDescriptions} layout="cards" />
               ) : (
               <div className="all-tours-grid">
-                <AnimatePresence mode="popLayout">
-                  {displayTours.map((tour) => (
-                    <motion.div
-                      key={tour.slug || tour.title}
-                      layout
-                      initial={{ opacity: 0, scale: 0.9 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      exit={{ opacity: 0, scale: 0.9 }}
-                      transition={{ duration: 0.25 }}
-                    >
+                {displayTours.map((tour) => (
+                    <div key={tour.slug || tour.title}>
                       <TourCard
                         id={tour.id}
                         title={tour.title}
@@ -867,9 +860,8 @@ export default function AllToursPage() {
                         bodyOfferBadgesOnMobile
                         openInNewTab
                       />
-                    </motion.div>
-                  ))}
-                </AnimatePresence>
+                    </div>
+                ))}
               </div>
               )
             )}

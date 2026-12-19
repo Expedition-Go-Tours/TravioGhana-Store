@@ -3,22 +3,26 @@
 .all-tours-page {
   width: 100%;
   min-height: 100vh;
-  background: #f8f9fb;
-  padding-top: 64px;
+  background: #fff;
+  padding-top: 0;
 }
 
 .all-tours-container {
-  /* The homepage content column (five 295px cards + four 16px gaps) plus the
-     32px gutters — the same column the navbar and footer are aligned to, so
-     the listing's edges line up with both at every width. */
-  max-width: calc(295px * 5 + 16px * 4 + 64px);
+  /* Match the Places view-all shell: same centered five-card column,
+     gutters, top clearance and bottom rhythm. */
+  width: 100%;
+  max-width: none;
   margin: 0 auto;
-  padding: 32px 32px 60px;
+  padding: calc(64px + 8px) max(32px, calc((100% - (295px * 5 + 16px * 4)) / 2)) 32px;
+}
+
+.all-tours-container .cat-head {
+  margin-top: 4px;
 }
 
 @media (max-width: 768px) {
   .all-tours-container {
-    padding: 20px 16px 32px;
+    padding: 84px 16px 32px;
   }
 }
 
@@ -68,9 +72,6 @@
 }
 
 .all-tours-title {
-  font-size: 32px;
-  font-weight: 700;
-  color: #1a1a1a;
   margin: 0;
 }
 
@@ -81,23 +82,8 @@
   outline: none;
 }
 
-@media (max-width: 1024px) {
-  .all-tours-title {
-    font-size: 28px;
-  }
-}
 
-@media (max-width: 768px) {
-  .all-tours-title {
-    font-size: 24px;
-  }
-}
 
-@media (max-width: 480px) {
-  .all-tours-title {
-    font-size: 22px;
-  }
-}
 
 /* Shimmer placeholder shown in place of the title while the search scope is
    still resolving, so neither the searched place nor its fallback region is
@@ -137,11 +123,24 @@
 }
 
 /* Inline "Back" button shown under the result count. */
+.all-tours-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+}
+
+@media (max-width: 820px) {
+  .all-tours-head-actions {
+    justify-content: space-between;
+  }
+}
+
 .all-tours-back-inline {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  margin-top: 10px;
+  margin-top: 0;
   padding: 7px 14px 7px 11px;
   border: 1px solid #e2e8f0;
   border-radius: 999px;
@@ -461,7 +460,7 @@
      ratio. The sidebar keeps its space; the cards flex into the remaining
      column exactly like the places and restaurants results grids. */
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 16px;
+  gap: 18px;
 }
 
 .all-tours-grid > * {
