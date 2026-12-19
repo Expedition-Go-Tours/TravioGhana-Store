@@ -33,7 +33,19 @@ export default function PlaceContinuePlanningCard({
   const location = [town, place.region && town !== place.region ? place.region : null]
     .filter(Boolean)
     .join(', ')
-  const chips = (place.chips ?? []).slice(0, 2)
+  const facts = (() => {
+    const out: string[] = []
+    const push = (value?: string | null) => {
+      const text = String(value || '').trim()
+      if (!text || out.some((item) => item.toLowerCase() === text.toLowerCase())) return
+      out.push(text)
+    }
+    for (const chip of place.chips ?? []) push(chip)
+    push(place.placeType)
+    push(place.primaryCategory)
+    push(place.category)
+    return out.slice(0, 3)
+  })()
   const item = toPlaceWishlistItem(place)
   const { isInWishlist, addToWishlist, removeFromWishlist } = useWishlist()
   const inWishlist = isInWishlist(item.id)
@@ -128,12 +140,12 @@ export default function PlaceContinuePlanningCard({
           <span>{location || 'Ghana'}</span>
         </p>
 
-        {chips.length > 0 && (
+        {facts.length > 0 && (
           <ul className="cp-card-facts">
-            {chips.map((chip) => (
-              <li key={chip}>
+            {facts.map((fact) => (
+              <li key={fact}>
                 <Tag size={12} strokeWidth={2.2} aria-hidden="true" />
-                <span>{chip}</span>
+                <span>{fact}</span>
               </li>
             ))}
           </ul>

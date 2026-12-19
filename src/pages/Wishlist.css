@@ -215,6 +215,12 @@
     gap: 10px;
   }
 
+  /* Keep saved place/restaurant cards the same size on mobile. */
+  .wishlist-grid .place-cp-card,
+  .wishlist-grid .restaurant-cp-card {
+    min-height: 147px;
+  }
+
   .wishlist-grid .cp-card-price-col {
     flex-direction: column;
     align-items: flex-end;
