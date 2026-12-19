@@ -31,6 +31,7 @@ import { useBackNavigation } from '../../hooks/useBackNavigation'
 import PlaceReviewsSection from '../../components/place-reviews/PlaceReviewsSection'
 import DeferredLocationMap from './DeferredLocationMap'
 import { scrollToSection } from '../../lib/scrollToTop'
+import { nearbyPlacesHref, nearbyRestaurantsHref } from '../../lib/nearbyLinks'
 import { parsePlaceHours, placeOpenStatus, usefulNotes } from '../../lib/placeVisitInfo'
 import { toPlaceWishlistItem, useOptionalWishlist } from '../../context/WishlistContext'
 import './PlaceDetailPage.css'
@@ -778,8 +779,13 @@ export default function PlaceDetailPage() {
               <NearbyExploreRail
                 title={`More Places near ${place.name}`}
                 seeAll={{
-                  label: place.region ? `See all places in ${place.region}` : 'See all places in Ghana',
-                  to: place.region ? `/places?region=${encodeURIComponent(place.region)}` : '/places?view=all',
+                  label: `See all places near ${place.name}`,
+                  to: nearbyPlacesHref({
+                    name: place.name,
+                    lat: place.latitude,
+                    lng: place.longitude,
+                    region: place.region,
+                  }),
                 }}
                 loading={isLoading}
                 empty={nearbyPlaces.length === 0}
@@ -796,8 +802,13 @@ export default function PlaceDetailPage() {
               <NearbyExploreRail
                 title={`Restaurants near ${place.name}`}
                 seeAll={{
-                  label: place.town ? `See all restaurants in ${place.town}` : 'See all restaurants in Ghana',
-                  to: place.town ? `/restaurants?city=${encodeURIComponent(place.town)}` : '/restaurants?view=all',
+                  label: `See all restaurants near ${place.name}`,
+                  to: nearbyRestaurantsHref({
+                    name: place.name,
+                    lat: place.latitude,
+                    lng: place.longitude,
+                    city: place.town,
+                  }, 10),
                 }}
                 loading={placeRestaurantsQuery.isPending}
                 empty={placeRestaurants.length === 0}

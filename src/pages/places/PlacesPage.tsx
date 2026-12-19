@@ -30,6 +30,7 @@ import {
 } from '../../hooks/usePlaces'
 import { useNearbyPlace } from '../../hooks/useNearbyPlace'
 import { regionImage } from '../../lib/ghanaRegionImages'
+import { straightLineKm } from '../../lib/drivingEta'
 import './PlacesPage.css'
 
 /**
@@ -217,9 +218,23 @@ export default function PlacesPage() {
   const section = resolveSectionKey(params.get('section') || '')
   const minRating = Number(params.get('minRating')) || 0
   const page = Math.max(1, Number(params.get('page')) || 1)
-  const hasFilter = q.length > 0 || region.length > 0 || category.length > 0 || section.length > 0 || minRating > 0
+  const near = (params.get('near') || '').trim()
+  const nearLat = params.get('lat') != null && params.get('lat') !== '' ? Number(params.get('lat')) : null
+  const nearLng = params.get('lng') != null && params.get('lng') !== '' ? Number(params.get('lng')) : null
+  const nearCoords =
+    nearLat != null && nearLng != null && Number.isFinite(nearLat) && Number.isFinite(nearLng)
+      ? { lat: nearLat, lng: nearLng }
+      : null
+  const nearRadiusKm = Math.min(
+    Math.max(Number(params.get('radiusKm')) || 50, 1),
+    100,
+  )
+  const hasNear = Boolean(near && nearCoords)
+  const hasFilter =
+    q.length > 0 || region.length > 0 || category.length > 0 || section.length > 0 || minRating > 0 || hasNear
   const isBrowseAll = params.get('view') === 'all'
   const isResults = hasFilter || isBrowseAll
+  const pageSize = 24
 
   const { data: home, isLoading, isError, refetch: refetchHome } = usePlacesHome(nearby.position)
   const {
@@ -229,14 +244,14 @@ export default function PlacesPage() {
     isError: isDirectoryError,
     refetch: refetchDirectory,
   } = usePlacesDirectory({
-    limit: 24,
+    limit: hasNear ? 100 : pageSize,
     q,
     region,
     category,
-    sort: section,
+    sort: hasNear ? section || 'nearby' : section,
     minRating,
-    page,
-    position: nearby.position,
+    page: hasNear ? 1 : page,
+    position: hasNear ? nearCoords : nearby.position,
     enabled: isResults,
   })
 
@@ -260,9 +275,29 @@ export default function PlacesPage() {
       searchText: context,
     }
   })
-  const results = directoryPage?.rows ?? []
-  const total = directoryPage?.total ?? 0
-  const pages = directoryPage?.pages ?? 1
+  const directoryRows = directoryPage?.rows ?? []
+  let results = directoryRows
+  let total = directoryPage?.total ?? 0
+  let pages = directoryPage?.pages ?? 1
+  if (hasNear && nearCoords) {
+    const ranked = directoryRows
+      .map((row, index) => ({
+        row,
+        index,
+        distanceKm:
+          row.lat != null && row.lng != null
+            ? straightLineKm(nearCoords, { lat: row.lat, lng: row.lng })
+            : null,
+      }))
+      .filter((entry) => entry.distanceKm != null && entry.distanceKm <= nearRadiusKm)
+    if (!section) {
+      ranked.sort((a, b) => (a.distanceKm! - b.distanceKm!) || a.index - b.index)
+    }
+    total = ranked.length
+    pages = Math.max(1, Math.ceil(total / pageSize))
+    const safePage = Math.min(page, pages)
+    results = ranked.slice((safePage - 1) * pageSize, safePage * pageSize).map((entry) => entry.row)
+  }
 
   const scrollToResultsTop = () => {
     const reduceMotion =
@@ -329,6 +364,21 @@ export default function PlacesPage() {
   const activeChips: ActiveChip[] = []
   if (q) {
     activeChips.push({ key: 'q', label: `Search: “${q}”`, remove: () => updateParam('q', null) })
+  }
+  if (hasNear) {
+    activeChips.push({
+      key: 'near',
+      label: `Near ${near}`,
+      remove: () => {
+        const next = new URLSearchParams(params)
+        next.delete('near')
+        next.delete('lat')
+        next.delete('lng')
+        next.delete('radiusKm')
+        next.delete('page')
+        setParams(next, { replace: true })
+      },
+    })
   }
   if (region) {
     activeChips.push({ key: 'region', label: region, remove: () => updateParam('region', null) })
@@ -415,14 +465,13 @@ export default function PlacesPage() {
     </div>
   )
 
-  const pageSize = 24
   const rangeStart = results.length > 0 ? (page - 1) * pageSize + 1 : 0
   const rangeEnd = results.length > 0 ? rangeStart + results.length - 1 : 0
 
   return (
     <>
       <SEO
-        title="Places to Visit in Ghana | Attractions, Towns & Hidden Gems"
+        title={hasNear ? `Places near ${near} | Travio Ghana` : 'Places to Visit in Ghana | Attractions, Towns & Hidden Gems'}
         description="Explore Ghana's places and attractions: cities, heritage sites, national parks and beaches — then book the tours that take you there."
         keywords="places to visit in Ghana, Ghana attractions, Ghana landmarks, things to see in Ghana, Accra attractions, Cape Coast Castle, Kakum National Park, Mole National Park"
         jsonLd={(() => {
@@ -477,13 +526,15 @@ export default function PlacesPage() {
                   <h1 id="places-results-title" ref={headingRef} tabIndex={-1}>
                     {q
                       ? `Places matching “${q}”`
-                      : moodLabel
-                        ? `${moodLabel} places`
-                        : sectionLabel
-                          ? sectionLabel
-                          : region
-                            ? `Places in ${region}`
-                            : 'Places in Ghana'}
+                      : hasNear
+                        ? `Places near ${near}`
+                        : moodLabel
+                          ? `${moodLabel} places`
+                          : sectionLabel
+                            ? sectionLabel
+                            : region
+                              ? `Places in ${region}`
+                              : 'Places in Ghana'}
                   </h1>
                   <p className="cat-summary" aria-live="polite">
                     {isDirectoryFetching
