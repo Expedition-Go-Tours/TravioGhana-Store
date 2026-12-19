@@ -16,6 +16,8 @@ import { scrollToPosition } from './scrollToTop'
 let restoreSwitchChromeFrame = 0
 let verticalEnterTimer = 0
 
+export const VERTICAL_SWITCH_BROWSE_ENTER_CLASS = 'vertical-switch-browse-enter'
+
 /**
  * One-shot flag read while the incoming route mounts so App can animate only
  * tab switches. Kept on <body> because Navbar rewrites its own className on
@@ -23,6 +25,10 @@ let verticalEnterTimer = 0
  */
 export function isVerticalSwitchEnter(): boolean {
   return document.body.classList.contains('vertical-switch-enter')
+}
+
+export function isVerticalBrowseSwitchEnter(): boolean {
+  return document.body.classList.contains(VERTICAL_SWITCH_BROWSE_ENTER_CLASS)
 }
 
 export function prepareVerticalSwitch(mode: 'home' | 'browse' = 'home'): void {
@@ -36,15 +42,18 @@ export function prepareVerticalSwitch(mode: 'home' | 'browse' = 'home'): void {
   // a class added to the <nav> itself would be wiped out.
   document.body.classList.add('vertical-switching')
   // Home tab switches animate the page body in beneath the shared hero.
-  // Browse/view-all switches only swap the results tab — the header and
-  // filters stay in place, so a page-level slide/cross-fade reads as noise.
+  // Browse/view-all switches keep the header/tabs stable and reveal the
+  // swapped results with an iOS-unlock-style scale+fade.
   if (mode === 'browse') {
-    if (verticalEnterTimer) {
-      window.clearTimeout(verticalEnterTimer)
-      verticalEnterTimer = 0
-    }
     document.body.classList.remove('vertical-switch-enter')
+    document.body.classList.add(VERTICAL_SWITCH_BROWSE_ENTER_CLASS)
+    if (verticalEnterTimer) window.clearTimeout(verticalEnterTimer)
+    verticalEnterTimer = window.setTimeout(() => {
+      document.body.classList.remove(VERTICAL_SWITCH_BROWSE_ENTER_CLASS)
+      verticalEnterTimer = 0
+    }, 560)
   } else {
+    document.body.classList.remove(VERTICAL_SWITCH_BROWSE_ENTER_CLASS)
     document.body.classList.add('vertical-switch-enter')
     if (verticalEnterTimer) window.clearTimeout(verticalEnterTimer)
     verticalEnterTimer = window.setTimeout(() => {

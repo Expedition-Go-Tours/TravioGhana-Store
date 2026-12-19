@@ -107,8 +107,9 @@ describe('VerticalSwitch', () => {
     fireEvent.click(screen.getByRole('link', { name: 'Places' }))
 
     expect(navbar.classList.contains('navbar--over-hero')).toBe(false)
-    // Browse/view-all tabs swap content without the page-entry slide/cross-fade.
+    // Browse/view-all tabs keep the header stable and reveal results content.
     expect(document.body.classList.contains('vertical-switch-enter')).toBe(false)
+    expect(document.body.classList.contains('vertical-switch-browse-enter')).toBe(true)
 
     await waitFor(() => expect(document.body.classList.contains('vertical-switching')).toBe(false))
   })
