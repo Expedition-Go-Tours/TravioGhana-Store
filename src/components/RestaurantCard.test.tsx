@@ -153,12 +153,21 @@ describe('RestaurantCard', () => {
     )
   })
 
-  it('shows the catalogue classification badge at the top-left of the photo', () => {
+  it('shows the catalogue classification badge at the top-left of the photo and inline for mobile results', () => {
     const { container } = renderCard()
 
     const badge = container.querySelector('.rv-card__photo .restaurant-type-badge')
     expect(badge?.textContent?.trim()).toBe('Ghanaian')
     expect(badge?.className).toContain('xp-card__badge--history')
+
+    const inline = container.querySelector(
+      '.rv-card__result-badges .restaurant-type-badge-inline',
+    )
+    expect(inline?.textContent?.trim()).toBe('Ghanaian')
+    const labels = Array.from(
+      container.querySelectorAll('.rv-card__result-badges .xp-card__badge'),
+    ).map((item) => item.textContent?.trim())
+    expect(labels.filter((label) => label === 'Ghanaian')).toHaveLength(1)
   })
 
   it('saves the venue from the heart, same button class as tour cards', () => {

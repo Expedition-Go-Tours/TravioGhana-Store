@@ -85,8 +85,10 @@ export default function RestaurantCard({ venue, section, position }: RestaurantC
   const meta = metaLabel(venue)
   const metaPlace = venue.city || venue.region
   const metaCuisine = venue.cuisines[0] ? displayLabel(venue.cuisines[0]) : null
-  const resultBadges = deriveRestaurantBadges(venue, { includeProminence: false })
   const typeBadge = restaurantTypeBadge(venue)
+  const resultBadges = deriveRestaurantBadges(venue, { includeProminence: false }).filter(
+    (badge) => !typeBadge || badge.label.toLowerCase() !== typeBadge.label.toLowerCase(),
+  )
 
   useEffect(() => {
     setCurrent(0)
@@ -334,8 +336,20 @@ export default function RestaurantCard({ venue, section, position }: RestaurantC
             {metaCuisine && <span className="rv-card__meta-cuisine">{metaCuisine}</span>}
           </span>
         )}
-        {resultBadges.length > 0 && (
+        {(typeBadge || resultBadges.length > 0) && (
           <div className="rv-card__result-badges xp-card__badges">
+            {typeBadge && (
+              <span
+                className={`restaurant-type-badge-inline xp-card__badge xp-card__badge--${typeBadge.tone}`}
+              >
+                {createElement(typeBadge.icon, {
+                  size: 10,
+                  strokeWidth: 2.3,
+                  'aria-hidden': true,
+                })}
+                <span>{typeBadge.label}</span>
+              </span>
+            )}
             {resultBadges.map((badge) => (
               <span
                 key={badge.label}
