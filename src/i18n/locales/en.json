@@ -834,6 +834,8 @@
     "supplierEmail": "Supplier email",
     "emailSent": "A confirmation email has been sent to your inbox with all the details.",
     "specialRequests": "Special requests",
+    "editTrip": "Edit trip",
+    "reviewPendingChange": "Review pending change",
     "printTicket": "Print Ticket",
     "writeReview": "Write a Review",
     "viewBookings": "View my bookings",

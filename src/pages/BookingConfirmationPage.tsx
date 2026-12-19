@@ -3,7 +3,7 @@ import { useParams, useNavigate, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useQueryClient } from '@tanstack/react-query'
 import confetti from 'canvas-confetti'
-import { Check, CalendarDays, Clock, Users, MapPin, CreditCard, ShieldCheck, Phone, Mail, Printer, Star, Ticket, Globe, AlertTriangle, Loader2, UserPlus } from 'lucide-react'
+import { Check, CalendarDays, Clock, Users, MapPin, CreditCard, ShieldCheck, Phone, Mail, Printer, Star, Ticket, Globe, AlertTriangle, Loader2, UserPlus, Pencil } from 'lucide-react'
 import { useExpeditionBookingDetail, useBookingBySession, useBookingByPaypalOrder } from '../hooks/useExpeditionBookings'
 import { extractMeetingInfo, extractAvailabilitySchedule, formatCancellationPolicy, formatDuration } from '../hooks/useExpeditionTours'
 import { buildE164Phone, isValidPhoneInput } from '../lib/phone'
@@ -66,6 +66,12 @@ interface ConfirmationBooking {
   paidAt?: string | null
   createdAt?: string
   tour?: ConfirmationTour
+  /** Customer self-service edit gate resolved by the booking-detail endpoint. */
+  modify?: {
+    allowed?: boolean
+    pendingPayment?: unknown
+    deadline?: string | null
+  }
   /** Resolved pickup selection snapshotted at booking time (server-validated). */
   pickup?: {
     status?: 'deferred' | 'selected' | 'confirmed'
@@ -336,6 +342,16 @@ export default function BookingConfirmationPage() {
       ? t('confirmation.statusConfirmed')
       : t('confirmation.statusReserved')
 
+  // The confirmation page used to be a dead end for reserve-now-pay-later
+  // customers: the edit control existed only inside the dashboard workspace.
+  // Surface it here too, using the same server-side gate the workspace uses.
+  // Guest bookings need to sign in first — the modify API is customer-only.
+  const canModify =
+    !!user &&
+    !!b.id &&
+    ['PENDING', 'CONFIRMED'].includes(b.status ?? '') &&
+    b.modify?.allowed === true
+
   const arrivalLabel = (() => {
     if (meeting.meetingMode !== 'meeting_point') return ''
     if (meeting.arrivalTimeType === 'custom') {
@@ -476,6 +492,18 @@ export default function BookingConfirmationPage() {
                 time={booking?.selectedTime}
                 location={location}
               />
+              {canModify && (
+                <button
+                  type="button"
+                  className="confirmation-btn-secondary"
+                  onClick={() => navigate(`/dashboard/bookings/${encodeURIComponent(b.id!)}/modify`)}
+                >
+                  <Pencil size={15} />
+                  {b.modify?.pendingPayment
+                    ? t('confirmation.reviewPendingChange')
+                    : t('confirmation.editTrip')}
+                </button>
+              )}
             </div>
           </div>
         </div>
