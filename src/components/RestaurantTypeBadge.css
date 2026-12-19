@@ -1,15 +1,15 @@
-/* Restaurant classification badge pinned to the photo's upper-right area,
-   below the wishlist heart so the heart keeps its familiar corner. One badge
-   per restaurant from the official catalogue classification. */
+/* Restaurant classification badge pinned to the photo's top-left corner,
+   mirroring the place cards. One badge per restaurant from the official
+   catalogue classification. */
 .restaurant-type-badge {
   position: absolute;
-  top: 52px;
-  right: 10px;
+  top: 10px;
+  left: 10px;
   z-index: 3;
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  max-width: calc(100% - 20px);
+  max-width: calc(100% - 58px);
   padding: 4px 8px;
   border: 1px solid rgb(255 255 255 / 72%);
   border-radius: 999px;
@@ -31,24 +31,35 @@
 }
 
 .restaurant-type-badge > span {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .restaurant-type-badge--continue {
-  top: 46px;
-  right: 8px;
-  max-width: calc(100% - 16px);
+  top: 8px;
+  left: 8px;
+  max-width: calc(100% - 52px);
   padding: 3px 7px;
   font-size: 9.5px;
 }
 
 .restaurant-type-badge--mobile {
   top: 8px;
-  right: 8px;
+  left: 8px;
   max-width: calc(100% - 16px);
   padding: 3px 7px;
   font-size: 10px;
+}
+
+/* On the compact mobile restaurant card, the offer/urgency pill shares the
+   top-left corner. Stack it under the classification badge instead of letting
+   the two overlap. */
+.tour-card-clean--restaurant-badge .tour-card-special-offer,
+.tour-card-clean--restaurant-badge .tour-card-sellout-tag,
+.tour-card-clean--restaurant-badge .tour-card-new-pill {
+  top: 34px;
+  left: 8px;
 }
 
 .restaurant-type-badge.xp-card__badge--nature { color: #15803d; }
