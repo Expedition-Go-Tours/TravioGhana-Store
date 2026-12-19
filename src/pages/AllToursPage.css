@@ -123,53 +123,6 @@
 }
 
 /* Inline "Back" button shown under the result count. */
-.all-tours-head-actions {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex: none;
-}
-
-@media (max-width: 820px) {
-  .all-tours-head-actions {
-    justify-content: space-between;
-  }
-}
-
-.all-tours-back-inline {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin-top: 0;
-  padding: 7px 14px 7px 11px;
-  border: 1px solid #e2e8f0;
-  border-radius: 999px;
-  background: #fff;
-  color: #334155;
-  font-family: 'DM Sans', sans-serif;
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1;
-  cursor: pointer;
-  transition: background 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s;
-}
-
-.all-tours-back-inline:hover {
-  background: #f8fafc;
-  border-color: #cbd5e1;
-  color: #0f172a;
-}
-
-.all-tours-back-inline:active {
-  background: #f1f5f9;
-}
-
-.all-tours-back-inline:focus-visible {
-  outline: none;
-  border-color: #179237;
-  box-shadow: 0 0 0 3px rgba(23, 146, 55, 0.25);
-}
-
 /* Region-fallback notice: shown when the searched place has no tours and the
    listing widens to the place's region. `inline-flex` hugs its content so it
    is never full-width on large screens; `max-width: 100%` lets it wrap on

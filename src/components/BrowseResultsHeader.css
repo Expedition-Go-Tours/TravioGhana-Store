@@ -2,6 +2,47 @@
   margin-bottom: 14px;
 }
 
+.browse-results-header__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.browse-results-back {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px 7px 11px;
+  border: 1px solid #e2e8f0;
+  border-radius: 999px;
+  background: #fff;
+  color: #334155;
+  font-family: var(--font-body, 'DM Sans', sans-serif);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s;
+}
+
+.browse-results-back:hover {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+  color: #0f172a;
+}
+
+.browse-results-back:active {
+  background: #f1f5f9;
+}
+
+.browse-results-back:focus-visible {
+  outline: none;
+  border-color: #179237;
+  box-shadow: 0 0 0 3px rgba(23, 146, 55, 0.25);
+}
+
 .browse-results-breadcrumb {
   display: flex;
   flex-wrap: wrap;

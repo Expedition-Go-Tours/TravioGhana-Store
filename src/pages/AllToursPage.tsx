@@ -1,6 +1,5 @@
-import { useState, useMemo, useRef, useCallback, useEffect } from 'react'
+import { useState, useMemo, useRef, useEffect } from 'react'
 import { useSearchParams, useNavigate } from 'react-router-dom'
-import { ArrowLeft } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import TourCard from '../components/TourCard'
 import TourCardSkeleton from '../components/TourCardSkeleton'
@@ -567,15 +566,6 @@ export default function AllToursPage() {
     returnToResultsTop()
   }
 
-  // Real back navigation when the user arrived from within the app; otherwise
-  // (direct link / new tab, where there is no in-app history) go to the
-  // homepage so the button is never a dead end.
-  const handleBack = useCallback(() => {
-    const idx = typeof window !== 'undefined' ? (window.history.state?.idx ?? 0) : 0
-    if (idx > 0) navigate(-1)
-    else navigate('/')
-  }, [navigate])
-
   const seoTitle = fallbackRegion
     ? `Tours & Activities in ${fallbackRegion}`
     : nearParam
@@ -770,22 +760,11 @@ export default function AllToursPage() {
               </p>
             )}
           </div>
-          <div className="all-tours-head-actions">
-            <button
-              type="button"
-              className="all-tours-back-inline"
-              onClick={handleBack}
-              aria-label={t('allTours.back', { defaultValue: 'Go back' })}
-            >
-              <ArrowLeft size={16} aria-hidden="true" />
-              <span>{t('allTours.back', { defaultValue: 'Back' })}</span>
-            </button>
-            <FiltersToggle
-              onClick={() => setDrawerOpen(true)}
-              count={activeChips.length}
-              open={drawerOpen}
-            />
-          </div>
+          <FiltersToggle
+            onClick={() => setDrawerOpen(true)}
+            count={activeChips.length}
+            open={drawerOpen}
+          />
         </div>
 
         <div className="cat-layout">
