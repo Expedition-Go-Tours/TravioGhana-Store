@@ -18,6 +18,7 @@ import {
   MapPin,
   Search,
   UtensilsCrossed,
+  X,
 } from 'lucide-react'
 import SEO from '../components/SEO'
 import Footer from '../components/Footer'
@@ -775,110 +776,109 @@ function RestaurantSearchField({
   }
 
   return (
-    <div className="rh-search-field">
-      <form className="rh-search-field__form" onSubmit={submit} role="search">
-        <div className="rh-search-field__bar">
-          <Search size={16} aria-hidden="true" />
-          <input
-            ref={inputRef}
-            id="restaurant-search-input"
-            name="q"
-            type="text"
-            role="combobox"
-            value={value}
-            placeholder="Venue, city or cuisine"
-            aria-label="Search restaurants or places"
-            aria-autocomplete="list"
-            aria-expanded={open}
-            aria-controls="restaurant-search-suggestions"
-            autoComplete="off"
-            onChange={(event) => {
-              setDraft(event.target.value)
-              setFocused(true)
-              setHighlightedIndex(-1)
+    <div className="rh-search-field cat-search-anchor">
+      <form className="cat-search rh-search-field__form" onSubmit={submit} role="search">
+        <Search size={16} aria-hidden="true" />
+        <input
+          ref={inputRef}
+          id="restaurant-search-input"
+          name="q"
+          type="search"
+          role="combobox"
+          value={value}
+          placeholder="Venue, city or cuisine"
+          aria-label="Search restaurants or places"
+          aria-autocomplete="list"
+          aria-expanded={open}
+          aria-controls="restaurant-search-suggestions"
+          autoComplete="off"
+          onChange={(event) => {
+            setDraft(event.target.value)
+            setFocused(true)
+            setHighlightedIndex(-1)
+          }}
+          onFocus={() => {
+            setDraft(appliedValue)
+            setFocused(true)
+          }}
+          onBlur={() => window.setTimeout(() => setFocused(false), 150)}
+          onKeyDown={handleKeyDown}
+        />
+        {value && (
+          <button
+            className="cat-search-clear"
+            type="button"
+            aria-label="Clear search"
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={() => {
+              setDraft('')
+              if (clearable) onClear()
+              else inputRef.current?.focus()
             }}
-            onFocus={() => {
-              setDraft(appliedValue)
-              setFocused(true)
-            }}
-            onBlur={() => window.setTimeout(() => setFocused(false), 150)}
-            onKeyDown={handleKeyDown}
-          />
-          {value && (
-            <button
-              className="rh-search-field__clear"
-              type="button"
-              aria-label="Clear search"
-              onClick={() => {
-                setDraft('')
-                if (clearable) onClear()
-                else inputRef.current?.focus()
-              }}
-            >
-              ×
-            </button>
-          )}
-          <button className="rh-search-field__go" type="submit">
-            Search
-          </button>
-        </div>
-
-        {open && (
-          <ul
-            className="rh-search-field__suggestions"
-            id="restaurant-search-suggestions"
-            role="listbox"
-            aria-label="Restaurant and place suggestions"
           >
-            {rows.map((row, index) => (
-              <li key={row.id}>
-                <button
-                  type="button"
-                  role="option"
-                  aria-selected={index === highlightedIndex}
-                  className={index === highlightedIndex ? 'is-highlighted' : undefined}
-                  onMouseDown={(event) => event.preventDefault()}
-                  onClick={() => chooseRow(row)}
-                >
-                  <span className="rh-search-field__suggestion-icon" aria-hidden="true">
-                    {row.kind === 'restaurant' ? (
-                      <UtensilsCrossed size={14} />
-                    ) : (
-                      <MapPin size={14} />
-                    )}
-                  </span>
-                  <span className="rh-search-field__suggestion-text">
-                    <strong>
-                      {row.kind === 'restaurant' ? row.venue.name : row.place.name}
-                    </strong>
-                    <small>
-                      {row.kind === 'restaurant'
-                        ? [row.venue.city, ...row.venue.cuisines.slice(0, 2).map(displayLabel)]
-                            .filter(Boolean)
-                            .join(' · ')
-                        : [
-                            row.place.subtitle,
-                            row.place.restaurantCount > 0
-                              ? `${row.place.restaurantCount} ${
-                                  row.place.restaurantCount === 1 ? 'place' : 'places'
-                                }`
-                              : null,
-                          ]
-                            .filter(Boolean)
-                            .join(' · ')}
-                    </small>
-                  </span>
-                </button>
-              </li>
-            ))}
-            {rows.length === 0 && !isSearching && (
-              <li className="rh-search-field__empty">
-                No restaurant or place matches “{value.trim()}”.
-              </li>
-            )}
-          </ul>
+            <X size={14} aria-hidden="true" />
+          </button>
         )}
+        <button className="cat-search-submit" type="submit">
+          Search
+        </button>
       </form>
+
+      {open && (
+        <ul
+          className="rh-search-field__suggestions"
+          id="restaurant-search-suggestions"
+          role="listbox"
+          aria-label="Restaurant and place suggestions"
+        >
+          {rows.map((row, index) => (
+            <li key={row.id}>
+              <button
+                type="button"
+                role="option"
+                aria-selected={index === highlightedIndex}
+                className={index === highlightedIndex ? 'is-highlighted' : undefined}
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => chooseRow(row)}
+              >
+                <span className="rh-search-field__suggestion-icon" aria-hidden="true">
+                  {row.kind === 'restaurant' ? (
+                    <UtensilsCrossed size={14} />
+                  ) : (
+                    <MapPin size={14} />
+                  )}
+                </span>
+                <span className="rh-search-field__suggestion-text">
+                  <strong>
+                    {row.kind === 'restaurant' ? row.venue.name : row.place.name}
+                  </strong>
+                  <small>
+                    {row.kind === 'restaurant'
+                      ? [row.venue.city, ...row.venue.cuisines.slice(0, 2).map(displayLabel)]
+                          .filter(Boolean)
+                          .join(' · ')
+                      : [
+                          row.place.subtitle,
+                          row.place.restaurantCount > 0
+                            ? `${row.place.restaurantCount} ${
+                                row.place.restaurantCount === 1 ? 'place' : 'places'
+                              }`
+                            : null,
+                        ]
+                          .filter(Boolean)
+                          .join(' · ')}
+                  </small>
+                </span>
+              </button>
+            </li>
+          ))}
+          {rows.length === 0 && !isSearching && (
+            <li className="rh-search-field__empty">
+              No restaurant or place matches “{value.trim()}”.
+            </li>
+          )}
+        </ul>
+      )}
     </div>
   )
 }
@@ -1702,6 +1702,7 @@ function RestaurantResults() {
       <main className="restaurants-page__main">
         <BrowseResultsHeader vertical="restaurants" />
 
+        <div className="cat-results">
         <div className="cat-head">
           <div className="cat-head__heading">
             <h1 ref={headingRef} tabIndex={-1}>{resultsHeading}</h1>
@@ -1799,6 +1800,7 @@ function RestaurantResults() {
               </>
             )}
           </section>
+        </div>
         </div>
 
         <aside className="restaurants-note">

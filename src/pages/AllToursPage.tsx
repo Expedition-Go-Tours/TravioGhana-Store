@@ -18,6 +18,7 @@ import {
   CatalogueDrawer,
   CatalogueError,
   CataloguePagination,
+  CatalogueSearch,
   FilterGroup,
   FilterPill,
   FiltersToggle,
@@ -743,6 +744,7 @@ export default function AllToursPage() {
       />
       <VerticalPageTransition className="all-tours-container">
         <BrowseResultsHeader vertical="tours" />
+        <div className="cat-results">
         <div className="cat-head">
           <div className="cat-head__heading">
             {isBusy ? (
@@ -760,6 +762,25 @@ export default function AllToursPage() {
               </p>
             )}
           </div>
+          <CatalogueSearch
+            value={placeParam}
+            onCommit={(next) => {
+              const trimmed = next.trim()
+              if (trimmed === placeParam) return
+              const params = new URLSearchParams(searchParams)
+              if (trimmed) params.set('place', trimmed)
+              else params.delete('place')
+              // A place search supersedes a coordinate/attraction scope.
+              params.delete('near')
+              params.delete('nearLat')
+              params.delete('nearLng')
+              params.delete('attraction')
+              params.delete('page')
+              setSearchParams(params, { replace: true })
+            }}
+            placeholder="Search a place or tour"
+            label="Search tours"
+          />
           <FiltersToggle
             onClick={() => setDrawerOpen(true)}
             count={activeChips.length}
@@ -863,6 +884,7 @@ export default function AllToursPage() {
               />
             )}
           </div>
+        </div>
         </div>
       </VerticalPageTransition>
 
