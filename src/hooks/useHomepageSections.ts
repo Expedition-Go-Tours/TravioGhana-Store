@@ -12,6 +12,7 @@ import { useQuery } from '@tanstack/react-query'
 import { fetchWithAuth } from '../lib/api'
 import { getStoredLocation } from '../lib/analytics'
 import { enrichTourBadgeFields } from './useExpeditionTours'
+import { getHeroStandardAdultPrice } from '../lib/decemberDeals'
 import type { TourBadgeFields, TourCardData } from './useExpeditionTours'
 
 // â”€â”€â”€ Types â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
@@ -155,8 +156,9 @@ export function useHomepage({ enabled = true } = {}) {
       // (only the dedicated /offers list carries them). Merge the offers in by
       // tour id so a tour with a live offer renders its "Special Offer" badge
       // on every card it appears on.
+      const offers = (data.offers ?? []).filter((offerTour) => getHeroStandardAdultPrice(offerTour.id) == null)
       const byId = new Map<string, SpecialOfferData[]>()
-      for (const offerTour of data.offers ?? []) {
+      for (const offerTour of offers) {
         if (offerTour.specialOffers?.length) byId.set(offerTour.id, offerTour.specialOffers)
       }
 
@@ -167,7 +169,7 @@ export function useHomepage({ enabled = true } = {}) {
         sellOut: applyOffersById(await enrichTourBadgeFields(data.sellOut), byId),
         trending: applyOffersById(await enrichTourBadgeFields(data.trending), byId),
         new: applyOffersById(await enrichTourBadgeFields(newRowsOf(data)), byId),
-        offers: await enrichTourBadgeFields(data.offers),
+        offers: await enrichTourBadgeFields(offers),
         recommendedBackfill: await enrichBackfill(data.recommendedBackfill, byId),
         topRatedBackfill: await enrichBackfill(data.topRatedBackfill, byId),
         sellOutBackfill: await enrichBackfill(data.sellOutBackfill, byId),
@@ -221,6 +223,7 @@ function getOffersByIdMap(): Promise<Map<string, SpecialOfferData[]>> {
         const data = await fetchHomepageSection<{ tours: HomepageOfferTour[] }>('/offers?limit=100')
         const map = new Map<string, SpecialOfferData[]>()
         for (const t of data.tours ?? []) {
+          if (getHeroStandardAdultPrice(t.id) != null) continue
           if (t.specialOffers?.length) map.set(t.id, t.specialOffers)
         }
         return map
@@ -235,6 +238,8 @@ function getOffersByIdMap(): Promise<Map<string, SpecialOfferData[]>> {
 export function applyOffersById<T extends { id: string }>(tours: T[], byId: Map<string, SpecialOfferData[]>): T[] {
   if (!tours || tours.length === 0 || byId.size === 0) return tours
   return tours.map((t) => {
+    // Hero tours are at standard single prices with no combo-only offers.
+    if (getHeroStandardAdultPrice(t.id) != null) return t
     const offers = byId.get(t.id)
     return offers ? { ...t, specialOffers: offers } : t
   })
@@ -480,7 +485,10 @@ export function useHomepageOffers(limit = 12, enabled = true) {
     queryKey: ['homepage', 'offers', limit],
     queryFn: async () => {
       const data = await fetchHomepageSection<{ tours: HomepageOfferTour[] }>(`/offers?limit=${limit}`)
-      return { ...data, tours: await enrichTourBadgeFields(data.tours) }
+      // Defensive: never show a combo-only hero offer in the single-tour
+      // Special Offers / Last Minute Deals rails.
+      const tours = (data.tours ?? []).filter((t) => getHeroStandardAdultPrice(t.id) == null)
+      return { ...data, tours: await enrichTourBadgeFields(tours) }
     },
     staleTime: 5 * 60 * 1000,
     select: (data) => data.tours,
@@ -505,6 +513,8 @@ export function mapToTourCard(t: HomepageTour): TourCardData {
     : ''
 
   const location = [t.city, t.country].filter(Boolean).join(', ')
+  const heroStandard = getHeroStandardAdultPrice(t.id)
+  const startingPrice = heroStandard ?? t.startingPrice
 
   return {
     id: t.id,
@@ -514,15 +524,15 @@ export function mapToTourCard(t: HomepageTour): TourCardData {
     category: t.category || '',
     duration: durationStr,
     features: t.tags?.join(', ') || '',
-    price: t.startingPrice != null ? `$${t.startingPrice}` : '',
-    priceValue: t.startingPrice != null ? t.startingPrice : null,
+    price: startingPrice != null ? `$${startingPrice}` : '',
+    priceValue: startingPrice != null ? startingPrice : null,
     rating: t.averageRating != null ? String(t.averageRating) : '',
     reviews: t.reviewCount || 0,
     location,
     image: t.coverPhoto || t.photos?.[0] || '',
     photos: t.photos,
     source: 'expedition-go',
-    specialOffers: t.specialOffers,
+    specialOffers: heroStandard != null ? undefined : t.specialOffers,
     difficulty: t.difficulty || undefined,
     languages: t.languages?.length ? t.languages : undefined,
     cancellationPolicy: t.cancellationPolicy || undefined,
@@ -548,8 +558,9 @@ export function useHomepageByCity(city: string | null) {
       if (city) params.set('city', city)
       const data = await fetchHomepageSection<HomepageData & { city?: string }>(`?${params}`)
 
+      const offers = (data.offers ?? []).filter((offerTour) => getHeroStandardAdultPrice(offerTour.id) == null)
       const byId = new Map<string, SpecialOfferData[]>()
-      for (const offerTour of data.offers ?? []) {
+      for (const offerTour of offers) {
         if (offerTour.specialOffers?.length) byId.set(offerTour.id, offerTour.specialOffers)
       }
 
@@ -560,7 +571,7 @@ export function useHomepageByCity(city: string | null) {
         sellOut: applyOffersById(await enrichTourBadgeFields(data.sellOut), byId),
         trending: applyOffersById(await enrichTourBadgeFields(data.trending), byId),
         new: applyOffersById(await enrichTourBadgeFields(newRowsOf(data)), byId),
-        offers: await enrichTourBadgeFields(data.offers),
+        offers: await enrichTourBadgeFields(offers),
         recommendedBackfill: await enrichBackfill(data.recommendedBackfill, byId),
         topRatedBackfill: await enrichBackfill(data.topRatedBackfill, byId),
         sellOutBackfill: await enrichBackfill(data.sellOutBackfill, byId),

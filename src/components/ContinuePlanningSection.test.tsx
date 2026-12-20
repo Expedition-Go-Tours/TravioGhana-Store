@@ -150,6 +150,45 @@ describe('ContinuePlanningSection — card navigation', () => {
     expect(openSpy).toHaveBeenCalledWith('/tour/alpha-tour', '_blank', 'noopener')
   })
 
+  it('shows a hero tour at its standard price with no stale combo offer in Continue Planning', () => {
+    mocks.items = [item({
+      id: HERO_TOUR_IDS[0],
+      tourId: HERO_TOUR_IDS[0],
+      slug: 'hero-tour',
+      price: 90,
+      discount: '-17%',
+      specialOffers: [{
+        id: 'dec-sale',
+        name: 'December Sale',
+        offerType: 'LIMITED_TIME',
+        discountType: 'PERCENTAGE',
+        discountPercentage: 17,
+        fixedDiscountValue: null,
+        startDate: null,
+        endDate: null,
+        promoCode: null,
+        timeSlotMode: 'ALL_DAYS',
+        specificWeekdays: [],
+        capacityType: 'UNLIMITED',
+        maxSpots: null,
+        spotsSold: null,
+        minQuantity: null,
+        minSpendAmount: null,
+        maxRedemptionsPerCustomer: null,
+        stackable: false,
+        earlyBirdAdvanceDays: null,
+        lastMinuteWindowHours: null,
+        targets: [],
+      }],
+    })]
+
+    render(<ContinuePlanningSection />)
+    expect(document.querySelector('.cp-card-price')?.textContent).toBe('$80')
+    expect(document.querySelector('.cp-card-price-strike')).toBeNull()
+    expect(document.querySelector('.cp-card-discount-chip')).toBeNull()
+    expect(document.querySelector('.cp-card-special-offer')).toBeNull()
+  })
+
   it('marks hero tour cards with the golden pulse in Continue Planning', () => {
     const nowSpy = vi.spyOn(Date, 'now').mockReturnValue(new Date('2026-12-16T12:00:00.000Z').getTime())
     try {

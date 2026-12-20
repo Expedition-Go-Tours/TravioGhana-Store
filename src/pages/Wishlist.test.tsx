@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, beforeAll, afterEach } from 'vite
 import { render, screen, cleanup, fireEvent } from '@testing-library/react'
 import type { WishlistItem } from '../context/WishlistContext'
 import type { SpecialOfferData } from '../hooks/useExpeditionTours'
+import { HERO_TOUR_IDS } from '../lib/decemberDeals'
 
 /**
  * The wishlist page renders the very same TourCard the home page does, so a
@@ -272,6 +273,25 @@ describe('Wishlist page', () => {
     expect(container.querySelector('.tour-card-price-value')?.textContent).toBe('120')
   })
 
+  it('renders a saved hero tour at its standard single price with no stale combo offer', () => {
+    state.items = [savedTour({
+      id: HERO_TOUR_IDS[0],
+      tourId: HERO_TOUR_IDS[0],
+      title: 'Cape Coast Castle',
+      price: 90,
+      specialOffers: [offer({ name: 'December Sale', discountPercentage: 17 })],
+      discount: '-17%',
+    })]
+    state.liveOffers = [{ id: HERO_TOUR_IDS[0], specialOffers: [offer({ discountPercentage: 17 })] }]
+    const { container } = render(<Wishlist />)
+
+    expect(container.querySelector('.tour-card-special-offer')).toBeNull()
+    expect(container.querySelector('.tour-card-price-strike')).toBeNull()
+    expect(container.querySelector('.tour-card-price-promo')).toBeNull()
+    expect(container.querySelector('.tour-card-discount')).toBeNull()
+    expect(container.querySelector('.tour-card-price-value')?.textContent).toBe('80')
+  })
+
   it('still renders the empty state when nothing is saved', () => {
     state.items = []
     const { container } = render(<Wishlist />)
@@ -362,5 +382,23 @@ describe('Wishlist page — mobile horizontal cards', () => {
     expect(container.querySelector('.cp-card-price-promo')).toBeNull()
     expect(container.querySelector('.cp-card-discount-chip')).toBeNull()
     expect(container.querySelector('.cp-card-price')?.textContent).toBe('120')
+  })
+
+  it('renders a saved hero tour at its standard single price with no stale combo offer', () => {
+    state.items = [savedTour({
+      id: HERO_TOUR_IDS[2],
+      tourId: HERO_TOUR_IDS[2],
+      title: 'Shai Hills Safari',
+      price: 80,
+      specialOffers: [offer({ name: 'December Sale', discountPercentage: 19 })],
+      discount: '-19%',
+    })]
+    const { container } = render(<Wishlist />)
+
+    expect(container.querySelector('.cp-card-price-strike')).toBeNull()
+    expect(container.querySelector('.cp-card-price-promo')).toBeNull()
+    expect(container.querySelector('.cp-card-discount-chip')).toBeNull()
+    expect(container.querySelector('.cp-card-special-offer')).toBeNull()
+    expect(container.querySelector('.cp-card-price')?.textContent).toBe('75')
   })
 })

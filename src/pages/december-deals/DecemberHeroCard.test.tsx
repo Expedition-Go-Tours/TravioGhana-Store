@@ -197,6 +197,31 @@ describe('DecemberHeroCard', () => {
     expect(css).toMatch(/\.dh-wishlist\.is-active\s*\{[^}]*color:\s*#179237/i)
   })
 
+  it('keeps the December Deals combo sale price for a hero tour whose single payload is standard', () => {
+    render(
+      <DecemberHeroCard
+        tour={makeTour({
+          id: HERO_TOUR_IDS[0],
+          price: '$80',
+          priceValue: 80,
+          specialOffers: [],
+        })}
+        label="Cape Coast & Kakum"
+        index={0}
+        comboPricing={{
+          standardAdultPrice: 80,
+          comboAdultPrice: 70,
+          originalAdultPrice: 90,
+          comboDiscountPercentage: 22,
+        }}
+      />,
+    )
+
+    expect(screen.getByText('−22%')).toBeInTheDocument()
+    expect(screen.getByText('$70')).toBeInTheDocument()
+    expect(screen.getByText('$90')).toBeInTheDocument()
+  })
+
   it('shows the full price with no sale badge when there is no active offer', () => {
     render(
       <DecemberHeroCard

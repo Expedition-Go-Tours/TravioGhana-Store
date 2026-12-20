@@ -99,6 +99,20 @@ describe('BookingWidget "Best price" pill', () => {
 
     expect(screen.queryByText('Best price')).toBeNull()
   })
+
+  it('shows standard single pricing and hides stale combo offers for a hero tour', () => {
+    const { container } = renderWidget(makeTour({
+      id: HERO_TOUR_IDS[0],
+      price: 90,
+      travelerPricing: [{ label: 'Adult', price: 90, minAge: null, maxAge: null }],
+      specialOffers: [liveOffer],
+    }))
+
+    expect(screen.queryByText('Best price')).toBeNull()
+    expect(container.querySelector('.booking-price-amount--promo')).toBeNull()
+    expect(container.querySelector('.booking-price-amount--strike')).toBeNull()
+    expect(container.querySelector('.booking-total-amount')?.textContent).toBe('$160')
+  })
 })
 
 /**

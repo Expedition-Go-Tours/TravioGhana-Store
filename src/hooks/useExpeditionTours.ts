@@ -3,6 +3,7 @@ import type { TourDetail, TravelerPricing, GroupSizeBand, PricingTier, Itinerary
 import { fetchWithAuth } from '../lib/api'
 import type { PickupAreaShape, PickupLocationShape } from '../lib/pickupZone'
 import { lowestAdultRetailPrice } from '../lib/startingPrice'
+import { getHeroStandardAdultPrice } from '../lib/decemberDeals'
 
 /**
  * `bypassCache` skips the browser's HTTP cache for this request. The tour
@@ -76,6 +77,9 @@ export interface SpecialOfferData {
 }
 
 export function mapSpecialOffers(rawTour: any): SpecialOfferData[] | undefined {
+  // Hero tours are sold alone at standard prices, with no combo-only offers;
+  // drop any stale hero offer snapshot defensively on the client too.
+  if (getHeroStandardAdultPrice(rawTour?.id ?? rawTour?.tour?.id) != null) return undefined
   const offers = rawTour?.specialOffers
   if (!Array.isArray(offers) || offers.length === 0) return undefined
   return offers
@@ -490,6 +494,21 @@ function extractTravelerPricing(rawTour: any): TravelerPricing[] {
   } catch {
     return []
   }
+}
+
+/** Single hero tours always display the standard adult rate (and no stale tiers). */
+function sanitizeHeroTravelerPricing(tourId: unknown, pricing: TravelerPricing[]): TravelerPricing[] {
+  const standard = getHeroStandardAdultPrice(typeof tourId === 'string' ? tourId : null)
+  if (standard == null || !Array.isArray(pricing)) return pricing
+  return pricing.map((group) => (
+    /adult/i.test(group.label)
+      ? {
+          ...group,
+          price: standard,
+          tiers: group.tiers?.map((tier) => ({ ...tier, pricePerPerson: standard })),
+        }
+      : group
+  ))
 }
 
 /** Returns 'perPerson' or 'perGroup' — mirrors td.pricingModel used throughout the backend. */
@@ -1099,7 +1118,7 @@ function mapToListing(tour: ExpeditionTourRecord['tour']): TourCardData {
   // Prefer the authoritative schedule-derived price whenever the record
   // carries schedulesAndPricing, falling back to the (possibly stale)
   // stored startingPrice only when no schedule data is available.
-  const effectivePrice = extractStartingPriceFromRaw(tour.schedulesAndPricing) ?? tour.startingPrice
+  const effectivePrice = getHeroStandardAdultPrice(tour.id) ?? extractStartingPriceFromRaw(tour.schedulesAndPricing) ?? tour.startingPrice
   // Cards show only the single Step 1 content language, not every
   // per-option language merged in — see extractContentLanguage().
   // The curated /travioghana/tours select never includes productContent,
@@ -1204,7 +1223,7 @@ async function enrichExpeditionRecords(records: ExpeditionTourRecord[]): Promise
     const accommodationMap = new Map<string, boolean>()
     const photosMap = new Map<string, string[]>()
     for (const t of allTours) {
-      const p = extractStartingPriceFromRaw(t.schedulesAndPricing)
+      const p = getHeroStandardAdultPrice(t.id) ?? extractStartingPriceFromRaw(t.schedulesAndPricing)
       if (p != null) priceMap.set(t.id, p)
       cityMap.set(t.id, extractCityFromTour(t))
       countryMap.set(t.id, extractCountryFromTour(t))
@@ -1636,11 +1655,11 @@ function buildTourDetailFromRawTour(rawTour: any): TourDetailData {
   const bt = parseJsonMaybe(rawTour?.bookingAndTickets)
 
   const durationMinutes = rawTour?.durationMinutes ?? extractDurationFromTour(rawTour)
-  const resolvedPrice = extractStartingPriceFromRaw(rawTour?.schedulesAndPricing) ?? 0
+  const resolvedPrice = getHeroStandardAdultPrice(rawTour?.id) ?? extractStartingPriceFromRaw(rawTour?.schedulesAndPricing) ?? 0
   const city = rawTour?.city || extractCityFromTour(rawTour)
   const country = rawTour?.country || extractCountryFromTour(rawTour)
   const location = [city, country].filter(Boolean).join(', ')
-  const travelerPricing = extractTravelerPricing(rawTour)
+  const travelerPricing = sanitizeHeroTravelerPricing(rawTour?.id, extractTravelerPricing(rawTour))
   const skipTheLine = extractSkipTheLine(rawTour)
   const languages = extractLanguagesFromTour(rawTour)
   const itinerary = normalizeItineraryDays(extractItinerary(rawTour), durationMinutes)
@@ -1715,7 +1734,7 @@ function buildTourDetailFromRawTour(rawTour: any): TourDetailData {
     groupSizePricing: extractGroupSizePricing(rawTour),
     minParticipants: extractParticipantsBound(rawTour, 'minParticipants'),
     maxParticipants: extractParticipantsBound(rawTour, 'maxParticipants'),
-    specialOffers: mapSpecialOffers(rawTour),
+    specialOffers: getHeroStandardAdultPrice(rawTour?.id) != null ? undefined : mapSpecialOffers(rawTour),
     options: Array.isArray(rawTour?.options)
       ? (rawTour.options as any[]).map((o) => ({
           id: String((o && o.id) ?? ''),
@@ -1848,7 +1867,7 @@ async function fetchExpeditionTourDetail(slug: string): Promise<TourDetailData> 
             rawMeetingInfo = extractMeetingInfo(rawTour)
             rawSchedule = extractAvailabilitySchedule(rawTour)
             rawSpecialOffers = mapSpecialOffers(rawTour)
-            travelerPricing = extractTravelerPricing(rawTour)
+            travelerPricing = sanitizeHeroTravelerPricing(tour.id, extractTravelerPricing(rawTour))
             skipTheLine = extractSkipTheLine(rawTour)
             pricingModel = extractPricingModel(rawTour)
             pricingApproach = extractPricingApproach(rawTour)
@@ -1889,7 +1908,7 @@ async function fetchExpeditionTourDetail(slug: string): Promise<TourDetailData> 
               // we have the raw tour we always prefer the authoritative
               // schedule-derived price — keeping the detail page, booking
               // widget, and listings consistent.
-              const rawResolved = extractStartingPriceFromRaw(rawTour?.schedulesAndPricing)
+              const rawResolved = getHeroStandardAdultPrice(rawTour?.id) ?? extractStartingPriceFromRaw(rawTour?.schedulesAndPricing)
               if (rawResolved != null) resolvedPrice = rawResolved
             }
             if (!tour.city) {
@@ -1965,7 +1984,7 @@ async function fetchExpeditionTourDetail(slug: string): Promise<TourDetailData> 
         }
       }
 
-      resolvedPrice = resolvedPrice ?? 0
+      resolvedPrice = getHeroStandardAdultPrice(tour.id) ?? resolvedPrice ?? 0
       const loc = [tour.city, tour.country].filter(Boolean).join(', ')
 
       const rawTourPayload = wrapper
@@ -2042,7 +2061,9 @@ async function fetchExpeditionTourDetail(slug: string): Promise<TourDetailData> 
         pricingApproach,
         uniformPrice,
         groupSizePricing,
-        specialOffers: rawSpecialOffers ?? mapSpecialOffers(rawTourPayload),
+        specialOffers: getHeroStandardAdultPrice(tour.id) != null
+          ? undefined
+          : (rawSpecialOffers ?? mapSpecialOffers(rawTourPayload)),
       }
       return result
 }
@@ -2054,7 +2075,8 @@ export function mapRawTourToListing(t: any): TourCardData {
   const city = t.city || extractCityFromTour(t)
   const country = t.country || extractCountryFromTour(t)
   const location = [city, country].filter(Boolean).join(', ')
-  const price = extractStartingPriceFromRaw(t.schedulesAndPricing)
+  const heroStandard = getHeroStandardAdultPrice(t.id)
+  const price = heroStandard ?? extractStartingPriceFromRaw(t.schedulesAndPricing)
   const durationMinutes = t.durationMinutes ?? extractDurationFromTour(t)
   // Cards show only the single Step 1 content language, not every
   // per-option language merged in — see extractContentLanguage().
@@ -2089,7 +2111,7 @@ export function mapRawTourToListing(t: any): TourCardData {
     externalUrl: undefined,
     slug: t.slug,
     supplierName: t.supplierName ?? t.supplier?.name ?? null,
-    specialOffers: mapSpecialOffers(t),
+    specialOffers: heroStandard != null ? undefined : mapSpecialOffers(t),
     languages: languages.length ? languages : undefined,
     difficulty: extractDifficultyFromTour(t) || undefined,
     cancellationPolicy: extractCancellationFromTour(t) || undefined,
@@ -2522,7 +2544,7 @@ export function useSimilarTours(slug: string | undefined) {
           const languagesMap = new Map<string, string[]>()
           const photosMap = new Map<string, string[]>()
           for (const t of allTours) {
-            const p = extractStartingPriceFromRaw(t.schedulesAndPricing)
+            const p = getHeroStandardAdultPrice(t.id) ?? extractStartingPriceFromRaw(t.schedulesAndPricing)
             if (p != null) priceMap.set(t.id, p)
             cityMap.set(t.id, extractCityFromTour(t))
             countryMap.set(t.id, extractCountryFromTour(t))

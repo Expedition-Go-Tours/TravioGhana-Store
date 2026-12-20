@@ -1,8 +1,8 @@
-import { useState, useRef, useEffect, useCallback, lazy, Suspense, type CSSProperties } from 'react'
+import { useState, useRef, useEffect, useCallback, useMemo, lazy, Suspense, type CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 import { bookingPath } from '../../lib/tourPath'
-import { isHeroTourId, isHolidayDecorLive } from '../../lib/decemberDeals'
+import { getHeroStandardAdultPrice, isHeroTourId, isHolidayDecorLive } from '../../lib/decemberDeals'
 import type { TourDetailData, SpecialOfferData } from '../../hooks/useExpeditionTours'
 import { bestOfferDiscountAmount, filterActiveOffers } from '../../hooks/useExpeditionTours'
 import { buildBookingTour } from '../../lib/bookingTour'
@@ -286,6 +286,30 @@ export default function BookingWidget({ tour, getAvailability: propGetAvailabili
   const { currency, convertPrice } = useCurrency()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
+  // Single hero tours always estimate at their standard adult price and never
+  // apply combo-only offers, even if a stale cached tour object leaks in.
+  const heroStandardPrice = getHeroStandardAdultPrice(tour.id)
+  const bookingTour = useMemo<TourDetailData>(() => {
+    if (heroStandardPrice == null) return tour
+    return {
+      ...tour,
+      price: heroStandardPrice,
+      startingPrice: heroStandardPrice,
+      uniformPrice: tour.pricingApproach === 'sameForEveryone' ? heroStandardPrice : tour.uniformPrice,
+      travelerPricing: Array.isArray(tour.travelerPricing)
+        ? tour.travelerPricing.map((group) => (
+            /adult/i.test(group.label)
+              ? {
+                  ...group,
+                  price: heroStandardPrice,
+                  tiers: group.tiers?.map((tier) => ({ ...tier, pricePerPerson: heroStandardPrice })),
+                }
+              : group
+          ))
+        : tour.travelerPricing,
+      specialOffers: undefined,
+    }
+  }, [tour, heroStandardPrice])
   const [showGuestSelector, setShowGuestSelector] = useState(false)
   const [showCalendar, setShowCalendar] = useState(false)
   const [selectedDate, setSelectedDate] = useState<Date | null>(null)
@@ -363,7 +387,7 @@ export default function BookingWidget({ tour, getAvailability: propGetAvailabili
     formatPrice,
     travelerOptions,
     adultGroup,
-  } = useTravelerSelection(tour, { minParticipantsOverride: dateMinParticipants })
+  } = useTravelerSelection(bookingTour, { minParticipantsOverride: dateMinParticipants })
 
   const doFetchPricing = useCallback(async (date: string, time?: string | null, forceCode?: string) => {
     const tId = tour.id
@@ -587,7 +611,7 @@ export default function BookingWidget({ tour, getAvailability: propGetAvailabili
       : (quoteIsCurrent ? totalPrice : clientSubtotal)
 
     pendingNavState.current = {
-      tour: buildBookingTour(tour, {
+      tour: buildBookingTour(bookingTour, {
         date: dateLabel,
         dateISO,
         time: selectedTime ? formatSlotTime(selectedTime) : (openingHoursLabel ? `Open ${openingHoursLabel}` : 'Flexible time'),
@@ -621,7 +645,7 @@ export default function BookingWidget({ tour, getAvailability: propGetAvailabili
     // it, and is the fallback for a cold click.
     warmBookingTransition()
     setShowTransition(true)
-  }, [selectedDate, selectedTime, t, tour, isPerGroup, groupHeadcount, travelerGroups, categoryCounts, travelersPayload, matchingGroupBand, totalPrice, clientSubtotal, pricingResult, lastQuoteKey, getSelectedDayInfo, openingHoursLabel, promoApplied, promoCode, appliedPromo, totalTravelers])
+  }, [selectedDate, selectedTime, t, tour, bookingTour, isPerGroup, groupHeadcount, travelerGroups, categoryCounts, travelersPayload, matchingGroupBand, totalPrice, clientSubtotal, pricingResult, lastQuoteKey, getSelectedDayInfo, openingHoursLabel, promoApplied, promoCode, appliedPromo, totalTravelers])
 
   // A transition can only ever commit the booking once — the transition's own
   // timer and the watchdog below both funnel through this guard.
@@ -928,7 +952,7 @@ export default function BookingWidget({ tour, getAvailability: propGetAvailabili
   // whose date window includes today. Re-check against their window locally
   // (same helper as the tour cards) so a stale cached payload can neither
   // discount the headline nor raise the "Best price" pill.
-  const activeOffers: SpecialOfferData[] = filterActiveOffers(tour.specialOffers)
+  const activeOffers: SpecialOfferData[] = filterActiveOffers(bookingTour.specialOffers)
   // Hold the discounted client estimate at the same supplier-offer rate as the
   // eventual quote. Without this, touching the traveler picker dropped the
   // offer (Cape Coast: 2 adults displayed a discounted $79.20/Adult headline
@@ -982,13 +1006,13 @@ export default function BookingWidget({ tour, getAvailability: propGetAvailabili
         adultGroup,
         totalTravelers,
         travelerGroups,
-        tourPrice: tour.price,
+        tourPrice: bookingTour.price,
       })
     : cardParityUnitPrice({
         isPerGroup,
         lowestGroupBand,
         travelerGroups,
-        tourPrice: tour.price,
+        tourPrice: bookingTour.price,
       })
   const offerPerUnitDiscount =
     activeOffers.length > 0 && originalUnitPrice > 0
@@ -1007,7 +1031,7 @@ export default function BookingWidget({ tour, getAvailability: propGetAvailabili
   const showLiveTotal =
     (travelerTouched || quoteMatchesSelection) &&
     totalTravelers > 0 &&
-    (isPerGroup ? matchingGroupBand != null : tour.price > 0)
+    (isPerGroup ? matchingGroupBand != null : bookingTour.price > 0)
 
   // An applied promo must always produce a real discount: if the re-quoted
   // pricing comes back with zero discount (the code no longer applies to the
@@ -1075,7 +1099,7 @@ export default function BookingWidget({ tour, getAvailability: propGetAvailabili
                   <span className="booking-price-per">{t('booking.perGroup', 'per group')}</span>
                 </>
               ) : null
-            ) : tour.price > 0 ? (
+            ) : bookingTour.price > 0 ? (
               <>
                 <span className="booking-price-from">{t('common.from')}</span>
                 {showPromoPrice ? (
@@ -1087,7 +1111,7 @@ export default function BookingWidget({ tour, getAvailability: propGetAvailabili
                   <span className="booking-price-amount">
                     {originalUnitPrice > 0
                       ? formatMoney(originalUnitPrice)
-                      : formatMoney(tour.price)}
+                      : formatMoney(bookingTour.price)}
                   </span>
                 )}
                 <span className="booking-price-per">{t('tourDetail.perPerson')}</span>
@@ -1496,7 +1520,7 @@ export default function BookingWidget({ tour, getAvailability: propGetAvailabili
           )}
 
           {/* Transparent price summary — always visible so the spinner is easy to see */}
-          {(isPerGroup ? matchingGroupBand != null : tour.price > 0) && totalTravelers > 0 && (
+          {(isPerGroup ? matchingGroupBand != null : bookingTour.price > 0) && totalTravelers > 0 && (
             <div className="booking-summary">
               {savedAmount > 0 && !pricingLoading && (
                 <div className="booking-savings">

@@ -24,6 +24,116 @@ export function isHeroTourId(tourId: string | null | undefined): boolean {
   return typeof tourId === 'string' && HERO_TOUR_SET.has(tourId)
 }
 
+export interface HeroComboPricing {
+  /** Standard single-tour adult price — what a single hero booking pays. */
+  standardAdultPrice: number
+  /** Current combo-sale adult price for the December Deals builder/checkout. */
+  comboAdultPrice: number
+  /** Pre-sale adult price shown struck through on the December Deals page. */
+  originalAdultPrice: number
+  /** Combo discount percentage shown on the December Deals hero card. */
+  comboDiscountPercentage: number
+}
+
+/**
+ * Single-tour standard adult prices for the four hero tours. Mirror of the
+ * backend `HERO_STANDARD_ADULT_PRICES` catalog — single surfaces (cards,
+ * detail widget, wishlist) always quote these and never combo-sale prices.
+ */
+export const HERO_STANDARD_ADULT_PRICES: Record<string, number> = {
+  cmt8hjkii00bo646phdiznmrr: 80,
+  cmt8ij61a00oc646p0sq1d8xq: 30,
+  cmud56vnk00ftqggg0re7h3wn: 75,
+  cmt8hizsj00bk646ppg06lw18: 70,
+}
+
+/** Bundled fallback for the explicit combo display pricing from the backend config. */
+export const HERO_COMBO_PRICING: Record<string, HeroComboPricing> = {
+  cmt8hjkii00bo646phdiznmrr: {
+    standardAdultPrice: 80,
+    comboAdultPrice: 70,
+    originalAdultPrice: 90,
+    comboDiscountPercentage: 22,
+  },
+  cmt8ij61a00oc646p0sq1d8xq: {
+    standardAdultPrice: 30,
+    comboAdultPrice: 25.2,
+    originalAdultPrice: 35,
+    comboDiscountPercentage: 28,
+  },
+  cmud56vnk00ftqggg0re7h3wn: {
+    standardAdultPrice: 75,
+    comboAdultPrice: 64.8,
+    originalAdultPrice: 80,
+    comboDiscountPercentage: 19,
+  },
+  cmt8hizsj00bk646ppg06lw18: {
+    standardAdultPrice: 70,
+    comboAdultPrice: 64.8,
+    originalAdultPrice: 80,
+    comboDiscountPercentage: 19,
+  },
+}
+
+/** Standard single-tour adult price for a hero tour, or null for any other tour. */
+export function getHeroStandardAdultPrice(tourId: string | null | undefined): number | null {
+  if (typeof tourId !== 'string') return null
+  return Object.prototype.hasOwnProperty.call(HERO_STANDARD_ADULT_PRICES, tourId)
+    ? HERO_STANDARD_ADULT_PRICES[tourId]
+    : null
+}
+
+function finitePositive(value: unknown): number | null {
+  const n = typeof value === 'number' ? value : typeof value === 'string' ? Number(value) : NaN
+  return Number.isFinite(n) && n > 0 ? n : null
+}
+
+function normalizeHeroPricingEntry(raw: unknown, fallback: HeroComboPricing): HeroComboPricing {
+  const candidate = raw && typeof raw === 'object' ? (raw as Partial<HeroComboPricing>) : {}
+  const standardAdultPrice = finitePositive(candidate.standardAdultPrice) ?? fallback.standardAdultPrice
+  const comboAdultPrice = finitePositive(candidate.comboAdultPrice) ?? fallback.comboAdultPrice
+  const originalCandidate = finitePositive(candidate.originalAdultPrice) ?? fallback.originalAdultPrice
+  const originalAdultPrice = originalCandidate >= comboAdultPrice ? originalCandidate : fallback.originalAdultPrice
+  const pctCandidate = candidate.comboDiscountPercentage != null
+    ? Number(candidate.comboDiscountPercentage)
+    : NaN
+  const computedPct = originalAdultPrice > comboAdultPrice
+    ? Math.round(((originalAdultPrice - comboAdultPrice) / originalAdultPrice) * 100)
+    : 0
+  const comboDiscountPercentage = Number.isFinite(pctCandidate) && pctCandidate >= 0 && pctCandidate <= 100
+    ? pctCandidate
+    : computedPct
+  return {
+    standardAdultPrice,
+    comboAdultPrice,
+    originalAdultPrice,
+    comboDiscountPercentage,
+  }
+}
+
+/** Merge backend combo display pricing onto the bundled hero catalog. */
+export function normalizeHeroPricing(input: unknown): Record<string, HeroComboPricing> {
+  const raw = input && typeof input === 'object' ? (input as Record<string, unknown>) : {}
+  const out: Record<string, HeroComboPricing> = {}
+  for (const id of HERO_TOUR_IDS) {
+    out[id] = normalizeHeroPricingEntry(raw[id], HERO_COMBO_PRICING[id])
+  }
+  return out
+}
+
+/** Explicit combo display pricing for a hero tour, with bundled fallback. */
+export function getHeroComboPricing(
+  tourId: string | null | undefined,
+  heroPricing?: Record<string, HeroComboPricing> | null,
+): HeroComboPricing | null {
+  if (!isHeroTourId(tourId)) return null
+  const fallback = HERO_COMBO_PRICING[tourId as string]
+  const candidate = heroPricing && typeof heroPricing === 'object'
+    ? (heroPricing as Record<string, unknown>)[tourId as string]
+    : undefined
+  return normalizeHeroPricingEntry(candidate, fallback)
+}
+
 /** Staggered animation delay for the hero-tour card pulse, or null for other tours. */
 export function heroTourPulseDelay(tourId: string | null | undefined): string | null {
   const index = HERO_TOUR_IDS.findIndex((heroId) => heroId === tourId)
@@ -53,6 +163,8 @@ export interface DecemberDealsConfig {
     active: boolean
   }
   heroTourIds: string[]
+  /** Explicit campaign display pricing for the hero tours (standard vs combo). */
+  heroPricing: Record<string, HeroComboPricing>
   tiers: ComboTier[]
   pickupForWholeCombo: boolean
   checkoutEnabled: boolean
@@ -124,6 +236,7 @@ export const FALLBACK_DECEMBER_CONFIG: DecemberDealsConfig = {
     active: true,
   },
   heroTourIds: [...HERO_TOUR_IDS],
+  heroPricing: HERO_COMBO_PRICING,
   tiers: DEFAULT_TIERS,
   pickupForWholeCombo: true,
   checkoutEnabled: true,
@@ -139,6 +252,7 @@ export function normalizeDecemberConfig(input: unknown): DecemberDealsConfig {
   const tiers = Array.isArray(raw.tiers) && raw.tiers.length > 0
     ? raw.tiers.map((tier) => ({ ...tier }))
     : DEFAULT_TIERS
+  const heroPricing = normalizeHeroPricing(raw.heroPricing)
   return {
     campaign: {
       slug: campaign.slug || FALLBACK_DECEMBER_CONFIG.campaign.slug,
@@ -148,6 +262,7 @@ export function normalizeDecemberConfig(input: unknown): DecemberDealsConfig {
       active: campaign.active ?? campaignActive(Date.now(), campaign.startDate || CAMPAIGN_START, campaign.endDate || CAMPAIGN_END),
     },
     heroTourIds,
+    heroPricing,
     tiers,
     pickupForWholeCombo: raw.pickupForWholeCombo !== false,
     checkoutEnabled: raw.checkoutEnabled !== false,
@@ -380,7 +495,27 @@ export interface DealPriceSummary {
   hasOffer: boolean
 }
 
-export function dealPriceSummary(card: Pick<TourCardData, 'priceValue' | 'price' | 'specialOffers'>): DealPriceSummary {
+export function dealPriceSummary(
+  card: Pick<TourCardData, 'priceValue' | 'price' | 'specialOffers'>,
+  comboPricing?: HeroComboPricing | null,
+): DealPriceSummary {
+  // Explicit combo pricing wins on the December Deals surfaces: hero cards
+  // must keep showing their current combo sale price even though the public
+  // single-tour payload now carries the standard single-tour price and no
+  // combo-only offers.
+  if (comboPricing) {
+    const afterOffer = Math.max(0, round2(comboPricing.comboAdultPrice))
+    const original = comboPricing.originalAdultPrice > 0
+      ? round2(comboPricing.originalAdultPrice)
+      : afterOffer
+    const saleDiscount = original > afterOffer ? round2(original - afterOffer) : 0
+    return {
+      original,
+      saleDiscount,
+      afterOffer,
+      hasOffer: saleDiscount > 0 && afterOffer < original,
+    }
+  }
   const original = cardPriceValue(card)
   const saleDiscount = bestActiveOfferDiscount(card.specialOffers, original)
   return {

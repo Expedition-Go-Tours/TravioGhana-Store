@@ -11,7 +11,7 @@ import './ContinuePlanningCard.css'
 import OptimizedImage from '@/components/shared/OptimizedImage'
 import { bestOfferDiscountAmount, filterActiveOffers, type SpecialOfferData } from '../hooks/useExpeditionTours'
 import { useCombinedTourStats } from '../hooks/useExternalReviews'
-import { heroTourPulseDelay, isHeroTourId, isHolidayDecorLive } from '../lib/decemberDeals'
+import { getHeroStandardAdultPrice, heroTourPulseDelay, isHeroTourId, isHolidayDecorLive } from '../lib/decemberDeals'
 
 /**
  * Tour fields the horizontal card renders. Both `ContinuePlanningItem` (the
@@ -80,12 +80,17 @@ export default function ContinuePlanningCard({
   // stored id so their existing heart state keeps working.
   const wishlistKey = item.tourId || item.id
   const inWishlist = isInWishlist(wishlistKey)
+  // Single hero tours always quote their standard adult price and never show
+  // combo-only offers/discounts (defends stale wishlist or planning snapshots).
+  const heroStandardPrice = getHeroStandardAdultPrice(item.tourId) ?? getHeroStandardAdultPrice(item.id)
+  const effectiveDiscount = heroStandardPrice != null ? undefined : item.discount
+  const effectiveOffers = heroStandardPrice != null ? undefined : item.specialOffers
   // Persisted offer snapshots (e.g. a saved wishlist item) can outlive the
   // offer's date window, so only live offers may discount the price or raise
   // the badge. Live API payloads arrive pre-filtered, so this changes nothing
   // there.
-  const liveOffers = useMemo(() => filterActiveOffers(item.specialOffers), [item.specialOffers])
-  const hasOfferList = Array.isArray(item.specialOffers) && item.specialOffers.length > 0
+  const liveOffers = useMemo(() => filterActiveOffers(effectiveOffers), [effectiveOffers])
+  const hasOfferList = Array.isArray(effectiveOffers) && effectiveOffers.length > 0
   const hasOffer = liveOffers.length > 0
   // Display stats include matched scraped reviews; the stored item keeps the
   // raw in-app stats so re-rendering through the card never double-counts.
@@ -128,8 +133,8 @@ export default function ContinuePlanningCard({
       title: item.title,
       location: item.location,
       category: item.category ?? '',
-      price: item.price > 0 ? `$${item.price}` : '',
-      priceValue: item.price > 0 ? item.price : null,
+      price: (heroStandardPrice ?? item.price) > 0 ? `$${heroStandardPrice ?? item.price}` : '',
+      priceValue: (heroStandardPrice ?? item.price) > 0 ? (heroStandardPrice ?? item.price) : null,
       duration: item.duration,
       features: item.features ?? '',
       image: item.imageUrl,
@@ -145,8 +150,8 @@ export default function ContinuePlanningCard({
       cancellationPolicy: item.cancellationPolicy,
       pickupIncluded: item.pickupIncluded,
       meetingMode: item.meetingMode,
-      discount: item.discount,
-      specialOffers: item.specialOffers,
+      discount: effectiveDiscount,
+      specialOffers: effectiveOffers,
     })
     addToWishlist(wishItem)
     toast.success(i18n.t('common.addedToWishlist'))
@@ -184,7 +189,7 @@ export default function ContinuePlanningCard({
   // Offer pricing, mirroring TourCard: the stored price is the FULL price;
   // when a supplier offer (specialOffers) or a percentage discount label
   // applies, strike the original and show the promo price plus a "-X%" chip.
-  const originalPrice = item.price
+  const originalPrice = heroStandardPrice ?? item.price
   const promoPrice = useMemo(() => {
     if (!Number.isFinite(originalPrice) || originalPrice <= 0) return null
     if (liveOffers.length > 0) {
@@ -196,13 +201,13 @@ export default function ContinuePlanningCard({
     // captured alongside it is equally stale — never resurrect a promo from
     // the label alone.
     if (hasOfferList) return null
-    const pct = item.discount?.match(/-?\s*(\d+(?:\.\d+)?)\s*%/)
+    const pct = effectiveDiscount?.match(/-?\s*(\d+(?:\.\d+)?)\s*%/)
     if (pct) {
       const promo = originalPrice * (1 - parseFloat(pct[1]) / 100)
       return promo > 0 && promo < originalPrice ? promo : null
     }
     return null
-  }, [originalPrice, item.discount, liveOffers, hasOfferList])
+  }, [originalPrice, effectiveDiscount, liveOffers, hasOfferList])
 
   const discountLabel = useMemo(() => {
     if (liveOffers.length > 0 && originalPrice > 0) {
@@ -214,9 +219,9 @@ export default function ContinuePlanningCard({
     }
     // A discount label backed by an offer list only shows while its offer is
     // live; labels on tours with no offer data are trusted as-is.
-    if (item.discount && (!hasOfferList || liveOffers.length > 0)) return item.discount
+    if (effectiveDiscount && (!hasOfferList || liveOffers.length > 0)) return effectiveDiscount
     return ''
-  }, [liveOffers, hasOfferList, item.discount, originalPrice])
+  }, [liveOffers, hasOfferList, effectiveDiscount, originalPrice])
 
   return (
     <div

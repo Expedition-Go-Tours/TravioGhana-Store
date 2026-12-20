@@ -14,6 +14,7 @@ import { useHomepageOffers } from '../hooks/useHomepageSections'
 import { useAllExpeditionTours, type SpecialOfferData, type TourCardData } from '../hooks/useExpeditionTours'
 import './Wishlist.css'
 import { safeLazy } from '../lib/safeLazy'
+import { getHeroStandardAdultPrice } from '../lib/decemberDeals'
 
 const DotLottieReact = safeLazy(() => import('@lottiefiles/dotlottie-react'), 'DotLottieReact')
 
@@ -41,6 +42,7 @@ const CARD_SIZES = '(max-width: 1199px) 50vw, 33vw'
  * promos that started or ended after saving are reflected.
  */
 function toCardProps(item: WishlistItem, refreshedOffers?: SpecialOfferData[]) {
+  const heroStandard = getHeroStandardAdultPrice(item.tourId || item.id)
   return {
     // Canonical /tour/{id}/{slug} — the id first so a retitled tour's saved
     // item keeps working; items stored before slugs were captured fall back to
@@ -51,8 +53,8 @@ function toCardProps(item: WishlistItem, refreshedOffers?: SpecialOfferData[]) {
     duration: item.duration,
     features: item.features ?? '',
     photos: item.photos,
-    price: String(item.price),
-    priceValue: item.price,
+    price: String(heroStandard ?? item.price),
+    priceValue: heroStandard ?? item.price,
     rating: String(item.rating),
     reviews: item.reviewCount,
     location: item.location,
@@ -67,8 +69,8 @@ function toCardProps(item: WishlistItem, refreshedOffers?: SpecialOfferData[]) {
     pickupIncluded: item.pickupIncluded,
     accommodationIncluded: item.accommodationIncluded,
     meetingMode: item.meetingMode,
-    discount: item.discount,
-    specialOffers: refreshedOffers ?? item.specialOffers,
+    discount: heroStandard != null ? undefined : item.discount,
+    specialOffers: heroStandard != null ? undefined : (refreshedOffers ?? item.specialOffers),
   }
 }
 
@@ -80,12 +82,13 @@ function toCardProps(item: WishlistItem, refreshedOffers?: SpecialOfferData[]) {
  * the price or raise the "Special Offer" badge.
  */
 function toPlanningCardItem(item: WishlistItem, refreshedOffers?: SpecialOfferData[]): ContinuePlanningCardItem {
+  const heroStandard = getHeroStandardAdultPrice(item.tourId || item.id)
   return {
     id: item.id,
     tourId: item.tourId,
     title: item.title,
     location: item.location,
-    price: item.price,
+    price: heroStandard ?? item.price,
     duration: item.duration,
     features: item.features,
     imageUrl: item.imageUrl,
@@ -102,8 +105,8 @@ function toPlanningCardItem(item: WishlistItem, refreshedOffers?: SpecialOfferDa
     source: item.source,
     externalUrl: item.externalUrl,
     slug: item.slug,
-    discount: item.discount,
-    specialOffers: refreshedOffers ?? item.specialOffers,
+    discount: heroStandard != null ? undefined : item.discount,
+    specialOffers: heroStandard != null ? undefined : (refreshedOffers ?? item.specialOffers),
   }
 }
 
@@ -158,8 +161,10 @@ export default function Wishlist() {
     const live = item.tourId ? liveToursById.get(item.tourId) : undefined
     if (!live) return item
     const liveRating = Number(live.rating) || 0
+    const heroStandard = getHeroStandardAdultPrice(item.tourId || item.id)
     return {
       ...item,
+      ...(heroStandard != null ? { price: heroStandard, discount: undefined, specialOffers: undefined } : {}),
       supplierName: item.supplierName ?? live.supplierName ?? undefined,
       rating: item.rating || liveRating,
       reviewCount: item.reviewCount || live.reviews || 0,

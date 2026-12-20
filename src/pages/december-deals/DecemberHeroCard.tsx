@@ -5,7 +5,7 @@ import FormattedPrice from '../../components/FormattedPrice'
 import { toWishlistItem, useWishlist, type WishlistSource } from '../../context/WishlistContext'
 import { useCombinedTourStats } from '../../hooks/useExternalReviews'
 import type { TourCardData } from '../../hooks/useExpeditionTours'
-import { dealPriceSummary, heroTourPulseDelay, isHeroTourId, isHolidayDecorLive } from '../../lib/decemberDeals'
+import { dealPriceSummary, getHeroComboPricing, getHeroStandardAdultPrice, heroTourPulseDelay, isHeroTourId, isHolidayDecorLive, type HeroComboPricing } from '../../lib/decemberDeals'
 import { tourPath } from '../../lib/tourPath'
 import i18n from '../../i18n/config'
 import './DecemberHeroCard.css'
@@ -18,6 +18,8 @@ interface DecemberHeroCardProps {
   index: number
   /** Eager + high fetchpriority for the first image (LCP). */
   priority?: boolean
+  /** Explicit combo display pricing from the December Deals config. */
+  comboPricing?: HeroComboPricing | null
 }
 
 /**
@@ -27,9 +29,17 @@ interface DecemberHeroCardProps {
  * title link, new-tab navigation, wishlist, combined review stats and live
  * offer pricing as the catalogue TourCard.
  */
-export default function DecemberHeroCard({ tour, label, index, priority = false }: DecemberHeroCardProps) {
+export default function DecemberHeroCard({ tour, label, index, priority = false, comboPricing }: DecemberHeroCardProps) {
   const { isInWishlist, addToWishlist, removeFromWishlist } = useWishlist()
-  const item = toWishlistItem({ ...tour } as WishlistSource)
+  const heroStandard = getHeroStandardAdultPrice(tour.id)
+  // Saving from the December Deals page still snapshots the standard single
+  // tour price and no combo-only offers, matching the single-tour surfaces.
+  const item = toWishlistItem({
+    ...tour,
+    ...(heroStandard != null
+      ? { price: `$${heroStandard}`, priceValue: heroStandard, discount: undefined, specialOffers: undefined }
+      : {}),
+  } as WishlistSource)
   const inWishlist = isInWishlist(item.id)
 
   const { rating: combinedRating, reviewCount: combinedReviews } = useCombinedTourStats({
@@ -42,7 +52,8 @@ export default function DecemberHeroCard({ tour, label, index, priority = false 
   const displayRating = combinedReviews > 0 ? combinedRating.toFixed(1) : (tour.rating || '0')
   const displayReviewCount = combinedReviews > 0 ? combinedReviews : tour.reviews
 
-  const summary = dealPriceSummary(tour)
+  const resolvedComboPricing = comboPricing ?? (isHeroTourId(tour.id) ? getHeroComboPricing(tour.id) : null)
+  const summary = dealPriceSummary(tour, resolvedComboPricing)
   const promoPrice =
     summary.hasOffer && summary.afterOffer > 0 && summary.afterOffer < summary.original
       ? summary.afterOffer

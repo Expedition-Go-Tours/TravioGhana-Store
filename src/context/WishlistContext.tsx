@@ -5,6 +5,7 @@ import { getStoredAuthUser, getAuthUserId, subscribeToAuthState } from '../lib/a
 import { fetchWithAuth } from '../lib/api'
 import { mapRawTourToListing, type SpecialOfferData } from '../hooks/useExpeditionTours'
 import { readGated, writeGated } from '../lib/consentGatedStorage'
+import { getHeroStandardAdultPrice } from '../lib/decemberDeals'
 
 export interface WishlistItem {
   id: string
@@ -97,11 +98,14 @@ export function toWishlistItem(tour: WishlistSource): WishlistItem {
   const features = 'features' in tour && typeof t.features === 'string'
     ? t.features
     : ('highlights' in m && typeof m.highlights === 'string' ? m.highlights : '')
+  // Hero tours are always saved at their standard single-tour price with no
+  // combo-only offers, even if a stale card passed older values.
+  const heroStandard = getHeroStandardAdultPrice(realId)
   // Prefer the authoritative numeric price; only fall back to re-parsing the
   // display string for legacy callers that don't pass priceValue.
-  const price = typeof tour.priceValue === 'number' && Number.isFinite(tour.priceValue) && tour.priceValue > 0
+  const price = heroStandard ?? (typeof tour.priceValue === 'number' && Number.isFinite(tour.priceValue) && tour.priceValue > 0
     ? tour.priceValue
-    : parseInt(String(tour.price ?? '').replace(/[$,]/g, ''), 10) || 0
+    : parseInt(String(tour.price ?? '').replace(/[$,]/g, ''), 10) || 0)
 
   return {
     id: realId || generateId(tour.title, tour.location),
@@ -127,8 +131,10 @@ export function toWishlistItem(tour: WishlistSource): WishlistItem {
     pickupIncluded: t.pickupIncluded,
     accommodationIncluded: t.accommodationIncluded,
     meetingMode: t.meetingMode,
-    discount: t.discount || undefined,
-    specialOffers: Array.isArray(tour.specialOffers) && tour.specialOffers.length > 0 ? tour.specialOffers : undefined,
+    discount: heroStandard != null ? undefined : (t.discount || undefined),
+    specialOffers: heroStandard != null
+      ? undefined
+      : (Array.isArray(tour.specialOffers) && tour.specialOffers.length > 0 ? tour.specialOffers : undefined),
   }
 }
 

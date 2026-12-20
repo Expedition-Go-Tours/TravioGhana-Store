@@ -19,6 +19,10 @@ import {
   normalizeDecemberConfig,
   parseComboSelection,
   FALLBACK_DECEMBER_CONFIG,
+  HERO_STANDARD_ADULT_PRICES,
+  HERO_COMBO_PRICING,
+  getHeroStandardAdultPrice,
+  getHeroComboPricing,
 } from './decemberDeals'
 import type { SpecialOfferData } from '../hooks/useExpeditionTours'
 
@@ -309,5 +313,45 @@ describe('December Deals combo rules', () => {
       'TravioGhana Super Sale',
     ])
     expect(formatUsd(222.61)).toBe('$222.61')
+  })
+
+  it('uses standard single-tour hero prices and explicit combo display pricing separately', () => {
+    expect(HERO_STANDARD_ADULT_PRICES).toMatchObject({
+      [capeCoast]: 80,
+      [accraCity]: 30,
+      [shaiHills]: 75,
+      [botiFalls]: 70,
+    })
+    expect(getHeroStandardAdultPrice(capeCoast)).toBe(80)
+    expect(getHeroStandardAdultPrice(OTHER)).toBeNull()
+    expect(getHeroComboPricing(OTHER)).toBeNull()
+
+    const combo = getHeroComboPricing(capeCoast)
+    expect(combo).toEqual({
+      standardAdultPrice: 80,
+      comboAdultPrice: 70,
+      originalAdultPrice: 90,
+      comboDiscountPercentage: 22,
+    })
+
+    // December Deals builder/hero cards pass the explicit combo pricing.
+    expect(dealPriceSummary(
+      { priceValue: 80, price: '$80', specialOffers: [] },
+      combo,
+    )).toEqual({ original: 90, saleDiscount: 20, afterOffer: 70, hasOffer: true })
+
+    const config = normalizeDecemberConfig({
+      heroPricing: {
+        [capeCoast]: {
+          standardAdultPrice: 80,
+          comboAdultPrice: 70,
+          originalAdultPrice: 90,
+          comboDiscountPercentage: 22,
+        },
+      },
+    })
+    expect(config.heroPricing[capeCoast].comboAdultPrice).toBe(70)
+    expect(config.heroPricing[accraCity]).toEqual(HERO_COMBO_PRICING[accraCity])
+    expect(config.heroPricing[shaiHills].standardAdultPrice).toBe(75)
   })
 })

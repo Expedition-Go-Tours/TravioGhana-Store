@@ -1,4 +1,5 @@
 import { Component, useState, useEffect, useMemo, useRef, useCallback } from 'react'
+import { getHeroStandardAdultPrice } from '../../lib/decemberDeals'
 import type { CSSProperties } from 'react'
 import { useParams, useNavigate, useLocation } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
@@ -308,7 +309,7 @@ export default function TourDetailPage() {
         // TripAdvisor/GetYourGuide listings. Without it the continue-planning
         // card falls back to the raw in-app count (0 for most live tours).
         supplierName: tour.supplierName,
-        specialOffers: tour.specialOffers,
+        specialOffers: getHeroStandardAdultPrice(tour.id) != null ? undefined : tour.specialOffers,
       } as Tour))
     }
   }, [tour, addToContinuePlanning, mergedImages])
@@ -587,7 +588,7 @@ export default function TourDetailPage() {
         // Captured so the wishlist card keeps the promo badge/price; the
         // wishlist page re-checks these against their date window and
         // refreshes them from the live offers list.
-        specialOffers: tour?.specialOffers,
+        specialOffers: getHeroStandardAdultPrice(tour?.id) != null ? undefined : tour?.specialOffers,
       })
       toast.success(t('common.addedToWishlist'))
     }

@@ -16,7 +16,7 @@ import type { SpecialOfferData } from '../hooks/useExpeditionTours'
 import { bestOfferDiscountAmount, filterActiveOffers } from '../hooks/useExpeditionTours'
 import { useCombinedTourStats } from '../hooks/useExternalReviews'
 import { shouldIdlePrefetch } from '../lib/perfProfile'
-import { heroTourPulseDelay, isHeroTourId, isHolidayDecorLive } from '../lib/decemberDeals'
+import { getHeroStandardAdultPrice, heroTourPulseDelay, isHeroTourId, isHolidayDecorLive } from '../lib/decemberDeals'
 
 // Tour cards open the detail page in a new tab so a traveller never loses the
 // list they were browsing. Warming the lazy route chunk here puts its hashed
@@ -81,13 +81,20 @@ export default function TourCard({ id, title, duration, features, price, rating,
   const { isInWishlist, addToWishlist, removeFromWishlist } = useWishlist()
   const { isLikelyToSellOut } = useSellOutContext()
   const showSellOutTag = likelyToSellOut || isLikelyToSellOut({ id, title })
+  // Single hero tours always quote their standard adult price and never show
+  // combo-only offers/discounts (defends stale wishlist or cached listings).
+  const heroStandardPrice = getHeroStandardAdultPrice(id)
+  const effectivePriceValue = heroStandardPrice ?? priceValue
+  const effectivePrice = heroStandardPrice != null ? `$${heroStandardPrice}` : price
+  const effectiveDiscount = heroStandardPrice != null ? undefined : discount
+  const effectiveOffers = heroStandardPrice != null ? undefined : specialOffers
   // Snapshot everything the card is showing — highlight line, badges, photos
   // and promo state — so the wishlist card renders exactly like this one did.
   const item = toWishlistItem({
-    id, title, duration, features, price, rating: String(rating), reviews, location,
-    image, photos, discount, difficulty, cancellationPolicy, pickupIncluded,
+    id, title, duration, features, price: effectivePrice, rating: String(rating), reviews, location,
+    image, photos, discount: effectiveDiscount, difficulty, cancellationPolicy, pickupIncluded,
     accommodationIncluded, meetingMode, category, languages, source, externalUrl,
-    slug, supplierName, priceValue, specialOffers,
+    slug, supplierName, priceValue: effectivePriceValue, specialOffers: effectiveOffers,
   } as Tour & { slug?: string })
   const inWishlist = isInWishlist(item.id)
   // Headline stats include the scraped TripAdvisor/GetYourGuide reviews matched
@@ -272,13 +279,13 @@ export default function TourCard({ id, title, duration, features, price, rating,
   // The card's `price` is the ORIGINAL (full) price; when a supplier offer
   // (specialOffers) or a percentage discount label ("-30%") applies, derive
   // the promo price down from it so the card can show `~~$240~~` + `$96`.
-  const originalPrice = priceValue ?? parsePrice(price)
+  const originalPrice = effectivePriceValue ?? parsePrice(effectivePrice)
   // Persisted snapshots (e.g. a saved wishlist item) can outlive the offer's
   // date window, so only offers that are live right now may discount the
   // price or raise the badge. Live API payloads arrive pre-filtered, so this
   // changes nothing there.
-  const liveOffers = useMemo(() => filterActiveOffers(specialOffers), [specialOffers])
-  const hasOfferList = Array.isArray(specialOffers) && specialOffers.length > 0
+  const liveOffers = useMemo(() => filterActiveOffers(effectiveOffers), [effectiveOffers])
+  const hasOfferList = Array.isArray(effectiveOffers) && effectiveOffers.length > 0
   const promoPrice = useMemo(() => {
     if (!Number.isFinite(originalPrice) || originalPrice <= 0) return null
     // Supplier offers first: exact discount math (percent or fixed amount) so
@@ -293,20 +300,20 @@ export default function TourCard({ id, title, duration, features, price, rating,
     // captured alongside it is equally stale — never resurrect a promo from
     // the label alone.
     if (hasOfferList) return null
-    const pct = discount?.match(/-?\s*(\d+(?:\.\d+)?)\s*%/)
+    const pct = effectiveDiscount?.match(/-?\s*(\d+(?:\.\d+)?)\s*%/)
     if (pct) {
       const promo = originalPrice * (1 - parseFloat(pct[1]) / 100)
       return promo > 0 && promo < originalPrice ? promo : null
     }
     return null
-  }, [originalPrice, discount, liveOffers, hasOfferList])
+  }, [originalPrice, effectiveDiscount, liveOffers, hasOfferList])
 
   // The "Special Offer" tag renders whenever the tour currently carries a
   // live supplier offer (started, not yet ended).
   const showOfferBadge = liveOffers.length > 0
   // A discount label backed by an offer list only shows while its offer is
   // live; labels on tours with no offer data are trusted as-is.
-  const showDiscountLabel = !!discount && (!hasOfferList || showOfferBadge)
+  const showDiscountLabel = !!effectiveDiscount && (!hasOfferList || showOfferBadge)
   const heroPulseDelay = isHeroTourId(id) && isHolidayDecorLive() ? heroTourPulseDelay(id) : null
 
   return (
@@ -431,7 +438,7 @@ export default function TourCard({ id, title, duration, features, price, rating,
             </svg>
             {location}
           </span>
-          {showDiscountLabel && <span className="tour-card-discount">{discount}</span>}
+          {showDiscountLabel && <span className="tour-card-discount">{effectiveDiscount}</span>}
         </div>
         <h3 className="tour-card-title" title={title}>
           <a

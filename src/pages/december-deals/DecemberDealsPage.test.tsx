@@ -274,6 +274,31 @@ describe('DecemberDealsPage shareable combo links', () => {
     expect(currentComboParam()).toBe(`${capeCoast},${accraCity},${shaiHills}`)
   })
 
+  it('keeps showing current combo sale prices on hero cards and the builder even when tour summaries are at standard prices', async () => {
+    mocks.heroTours = [
+      { ...makeTour(capeCoast, 'Cape Coast Castle'), price: '$80', priceValue: 80, specialOffers: [] },
+      { ...makeTour(accraCity, 'Accra City Tour'), price: '$30', priceValue: 30, specialOffers: [] },
+      { ...makeTour(shaiHills, 'Shai Hills Safari'), price: '$75', priceValue: 75, specialOffers: [] },
+      { ...makeTour(botiFalls, 'Boti Falls & Aburi'), price: '$70', priceValue: 70, specialOffers: [] },
+    ]
+
+    const { container } = renderPage()
+
+    // Builder hero cards keep the combo sale prices.
+    const cards = container.querySelectorAll('.dd-select-card')
+    expect(cards[0].textContent).toContain('$70.00')
+    expect(cards[0].textContent).toContain('$90')
+    expect(cards[1].textContent).toContain('$25.20')
+    expect(cards[2].textContent).toContain('$64.80')
+    expect(cards[3].textContent).toContain('$64.80')
+
+    fireEvent.click(screen.getByRole('button', { name: /Cape Coast & Kakum/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Accra City Tour/ }))
+    await waitFor(() => {
+      expect(container.querySelector('.dd-summary-total')?.textContent).toContain('$95.20')
+    })
+  })
+
   it('shows the Super Sale next-tour reward panel when all four hero tours are selected', async () => {
     mocks.catalogue = [
       makeTour(OTHER, 'Other Ghana Tour'),

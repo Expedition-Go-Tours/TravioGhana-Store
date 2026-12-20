@@ -38,6 +38,7 @@ import {
   computeComboDiscountPreview,
   dealPriceSummary,
   dealRewardPriceSummary,
+  getHeroComboPricing,
   buildComboShareUrl,
   encodeComboSelection,
   formatUsd,
@@ -68,12 +69,17 @@ const FAQ_ITEMS = [
   {
     question: 'What are the hero tours in the Massive December Deals?',
     answer:
-      'The four hero tours are Cape Coast Castle, Elmina Castle & Kakum National Park Tour; Accra Guided City Tour; Accra: Shai Hills Safari & Akosombo Boat Cruise Day Tour; and From Accra: Waterfalls, Aburi Gardens & Cocoa Farm Tour (Boti Falls). Each already carries its own December Sale discount.',
+      'The four hero tours are Cape Coast Castle, Elmina Castle & Kakum National Park Tour; Accra Guided City Tour; Accra: Shai Hills Safari & Akosombo Boat Cruise Day Tour; and From Accra: Waterfalls, Aburi Gardens & Cocoa Farm Tour (Boti Falls). Their December Sale prices apply when you book two or more hero tours together as a combo; a single hero tour booked on its own is at its standard price.',
   },
   {
     question: 'How do the combo deals work?',
     answer:
       'Combo Deal: pick any 2 hero tours and book them together at their December Sale prices. TravioGhana Special: pick any 3 hero tours and book them at their December Sale prices. Optionally add any other tour operated by Expedition-Go Tours to get 1.5% off that fourth tour. TravioGhana Super Sale: book all 4 hero tours at December Sale prices and unlock a one-time 3% reward on your next other tour operated by Expedition-Go Tours, booked while signed in with the same email, valid until 10 January 2027.',
+  },
+  {
+    question: 'Can I book a single hero tour on its own?',
+    answer:
+      'Yes. Single hero tours are booked at their standard adult price with no December Sale or combo discount. The December Sale and combo prices apply only when you book at least two hero tours together as a combo.',
   },
   {
     question: 'Can I pick different dates for each tour in a combo?',
@@ -386,7 +392,7 @@ export default function DecemberDealsPage() {
     for (const id of selectedHeroIds) {
       const card = heroById.get(id)
       if (!card) continue
-      const price = dealPriceSummary(card)
+      const price = dealPriceSummary(card, getHeroComboPricing(id, config.heroPricing))
       entries.push({ tourId: id, title: card.title, card, ...price })
     }
     if (selectedHeroIds.length === 3 && usableExtraTourId && extraCard && extraCardEligible) {
@@ -399,7 +405,7 @@ export default function DecemberDealsPage() {
       })
     }
     return entries
-  }, [selectedHeroIds, heroById, usableExtraTourId, extraCard, extraCardEligible])
+  }, [selectedHeroIds, heroById, usableExtraTourId, extraCard, extraCardEligible, config.heroPricing])
 
   useEffect(() => {
     if (!invalidExtraTour || !extraTourId) return
@@ -674,8 +680,8 @@ export default function DecemberDealsPage() {
                 <span>Deals</span>
               </h1>
               <p className="dd-hero-lead">
-                Four of Ghana’s signature experiences at December Sale prices, and when you
-                bundle them, the savings go further. One December. Four stories to tell.
+                Four of Ghana’s signature experiences, with December Sale prices and combo
+                savings when you book two or more together. One December. Four stories to tell.
               </p>
               <div className="dd-countdown-row">
                 <span className="dd-countdown-label-top">Sale ends in</span>
@@ -724,8 +730,8 @@ export default function DecemberDealsPage() {
             <h2 className="dd-section-title">Four experiences worth December.</h2>
             <p className="dd-section-lead">
               From the castles of Cape Coast to the canopy of Kakum, the streets of Accra, the
-              savannah of Shai Hills and the waterfalls of Boti, each already reduced in the
-              December Sale.
+              savannah of Shai Hills and the waterfalls of Boti. Book two or more hero tours
+              together as a combo to unlock their December Sale prices.
             </p>
           </div>
 
@@ -745,6 +751,7 @@ export default function DecemberDealsPage() {
                   label={HERO_TOUR_LABELS[tour.id] || 'Hero tour'}
                   index={index}
                   priority={false}
+                  comboPricing={getHeroComboPricing(tour.id, config.heroPricing)}
                 />
               )
             })}
@@ -823,7 +830,7 @@ export default function DecemberDealsPage() {
                   <div className="dd-hero-select-grid">
                     {heroTours.map((tour) => {
                       const selected = selectedHeroIds.includes(tour.id)
-                      const price = dealPriceSummary(tour)
+                      const price = dealPriceSummary(tour, getHeroComboPricing(tour.id, config.heroPricing))
                       return (
                         <button
                           type="button"

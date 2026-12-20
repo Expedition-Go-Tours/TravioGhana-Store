@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, beforeAll } from 'vitest'
 import { render, screen, cleanup, fireEvent } from '@testing-library/react'
 import type { ComponentProps } from 'react'
 import type { SpecialOfferData } from '../hooks/useExpeditionTours'
+import { HERO_TOUR_IDS } from '../lib/decemberDeals'
 
 /**
  * Un-hearting a card used to be silent while saving one toasted. The wishlist
@@ -135,6 +136,32 @@ describe('TourCard wishlist heart', () => {
     expect(state.addToWishlist).toHaveBeenCalledWith({ id: 'tour-1' })
     expect(state.success).toHaveBeenCalledWith('Added to wishlist')
     expect(state.removeFromWishlist).not.toHaveBeenCalled()
+  })
+
+  it('renders a hero tour at its standard single price with no combo offer and snapshots that standard state', () => {
+    state.inWishlist = false
+    render(
+      <TourCard
+        {...baseProps}
+        id={HERO_TOUR_IDS[0]}
+        price="$90"
+        priceValue={90}
+        discount="-17%"
+        specialOffers={[offer({ name: 'December Sale', discountPercentage: 17 })]}
+      />,
+    )
+
+    expect(screen.queryByText(/special offer/i)).toBeNull()
+    expect(screen.queryByText('-17%')).toBeNull()
+    expect(screen.queryByTestId('price')).toHaveTextContent('80')
+
+    fireEvent.click(screen.getByRole('button', { name: /add to wishlist/i }))
+    expect(state.captured).toMatchObject({
+      id: HERO_TOUR_IDS[0],
+      priceValue: 80,
+      discount: undefined,
+      specialOffers: undefined,
+    })
   })
 
   it('snapshots the full card payload, promo included, when saving', () => {
