@@ -25,6 +25,7 @@ vi.mock('../lib/stayGallery', () => ({
   lookupStayGallery: lookupStayGalleryMock,
 }))
 vi.mock('../components/SEO', () => ({
+  SITE_URL: 'https://www.travioghana.com',
   default: () => null,
   buildBreadcrumbSchema: () => ({ '@type': 'BreadcrumbList' }),
 }))

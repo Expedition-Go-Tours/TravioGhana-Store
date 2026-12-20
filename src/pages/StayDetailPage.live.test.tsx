@@ -24,6 +24,7 @@ vi.mock('../hooks/useStays', async (importOriginal) => {
   return { ...actual, useStay: () => ({ stay: live, loading: false }) }
 })
 vi.mock('../components/SEO', () => ({
+  SITE_URL: 'https://www.travioghana.com',
   default: () => null,
   buildBreadcrumbSchema: () => ({ '@type': 'BreadcrumbList' }),
 }))

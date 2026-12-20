@@ -16,6 +16,7 @@ vi.mock('../lib/serpApiBooking', () => ({
   fetchBookingProperty: vi.fn(),
 }))
 vi.mock('../components/SEO', () => ({
+  SITE_URL: 'https://www.travioghana.com',
   default: () => null,
   buildBreadcrumbSchema: () => ({ '@type': 'BreadcrumbList' }),
 }))
