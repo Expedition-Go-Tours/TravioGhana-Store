@@ -436,7 +436,7 @@ export default function CheckoutPage() {
 
   return (
     <div className="co-page">
-      <SEO title="Checkout" robots="noindex, nofollow" />
+      <SEO title="Checkout" />
       <div className="co-body">
         {/* LEFT — brand panel + order summary (desktop/tablet) */}
         <aside className="co-left">

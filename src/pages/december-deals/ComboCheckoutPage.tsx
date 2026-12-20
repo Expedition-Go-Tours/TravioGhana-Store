@@ -465,7 +465,7 @@ function CheckoutMessage({
 }) {
   return (
     <div className="dc-page dc-message-page">
-      <SEO title="December Deals checkout" robots="noindex, nofollow" />
+      <SEO title="December Deals checkout" />
       <div className="dc-message-card">
         <span className="dc-message-icon" aria-hidden="true">
           <AlertCircle size={24} />
@@ -528,7 +528,7 @@ function ComboCheckoutBuilder({ config }: { config: DecemberDealsConfig }) {
     }
     return (
       <>
-        <SEO title="December Deals checkout" robots="noindex, nofollow" />
+        <SEO title="December Deals checkout" />
         <ComboCheckoutSkeleton tourCount={tourIds.length} />
       </>
     )
@@ -731,7 +731,7 @@ function ComboCheckoutForm({
 
   return (
     <div className="dc-page">
-      <SEO title="December Deals checkout" robots="noindex, nofollow" />
+      <SEO title="December Deals checkout" />
       <header className="dc-topbar">
         <div className="dc-topbar-inner">
           <Link
@@ -1217,7 +1217,7 @@ function ComboPaypalCancelled({ groupId, tours }: { groupId: string; tours: stri
 
   return (
     <div className="dc-page dc-loading-page" role="status" aria-live="polite">
-      <SEO title="December Deals checkout" robots="noindex, nofollow" />
+      <SEO title="December Deals checkout" />
       <Loader2 size={26} className="dc-spin" aria-hidden="true" />
       <p>Cancelling PayPal payment…</p>
     </div>
@@ -1320,7 +1320,7 @@ function ComboPaymentStep({ groupId }: { groupId: string }) {
   if (isLoading && !group) {
     return (
       <div className="dc-page dc-loading-page" role="status" aria-live="polite">
-        <SEO title="December Deals secure payment" robots="noindex, nofollow" />
+        <SEO title="December Deals secure payment" />
         <Loader2 size={26} className="dc-spin" aria-hidden="true" />
         <p>Preparing your secure payment…</p>
       </div>
@@ -1384,7 +1384,7 @@ function ComboPaymentStep({ groupId }: { groupId: string }) {
 
   return (
     <div className="dc-page dc-payment-page">
-      <SEO title="December Deals secure payment" robots="noindex, nofollow" />
+      <SEO title="December Deals secure payment" />
       <header className="dc-topbar">
         <div className="dc-topbar-inner">
           <button

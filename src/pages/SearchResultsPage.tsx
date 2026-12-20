@@ -87,9 +87,7 @@ export default function SearchResultsPage() {
 
   return (
     <div className="search-results-page">
-      {/* robots.txt already disallows /search; the tag covers crawlers
-          that ignore robots.txt, which can still read noindex. */}
-      <SEO title="Search" robots="noindex, follow" />
+      <SEO title="Search" />
       <div className="search-results-header">
         <button className="search-results-back" onClick={() => navigate(-1)}>
           <ArrowLeft size={20} />

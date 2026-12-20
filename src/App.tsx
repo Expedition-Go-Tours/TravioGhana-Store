@@ -478,7 +478,7 @@ function AppContent() {
           {/* Massive December Deals campaign. The landing page is prerendered
               (scripts/prerender-static.mjs) — keep in step with middleware.ts
               PRERENDER_ROUTES and the sitemap's STATIC_PAGES; checkout and
-              confirmation are app-only and noindexed. */}
+              confirmation are app-only. */}
           <Route path="/december-deals" element={<DecemberDealsPage />} />
           <Route
             path="/december-deals/checkout"

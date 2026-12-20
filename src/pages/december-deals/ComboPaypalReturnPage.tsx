@@ -149,7 +149,7 @@ function ReturnMessage({
 }) {
   return (
     <div className="dc-page dc-message-page">
-      <SEO title="December Deals payment" robots="noindex, nofollow" />
+      <SEO title="December Deals payment" />
       <div className="dc-message-card">
         <span className="dc-message-icon" aria-hidden="true">
           {busy ? <Loader2 size={24} className="dc-spin" /> : <Clock size={24} />}

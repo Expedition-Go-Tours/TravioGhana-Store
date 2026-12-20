@@ -43,7 +43,7 @@ export default function ComboConfirmationPage() {
   if (!groupId) {
     return (
       <div className="dc-page dc-message-page">
-        <SEO title="December Deals confirmation" robots="noindex, nofollow" />
+        <SEO title="December Deals confirmation" />
         <div className="dc-message-card">
           <span className="dc-message-icon" aria-hidden="true">
             <XCircle size={24} />
@@ -60,7 +60,7 @@ export default function ComboConfirmationPage() {
   if (isLoading && !group) {
     return (
       <div className="dc-page dc-loading-page" role="status" aria-live="polite">
-        <SEO title="December Deals confirmation" robots="noindex, nofollow" />
+        <SEO title="December Deals confirmation" />
         <Loader2 size={26} className="dc-spin" aria-hidden="true" />
         <p>Loading your booking…</p>
       </div>
@@ -70,7 +70,7 @@ export default function ComboConfirmationPage() {
   if (isError || !group) {
     return (
       <div className="dc-page dc-message-page">
-        <SEO title="December Deals confirmation" robots="noindex, nofollow" />
+        <SEO title="December Deals confirmation" />
         <div className="dc-message-card">
           <span className="dc-message-icon" aria-hidden="true">
             <XCircle size={24} />
@@ -88,7 +88,7 @@ export default function ComboConfirmationPage() {
     const providerLabel = group.paymentProvider === 'PAYPAL' ? 'PayPal' : 'Stripe'
     return (
       <div className="dc-page">
-        <SEO title="December Deals confirmation" robots="noindex, nofollow" />
+        <SEO title="December Deals confirmation" />
         <main className="dc-confirm-shell">
           <div className="dc-confirm-waiting" role="status" aria-live="polite">
             <Loader2 size={28} className="dc-spin" aria-hidden="true" />
@@ -107,7 +107,7 @@ export default function ComboConfirmationPage() {
   if (group.status === 'EXPIRED' || group.status === 'REFUNDED') {
     return (
       <div className="dc-page dc-message-page">
-        <SEO title="December Deals confirmation" robots="noindex, nofollow" />
+        <SEO title="December Deals confirmation" />
         <div className="dc-message-card">
           <span className="dc-message-icon" aria-hidden="true">
             <Clock size={24} />
@@ -134,7 +134,7 @@ export default function ComboConfirmationPage() {
 
   return (
     <div className="dc-page">
-      <SEO title="December Deals confirmation" robots="noindex, nofollow" />
+      <SEO title="December Deals confirmation" />
       <main className="dc-confirm-shell">
         <section className="dc-confirm-hero">
           <span className="dc-confirm-check" aria-hidden="true">

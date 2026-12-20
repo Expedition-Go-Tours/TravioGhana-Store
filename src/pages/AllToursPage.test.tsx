@@ -210,15 +210,15 @@ describe('AllToursPage — place query robots', () => {
     expect(seoCapture.robots).toBeUndefined()
   })
 
-  it('matches backend noindex for unresolved place fallback queries', () => {
+  it('does not emit noindex for unresolved place fallback queries', () => {
     withPlaceScope('text')
     renderPage('/tours?place=Atlantis')
-    expect(seoCapture.robots).toBe('noindex, follow')
+    expect(seoCapture.robots).toBeUndefined()
   })
 
-  it('matches backend noindex for a place with no tours', () => {
+  it('does not emit noindex for a place with no tours', () => {
     withPlaceScope('place', [])
     renderPage('/tours?place=Accra')
-    expect(seoCapture.robots).toBe('noindex, follow')
+    expect(seoCapture.robots).toBeUndefined()
   })
 })
