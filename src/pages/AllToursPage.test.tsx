@@ -29,8 +29,13 @@ vi.mock('../components/Footer', () => ({
   default: () => <footer data-testid="footer" />,
 }))
 
+const seoCapture = vi.hoisted(() => ({ robots: undefined as string | undefined }))
+
 vi.mock('../components/SEO', () => ({
-  default: () => null,
+  default: ({ robots }: { robots?: string }) => {
+    seoCapture.robots = robots
+    return null
+  },
   buildItemListSchema: () => ({}),
   buildBreadcrumbSchema: () => ({}),
 }))
@@ -92,6 +97,7 @@ function renderPage(initialEntry: string) {
 beforeEach(() => {
   mockAllTours.mockReset()
   mockSectionIds.mockReset()
+  seoCapture.robots = undefined
 
   mockAllTours.mockReturnValue({
     data: { tours: [tourCard('t1', 'Recommended Tour'), tourCard('t2', 'Other Tour')] },
@@ -182,5 +188,37 @@ describe('AllToursPage — pagination', () => {
 
     expect(screen.getByText('Page 1 of 2')).toBeInTheDocument()
     expect(scrollSpy).toHaveBeenCalledWith({ top: 0, behavior: 'smooth' })
+  })
+})
+
+describe('AllToursPage — place query robots', () => {
+  function withPlaceScope(mode: 'place' | 'region-fallback' | 'text', tours = [tourCard('t1', 'Tour')]) {
+    mockAllTours.mockReturnValue({
+      data: {
+        tours,
+        placeScope: { requested: 'Accra', mode, fallbackRegion: mode === 'region-fallback' ? 'Greater Accra' : null },
+      },
+      isPending: false,
+      isError: false,
+      error: null,
+    } as unknown as ReturnType<typeof useAllExpeditionTours>)
+  }
+
+  it('remains indexable when the place resolves and has tours', () => {
+    withPlaceScope('place')
+    renderPage('/tours?place=Accra')
+    expect(seoCapture.robots).toBeUndefined()
+  })
+
+  it('matches backend noindex for unresolved place fallback queries', () => {
+    withPlaceScope('text')
+    renderPage('/tours?place=Atlantis')
+    expect(seoCapture.robots).toBe('noindex, follow')
+  })
+
+  it('matches backend noindex for a place with no tours', () => {
+    withPlaceScope('place', [])
+    renderPage('/tours?place=Accra')
+    expect(seoCapture.robots).toBe('noindex, follow')
   })
 })

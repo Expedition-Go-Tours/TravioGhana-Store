@@ -650,7 +650,6 @@ export default function DecemberDealsPage() {
         appendSiteName
         description="TravioGhana Massive December Deals: save on Cape Coast & Kakum, Accra City, Shai Hills and Boti Falls tours, plus combo deals, and unlock 3% off your next other tour operated by Expedition-Go Tours when you book all 4 hero tours. Ends 10 January 2027."
         keywords="TravioGhana December deals, Ghana tour deals, Cape Coast tour discount, Accra city tour offer, Shai Hills tour, Boti Falls tour, Ghana combo tour deals, Christmas travel Ghana"
-        canonical={`${SITE_URL}/december-deals`}
         image={heroTours[0]?.image || `${SITE_URL}/search-logo.png`}
         url={`${SITE_URL}/december-deals`}
         jsonLd={[

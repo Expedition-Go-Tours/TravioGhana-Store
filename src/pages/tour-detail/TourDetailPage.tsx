@@ -37,7 +37,7 @@ import { mapSupplierProfile } from '../../lib/supplierProfile'
 import type { Tour } from '../../components/data'
 import type { DayAvailability, DayAvailabilityInfo } from '../../lib/tourAvailability'
 
-import SEO, { buildProductSchema, buildBreadcrumbSchema } from '../../components/SEO'
+import SEO, { buildProductSchema, buildBreadcrumbSchema, SITE_URL } from '../../components/SEO'
 import { GHANA_TOUR_SEO } from './tourSeo'
 import Breadcrumb from './Breadcrumb'
 import TourImageGallery from './TourImageGallery'
@@ -1334,7 +1334,7 @@ export default function TourDetailPage() {
         keywords={`${tour.title}, ${tour.location} tours, ${tour.category || 'tours'} in ${tour.location?.split(',')[0] || 'Ghana'}, Ghana tours, book ${tour.title}`}
         image={mergedImages[0] || undefined}
         type="product"
-        canonical={`https://www.travioghana.com${tourPath}`}
+        canonical={`${SITE_URL}${tourPath}`}
         price={{ amount: String(tour.price), currency: 'USD' }}
         jsonLd={[
           buildProductSchema({
