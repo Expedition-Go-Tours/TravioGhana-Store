@@ -104,7 +104,7 @@ export default function StayPaymentLinkPage() {
 
   return (
     <>
-      <SEO title={`Pay for ${booking.bookingNumber} | Travio Ghana`} robots="noindex,nofollow" />
+      <SEO title={`Pay for ${booking.bookingNumber} | Travio Ghana`} />
       <StayBookingManageView
         booking={booking}
         onRefresh={() => setRefreshKey((value) => value + 1)}

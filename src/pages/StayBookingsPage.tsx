@@ -46,7 +46,7 @@ export default function StayBookingsPage() {
 
   return (
     <>
-      <SEO title="My stay bookings | Travio Ghana" robots="noindex,nofollow" />
+      <SEO title="My stay bookings | Travio Ghana" />
       <div className="stay-account-shell">
         <div className="stay-account-shell__inner">
         <Link to="/stays" className="inline-flex min-h-10 items-center gap-2 py-1 text-sm font-semibold text-slate-600 hover:text-slate-900">

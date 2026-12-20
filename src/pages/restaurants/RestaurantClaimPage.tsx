@@ -86,7 +86,7 @@ export default function RestaurantClaimPage() {
 
   return (
     <div className="restaurants-page">
-      <SEO title={`Claim ${venue?.name ?? 'a restaurant'}`} robots="noindex" />
+      <SEO title={`Claim ${venue?.name ?? 'a restaurant'}`} />
       <main className="restaurants-page__main rvo-page">
         <nav className="rh-breadcrumb" aria-label="Breadcrumb">
           <Link to="/">Home</Link>

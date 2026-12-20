@@ -22,7 +22,7 @@ export default function NotFoundPage() {
 
   return (
     <>
-      <SEO title={title} description={subtitle} robots="noindex, follow" />
+      <SEO title={title} description={subtitle} />
       <main className="notfound-page">
         <div className="notfound-inner">
           <span className="notfound-icon" aria-hidden="true">

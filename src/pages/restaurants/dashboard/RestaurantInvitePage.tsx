@@ -24,7 +24,7 @@ export default function RestaurantInvitePage() {
 
   return (
     <div className="restaurants-page">
-      <SEO title="Restaurant team invitation" robots="noindex" />
+      <SEO title="Restaurant team invitation" />
       <main className="restaurants-page__main rd-gate-page">
         {acceptedVenue ? (
           <div className="rd-gate rd-gate--success">

@@ -406,7 +406,7 @@ export default function RestaurantReviewFormPage() {
 
   return (
     <div className="restaurants-page rvf-page-shell">
-      <SEO title={`${reviewId ? 'Edit' : 'Write'} a review`} robots="noindex" />
+      <SEO title={`${reviewId ? 'Edit' : 'Write'} a review`} />
       <main className="restaurants-page__main rvf-page">
         <div className="rvf-layout">
           <aside className="rvf-intro">

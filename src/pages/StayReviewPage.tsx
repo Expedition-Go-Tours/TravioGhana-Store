@@ -107,7 +107,7 @@ export default function StayReviewPage() {
 
   return (
     <>
-      <SEO title={`Review ${booking.propertyName || 'your stay'} | Travio Ghana`} robots="noindex,nofollow" />
+      <SEO title={`Review ${booking.propertyName || 'your stay'} | Travio Ghana`} />
       <div className="stay-account-shell">
         <div className="stay-account-shell__inner">
         <div className="mx-auto w-full max-w-2xl">

@@ -785,7 +785,7 @@ export default function RestaurantManagePage() {
 
   return (
     <div className="restaurants-page">
-      <SEO title={slug ? 'Manage restaurant' : 'My restaurants'} robots="noindex" />
+      <SEO title={slug ? 'Manage restaurant' : 'My restaurants'} />
       <main className="restaurants-page__main rvo-page">
         {slug ? <SingleVenueManage slug={slug} /> : <MyRestaurants />}
       </main>

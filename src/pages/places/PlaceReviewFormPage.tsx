@@ -365,7 +365,6 @@ export default function PlaceReviewFormPage() {
   const seo = (
     <SEO
       title={`${isEdit ? 'Edit' : 'Write'} a review${place?.name ? ` — ${place.name}` : ''}`}
-      robots="noindex"
     />
   )
 
