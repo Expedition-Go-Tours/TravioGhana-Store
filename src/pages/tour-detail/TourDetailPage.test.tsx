@@ -27,6 +27,7 @@ vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 
 vi.mock('../../components/Footer', () => ({ default: () => <footer>FOOTER</footer> }))
 vi.mock('../../components/SEO', () => ({
+  SITE_URL: 'https://www.travioghana.com',
   default: () => null,
   buildProductSchema: () => ({}),
   buildBreadcrumbSchema: () => ({}),
