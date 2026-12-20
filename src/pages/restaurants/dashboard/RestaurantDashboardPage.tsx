@@ -58,7 +58,7 @@ export default function RestaurantDashboardPage() {
 
   return (
     <div className="restaurants-page">
-      <SEO title="Restaurant dashboard" robots="noindex" />
+      <SEO title="Restaurant dashboard" />
       <main className="restaurants-page__main rd-page">
         {!user ? (
           <SignedOutGate returnTo={returnTo} />

@@ -95,7 +95,7 @@ export default function StayPaypalReturnPage() {
 
   return (
     <>
-      <SEO title="Confirming PayPal payment | Travio Ghana" robots="noindex,nofollow" />
+      <SEO title="Confirming PayPal payment | Travio Ghana" />
       <div className="flex min-h-[60vh] flex-col items-center justify-center px-4 text-center">
         <Loader2 size={30} className="animate-spin text-emerald-600" />
         <h1 className="mt-4 text-2xl font-bold text-slate-900">Confirming your PayPal payment</h1>

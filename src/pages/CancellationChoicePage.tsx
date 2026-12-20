@@ -110,7 +110,7 @@ export default function CancellationChoicePage() {
   if (!token) {
     return (
       <div className="cc-page">
-        <SEO title="Choose a new date or refund" robots="noindex, nofollow" />
+        <SEO title="Choose a new date or refund" />
         <div className="cc-card cc-card-message">
           <div className="cc-message-icon cc-message-icon-warn">
             <AlertTriangle size={22} />
@@ -132,7 +132,7 @@ export default function CancellationChoicePage() {
   if (preview.isLoading) {
     return (
       <div className="cc-page">
-        <SEO title="Choose a new date or refund" robots="noindex, nofollow" />
+        <SEO title="Choose a new date or refund" />
         <div className="cc-card cc-card-message" role="status" aria-live="polite">
           <div className="cc-spinner" />
           <p className="cc-text">Loading your options…</p>
@@ -145,7 +145,7 @@ export default function CancellationChoicePage() {
   if (preview.isError || !booking) {
     return (
       <div className="cc-page">
-        <SEO title="Choose a new date or refund" robots="noindex, nofollow" />
+        <SEO title="Choose a new date or refund" />
         <div className="cc-card cc-card-message">
           <div className="cc-message-icon cc-message-icon-warn">
             <AlertTriangle size={22} />
@@ -181,7 +181,7 @@ export default function CancellationChoicePage() {
     const dateLabel = formatChoiceDate(rescheduledOn) || 'your new date'
     return (
       <div className="cc-page">
-        <SEO title="Your cancellation choice" robots="noindex, nofollow" />
+        <SEO title="Your cancellation choice" />
         <div className="cc-card cc-card-outcome">
           <div className="cc-message-icon cc-message-icon-ok">
             <CheckCircle2 size={22} />
@@ -219,7 +219,6 @@ export default function CancellationChoicePage() {
       <SEO
         title="Choose a new date or refund"
         description="Your booking was cancelled by the supplier. Choose a new date or take a full refund."
-        robots="noindex, nofollow"
       />
       <div className="cc-card">
         <Link className="cc-back" to="/dashboard/bookings">

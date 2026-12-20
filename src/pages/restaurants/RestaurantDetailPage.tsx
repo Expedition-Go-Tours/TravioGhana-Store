@@ -524,7 +524,7 @@ export default function RestaurantDetailPage() {
   if (venueQuery.isError || !venue) {
     return (
       <div className="restaurants-page">
-        <SEO title="Restaurant not found" robots="noindex" />
+        <SEO title="Restaurant not found" />
         <main className="restaurants-page__main">
           <div className="restaurants-state">
             <h1>We could not find this restaurant</h1>

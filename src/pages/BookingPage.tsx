@@ -2550,7 +2550,7 @@ export default function BookingPage() {
 
   return (
     <div className="flex min-h-screen flex-col bg-white">
-      <SEO title="Book your tour" robots="noindex, nofollow" />
+      <SEO title="Book your tour" />
       <div className="relative mx-auto flex w-full max-w-[1200px] items-center justify-center px-4 pt-5 sm:justify-between sm:px-6 lg:px-8">
         <motion.button
           onClick={() => navigate(-1)}

@@ -22,8 +22,7 @@ import './SharedWishlistPage.css'
  * meant to travel through a WhatsApp group. No account, no personal details
  * about the owner, just the tours and a way to book them.
  *
- * `noindex` because a share URL is a per-user document; it must never enter
- * the search index as someone's private list.
+ * A share URL is a per-user document.
  */
 export default function SharedWishlistPage() {
   const { t } = useTranslation()
@@ -50,7 +49,6 @@ export default function SharedWishlistPage() {
         <SEO
           title="Wishlist unavailable"
           description="This wishlist link is no longer available."
-          robots="noindex, nofollow"
         />
         <div className="shared-wishlist-state">
           <Heart size={40} aria-hidden="true" />
@@ -71,7 +69,6 @@ export default function SharedWishlistPage() {
       <SEO
         title={t('sharedWishlist.seoTitle', 'Experiences saved on Travio Ghana')}
         description={t('sharedWishlist.seoDescription', 'A curated list of Ghana tours and experiences, saved and shared on Travio Ghana.')}
-        robots="noindex, nofollow"
       />
 
       <header className="shared-wishlist-hero">

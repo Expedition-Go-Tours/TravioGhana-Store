@@ -141,7 +141,7 @@ export default function StayBookingPage() {
 
   return (
     <>
-      <SEO title={`Booking ${booking.bookingNumber} | Travio Ghana`} robots="noindex,nofollow" />
+      <SEO title={`Booking ${booking.bookingNumber} | Travio Ghana`} />
       <StayBookingManageView
         booking={booking}
         onRefresh={() => { setLoading(true); setRefreshKey((value) => value + 1) }}

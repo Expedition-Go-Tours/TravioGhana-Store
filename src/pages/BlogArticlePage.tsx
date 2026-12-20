@@ -139,7 +139,6 @@ function BlogArticlePage() {
         <SEO
           title={failed ? 'Article unavailable' : 'Story not found'}
           description="Travel stories and guides from Travio Ghana."
-          robots="noindex, follow"
         />
         <div className="story-notfound">
           <Sparkles size={40} />

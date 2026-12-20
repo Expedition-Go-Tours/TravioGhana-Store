@@ -717,18 +717,6 @@ export default function AllToursPage() {
         appendSiteName
         description={seoDescription}
         keywords={seoKeywords}
-        // Mirrors the prerendered copy: ?place= is self-canonical (SEO.tsx
-        // keeps the param), and a place with no tours OR a query the resolver
-        // could not match to a place (region/text fallback) stays served but
-        // out of the index so an invented town cannot mint a duplicate of /tours.
-        robots={
-          placeParam &&
-          !isPending &&
-          ((allTours?.length ?? 0) === 0 ||
-            (allToursData?.placeScope ? allToursData.placeScope.mode !== 'place' : false))
-            ? 'noindex, follow'
-            : undefined
-        }
         jsonLd={[
           buildBreadcrumbSchema([
             { name: 'Home', url: 'https://www.travioghana.com/' },

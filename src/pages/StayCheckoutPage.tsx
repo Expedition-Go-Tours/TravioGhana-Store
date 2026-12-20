@@ -235,7 +235,6 @@ export default function StayCheckoutPage() {
       <SEO
         title={`Book ${stay.name} | Travio Ghana`}
         description={`Book ${stay.name} in ${stay.city || 'Ghana'} with live availability and secure USD payment.`}
-        robots="noindex,nofollow"
       />
       <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 lg:py-12">
         <Link
