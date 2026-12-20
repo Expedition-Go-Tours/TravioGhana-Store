@@ -237,7 +237,6 @@ export default function StayResults() {
       <SEO
         title={`${heading} | Travio Ghana Stays`}
         description={`Compare stays in ${place || 'Ghana'} and find the right hotel, apartment or resort for your trip.`}
-        canonical="https://www.travioghana.com/stays"
       />
 
       <main className="stays-results">

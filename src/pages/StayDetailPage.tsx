@@ -7,7 +7,7 @@ import type { DateRange } from 'react-day-picker'
 import { toast } from 'sonner'
 import { useStayAvailability } from '../hooks/useStayAvailability'
 import { useStayAvailabilityCalendar } from '../hooks/useStayAvailabilityCalendar'
-import SEO, { buildBreadcrumbSchema } from '../components/SEO'
+import SEO, { buildBreadcrumbSchema, SITE_URL } from '../components/SEO'
 import Footer from '../components/Footer'
 import FormattedPrice from '../components/FormattedPrice'
 import OptimizedImage from '../components/shared/OptimizedImage'
@@ -852,7 +852,7 @@ export default function StayDetailPage() {
         description={stay.description}
         image={galleryCover}
         preloadImage={galleryCover}
-        canonical={`https://www.travioghana.com/stays/${stay.slug}`}
+        canonical={`${SITE_URL}/stays/${stay.slug}`}
         type="product"
         price={{ amount: String(displayNightlyUsd), currency: 'USD' }}
         jsonLd={jsonLd}

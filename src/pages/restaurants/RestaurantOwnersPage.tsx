@@ -196,7 +196,6 @@ export default function RestaurantOwnersPage() {
       <SEO
         title="List your restaurant on Travio"
         description="Own a restaurant in Ghana? Claim your listing or submit your restaurant for review and reach diners across Ghana on Travio."
-        canonical="https://www.travioghana.com/restaurants/own"
       />
       <main className="restaurants-page__main rvo-page">
         <nav className="rh-breadcrumb" aria-label="Breadcrumb">

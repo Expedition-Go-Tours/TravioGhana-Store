@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
+import SEO from '../../components/SEO'
 import { StarRatingInput } from '../../components/StarRating'
 import { useAuthContext } from '../../context/AuthContext'
 import { useAuthUser } from '../../hooks/useAuthUser'
@@ -361,38 +362,50 @@ export default function PlaceReviewFormPage() {
   const placeQuery = usePlaceDetail(slug)
   const existing = useMyPlaceReview(slug, reviewId, Boolean(reviewId && user))
   const place = placeQuery.data?.place
+  const seo = (
+    <SEO
+      title={`${isEdit ? 'Edit' : 'Write'} a review${place?.name ? ` — ${place.name}` : ''}`}
+      robots="noindex"
+    />
+  )
 
   if (!user) {
     return (
-      <main className="rvf-page">
-        <div className="rvf-page-shell">
-          <div className="rvf-state rvf-state--gate">
-            <h1>Sign in to review this place</h1>
-            <p>Reviews are tied to real travellers so the rating stays honest.</p>
-            <button type="button" onClick={() => promptSignIn(returnPath)}>
-              Sign in
-            </button>
+      <>
+        {seo}
+        <main className="rvf-page">
+          <div className="rvf-page-shell">
+            <div className="rvf-state rvf-state--gate">
+              <h1>Sign in to review this place</h1>
+              <p>Reviews are tied to real travellers so the rating stays honest.</p>
+              <button type="button" onClick={() => promptSignIn(returnPath)}>
+                Sign in
+              </button>
+            </div>
           </div>
-        </div>
-      </main>
+        </main>
+      </>
     )
   }
 
   return (
-    <main className="rvf-page">
-      <div className="rvf-page-shell">
-        <Link className="rvf-hint" to={`/places/${slug}`}>
-          ← Back to {place?.name || 'the place'}
-        </Link>
-        <PlaceReviewFormBody
-          key={`${slug}:${reviewId || 'new'}:${existing.data?.id || 'seed'}`}
-          slug={slug}
-          reviewId={reviewId}
-          isEdit={isEdit}
-          place={place}
-          initial={existing.data}
-        />
-      </div>
-    </main>
+    <>
+      {seo}
+      <main className="rvf-page">
+        <div className="rvf-page-shell">
+          <Link className="rvf-hint" to={`/places/${slug}`}>
+            ← Back to {place?.name || 'the place'}
+          </Link>
+          <PlaceReviewFormBody
+            key={`${slug}:${reviewId || 'new'}:${existing.data?.id || 'seed'}`}
+            slug={slug}
+            reviewId={reviewId}
+            isEdit={isEdit}
+            place={place}
+            initial={existing.data}
+          />
+        </div>
+      </main>
+    </>
   )
 }

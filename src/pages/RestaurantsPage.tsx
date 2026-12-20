@@ -1217,7 +1217,6 @@ function RestaurantHome() {
         title="Restaurants in Ghana"
         description="Find restaurants in Ghana by city, cuisine and price. Ratings come from Travio reviews, with outside scores shown separately."
         keywords="Ghana restaurants, where to eat in Ghana, Accra restaurants"
-        canonical="https://www.travioghana.com/restaurants"
       />
 
       <VerticalPageTransition className="vertical-page-content">
@@ -1695,7 +1694,6 @@ function RestaurantResults() {
         title={resultsHeading}
         description={seoDescription}
         keywords="Ghana restaurants, Accra restaurants, restaurants by cuisine"
-        canonical="https://www.travioghana.com/restaurants"
       />
 
       <VerticalPageTransition className="vertical-page-content">
