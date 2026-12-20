@@ -639,10 +639,11 @@
   flex-shrink: 0;
 }
 
-.dc-payment-card-brands img {
+.dc-payment-card-brands svg {
   height: 12px;
   width: auto;
   display: block;
+  flex-shrink: 0;
 }
 
 .dc-payment-paypal-mark {

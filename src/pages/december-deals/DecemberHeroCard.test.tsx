@@ -107,7 +107,7 @@ afterEach(() => {
 })
 
 describe('DecemberHeroCard', () => {
-  it('adds the golden pulse to hero tour cards during the campaign', () => {
+  it('keeps the golden pulse on December Deals hero cards during the campaign', () => {
     const nowSpy = vi.spyOn(Date, 'now').mockReturnValue(new Date('2026-12-16T12:00:00.000Z').getTime())
     try {
       const { container } = render(

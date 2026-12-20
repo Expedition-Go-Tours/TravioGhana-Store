@@ -11,7 +11,7 @@ import './ContinuePlanningCard.css'
 import OptimizedImage from '@/components/shared/OptimizedImage'
 import { bestOfferDiscountAmount, filterActiveOffers, type SpecialOfferData } from '../hooks/useExpeditionTours'
 import { useCombinedTourStats } from '../hooks/useExternalReviews'
-import { getHeroStandardAdultPrice, heroTourPulseDelay, isHeroTourId, isHolidayDecorLive } from '../lib/decemberDeals'
+import { getHeroStandardAdultPrice } from '../lib/decemberDeals'
 
 /**
  * Tour fields the horizontal card renders. Both `ContinuePlanningItem` (the
@@ -161,11 +161,6 @@ export default function ContinuePlanningCard({
   // convention used on TourCard/AllToursPage) — "Guide" is attached so it's
   // unambiguous this is the language the tour guide conducts the experience
   // in, not a language of the page/materials.
-  const heroTourId = item.tourId || item.id
-  const heroPulseDelay = isHeroTourId(heroTourId) && isHolidayDecorLive()
-    ? heroTourPulseDelay(heroTourId)
-    : null
-
   const languageLabel = item.languages?.length ? `${item.languages[0]} Guide` : ''
   const cancellationLabel = shortCancellation(item.cancellationPolicy)
   const isNonRefundable = /non[- ]?refundable/i.test(cancellationLabel)
@@ -225,8 +220,7 @@ export default function ContinuePlanningCard({
 
   return (
     <div
-      className={`cp-card${heroPulseDelay ? ' hero-tour-pulse-card' : ''}`}
-      style={heroPulseDelay ? ({ '--hero-pulse-delay': heroPulseDelay } as React.CSSProperties) : undefined}
+      className="cp-card"
       onClick={openTour}
       role="link"
       tabIndex={0}

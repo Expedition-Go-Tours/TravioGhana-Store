@@ -7,7 +7,6 @@ import OptimizedImage from '@/components/shared/OptimizedImage'
 import { getCategoryMeta } from './categoryMeta'
 import { tourPath } from '../lib/tourPath'
 import { getTourBlurb } from '../lib/tourBlurbs'
-import { heroTourPulseDelay, isHeroTourId, isHolidayDecorLive } from '../lib/decemberDeals'
 import useMediaQuery from '../hooks/useMediaQuery'
 import type { TopRecItem } from './TopRecommendationsGrid'
 import './TopRecommendationsSlider.css'
@@ -212,9 +211,6 @@ export default function TopRecommendationsSlider({ items, descriptions, title, i
               // Curated card copy first; a cleaned excerpt of the detail text otherwise.
               const description = getTourBlurb(item.title, descriptions.get(item.id) ?? '')
               const category = getCategoryMeta(item.category)?.label
-              const heroPulseDelay = isHeroTourId(item.id) && isHolidayDecorLive()
-                ? heroTourPulseDelay(item.id)
-                : null
               return (
                 <article
                   className="top-recs-slide"
@@ -222,8 +218,7 @@ export default function TopRecommendationsSlider({ items, descriptions, title, i
                   aria-hidden={decorative || undefined}
                 >
                   <a
-                    className={`top-recs-card${heroPulseDelay ? ' hero-tour-pulse-card' : ''}`}
-                    style={heroPulseDelay ? ({ '--hero-pulse-delay': heroPulseDelay } as React.CSSProperties) : undefined}
+                    className="top-recs-card"
                     href={tourPath(item.id, item.slug)}
                     target="_blank"
                     rel="noopener"

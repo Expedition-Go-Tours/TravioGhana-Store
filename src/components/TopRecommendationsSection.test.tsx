@@ -131,15 +131,15 @@ describe('TopRecommendationsSection — homepage rail', () => {
     expect(screen.getByRole('button', { name: 'Next tours' })).toBeDisabled()
   })
 
-  it('marks hero tour cards with the homepage golden pulse', () => {
+  it('does not apply the December Deals golden pulse to homepage recommendation cards', () => {
     const nowSpy = vi.spyOn(Date, 'now').mockReturnValue(new Date('2026-12-16T12:00:00.000Z').getTime())
     try {
       const { container } = renderSection({
         preloaded: [tour(HERO_TOUR_IDS[0], 'Cape Coast Castle'), tour('other-tour', 'Other Tour')],
       })
       const cards = Array.from(container.querySelectorAll<HTMLElement>('.top-recs-card'))
-      expect(cards[0]).toHaveClass('hero-tour-pulse-card')
-      expect(cards[0].style.getPropertyValue('--hero-pulse-delay')).toBe('0s')
+      expect(cards[0]).not.toHaveClass('hero-tour-pulse-card')
+      expect(cards[0].style.getPropertyValue('--hero-pulse-delay')).toBe('')
       expect(cards[1]).not.toHaveClass('hero-tour-pulse-card')
     } finally {
       nowSpy.mockRestore()
@@ -174,7 +174,7 @@ describe('TopRecommendationsGrid — cards layout', () => {
     expect(screen.getByRole('button', { name: 'See more' })).toBeInTheDocument()
   })
 
-  it('marks hero tours in the grid cards view with the golden pulse', () => {
+  it('does not apply the golden pulse to hero tours in the grid cards view', () => {
     const nowSpy = vi.spyOn(Date, 'now').mockReturnValue(new Date('2026-12-16T12:00:00.000Z').getTime())
     try {
       const { container } = render(
@@ -188,8 +188,8 @@ describe('TopRecommendationsGrid — cards layout', () => {
         />,
       )
       const cards = Array.from(container.querySelectorAll<HTMLElement>('.top-rec-item'))
-      expect(cards[0]).toHaveClass('hero-tour-pulse-card')
-      expect(cards[0].style.getPropertyValue('--hero-pulse-delay')).toBe('0s')
+      expect(cards[0]).not.toHaveClass('hero-tour-pulse-card')
+      expect(cards[0].style.getPropertyValue('--hero-pulse-delay')).toBe('')
       expect(cards[1]).not.toHaveClass('hero-tour-pulse-card')
     } finally {
       nowSpy.mockRestore()

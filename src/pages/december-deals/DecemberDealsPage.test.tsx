@@ -461,6 +461,27 @@ describe('DecemberDealsPage icons and punctuation', () => {
     const { container } = renderPage()
     expect(container.textContent).not.toMatch(/[—–]/)
   })
+
+  it('serves responsive cropped Cloudinary transforms for December Deals page images', () => {
+    const image = 'https://res.cloudinary.com/demo/image/upload/v1/tour.jpg'
+    mocks.heroTours = HERO_TOUR_IDS.map((id, index) => ({
+      ...makeTour(id, `Hero ${index + 1}`),
+      image,
+    }))
+    const { container } = renderPage()
+
+    const mosaicFirst = container.querySelector('.dd-mosaic img')
+    expect(mosaicFirst?.getAttribute('src')).toContain('c_crop')
+    expect(mosaicFirst?.getAttribute('src')).toContain('w_640,h_500')
+    expect(mosaicFirst?.getAttribute('loading')).toBe('eager')
+
+    const selectThumbs = Array.from(container.querySelectorAll('.dd-select-media img'))
+    expect(selectThumbs).toHaveLength(4)
+    expect(selectThumbs[0].getAttribute('src')).toContain('w_248,h_208')
+    expect(selectThumbs[0].getAttribute('srcset')).toContain('w_124,h_104')
+    expect(selectThumbs[0].getAttribute('sizes')).toBe('(max-width: 760px) 104px, 124px')
+    expect(selectThumbs[0].getAttribute('loading')).toBe('lazy')
+  })
 })
 
 describe('DecemberDealsPage FAQ accordion', () => {

@@ -91,7 +91,7 @@
   scroll-snap-type: x mandatory;
   -webkit-overflow-scrolling: touch;
   align-items: stretch;
-  padding: 12px 0 16px;
+  padding: 4px 0 8px;
   scrollbar-width: none;
   -ms-overflow-style: none;
 }

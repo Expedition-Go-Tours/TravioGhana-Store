@@ -5,7 +5,6 @@ import { X } from 'lucide-react'
 import OptimizedImage from '@/components/shared/OptimizedImage'
 import type { HomepageTour } from '../hooks/useHomepageSections'
 import { tourPath } from '../lib/tourPath'
-import { heroTourPulseDelay, isHeroTourId, isHolidayDecorLive } from '../lib/decemberDeals'
 import './TopRecommendationsGrid.css'
 
 /** Five rows of two — the editorial grid this content was designed around. */
@@ -182,17 +181,13 @@ function TopRecommendationItem({
     .filter(Boolean)
   const longDescription = description.length > LONG_DESCRIPTION_CHARS
   const href = tourPath(item.id, item.slug)
-  const heroPulseDelay = isHeroTourId(item.id) && isHolidayDecorLive()
-    ? heroTourPulseDelay(item.id)
-    : null
   // Only when there is more text than the clamp reveals — the same gate the
   // "See more" toggle uses, which these layouts don't render.
   const tappableExcerpt = isCompact && longDescription && paragraphs.length > 0
 
   return (
     <article
-      className={`top-rec-item${expanded ? ' top-rec-item--expanded' : ''}${heroPulseDelay ? ' hero-tour-pulse-card' : ''}`}
-      style={heroPulseDelay ? ({ '--hero-pulse-delay': heroPulseDelay } as React.CSSProperties) : undefined}
+      className={`top-rec-item${expanded ? ' top-rec-item--expanded' : ''}`}
     >
       <a
         href={href}

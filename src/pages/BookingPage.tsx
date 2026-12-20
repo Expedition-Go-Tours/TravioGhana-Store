@@ -7,10 +7,7 @@ import { Check, ArrowLeft, MapPin, Info, X, Phone, ShieldCheck, Clock, Globe, Lo
 import TravioLogo from '../components/TravioLogo'
 import paypalMark from '../assets/icons/paypal2.svg'
 import paypalWordmark from '../assets/payments/paypal-wordmark.svg'
-import visaLogo from '../assets/payments/visa-mark.svg'
-import mastercardLogo from '../assets/payments/mastercard-mark.svg'
-import amexLogo from '../assets/payments/amex-mark.svg'
-import discoverLogo from '../assets/payments/discover-mark.svg'
+import StripeCardBrands from '../components/payment/StripeCardBrands'
 import SEO from '../components/SEO'
 import Footer from '../components/Footer'
 import StepBadge from '../components/booking/StepBadge'
@@ -1308,12 +1305,10 @@ function PaymentDetailsStep({
                     <span className={`text-base font-semibold ${method === 'card' ? 'text-slate-900' : 'text-slate-500'}`}>Credit or Debit Card</span>
                     <p className="text-[13px] leading-snug text-slate-400">Powered by Stripe</p>
                   </div>
-                  <span className="ml-2 hidden shrink-0 items-center gap-1 xl:flex">
-                    <img src={visaLogo} alt="Visa" className="h-[12px] w-auto" />
-                    <img src={mastercardLogo} alt="Mastercard" className="h-[12px] w-auto" />
-                    <img src={amexLogo} alt="American Express" className="h-[12px] w-auto" />
-                    <img src={discoverLogo} alt="Discover" className="h-[12px] w-auto" />
-                  </span>
+                  <StripeCardBrands
+                    className="ml-2 hidden shrink-0 items-center gap-1 xl:flex"
+                    logoClassName="h-3 w-auto"
+                  />
                   <input
                     type="radio"
                     name="paymentMethod"

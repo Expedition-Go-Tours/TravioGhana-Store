@@ -189,15 +189,15 @@ describe('ContinuePlanningSection — card navigation', () => {
     expect(document.querySelector('.cp-card-special-offer')).toBeNull()
   })
 
-  it('marks hero tour cards with the golden pulse in Continue Planning', () => {
+  it('does not apply the December Deals golden pulse in Continue Planning', () => {
     const nowSpy = vi.spyOn(Date, 'now').mockReturnValue(new Date('2026-12-16T12:00:00.000Z').getTime())
     try {
       mocks.items = [item({ id: HERO_TOUR_IDS[0], tourId: HERO_TOUR_IDS[0], slug: 'hero-tour' })]
 
       render(<ContinuePlanningSection />)
       const card = document.querySelector('.cp-card') as HTMLElement
-      expect(card).toHaveClass('hero-tour-pulse-card')
-      expect(card.style.getPropertyValue('--hero-pulse-delay')).toBe('0s')
+      expect(card).not.toHaveClass('hero-tour-pulse-card')
+      expect(card.style.getPropertyValue('--hero-pulse-delay')).toBe('')
     } finally {
       nowSpy.mockRestore()
     }

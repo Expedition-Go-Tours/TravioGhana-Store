@@ -190,7 +190,10 @@ function HeroMosaic({ tours }: { tours: TourCardData[] }) {
               src={tour.image}
               alt=""
               width={320}
+              height={250}
               widths={[160, 240, 320, 480, 640]}
+              fit="crop"
+              gravity="auto"
               sizes="(max-width: 760px) 45vw, (max-width: 1080px) 300px, 260px"
               loading={index === 0 ? 'eager' : 'lazy'}
               priority={index === 0}
@@ -839,7 +842,19 @@ export default function DecemberDealsPage() {
                           onClick={() => toggleHero(tour.id)}
                         >
                           <span className="dd-select-media">
-                            {tour.image ? <img src={tour.image} alt="" loading="lazy" decoding="async" /> : null}
+                            {tour.image ? (
+                              <OptimizedImage
+                                src={tour.image}
+                                alt=""
+                                width={124}
+                                height={104}
+                                widths={[124, 248]}
+                                fit="crop"
+                                gravity="auto"
+                                sizes="(max-width: 760px) 104px, 124px"
+                                loading="lazy"
+                              />
+                            ) : null}
                           </span>
                           <span className="dd-select-body">
                             <span className="dd-select-label">{HERO_TOUR_LABELS[tour.id] || 'Hero tour'}</span>

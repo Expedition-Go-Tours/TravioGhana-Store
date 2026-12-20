@@ -1,7 +1,7 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render } from '@testing-library/react'
 import type { ComponentProps } from 'react'
-import { HERO_TOUR_IDS, heroTourPulseDelay } from '../lib/decemberDeals'
+import { HERO_TOUR_IDS } from '../lib/decemberDeals'
 
 vi.mock('react-router-dom', () => ({ useNavigate: () => vi.fn() }))
 vi.mock('../context/WishlistContext', () => ({
@@ -59,12 +59,12 @@ describe('TourCard hero-tour pulse', () => {
     vi.restoreAllMocks()
   })
 
-  it('marks each hero tour card with its staggered golden pulse delay', () => {
+  it('leaves shared catalogue tour cards without the golden pulse during the campaign', () => {
     for (const id of HERO_TOUR_IDS) {
       const { container, unmount } = render(<TourCard {...baseProps} id={id} />)
       const card = container.querySelector('.tour-card') as HTMLElement
-      expect(card).toHaveClass('hero-tour-pulse-card')
-      expect(card.style.getPropertyValue('--hero-pulse-delay')).toBe(heroTourPulseDelay(id))
+      expect(card).not.toHaveClass('hero-tour-pulse-card')
+      expect(card.style.getPropertyValue('--hero-pulse-delay')).toBe('')
       unmount()
     }
   })
@@ -76,7 +76,7 @@ describe('TourCard hero-tour pulse', () => {
     expect(card.style.getPropertyValue('--hero-pulse-delay')).toBe('')
   })
 
-  it('stops pulsing hero cards after the campaign ends', () => {
+  it('leaves hero cards quiet after the campaign ends too', () => {
     vi.spyOn(Date, 'now').mockReturnValue(new Date('2027-01-11T00:00:01.000Z').getTime())
     const { container } = render(<TourCard {...baseProps} id={HERO_TOUR_IDS[0]} />)
     const card = container.querySelector('.tour-card') as HTMLElement

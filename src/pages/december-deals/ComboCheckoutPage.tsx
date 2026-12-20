@@ -58,10 +58,7 @@ import { pickupSearchOriginFor } from '../../lib/pickupSearchOrigin'
 import { resolveMethod } from '../../lib/paymentSelection'
 import paypalMark from '../../assets/icons/paypal2.svg'
 import paypalWordmark from '../../assets/payments/paypal-wordmark.svg'
-import visaLogo from '../../assets/payments/visa-mark.svg'
-import mastercardLogo from '../../assets/payments/mastercard-mark.svg'
-import amexLogo from '../../assets/payments/amex-mark.svg'
-import discoverLogo from '../../assets/payments/discover-mark.svg'
+import StripeCardBrands from '../../components/payment/StripeCardBrands'
 import type { DayAvailability } from '../../lib/tourAvailability'
 import type { TourOption } from '../../lib/tourTypes'
 import {
@@ -1013,12 +1010,7 @@ function ComboCheckoutForm({
                     <strong>Credit or Debit Card</strong>
                     <span>Powered by Stripe</span>
                   </span>
-                  <span className="dc-payment-card-brands" aria-hidden="true">
-                    <img src={visaLogo} alt="Visa" />
-                    <img src={mastercardLogo} alt="Mastercard" />
-                    <img src={amexLogo} alt="American Express" />
-                    <img src={discoverLogo} alt="Discover" />
-                  </span>
+                  <StripeCardBrands className="dc-payment-card-brands" />
                 </label>
                 {paypalAvailable && (
                   <label className={`dc-payment-option${paymentMethod === 'paypal' ? ' is-selected' : ''}`}>

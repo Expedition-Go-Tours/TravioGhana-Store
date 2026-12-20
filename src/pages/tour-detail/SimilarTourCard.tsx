@@ -6,7 +6,6 @@ import { useWishlist, toWishlistItem } from '../../context/WishlistContext'
 import { parsePrice, getTourSlug, type Tour } from '../../components/data'
 import FormattedPrice from '../../components/FormattedPrice'
 import { getCategoryMeta } from '../../components/categoryMeta'
-import { heroTourPulseDelay, isHeroTourId, isHolidayDecorLive } from '../../lib/decemberDeals'
 import './SimilarTourCard.css'
 import OptimizedImage from '@/components/shared/OptimizedImage'
 import { useCombinedTourStats } from '../../hooks/useExternalReviews'
@@ -65,9 +64,6 @@ export default function SimilarTourCard({
   }
 
   const tourSlug = getTourSlug(title)
-  const heroPulseDelay = isHeroTourId(id) && isHolidayDecorLive()
-    ? heroTourPulseDelay(id)
-    : null
 
   // New tab, like every other tour card.
   const handleCardClick = () => {
@@ -83,8 +79,7 @@ export default function SimilarTourCard({
 
   return (
     <div
-      className={`similar-tour-card${heroPulseDelay ? ' hero-tour-pulse-card' : ''}`}
-      style={heroPulseDelay ? ({ '--hero-pulse-delay': heroPulseDelay } as React.CSSProperties) : undefined}
+      className="similar-tour-card"
       onClick={handleCardClick}
       onKeyDown={handleKeyDown}
       role="link"
