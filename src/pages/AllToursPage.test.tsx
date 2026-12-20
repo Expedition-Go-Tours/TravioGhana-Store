@@ -30,8 +30,13 @@ vi.mock('../components/Footer', () => ({
   default: () => <footer data-testid="footer" />,
 }))
 
+const seoCapture = vi.hoisted(() => ({ robots: undefined as string | undefined }))
+
 vi.mock('../components/SEO', () => ({
-  default: () => null,
+  default: ({ robots }: { robots?: string }) => {
+    seoCapture.robots = robots
+    return null
+  },
   buildItemListSchema: () => ({}),
   buildBreadcrumbSchema: () => ({}),
 }))
@@ -100,6 +105,7 @@ beforeEach(() => {
   vi.stubGlobal('ResizeObserver', ResizeObserverStub)
   mockAllTours.mockReset()
   mockSectionIds.mockReset()
+  seoCapture.robots = undefined
 
   mockAllTours.mockReturnValue({
     data: { tours: [tourCard('t1', 'Recommended Tour'), tourCard('t2', 'Other Tour')] },
@@ -254,5 +260,37 @@ describe('AllToursPage — nearby coordinate context', () => {
     const titles = [...container.querySelectorAll('.tour-card')].map((el) => el.textContent)
     expect(titles).toEqual(['Near Tour', 'Far Tour'])
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('near you')
+  })
+})
+
+describe('AllToursPage — place query robots', () => {
+  function withPlaceScope(mode: 'place' | 'region-fallback' | 'text', tours = [tourCard('t1', 'Tour')]) {
+    mockAllTours.mockReturnValue({
+      data: {
+        tours,
+        placeScope: { requested: 'Accra', mode, fallbackRegion: mode === 'region-fallback' ? 'Greater Accra' : null },
+      },
+      isPending: false,
+      isError: false,
+      error: null,
+    } as unknown as ReturnType<typeof useAllExpeditionTours>)
+  }
+
+  it('remains indexable when the place resolves and has tours', () => {
+    withPlaceScope('place')
+    renderPage('/tours?place=Accra')
+    expect(seoCapture.robots).toBeUndefined()
+  })
+
+  it('matches backend noindex for unresolved place fallback queries', () => {
+    withPlaceScope('text')
+    renderPage('/tours?place=Atlantis')
+    expect(seoCapture.robots).toBe('noindex, follow')
+  })
+
+  it('matches backend noindex for places with no tours', () => {
+    withPlaceScope('place', [])
+    renderPage('/tours?place=Accra')
+    expect(seoCapture.robots).toBe('noindex, follow')
   })
 })

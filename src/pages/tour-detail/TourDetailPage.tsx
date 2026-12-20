@@ -1232,7 +1232,7 @@ export default function TourDetailPage() {
         keywords={`${tour.title}, ${tour.location} tours, ${tour.category || 'tours'} in ${tour.location?.split(',')[0] || 'Ghana'}, Ghana tours, book ${tour.title}`}
         image={mergedImages[0] || undefined}
         type="product"
-        canonical={`https://www.travioghana.com${tourPath}`}
+        canonical={`${SITE_URL}${tourPath}`}
         price={{ amount: String(tour.price), currency: 'USD' }}
         jsonLd={[
           buildProductSchema({

@@ -4,7 +4,7 @@ import { ArrowLeft, Check, ExternalLink, Images, ShieldCheck } from 'lucide-reac
 import { useTranslation } from 'react-i18next'
 import type { DateRange } from 'react-day-picker'
 import { toast } from 'sonner'
-import SEO, { buildBreadcrumbSchema } from '../components/SEO'
+import SEO, { buildBreadcrumbSchema, SITE_URL } from '../components/SEO'
 import Footer from '../components/Footer'
 import FormattedPrice from '../components/FormattedPrice'
 import OptimizedImage from '../components/shared/OptimizedImage'
@@ -554,7 +554,7 @@ export default function StayDetailPage() {
         description={stay.description}
         image={stay.photos[0]}
         preloadImage={stay.photos[0]}
-        canonical={`https://www.travioghana.com/stays/${stay.slug}`}
+        canonical={`${SITE_URL}/stays/${stay.slug}`}
         type="product"
         price={{ amount: String(displayNightlyUsd), currency: 'USD' }}
         jsonLd={jsonLd}

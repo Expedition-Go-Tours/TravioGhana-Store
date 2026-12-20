@@ -239,7 +239,6 @@ function StayHome() {
         title="Stays in Ghana | Hotels, Apartments & Unique Stays"
         description="Find hotels, apartments, beach resorts and unique stays across Ghana. Compare trusted local properties for your next trip."
         keywords="Ghana hotels, Ghana stays, Accra hotels, beach resorts Ghana, apartments Ghana"
-        canonical="https://www.travioghana.com/stays"
       />
       <VerticalPageTransition className="vertical-page-content">
         <main className="stays-main">
@@ -381,7 +380,6 @@ function StayResults() {
       <SEO
         title={`${heading} | Travio Ghana Stays`}
         description={`Compare stays in ${place || 'Ghana'} and find the right hotel, apartment or resort for your trip.`}
-        canonical="https://www.travioghana.com/stays"
       />
       <main className="stays-results">
         <div className="stays-results__shell">
