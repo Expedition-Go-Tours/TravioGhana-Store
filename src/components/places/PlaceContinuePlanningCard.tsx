@@ -15,8 +15,9 @@ import '../ContinueExploringCard.css'
  * Horizontal "Continue Exploring" card for a recently viewed place.
  *
  * Keeps the GetYourGuide-style media-left / details-right layout, but uses the
- * Places visual language: a large photo plate, frosted recency pill, grounded
- * pills and a clear next action instead of a generic "Place" badge.
+ * Places visual language: a large photo plate with one type pill, recency in
+ * the eyebrow, grounded support pills and a clear next action instead of a
+ * generic "Place" badge.
  */
 export default function PlaceContinuePlanningCard({
   place,
@@ -84,7 +85,18 @@ export default function PlaceContinuePlanningCard({
     tourCount: place.tourCount,
     region: place.region,
     score: score?.rating ?? null,
-  }).filter((badge) => !typeBadge || badge.label !== typeBadge.label)
+  })
+    .filter((badge) => !typeBadge || badge.label !== typeBadge.label)
+    // The footer CTA already states the tour count; a second pill repeating it
+    // wastes a line in the already compact mobile card.
+    .filter((badge) => !/^\d+\s+tours?$/i.test(badge.label))
+    // The location line already names the region.
+    .filter(
+      (badge) =>
+        !place.region || badge.label.toLowerCase() !== place.region.trim().toLowerCase(),
+    )
+    // Keep the mobile card scannable: at most two supporting pills.
+    .slice(0, 2)
 
   const tourLabel =
     (place.tourCount ?? 0) > 0
@@ -149,12 +161,6 @@ export default function PlaceContinuePlanningCard({
             <span>Photo coming soon</span>
           </span>
         )}
-
-        <span className="xp-card__recent">
-          <Clock size={10} strokeWidth={2.4} aria-hidden="true" />
-          <span className="xp-card__recent-full">Recently viewed</span>
-          <span className="xp-card__recent-short">Recent</span>
-        </span>
 
         {typeBadge && (
           <span
