@@ -9,17 +9,29 @@ import type { ContinuePlanningItem } from '../context/ContinuePlanningContext'
  * the synthetic `btoa(title|location)` hash — every click landed on
  * /tour/<hash>/<slug> and the detail page answered "Tour not found". Cards must
  * navigate with the real backend id (legacy items fall back to the slug-only
- * URL the API resolves) and open in a new tab, matching TourCard.
+ * URL the API resolves) and navigate in the same tab, matching TourCard so the
+ * detail page's Back button returns to this rail.
  */
 
 const mocks = vi.hoisted(() => ({
   items: [] as ContinuePlanningItem[],
+  navigate: vi.fn(),
 }))
 
 vi.mock('react-router-dom', () => ({
-  useNavigate: () => vi.fn(),
-  Link: ({ to, children }: { to?: unknown; children?: unknown }) => (
-    <a href={typeof to === 'string' ? to : '#'}>{children as never}</a>
+  useNavigate: () => mocks.navigate,
+  Link: ({
+    to,
+    children,
+    onClick,
+  }: {
+    to?: unknown
+    children?: unknown
+    onClick?: (event: React.MouseEvent) => void
+  }) => (
+    <a href={typeof to === 'string' ? to : '#'} onClick={onClick}>
+      {children as never}
+    </a>
   ),
 }))
 
@@ -77,6 +89,7 @@ describe('ContinuePlanningSection — card navigation', () => {
 
   beforeEach(() => {
     mocks.items = []
+    mocks.navigate.mockClear()
     openSpy = vi.spyOn(window, 'open').mockImplementation(() => null)
     // jsdom has no matchMedia; the component subscribes to the mobile query.
     vi.stubGlobal('matchMedia', () => ({
@@ -103,31 +116,41 @@ describe('ContinuePlanningSection — card navigation', () => {
 
   const cardTitleLink = () => document.querySelector<HTMLAnchorElement>('.cp-card-title a')!
 
-  it('opens the tour in a new tab with the real id and slug', () => {
+  it('navigates in the same tab with the real id and slug', () => {
     mocks.items = [item({ id: 'tour-a', tourId: 'tour-a', slug: 'alpha-tour' })]
 
     render(<ContinuePlanningSection />)
     expect(screen.getByText('Alpha Tour')).toBeTruthy()
 
-    // The title is a real crawlable link that opens the new tab natively.
+    // The title stays a real crawlable link, now same-tab.
     const anchor = cardTitleLink()
     expect(anchor.getAttribute('href')).toBe('/tour/tour-a/alpha-tour')
-    expect(anchor.getAttribute('target')).toBe('_blank')
-    expect(anchor.getAttribute('rel')).toBe('noopener')
+    expect(anchor.getAttribute('target')).toBeNull()
 
     fireEvent.click(document.querySelector('.cp-card')!)
-    expect(openSpy).toHaveBeenCalledWith('/tour/tour-a/alpha-tour', '_blank', 'noopener')
+    expect(mocks.navigate).toHaveBeenCalledWith('/tour/tour-a/alpha-tour')
+    expect(openSpy).not.toHaveBeenCalled()
   })
 
-  it('does not double-open when the title link itself is clicked', () => {
+  it('does not double-navigate when the title link itself is clicked', () => {
     mocks.items = [item({ id: 'tour-a', tourId: 'tour-a', slug: 'alpha-tour' })]
 
     render(<ContinuePlanningSection />)
     fireEvent.click(cardTitleLink())
 
-    // The browser handles the anchor's target="_blank" navigation; the card's
-    // own handler must not fire a second window.open on top of it.
-    expect(openSpy).not.toHaveBeenCalled()
+    // The title's own Link handles navigation; the card handler stops at the
+    // title because the click event is not propagated.
+    expect(mocks.navigate).not.toHaveBeenCalled()
+  })
+
+  it('keeps modifier-click opening a new tab', () => {
+    mocks.items = [item({ id: 'tour-a', tourId: 'tour-a', slug: 'alpha-tour' })]
+
+    render(<ContinuePlanningSection />)
+    fireEvent.click(document.querySelector('.cp-card')!, { ctrlKey: true })
+
+    expect(openSpy).toHaveBeenCalledWith('/tour/tour-a/alpha-tour', '_blank', 'noopener')
+    expect(mocks.navigate).not.toHaveBeenCalled()
   })
 
   it('falls back to the slug-only URL for legacy items without a real id', () => {
@@ -137,7 +160,7 @@ describe('ContinuePlanningSection — card navigation', () => {
     expect(cardTitleLink().getAttribute('href')).toBe('/tour/alpha-tour')
 
     fireEvent.click(document.querySelector('.cp-card')!)
-    expect(openSpy).toHaveBeenCalledWith('/tour/alpha-tour', '_blank', 'noopener')
+    expect(mocks.navigate).toHaveBeenCalledWith('/tour/alpha-tour')
   })
 
   it('slugifies the title when a legacy item has no slug either', () => {
@@ -146,6 +169,6 @@ describe('ContinuePlanningSection — card navigation', () => {
     render(<ContinuePlanningSection />)
     fireEvent.click(document.querySelector('.cp-card')!)
 
-    expect(openSpy).toHaveBeenCalledWith('/tour/alpha-tour', '_blank', 'noopener')
+    expect(mocks.navigate).toHaveBeenCalledWith('/tour/alpha-tour')
   })
 })

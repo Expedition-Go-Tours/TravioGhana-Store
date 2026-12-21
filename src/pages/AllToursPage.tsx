@@ -856,7 +856,6 @@ export default function AllToursPage() {
                         hideFeatures
                         compactDurationOnMobile
                         bodyOfferBadgesOnMobile
-                        openInNewTab
                       />
                     </div>
                 ))}

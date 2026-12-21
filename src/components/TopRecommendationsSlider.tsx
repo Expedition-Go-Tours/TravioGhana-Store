@@ -217,11 +217,9 @@ export default function TopRecommendationsSlider({ items, descriptions, title, i
                   key={key}
                   aria-hidden={decorative || undefined}
                 >
-                  <a
+                  <Link
                     className="top-recs-card"
-                    href={tourPath(item.id, item.slug)}
-                    target="_blank"
-                    rel="noopener"
+                    to={tourPath(item.id, item.slug)}
                     aria-label={item.title}
                     tabIndex={decorative ? -1 : undefined}
                   >
@@ -249,7 +247,7 @@ export default function TopRecommendationsSlider({ items, descriptions, title, i
                         <span className="top-recs-go-arrow" aria-hidden="true">→</span>
                       </span>
                     </div>
-                  </a>
+                  </Link>
                 </article>
               )
             })}

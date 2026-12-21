@@ -996,7 +996,6 @@ export default function RestaurantDetailPage() {
                     hideFeatures
                     compactDurationOnMobile
                     bodyOfferBadgesOnMobile
-                    openInNewTab
                   />
                 ))}
               </NearbyExploreRail>

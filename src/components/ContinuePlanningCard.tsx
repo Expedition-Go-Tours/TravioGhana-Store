@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import { tourPath } from '../lib/tourPath'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -74,6 +75,7 @@ export default function ContinuePlanningCard({
   likelyToSellOut?: boolean
 }) {
   const { t } = useTranslation()
+  const navigate = useNavigate()
   const { isInWishlist, addToWishlist, removeFromWishlist } = useWishlist()
   // The wishlist is keyed by the real tour id; legacy items fall back to their
   // stored id so their existing heart state keeps working.
@@ -104,11 +106,18 @@ export default function ContinuePlanningCard({
   const slug = item.slug || item.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
   const url = tourPath(item.tourId ?? null, slug)
 
-  // Opens in a new tab, matching TourCard (the mobile slide and every other
-  // tour surface). The title below is the real crawlable <a>; clicks anywhere
-  // else on the card route through here.
-  const openTour = () => {
-    window.open(url, '_blank', 'noopener')
+  // SPA navigation by default, matching TourCard and normal product-card
+  // behaviour: Back returns to the rail the traveller came from. Modifier
+  // clicks keep the browser's "open in new tab" gesture.
+  const openTour = (event?: React.MouseEvent) => {
+    const wantsNewTab =
+      event != null &&
+      (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button === 1)
+    if (wantsNewTab) {
+      window.open(url, '_blank', 'noopener')
+      return
+    }
+    navigate(url)
   }
 
   const handleWishlist = (e: React.MouseEvent) => {
@@ -215,7 +224,7 @@ export default function ContinuePlanningCard({
   return (
     <div
       className="cp-card"
-      onClick={openTour}
+      onClick={(event) => openTour(event)}
       role="link"
       tabIndex={0}
       onKeyDown={(e) => {
@@ -255,16 +264,9 @@ export default function ContinuePlanningCard({
 
       <div className="cp-card-content">
         <h3 className="cp-card-title">
-          <a
-            href={url}
-            target="_blank"
-            rel="noopener"
-            // The card body's own handler opens a new tab too; stopping
-            // propagation keeps the title's native navigation from opening two.
-            onClick={(e) => e.stopPropagation()}
-          >
+          <Link to={url} onClick={(e) => e.stopPropagation()}>
             {item.title}
-          </a>
+          </Link>
         </h3>
 
         {item.duration && <p className="cp-card-duration">{item.duration}</p>}

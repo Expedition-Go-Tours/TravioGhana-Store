@@ -299,7 +299,6 @@ function TourGrid({ tours }: { tours: TourCardData[] }) {
           imageClean
           compactDurationOnMobile
           bodyOfferBadgesOnMobile
-          openInNewTab
         />
       ))}
     </div>

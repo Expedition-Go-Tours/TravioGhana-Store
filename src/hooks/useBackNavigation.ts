@@ -12,12 +12,42 @@
 import { useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 
+/**
+ * When a detail page was opened in a fresh tab (modifier-click, target=_blank
+ * on an older link, or a link shared internally), the browser still tells us
+ * which same-origin page opened it via document.referrer. Returning there
+ * keeps the "Back" arrow useful without trusting cross-origin referrers.
+ */
+function sameOriginReferrerPath(): string | null {
+  if (typeof window === 'undefined' || typeof document === 'undefined') return null
+  const raw = document.referrer
+  if (!raw) return null
+  try {
+    const url = new URL(raw)
+    if (url.origin !== window.location.origin) return null
+    const current = `${window.location.pathname}${window.location.search}`
+    const target = `${url.pathname}${url.search}`
+    if (target === current) return null
+    return `${target}${url.hash}`
+  } catch {
+    return null
+  }
+}
+
 export function useBackNavigation(fallback: string) {
   const navigate = useNavigate()
 
   return useCallback(() => {
     const idx = typeof window !== 'undefined' ? (window.history.state?.idx ?? 0) : 0
-    if (idx > 0) navigate(-1)
-    else navigate(fallback)
+    if (idx > 0) {
+      navigate(-1)
+      return
+    }
+    const referrer = sameOriginReferrerPath()
+    if (referrer) {
+      navigate(referrer)
+      return
+    }
+    navigate(fallback)
   }, [navigate, fallback])
 }

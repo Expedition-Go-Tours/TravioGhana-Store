@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
-import { MemoryRouter } from 'react-router-dom'
+import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import StayContinueCard from './StayContinueCard'
 import { STAYS } from '../data/stays'
 
@@ -15,11 +15,15 @@ vi.mock('./shared/OptimizedImage', () => ({
 const stay = STAYS[0]
 
 function renderCard() {
-  return render(
-    <MemoryRouter>
-      <StayContinueCard stay={stay} />
-    </MemoryRouter>,
+  const router = createMemoryRouter(
+    [
+      { path: '/stays', element: <StayContinueCard stay={stay} /> },
+      { path: '/stays/:slug', element: <div>STAY_DETAIL</div> },
+    ],
+    { initialEntries: ['/stays'] },
   )
+  render(<RouterProvider router={router} />)
+  return router
 }
 
 describe('StayContinueCard', () => {
@@ -27,22 +31,33 @@ describe('StayContinueCard', () => {
     vi.restoreAllMocks()
   })
 
-  it('opens the property detail in a new tab when clicked', () => {
+  it('navigates in the same tab when clicked', () => {
     const open = vi.spyOn(window, 'open').mockImplementation(() => null)
-    renderCard()
+    const router = renderCard()
 
     fireEvent.click(screen.getByRole('link', { name: `View ${stay.name}` }))
 
-    expect(open).toHaveBeenCalledWith(`/stays/${stay.slug}`, '_blank', 'noopener')
+    expect(router.state.location.pathname).toBe(`/stays/${stay.slug}`)
+    expect(open).not.toHaveBeenCalled()
   })
 
-  it('keeps the title as a crawlable new-tab link', () => {
+  it('keeps modifier-click opening a new tab', () => {
+    const open = vi.spyOn(window, 'open').mockImplementation(() => null)
+    const router = renderCard()
+
+    fireEvent.click(screen.getByRole('link', { name: `View ${stay.name}` }), { ctrlKey: true })
+
+    expect(open).toHaveBeenCalledWith(`/stays/${stay.slug}`, '_blank', 'noopener')
+    expect(router.state.location.pathname).toBe('/stays')
+  })
+
+  it('keeps the title as a crawlable same-tab link', () => {
     renderCard()
 
     const titleLink = screen.getByRole('link', { name: stay.name })
     expect(titleLink).toHaveAttribute('href', `/stays/${stay.slug}`)
-    expect(titleLink).toHaveAttribute('target', '_blank')
-    expect(titleLink).toHaveAttribute('rel', 'noopener')
+    expect(titleLink).not.toHaveAttribute('target', '_blank')
+    expect(titleLink).not.toHaveAttribute('rel', 'noopener')
   })
 
   it('toggles saved state without opening a new tab', () => {
