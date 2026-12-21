@@ -195,7 +195,7 @@ const HOME_RAIL_KEYS = [
 ] as const
 
 function railsResult(overrides: Partial<Record<(typeof HOME_RAIL_KEYS)[number], RestaurantVenue[]>> = {}) {
-  const rails = Object.fromEntries(HOME_RAIL_KEYS.map((key) => [key, []])) as Record<
+  const rails = Object.fromEntries(HOME_RAIL_KEYS.map((key) => [key, []])) as unknown as Record<
     (typeof HOME_RAIL_KEYS)[number],
     RestaurantVenue[]
   >
