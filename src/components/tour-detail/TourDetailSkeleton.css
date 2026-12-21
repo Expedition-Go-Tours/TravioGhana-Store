@@ -118,11 +118,54 @@
   min-width: 0;
 }
 
-/* Mobile: one tall card, same aspect as the loaded gallery. */
+/* Mobile: mirror the loaded Viator-style horizontal shelf: full-bleed 64vw
+   tall frame, 56vw primary, 34vw stacked pair, and the next tile peeking right. */
 .tds-gallery-mobile {
-  width: 100%;
-  aspect-ratio: 100 / 106;
-  border-radius: 12px;
+  display: flex;
+  gap: 4px;
+  width: calc(100% + 32px);
+  height: 64vw;
+  margin-inline: -16px;
+  padding-inline: 16px;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.tds-gallery-primary {
+  flex: 0 0 56vw;
+  width: 56vw;
+  height: 100%;
+  border-radius: 8px 0 0 8px;
+}
+
+.tds-gallery-stack {
+  display: flex;
+  flex: 0 0 34vw;
+  width: 34vw;
+  flex-direction: column;
+  gap: 4px;
+  height: 100%;
+}
+
+.tds-gallery-half {
+  flex: 1 1 0;
+  min-height: 0;
+  border-radius: 0;
+}
+
+.tds-gallery-half:first-child {
+  border-radius: 0 8px 0 0;
+}
+
+.tds-gallery-half:last-child {
+  border-radius: 0 0 8px 0;
+}
+
+.tds-gallery-next {
+  flex: 0 0 56vw;
+  width: 56vw;
+  height: 100%;
+  border-radius: 0;
 }
 
 .tds-mosaic {
