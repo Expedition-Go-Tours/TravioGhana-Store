@@ -32,9 +32,16 @@ export default function TourDetailSkeleton() {
 
       <div className="tds-container">
         <div className="tds-grid">
-          {/* Gallery — one tall card on mobile, the 68/32 mosaic from 768px. */}
+          {/* Gallery — the Viator-style mobile shelf, then the 68/32 mosaic from 768px. */}
           <div className="tds-gallery">
-            <span className="tds-block tds-gallery-mobile" />
+            <div className="tds-gallery-mobile" aria-hidden="true">
+              <span className="tds-block tds-gallery-primary" />
+              <div className="tds-gallery-stack">
+                <span className="tds-block tds-gallery-half" />
+                <span className="tds-block tds-gallery-half" />
+              </div>
+              <span className="tds-block tds-gallery-next" />
+            </div>
             <div className="tds-mosaic">
               <span className="tds-block" />
               <div className="tds-mosaic-col">
