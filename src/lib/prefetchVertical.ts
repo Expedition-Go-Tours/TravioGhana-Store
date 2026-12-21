@@ -1,10 +1,9 @@
 import { queryClient } from './queryClient'
 import { apiFetch } from './api'
 import {
-  buildRestaurantVenuePath,
-  type RestaurantVenueFilters,
-  type RestaurantVenuePage,
-} from '../hooks/useRestaurantVenues'
+  buildRestaurantHomeRailsPath,
+  restaurantHomeRailsQueryKey,
+} from '../hooks/useRestaurantHomepage'
 import { fetchPlacesHome } from '../hooks/usePlaces'
 import { fetchHomepageData } from '../hooks/useHomepageSections'
 import { getNearbyPlaceSnapshot } from '../hooks/useNearbyPlace'
@@ -122,37 +121,22 @@ export function prefetchRestaurantHome(): void {
       /* a failed warmup must never break the tab switch */
     })
 
+  // One compact rails payload (same query key the home page reads) instead of
+  // four 50-row list queries (~500 KB) during warmup.
   const snapshot = getNearbyPlaceSnapshot(currentApproximateLocation())
-  const nearbyFilters: RestaurantVenueFilters = snapshot.nearMe
-    ? {
-        lat: snapshot.position.lat,
-        lng: snapshot.position.lng,
-        radiusKm: 10,
-        sort: 'rating',
-        limit: 50,
-      }
-    : { city: snapshot.city, sort: 'rating', limit: 50 }
-
-  const rails: RestaurantVenueFilters[] = [
-    nearbyFilters,
-    { sort: 'rating', minReviews: 5, limit: 50 },
-    { cuisine: 'ghanaian', sort: 'rating', limit: 50 },
-    { sort: 'demand', limit: 50 },
-  ]
-
-  for (const filters of rails) {
-    void queryClient
-      .prefetchInfiniteQuery({
-        queryKey: ['restaurant-venues', filters],
-        queryFn: ({ pageParam }) =>
-          apiFetch<RestaurantVenuePage>(
-            buildRestaurantVenuePath(filters, pageParam as string | undefined),
-          ),
-        initialPageParam: undefined as string | undefined,
-        staleTime: 60_000,
-      })
-      .catch(() => {
-        /* a failed warmup must never break the tab switch */
-      })
+  const railOptions = {
+    city: snapshot.nearMe ? null : snapshot.city,
+    lat: snapshot.nearMe ? snapshot.position.lat : null,
+    lng: snapshot.nearMe ? snapshot.position.lng : null,
+    limit: 10,
   }
+  void queryClient
+    .prefetchQuery({
+      queryKey: restaurantHomeRailsQueryKey(railOptions),
+      queryFn: () => apiFetch<unknown>(buildRestaurantHomeRailsPath(railOptions)),
+      staleTime: 5 * 60_000,
+    })
+    .catch(() => {
+      /* a failed warmup must never break the tab switch */
+    })
 }

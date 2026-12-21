@@ -24,6 +24,8 @@ interface TourImageGalleryProps {
   carouselLabel?: string
   /** Cap the idle lightbox prefetch (stays can expose 12 external images). */
   prefetchLimit?: number
+  /** Intrinsic width of Vite-bundled `/assets/*` photos (Stays mock catalogue). */
+  intrinsicWidth?: number
 }
 
 type Size = { w: number; h: number }
@@ -173,6 +175,7 @@ export default function TourImageGallery({
   onShare,
   carouselLabel,
   prefetchLimit,
+  intrinsicWidth,
 }: TourImageGalleryProps) {
   const { t } = useTranslation()
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null)
@@ -327,6 +330,7 @@ export default function TourImageGallery({
             height={box.h}
             fit="fill"
             gravity="auto"
+            intrinsicWidth={intrinsicWidth}
             sizes="100vw"
             className="tour-gallery-mobile-image"
             priority={imageIndex === 0}
@@ -402,6 +406,7 @@ export default function TourImageGallery({
                           height={box.h}
                           fit="fill"
                           gravity="auto"
+                          intrinsicWidth={intrinsicWidth}
                           sizes={`${box.w}px`}
                           className="tour-gallery-tile-image"
                           priority={imageIndex === 0}

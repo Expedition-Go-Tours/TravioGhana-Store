@@ -5,6 +5,9 @@ import SEO from '../components/SEO'
 import Footer from '../components/Footer'
 import VerticalPageTransition from '../components/VerticalPageTransition'
 import SectionHeading from '../components/SectionHeading'
+import MountOnView from '../components/MountOnView'
+import BundledImage from '../components/shared/BundledImage'
+import OptimizedImage from '../components/shared/OptimizedImage'
 import StayCard, { type StayCardBadge } from '../components/StayCard'
 import StayContinuePlanningSection from '../components/StayContinuePlanningSection'
 import {
@@ -135,7 +138,15 @@ function StayCategoryRail() {
               className="stay-category-card"
               to={buildStaySearchHref({ category: category.id })}
             >
-              <img src={category.image} alt="" loading="lazy" decoding="async" />
+              <BundledImage
+                src={category.image}
+                alt=""
+                width={1200}
+                height={800}
+                sizes="(max-width: 640px) 220px, 240px"
+                loading="lazy"
+                decoding="async"
+              />
               <span className="stay-category-card__shade" aria-hidden="true" />
               <span className="stay-category-card__top">
                 <span className="stay-category-card__pill">{category.label}</span>
@@ -192,7 +203,18 @@ function StayReviewsRail() {
               {'★'.repeat(review.rating)}
             </p>
             <div className="stay-review-card__reviewer">
-              <img src={stay.coverPhoto ?? bookingThumbnailForStay(stay) ?? stay.photos[0]} alt="" loading="lazy" decoding="async" />
+              <OptimizedImage
+                src={stay.coverPhoto ?? bookingThumbnailForStay(stay) ?? stay.photos[0]}
+                alt=""
+                width={40}
+                height={40}
+                fit="crop"
+                gravity="auto"
+                quality="auto:eco"
+                intrinsicWidth={1200}
+                sizes="40px"
+                loading="lazy"
+              />
               <div>
                 <b>{review.author}</b>
                 <span>{review.date}</span>
@@ -239,28 +261,42 @@ function StayHome() {
             to="/stays?sort=recommended"
             priorityFirst
           />
-          <StayRail title="Popular Stays" stays={popular} to="/stays?sort=rating" />
-          <StayRail title="Top Rated" stays={topRated} to="/stays?sort=rating" />
-          <StayRail
-            title="Likely To Sell Out"
-            stays={urgent}
-            to="/stays?sort=rating"
-            badgeFor={(_, index) => (index < 5 ? 'urgent' : undefined)}
-          />
-          <StayRail
-            title="Special Offers"
-            stays={offers}
-            to="/stays?sort=price-asc"
-            badgeFor={(_, index) => (index < 5 ? 'offer' : undefined)}
-          />
-          <StayRail title="New Listings" stays={newest} to="/stays?sort=newest" />
-          <StayRail
-            title="Top Stays Nearby"
-            stays={nearby}
-            to="/stays?place=Accra"
-          />
+          <MountOnView>
+            <StayRail title="Popular Stays" stays={popular} to="/stays?sort=rating" />
+          </MountOnView>
+          <MountOnView>
+            <StayRail title="Top Rated" stays={topRated} to="/stays?sort=rating" />
+          </MountOnView>
+          <MountOnView>
+            <StayRail
+              title="Likely To Sell Out"
+              stays={urgent}
+              to="/stays?sort=rating"
+              badgeFor={(_, index) => (index < 5 ? 'urgent' : undefined)}
+            />
+          </MountOnView>
+          <MountOnView>
+            <StayRail
+              title="Special Offers"
+              stays={offers}
+              to="/stays?sort=price-asc"
+              badgeFor={(_, index) => (index < 5 ? 'offer' : undefined)}
+            />
+          </MountOnView>
+          <MountOnView>
+            <StayRail title="New Listings" stays={newest} to="/stays?sort=newest" />
+          </MountOnView>
+          <MountOnView>
+            <StayRail
+              title="Top Stays Nearby"
+              stays={nearby}
+              to="/stays?place=Accra"
+            />
+          </MountOnView>
 
-          <StayReviewsRail />
+          <MountOnView>
+            <StayReviewsRail />
+          </MountOnView>
 
           <aside className="stays-note">
             <MapPin size={16} aria-hidden="true" />

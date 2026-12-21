@@ -60,10 +60,11 @@ describe('TourCard responsive images', () => {
 
   afterEach(() => cleanup())
 
-  it('defaults to the 50vw descriptor with 600/1200 candidates', () => {
+  it('defaults to a box-accurate descriptor with 600/900/1200 candidates', () => {
     const img = cardImage()
-    expect(img.getAttribute('sizes')).toBe('(max-width: 768px) 100vw, 50vw')
+    expect(img.getAttribute('sizes')).toBe('(max-width: 768px) 100vw, 600px')
     expect(img.getAttribute('srcset')).toContain('w_600,h_400')
+    expect(img.getAttribute('srcset')).toContain('w_900,h_600')
     expect(img.getAttribute('srcset')).toContain('w_1200,h_800')
   })
 

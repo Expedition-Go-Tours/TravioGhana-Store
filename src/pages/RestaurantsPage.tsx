@@ -24,6 +24,7 @@ import SEO from '../components/SEO'
 import Footer from '../components/Footer'
 import VerticalPageTransition from '../components/VerticalPageTransition'
 import SectionHeading from '../components/SectionHeading'
+import MountOnView from '../components/MountOnView'
 import StarRating from '../components/StarRating'
 import BrowseResultsHeader from '../components/BrowseResultsHeader'
 import {
@@ -36,6 +37,7 @@ import {
   FiltersToggle,
 } from '../components/catalogue/CatalogueKit'
 import RestaurantCard from '../components/RestaurantCard'
+import OptimizedImage from '../components/shared/OptimizedImage'
 import MoodCarousel, { type MoodCarouselItem } from '../components/MoodCarousel'
 import ExploreSidebarModal, { type ExploreSidebarItem } from '../components/ExploreSidebarModal'
 import RestaurantContinueExploringSection from '../components/RestaurantContinueExploringSection'
@@ -45,11 +47,8 @@ import { cuisineImage } from '../lib/cuisineImages'
 import { useNearbyPlace } from '../hooks/useNearbyPlace'
 import {
   useRestaurantVenuePage,
-  useRestaurantVenues,
   type RestaurantSort,
-  type RestaurantVenue,
   type RestaurantVenueFilters,
-  type RestaurantVenueHistoryQuery,
 } from '../hooks/useRestaurantVenues'
 import {
   useRestaurantSearch,
@@ -60,6 +59,7 @@ import {
   isRestaurantHomepageSection,
   useRecommendedRestaurants,
   useRestaurantFacets,
+  useRestaurantHomeRails,
   useRestaurantSectionIds,
 } from '../hooks/useRestaurantHomepage'
 import { trackRestaurantSearch } from '../lib/analytics'
@@ -217,18 +217,6 @@ function displayLabel(value: string): string {
   return value.charAt(0).toUpperCase() + value.slice(1)
 }
 
-type VenueQuery = ReturnType<typeof useRestaurantVenues>
-type RankedVenueQuery = ReturnType<typeof useRecommendedRestaurants>
-type RailQuery = VenueQuery | RankedVenueQuery | RestaurantVenueHistoryQuery
-
-function railVenues(query: RailQuery): RestaurantVenue[] {
-  const data = query.data
-  if (!data) return []
-  if (Array.isArray(data)) return data
-  if ('venues' in data) return data.venues
-  return data.pages.flatMap((page) => page.venues)
-}
-
 function formatReviewDate(value: string): string {
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return ''
@@ -284,15 +272,18 @@ function DinerReviewCard({
         <div className="rh-diner-review-card__body">
           <div className="rh-diner-review-card__head">
             {review.venueCoverPhoto ? (
-              <img
+              <OptimizedImage
                 src={review.venueCoverPhoto}
                 alt=""
                 aria-hidden="true"
                 className="rh-diner-review-card__thumb"
-                loading="lazy"
-                decoding="async"
                 width={56}
                 height={56}
+                fit="crop"
+                gravity="auto"
+                quality="auto:eco"
+                sizes="56px"
+                loading="lazy"
               />
             ) : (
               <span
@@ -988,91 +979,6 @@ function RhomeCardRail({
   )
 }
 
-type VenueTheme =
-  | 'nearby'
-  | 'top-rated'
-  | 'ghanaian'
-  | 'trending'
-  | 'waterfront'
-  | 'fine-dining'
-  | 'brunch'
-  | 'date-night'
-  | 'seafood'
-  | 'budget'
-  | 'bars'
-  | 'offers'
-
-/**
- * Every rail proves its title.
- *
- * The themed queries are the coarse filter; this matcher is the receipt: a
- * card may only render when its venue really is what the heading promises —
- * the seafood rail shows seafood, grill or barbecue kitchens, the bars rail
- * shows bars and pubs (or venues with a full bar), the budget rail shows
- * price bands 1-2. A venue without the data to prove the claim is left out.
- */
-function themeAccepts(theme: VenueTheme, venue: RestaurantVenue, nearbyCity: string | null): boolean {
-  const cuisines = (venue.cuisines || []).map((c) => String(c).toLowerCase())
-  const amenities = (venue.amenities || []).map((a) => String(a).toLowerCase())
-  // The card shows the attributed outside score first and falls back to the
-  // Travio mean. The Top Rated receipt uses the same displayed score, otherwise
-  // imported Travio review averages (typically 4.1–4.4) hide venues whose card
-  // clearly shows a 4.5+ Tripadvisor/Google rating.
-  const displayedScore = Math.max(
-    venue.external?.rating ?? 0,
-    venue.rating ?? 0,
-    venue.recentRating ?? 0,
-  )
-  const score = displayedScore
-  switch (theme) {
-    case 'nearby':
-      // Geolocation rails are bounded by distance instead of a city name.
-      return nearbyCity == null
-        || String(venue.city || '').toLowerCase() === nearbyCity.toLowerCase()
-    case 'top-rated':
-      return displayedScore >= 4.5
-    case 'ghanaian':
-      // Ghanaian kitchens, not "somewhere on the menu": the venue must cook
-      // Ghanaian AND be an African/Ghanaian restaurant at heart — a vegetarian
-      // café or a Chinese room that also plates jollof does not qualify.
-      return cuisines.includes('ghanaian') && ['ghanaian', 'african'].includes(cuisines[0])
-    case 'trending':
-      // The demand sort is the proof: its top 50 ARE the trending venues.
-      return true
-    case 'waterfront':
-      return amenities.some((a) => a === 'waterfront' || a === 'beach')
-    case 'fine-dining':
-      return (venue.priceBand ?? 0) >= 3
-    case 'brunch':
-      // Meal times live on the venue detail, not the list payload; the
-      // mealType query is the only place that filter can be proven.
-      return true
-    case 'date-night':
-      return (venue.priceBand ?? 0) >= 3
-        && score >= 4.2
-        && !amenities.includes('drive-thru')
-        && (
-          amenities.some((a) => ['private-dining', 'outdoor-seating', 'live-music', 'reservations'].includes(a))
-          // Occasion restaurants are also simply well-reviewed ones; a table for
-          // two books where everyone else books.
-          || (venue.external?.reviewCount ?? 0) >= 40
-        )
-    case 'seafood':
-      return ['seafood', 'grill', 'barbecue'].includes(cuisines[0])
-    case 'budget':
-      return (venue.priceBand ?? 0) >= 1 && (venue.priceBand ?? 0) <= 2
-    case 'bars':
-      // A primary bar/pub/wine-bar kitchen, or a venue built around its bar —
-      // "serves alcohol" is far too weak (almost every restaurant does).
-      return ['bar', 'pub', 'wine bar', 'dining bars'].includes(cuisines[0])
-        || amenities.some((a) => ['full-bar', 'jazz-bar', 'sports-bars', 'live-music'].includes(a))
-    case 'offers':
-      return (venue.offers?.length ?? 0) > 0
-    default:
-      return true
-  }
-}
-
 function RestaurantHome() {
   const navigate = useNavigate()
   const facets = useRestaurantFacets()
@@ -1083,93 +989,34 @@ function RestaurantHome() {
   // Nearby" — there is deliberately no "Use my location" button.
   const near = useNearbyPlace()
 
-  const nearby = useRestaurantVenues(
-    near.nearMe
-      ? { lat: near.position.lat, lng: near.position.lng, radiusKm: 10, sort: 'rating', limit: 50 }
-      : { city: near.city, sort: 'rating', limit: 50 },
+  // One compact request fetches every themed rail (already allocated,
+  // deduped and receipt-checked server-side) instead of 12 parallel
+  // `limit=50` list queries.
+  const homeRails = useRestaurantHomeRails({
+    city: near.nearMe ? null : near.city,
+    lat: near.nearMe ? near.position.lat : null,
+    lng: near.nearMe ? near.position.lng : null,
+    limit: 10,
+  })
+  const railsLoading = homeRails.isLoading
+  const dataRails = homeRails.data?.rails
+  const rails = useMemo(
+    () => ({
+      nearby: dataRails?.nearby ?? [],
+      topRated: dataRails?.topRated ?? [],
+      ghanaian: dataRails?.ghanaian ?? [],
+      trending: dataRails?.trending ?? [],
+      waterfront: dataRails?.waterfront ?? [],
+      fineDining: dataRails?.fineDining ?? [],
+      brunch: dataRails?.brunch ?? [],
+      dateNight: dataRails?.dateNight ?? [],
+      seafood: dataRails?.seafood ?? [],
+      budget: dataRails?.budget ?? [],
+      bars: dataRails?.bars ?? [],
+      offers: dataRails?.offers ?? [],
+    }),
+    [dataRails],
   )
-  const topRated = useRestaurantVenues({ sort: 'rating', minReviews: 5, limit: 50 })
-  const ghanaian = useRestaurantVenues({ cuisine: 'ghanaian', sort: 'rating', limit: 50 })
-  const trending = useRestaurantVenues({ sort: 'demand', limit: 50 })
-  const waterfront = useRestaurantVenues({
-    amenity: ['waterfront', 'beach'],
-    sort: 'rating',
-    limit: 50,
-  })
-  const fineDining = useRestaurantVenues({ priceBand: [3, 4], sort: 'rating', limit: 50 })
-  const brunch = useRestaurantVenues({
-    mealType: ['breakfast', 'brunch'],
-    sort: 'rating',
-    limit: 50,
-  })
-  const dateNight = useRestaurantVenues({
-    priceBand: [3, 4],
-    minRating: 4.3,
-    sort: 'reviews',
-    limit: 50,
-  })
-  const seafood = useRestaurantVenues({
-    cuisine: ['seafood', 'grill', 'barbecue'],
-    sort: 'rating',
-    limit: 50,
-  })
-  const budget = useRestaurantVenues({ priceBand: [1, 2], sort: 'rating', limit: 50 })
-  const bars = useRestaurantVenues({
-    cuisine: ['bar', 'pub', 'wine bar', 'dining bars'],
-    sort: 'rating',
-    limit: 50,
-  })
-  const offers = useRestaurantVenues({ hasOffer: true, sort: 'rating', limit: 50 })
-
-  // First-come-first-served across the page: a venue that already has a card
-  // earlier on the page never repeats in a later rail, so the sections read as
-  // one curated guide instead of the same top venues twelve times. Each pick
-  // also has to pass its theme's receipt, so a rail only shows what its title
-  // promises. Order of the picks matches the visual order of the sections.
-  const rails = useMemo(() => {
-    const seen = new Set<string>()
-    const pick = (theme: VenueTheme, query: RailQuery, city: string | null): RestaurantVenue[] => {
-      const out: RestaurantVenue[] = []
-      for (const venue of railVenues(query)) {
-        if (out.length >= 10) break
-        if (seen.has(venue.id) || !themeAccepts(theme, venue, city)) continue
-        seen.add(venue.id)
-        out.push(venue)
-      }
-      return out
-    }
-    const specs: { key: string; theme: VenueTheme; query: RailQuery; city: string | null }[] = [
-      { key: 'nearby', theme: 'nearby', query: nearby, city: near.nearMe ? null : near.city },
-      { key: 'topRated', theme: 'top-rated', query: topRated, city: null },
-      { key: 'ghanaian', theme: 'ghanaian', query: ghanaian, city: null },
-      { key: 'trending', theme: 'trending', query: trending, city: null },
-      { key: 'waterfront', theme: 'waterfront', query: waterfront, city: null },
-      { key: 'fineDining', theme: 'fine-dining', query: fineDining, city: null },
-      { key: 'brunch', theme: 'brunch', query: brunch, city: null },
-      { key: 'dateNight', theme: 'date-night', query: dateNight, city: null },
-      { key: 'seafood', theme: 'seafood', query: seafood, city: null },
-      { key: 'budget', theme: 'budget', query: budget, city: null },
-      { key: 'bars', theme: 'bars', query: bars, city: null },
-      { key: 'offers', theme: 'offers', query: offers, city: null },
-    ]
-    // Assignment order is not display order. Sister themes share venues — a
-    // Date Night restaurant is also a Fine Dining one — and letting the broad
-    // rails claim first starved the narrow ones (Date Night rendered a single
-    // card). Theme-exclusive rails therefore claim their matches first,
-    // scarcest pool first, with the budget rail pinned among them; the broad
-    // rails (near you, trending, top rated, brunch) fill from what is left.
-    const exclusive: VenueTheme[] = ['offers', 'waterfront', 'date-night', 'seafood', 'bars', 'fine-dining', 'ghanaian']
-    const poolSize = (spec: { theme: VenueTheme; query: RailQuery; city: string | null }) =>
-      railVenues(spec.query).filter((venue) => themeAccepts(spec.theme, venue, spec.city)).length
-    const allocation = [
-      ...specs.filter((s) => exclusive.includes(s.theme) && s.theme !== 'budget').sort((a, b) => poolSize(a) - poolSize(b)),
-      ...specs.filter((s) => s.theme === 'budget'),
-      ...specs.filter((s) => !exclusive.includes(s.theme) && s.theme !== 'budget').sort((a, b) => poolSize(a) - poolSize(b)),
-    ]
-    const picked: Record<string, RestaurantVenue[]> = {}
-    for (const spec of allocation) picked[spec.key] = pick(spec.theme, spec.query, spec.city)
-    return picked
-  }, [near.nearMe, near.city, nearby, topRated, ghanaian, trending, waterfront, fineDining, brunch, dateNight, seafood, budget, bars, offers])
 
   // The tiles use the store's curated mood imagery first — a venue cover is a
   // photo of one restaurant, not of a cuisine.
@@ -1226,7 +1073,7 @@ function RestaurantHome() {
           <RhomeCardRail
             title="Restaurants Near You"
             venues={rails.nearby}
-            loading={nearby.isLoading}
+            loading={railsLoading}
             section="nearby"
             to={
               near.nearMe
@@ -1260,85 +1107,109 @@ function RestaurantHome() {
             embedded
           />
 
-          <RhomeCardRail
-            title="Top-Rated Restaurants"
-            venues={rails.topRated}
-            loading={topRated.isLoading}
-            section="top-rated"
-            to="/restaurants?sort=rating&minReviews=5"
-          />
-          <RhomeCardRail
-            title="Authentic Ghanaian Restaurants"
-            venues={rails.ghanaian}
-            loading={ghanaian.isLoading}
-            section="ghanaian"
-            to="/restaurants?cuisine=ghanaian"
-          />
-          <RhomeCardRail
-            title="Trending Restaurants"
-            venues={rails.trending}
-            loading={trending.isLoading}
-            section="trending"
-            to="/restaurants?sort=demand"
-          />
-          <RhomeCardRail
-            title="Rooftop & Waterfront Dining"
-            venues={rails.waterfront}
-            loading={waterfront.isLoading}
-            section="waterfront"
-            to="/restaurants?amenity=waterfront,beach"
-          />
-          <RhomeCardRail
-            title="Fine Dining Experiences"
-            venues={rails.fineDining}
-            loading={fineDining.isLoading}
-            section="fine-dining"
-            to="/restaurants?priceBand=3,4"
-          />
-          <RhomeCardRail
-            title="Breakfast, Brunch & Cafés"
-            venues={rails.brunch}
-            loading={brunch.isLoading}
-            section="brunch"
-            to="/restaurants?mealType=breakfast,brunch"
-          />
-          <RhomeCardRail
-            title="Perfect for Date Night"
-            venues={rails.dateNight}
-            loading={dateNight.isLoading}
-            section="date-night"
-            to="/restaurants?priceBand=3,4&minRating=4.3&sort=reviews"
-          />
-          <RhomeCardRail
-            title="Seafood & Grills"
-            venues={rails.seafood}
-            loading={seafood.isLoading}
-            section="seafood"
-            to="/restaurants?cuisine=seafood,grill,barbecue"
-          />
-          <RhomeCardRail
-            title="Great Food on a Budget"
-            venues={rails.budget}
-            loading={budget.isLoading}
-            section="budget"
-            to="/restaurants?priceBand=1,2"
-          />
-          <RhomeCardRail
-            title="Bars, Lounges & Nightlife"
-            venues={rails.bars}
-            loading={bars.isLoading}
-            section="bars"
-            to="/restaurants?cuisine=bar,pub,wine bar,dining bars"
-          />
-          <RhomeCardRail
-            title="Special Offers & Dining Deals"
-            venues={rails.offers}
-            loading={offers.isLoading}
-            section="offers"
-            to="/restaurants?section=offers"
-          />
+          <MountOnView>
+            <RhomeCardRail
+              title="Top-Rated Restaurants"
+              venues={rails.topRated}
+              loading={railsLoading}
+              section="top-rated"
+              to="/restaurants?sort=rating&minReviews=5"
+            />
+          </MountOnView>
+          <MountOnView>
+            <RhomeCardRail
+              title="Authentic Ghanaian Restaurants"
+              venues={rails.ghanaian}
+              loading={railsLoading}
+              section="ghanaian"
+              to="/restaurants?cuisine=ghanaian"
+            />
+          </MountOnView>
+          <MountOnView>
+            <RhomeCardRail
+              title="Trending Restaurants"
+              venues={rails.trending}
+              loading={railsLoading}
+              section="trending"
+              to="/restaurants?sort=demand"
+            />
+          </MountOnView>
+          <MountOnView>
+            <RhomeCardRail
+              title="Rooftop & Waterfront Dining"
+              venues={rails.waterfront}
+              loading={railsLoading}
+              section="waterfront"
+              to="/restaurants?amenity=waterfront,beach"
+            />
+          </MountOnView>
+          <MountOnView>
+            <RhomeCardRail
+              title="Fine Dining Experiences"
+              venues={rails.fineDining}
+              loading={railsLoading}
+              section="fine-dining"
+              to="/restaurants?priceBand=3,4"
+            />
+          </MountOnView>
+          <MountOnView>
+            <RhomeCardRail
+              title="Breakfast, Brunch & Cafés"
+              venues={rails.brunch}
+              loading={railsLoading}
+              section="brunch"
+              to="/restaurants?mealType=breakfast,brunch"
+            />
+          </MountOnView>
+          <MountOnView>
+            <RhomeCardRail
+              title="Perfect for Date Night"
+              venues={rails.dateNight}
+              loading={railsLoading}
+              section="date-night"
+              to="/restaurants?priceBand=3,4&minRating=4.3&sort=reviews"
+            />
+          </MountOnView>
+          <MountOnView>
+            <RhomeCardRail
+              title="Seafood & Grills"
+              venues={rails.seafood}
+              loading={railsLoading}
+              section="seafood"
+              to="/restaurants?cuisine=seafood,grill,barbecue"
+            />
+          </MountOnView>
+          <MountOnView>
+            <RhomeCardRail
+              title="Great Food on a Budget"
+              venues={rails.budget}
+              loading={railsLoading}
+              section="budget"
+              to="/restaurants?priceBand=1,2"
+            />
+          </MountOnView>
+          <MountOnView>
+            <RhomeCardRail
+              title="Bars, Lounges & Nightlife"
+              venues={rails.bars}
+              loading={railsLoading}
+              section="bars"
+              to="/restaurants?cuisine=bar,pub,wine bar,dining bars"
+            />
+          </MountOnView>
+          <MountOnView>
+            <RhomeCardRail
+              title="Special Offers & Dining Deals"
+              venues={rails.offers}
+              loading={railsLoading}
+              section="offers"
+              to="/restaurants?section=offers"
+            />
+          </MountOnView>
 
-          <DinerReviewsRail />
+          <MountOnView>
+            <DinerReviewsRail />
+          </MountOnView>
 
           <section className="rhome-banner">
             <div>

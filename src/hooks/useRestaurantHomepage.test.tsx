@@ -6,6 +6,7 @@ import { apiFetch } from '../lib/api'
 import type { RestaurantVenue } from './useRestaurantVenues'
 import {
   useRecommendedRestaurants,
+  useRestaurantHomeRails,
   useRestaurantSectionIds,
 } from './useRestaurantHomepage'
 
@@ -59,5 +60,20 @@ describe('restaurant homepage hooks', () => {
     renderHook(() => useRestaurantSectionIds('not-a-section'), { wrapper })
 
     expect(mockApiFetch).not.toHaveBeenCalled()
+  })
+
+  it('fetches every themed home rail in one compact homepage/rails request', async () => {
+    mockApiFetch.mockResolvedValue({ rails: { nearby: [venue] } })
+
+    const { result } = renderHook(
+      () => useRestaurantHomeRails({ city: 'Accra', limit: 10 }),
+      { wrapper },
+    )
+
+    await waitFor(() => expect(result.current.data).toEqual({ rails: { nearby: [venue] } }))
+    expect(mockApiFetch).toHaveBeenCalledTimes(1)
+    expect(mockApiFetch).toHaveBeenCalledWith(
+      '/v1/restaurant-venues/homepage/rails?brand=ghana&limit=10&city=Accra',
+    )
   })
 })

@@ -73,6 +73,22 @@ export default function RestaurantCard({ venue, section, position }: RestaurantC
 
   const photos = [...new Set([venue.coverPhoto, ...venue.photos].filter(Boolean))] as string[]
   const isCarousel = photos.length > 1
+  // Render only the current photo and its two neighbours instead of mapping
+  // all 15–20 gallery URLs into DOM nodes for every card. The track still
+  // translates by slot, so swipe/arrow transitions look the same.
+  const slideIndexes = isCarousel
+    ? Array.from(
+        new Set([
+          (current - 1 + photos.length) % photos.length,
+          current,
+          (current + 1) % photos.length,
+        ]),
+      )
+    : [0]
+  const slideWindow = {
+    indexes: slideIndexes,
+    position: Math.max(0, slideIndexes.indexOf(current)),
+  }
   const dotStart = Math.max(
     0,
     Math.min(current - Math.floor(MAX_PHOTO_DOTS / 2), photos.length - MAX_PHOTO_DOTS),
@@ -221,23 +237,23 @@ export default function RestaurantCard({ venue, section, position }: RestaurantC
         {photos.length > 0 ? (
           <div
             className="rv-card__slides"
-            style={{ transform: `translateX(-${current * 100}%)` }}
+            style={{ transform: `translateX(-${slideWindow.position * 100}%)` }}
             onTouchStart={onImageTouchStart}
             onTouchEnd={onImageTouchEnd}
           >
-            {photos.map((src, index) => (
-              <div key={`${src}-${index}`} className="rv-card__slide">
-                {Math.abs(index - current) <= 1 && (
-                  <OptimizedImage
-                    src={src}
-                    alt={venue.name}
-                    width={420}
-                    height={310}
-                    fit="crop"
-                    sizes="(max-width: 730px) 45vw, (max-width: 1180px) 32vw, 23vw"
-                    loading={index === current && index === 0 ? 'eager' : 'lazy'}
-                  />
-                )}
+            {slideWindow.indexes.map((index) => (
+              <div key={`${photos[index]}-${index}`} className="rv-card__slide">
+                <OptimizedImage
+                  src={photos[index]}
+                  alt={venue.name}
+                  width={420}
+                  height={310}
+                  fit="crop"
+                  gravity="auto"
+                  quality="auto:eco"
+                  sizes="(max-width: 730px) 45vw, (max-width: 1180px) 32vw, 23vw"
+                  loading={index === current && index === 0 ? 'eager' : 'lazy'}
+                />
               </div>
             ))}
           </div>
