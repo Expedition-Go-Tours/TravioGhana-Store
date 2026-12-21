@@ -2,17 +2,34 @@ import {
   Cloud,
   CloudDrizzle,
   CloudFog,
+  CloudHail,
   CloudLightning,
   CloudMoon,
   CloudRain,
   CloudSnow,
   CloudSun,
+  Haze,
   Moon,
   Sun,
   type LucideIcon,
 } from 'lucide-react'
 
-export type WeatherTone = 'sun' | 'cloud' | 'rain' | 'storm' | 'snow'
+export type WeatherTone = 'sun' | 'haze' | 'cloud' | 'rain' | 'storm' | 'snow'
+
+export type WeatherScene =
+  | 'clear-day'
+  | 'clear-night'
+  | 'partly-day'
+  | 'partly-night'
+  | 'cloudy'
+  | 'haze'
+  | 'fog'
+  | 'drizzle'
+  | 'rain'
+  | 'storm'
+  | 'snow'
+  | 'sleet'
+  | 'freezing-rain'
 
 export const WEATHER_CONDITION_LABELS: Record<string, string> = {
   clear: 'Clear sky',
@@ -44,13 +61,16 @@ export function weatherIcon(condition: string | null | undefined, isDay = true):
     case 'partly_cloudy':
     case 'patchy_rain':
       return isDay ? CloudSun : CloudMoon
+    case 'haze':
+      return Haze
     case 'fog':
       return CloudFog
     case 'drizzle':
       return CloudDrizzle
     case 'rain':
-    case 'freezing_rain':
       return CloudRain
+    case 'freezing_rain':
+      return CloudHail
     case 'thunderstorm':
       return CloudLightning
     case 'snow':
@@ -59,6 +79,43 @@ export function weatherIcon(condition: string | null | undefined, isDay = true):
     case 'cloudy':
     default:
       return Cloud
+  }
+}
+
+/**
+ * The animated backdrop scene for a condition + day/night state. Kept in one
+ * place so the canvas palette/animation and the card gradient agree on what
+ * the weather actually is.
+ */
+export function weatherScene(
+  condition: string | null | undefined,
+  isDay = true,
+): WeatherScene {
+  switch (String(condition || '').toLowerCase()) {
+    case 'clear':
+      return isDay ? 'clear-day' : 'clear-night'
+    case 'partly_cloudy':
+    case 'patchy_rain':
+      return isDay ? 'partly-day' : 'partly-night'
+    case 'haze':
+      return 'haze'
+    case 'fog':
+      return 'fog'
+    case 'drizzle':
+      return 'drizzle'
+    case 'rain':
+      return 'rain'
+    case 'thunderstorm':
+      return 'storm'
+    case 'snow':
+      return 'snow'
+    case 'sleet':
+      return 'sleet'
+    case 'freezing_rain':
+      return 'freezing-rain'
+    case 'cloudy':
+    default:
+      return 'cloudy'
   }
 }
 
@@ -72,13 +129,14 @@ export function weatherTone(condition: string | null | undefined): WeatherTone {
     case 'freezing_rain':
     case 'fog':
       return 'rain'
+    case 'haze':
+      return 'haze'
     case 'thunderstorm':
       return 'storm'
     case 'snow':
     case 'sleet':
       return 'snow'
     case 'cloudy':
-    case 'haze':
     case 'patchy_rain':
     default:
       return 'cloud'
@@ -93,6 +151,7 @@ export interface WeatherHeadlineInput {
   precipitationMm?: number | null
   precipitationChance?: number | null
   dailyCondition?: string | null
+  isDay?: boolean | null
 }
 
 export interface WeatherHeadline {
@@ -117,6 +176,7 @@ export function weatherHeadline(input: WeatherHeadlineInput): WeatherHeadline {
   const hot = temp >= 32 || feels >= 34
   const chance = Number(input.precipitationChance ?? 0)
   const daily = String(input.dailyCondition || '').toLowerCase()
+  const isDay = input.isDay !== false
 
   if (condition === 'patchy_rain') {
     const precip = Number(input.precipitationMm ?? 0)
@@ -135,13 +195,19 @@ export function weatherHeadline(input: WeatherHeadlineInput): WeatherHeadline {
         defaultLabel: hot ? 'Hot with scattered showers' : 'Scattered showers nearby',
         tone: 'cloud',
         iconCondition: 'drizzle',
-        backdropCondition: 'cloudy',
+        backdropCondition: 'drizzle',
       }
     }
     if (daily === 'clear' || chance <= 25) {
       return {
-        key: 'tourDetail.weather.headline.hotSunny',
-        defaultLabel: hot ? 'Hot & sunny' : 'Mostly sunny',
+        key: isDay ? 'tourDetail.weather.headline.hotSunny' : 'tourDetail.weather.headline.clearNight',
+        defaultLabel: isDay
+          ? hot
+            ? 'Hot & sunny'
+            : 'Mostly sunny'
+          : hot
+            ? 'Warm & clear'
+            : 'Clear skies',
         tone: 'sun',
         iconCondition: 'clear',
         backdropCondition: 'clear',
@@ -149,7 +215,13 @@ export function weatherHeadline(input: WeatherHeadlineInput): WeatherHeadline {
     }
     return {
       key: 'tourDetail.weather.headline.hotIsolatedShowers',
-      defaultLabel: hot ? 'Hot with isolated showers' : 'Isolated showers nearby',
+      defaultLabel: isDay
+        ? hot
+          ? 'Hot with isolated showers'
+          : 'Isolated showers nearby'
+        : hot
+          ? 'Warm with isolated showers'
+          : 'Isolated showers',
       tone: 'sun',
       iconCondition: 'patchy_rain',
       backdropCondition: 'partly_cloudy',
@@ -160,15 +232,19 @@ export function weatherHeadline(input: WeatherHeadlineInput): WeatherHeadline {
     return {
       key: 'tourDetail.weather.headline.hotHaze',
       defaultLabel: hot ? 'Hot & hazy' : 'Haze',
-      tone: 'cloud',
-      iconCondition: 'cloudy',
-      backdropCondition: 'cloudy',
+      tone: 'haze',
+      iconCondition: 'haze',
+      backdropCondition: 'haze',
     }
   }
 
+  const providerText = input.conditionText || ''
+  const nightSafeText =
+    !isDay && condition === 'clear' && /sun/i.test(providerText) ? 'Clear' : providerText
+
   return {
     key: `tourDetail.weather.condition.${condition}`,
-    defaultLabel: input.conditionText || WEATHER_CONDITION_LABELS[condition] || 'Current weather',
+    defaultLabel: nightSafeText || WEATHER_CONDITION_LABELS[condition] || 'Current weather',
     tone: weatherTone(condition),
     iconCondition: condition,
     backdropCondition: condition,
@@ -179,6 +255,7 @@ export interface WeatherTipInput {
   condition?: string | null
   temperatureC?: number | null
   precipitationChance?: number | null
+  precipitationMm?: number | null
   uvIndex?: number | null
 }
 
@@ -207,10 +284,16 @@ export function weatherTip(input: WeatherTipInput): { key: string; defaultValue:
       defaultValue: 'Rain is likely — bring a light rain jacket or umbrella.',
     }
   }
-  if (condition === 'patchy_rain') {
+  if (condition === 'patchy_rain' && ((input.precipitationMm ?? 0) >= 0.5 || rainChance >= 40)) {
     return {
       key: 'tourDetail.weather.tipPatchyRain',
       defaultValue: 'Patchy rain is possible nearby — keep a light rain layer handy.',
+    }
+  }
+  if (condition === 'haze') {
+    return {
+      key: 'tourDetail.weather.tipHaze',
+      defaultValue: 'Hazy conditions — sensitive travellers may want a mask and to take it easy outdoors.',
     }
   }
   if (uv >= 8) {
@@ -225,7 +308,7 @@ export function weatherTip(input: WeatherTipInput): { key: string; defaultValue:
       defaultValue: 'Hot conditions — carry water and plan shade breaks.',
     }
   }
-  if (condition === 'clear' || condition === 'partly_cloudy') {
+  if (condition === 'clear' || condition === 'partly_cloudy' || condition === 'patchy_rain') {
     return {
       key: 'tourDetail.weather.tipGood',
       defaultValue: 'Good conditions for sightseeing — comfortable layers should be enough.',

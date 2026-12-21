@@ -8,6 +8,7 @@ import {
   weatherConditionLabel,
   weatherHeadline,
   weatherIcon,
+  weatherScene,
   weatherTip,
   weatherTone,
 } from './weather'
@@ -26,7 +27,16 @@ describe('weather helpers', () => {
     expect(Object.keys(WEATHER_CONDITION_LABELS)).toContain('rain')
     expect(WEATHER_CONDITION_LABELS.patchy_rain).toBe('Patchy rain nearby')
     expect(weatherTone('patchy_rain')).toBe('cloud')
-    expect(weatherTone('haze')).toBe('cloud')
+    expect(weatherTone('haze')).toBe('haze')
+    expect(weatherIcon('haze', true)).toBeTruthy()
+    expect(weatherScene('clear', true)).toBe('clear-day')
+    expect(weatherScene('clear', false)).toBe('clear-night')
+    expect(weatherScene('partly_cloudy', true)).toBe('partly-day')
+    expect(weatherScene('partly_cloudy', false)).toBe('partly-night')
+    expect(weatherScene('haze')).toBe('haze')
+    expect(weatherScene('freezing_rain')).toBe('freezing-rain')
+    expect(weatherScene('thunderstorm')).toBe('storm')
+    expect(weatherScene('unknown')).toBe('cloudy')
   })
 
   it('turns hot patchy-rain forecasts into a human headline', () => {
@@ -73,7 +83,7 @@ describe('weather helpers', () => {
       defaultLabel: 'Hot with scattered showers',
       tone: 'cloud',
       iconCondition: 'drizzle',
-      backdropCondition: 'cloudy',
+      backdropCondition: 'drizzle',
     })
     expect(
       weatherHeadline({
@@ -90,11 +100,37 @@ describe('weather helpers', () => {
     })
     expect(weatherHeadline({ condition: 'haze', temperatureC: 36, feelsLikeC: 38 })).toMatchObject({
       defaultLabel: 'Hot & hazy',
-      tone: 'cloud',
+      tone: 'haze',
+      iconCondition: 'haze',
+      backdropCondition: 'haze',
     })
     expect(
       weatherHeadline({ condition: 'clear', conditionText: 'Sunny', temperatureC: 32 }),
     ).toMatchObject({ defaultLabel: 'Sunny', tone: 'sun', backdropCondition: 'clear' })
+    expect(
+      weatherHeadline({
+        condition: 'clear',
+        conditionText: 'Sunny',
+        temperatureC: 27,
+        isDay: false,
+      }),
+    ).toMatchObject({ defaultLabel: 'Clear', tone: 'sun', backdropCondition: 'clear' })
+    // Patchy rain after dark should not claim the sun is out.
+    expect(
+      weatherHeadline({
+        condition: 'patchy_rain',
+        temperatureC: 30,
+        feelsLikeC: 34,
+        precipitationMm: 0,
+        precipitationChance: 15,
+        dailyCondition: 'clear',
+        isDay: false,
+      }),
+    ).toMatchObject({
+      defaultLabel: 'Warm & clear',
+      tone: 'sun',
+      backdropCondition: 'clear',
+    })
   })
 
   it('formats temperatures in Celsius and Fahrenheit', () => {
@@ -112,6 +148,16 @@ describe('weather helpers', () => {
     expect(weatherTip({ condition: 'clear', temperatureC: 34 }).key).toBe('tourDetail.weather.tipHeat')
     expect(weatherTip({ condition: 'clear', temperatureC: 28, uvIndex: 5 }).key).toBe(
       'tourDetail.weather.tipGood',
+    )
+    // Hot, dry patchy-rain days should not show a rain advisory.
+    expect(
+      weatherTip({ condition: 'patchy_rain', temperatureC: 28, precipitationChance: 15, uvIndex: 5 }).key,
+    ).toBe('tourDetail.weather.tipGood')
+    expect(
+      weatherTip({ condition: 'patchy_rain', temperatureC: 28, precipitationChance: 45, uvIndex: 5 }).key,
+    ).toBe('tourDetail.weather.tipPatchyRain')
+    expect(weatherTip({ condition: 'haze', temperatureC: 30, uvIndex: 5 }).key).toBe(
+      'tourDetail.weather.tipHaze',
     )
   })
 
