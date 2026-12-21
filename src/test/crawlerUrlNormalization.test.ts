@@ -4,6 +4,7 @@ import { resolve } from 'node:path'
 import middleware, {
   isEntityRoute,
   prerenderCacheControl,
+  prerenderPublicHost,
   resetEntityStatusCacheForTests,
 } from '../../middleware'
 
@@ -115,6 +116,15 @@ describe('entity routes: real 404s and edge caching', () => {
     ]) {
       expect(isEntityRoute(path), path).toBe(false)
     }
+  })
+
+  it('pins preview and unknown hosts to the TravioGhana brand host', () => {
+    expect(prerenderPublicHost('www.travioghana.com')).toBe('www.travioghana.com')
+    expect(prerenderPublicHost('travioghana.com')).toBe('travioghana.com')
+    expect(prerenderPublicHost('www.expeditiongotours.com')).toBe('www.expeditiongotours.com')
+    expect(prerenderPublicHost('travio-ghana-store-git-storetabs-expedition-go-tours-projects.vercel.app'))
+      .toBe('www.travioghana.com')
+    expect(prerenderPublicHost('localhost:3000')).toBe('www.travioghana.com')
   })
 
   it('keeps tours at a 1h edge TTL and places/restaurants at 6h', () => {

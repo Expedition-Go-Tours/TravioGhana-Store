@@ -148,6 +148,21 @@ export function prerenderCacheControl(pathname: string): string {
   return 'public, max-age=0, s-maxage=21600, stale-while-revalidate=43200'
 }
 
+/**
+ * The shared prerenderer resolves the brand from `host` and only knows the
+ * production domains (travioghana.com, expeditiongotours.com). Vercel preview
+ * hosts (*.vercel.app) and local aliases would otherwise fall back to the
+ * Expedition-Go Tours brand — wrong catalogue and wrong canonicals for this
+ * TravioGhana storefront. Pin any non-production host to TravioGhana.
+ */
+export function prerenderPublicHost(rawHost: string): string {
+  const host = String(rawHost || '').trim().toLowerCase().split(':')[0]
+  if (/(^|\.)travioghana\.com$/.test(host) || /(^|\.)expeditiongotours\.com$/.test(host)) {
+    return rawHost
+  }
+  return 'www.travioghana.com'
+}
+
 function buildPrerenderUrl(target: string, publicHost: string): URL {
   const url = new URL(PRERENDER_PATH, PRERENDER_ORIGIN)
   url.searchParams.set('url', target)
@@ -1195,8 +1210,9 @@ export default async function middleware(request: Request) {
     // The prerenderer resolves the brand from `host`: without it every
     // travighana.com request falls back to the Expedition-Go Tours brand and
     // ships expeditiongotours.com canonicals. The proxy targets a shared API
-    // host, so the public host must travel in the query string.
-    const publicHost = request.headers.get('x-forwarded-host') || url.host
+    // host, so the public host must travel in the query string (preview hosts
+    // are pinned to TravioGhana by prerenderPublicHost).
+    const publicHost = prerenderPublicHost(request.headers.get('x-forwarded-host') || url.host)
     const proxied = await proxyPrerenderForBot(request, target, pathname, publicHost)
     if (proxied) return proxied
     // Upstream fetch failed at the edge: fall back to the platform rewrite so
@@ -1215,7 +1231,7 @@ export default async function middleware(request: Request) {
   // backend prerenderer (HEAD, cached per edge instance) and only rewrite to
   // index.html when the entity exists (or the probe cannot decide).
   if (isReadMethod(request.method) && isEntityRoute(barePath) && !shouldSkip(pathname)) {
-    const publicHost = request.headers.get('x-forwarded-host') || url.host
+    const publicHost = prerenderPublicHost(request.headers.get('x-forwarded-host') || url.host)
     const exists = await entityExists(request, barePath, publicHost)
     if (!exists) return entityNotFoundResponse(request.method === 'HEAD')
   }
