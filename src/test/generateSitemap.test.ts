@@ -127,7 +127,15 @@ describe('segmented sitemap index', () => {
       places: 'sitemap-places.xml',
       restaurants: 'sitemap-restaurants.xml',
       destinations: 'sitemap-destinations.xml',
+      cities: 'sitemap-cities.xml',
     })
+  })
+
+  it('lists clean city hubs from the gated /city-hubs endpoint', () => {
+    expect(script).toContain('`${API_URL}/city-hubs`')
+    expect(script).toContain('/ghana/${encodeURIComponent(hub.slug)}')
+    expect(script).toMatch(/if \(hub\.indexable\)/)
+    expect(script).toMatch(/hub\.verticals\[key\]/)
   })
 
   it('builds a sitemap index pointing at absolute child URLs', () => {

@@ -2487,3 +2487,33 @@ a.rvd-meta-item:hover {
     font-size: 12.5px;
   }
 }
+
+.rvd-faq dl {
+  margin: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.rvd-faq .entity-faq__item {
+  border: 1px solid #e4ebe6;
+  border-radius: 10px;
+  padding: 12px 14px;
+  background: #fff;
+}
+
+.rvd-faq dt {
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.rvd-faq dd {
+  margin: 0;
+  line-height: 1.55;
+  color: #3d4843;
+}
+
+.rvd-hub-link {
+  margin: 18px 0;
+  font-size: 0.92rem;
+  font-weight: 600;
+}

@@ -74,6 +74,7 @@ const StayPaymentLinkPage = lazy(() => import('./pages/StayPaymentLinkPage'))
 const StayPaypalReturnPage = lazy(() => import('./pages/StayPaypalReturnPage'))
 const SearchResultsPage = lazy(() => import('./pages/SearchResultsPage'))
 const PlaceReviewFormPage = lazy(() => import('./pages/places/PlaceReviewFormPage'))
+const CityHubPage = lazy(() => import('./pages/CityHubPage'))
 const SharedWishlistPage = lazy(() => import('./pages/SharedWishlistPage'))
 const AllReviewsPage = lazy(() => import('./pages/AllReviewsPage'))
 const ReviewExperiencePage = lazy(() => import('./pages/ReviewExperiencePage'))
@@ -397,6 +398,12 @@ function AppContent() {
           <Route path="/tours" element={
             <AllToursPage />
           } />
+          {/* Clean city hubs — /ghana/:city and vertical sub-hubs. Host-aware
+              crawler HTML + sitemap entries are produced by the backend. */}
+          <Route path="/ghana/:city" element={<CityHubPage />} />
+          <Route path="/ghana/:city/restaurants" element={<CityHubPage vertical="restaurants" />} />
+          <Route path="/ghana/:city/places" element={<CityHubPage vertical="places" />} />
+          <Route path="/ghana/:city/tours" element={<CityHubPage vertical="tours" />} />
           <Route path="/places/:slug" element={
             <RouteEnter>
               <Suspense fallback={<PlaceDetailSkeleton />}>

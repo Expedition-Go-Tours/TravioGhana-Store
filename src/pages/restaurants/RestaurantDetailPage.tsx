@@ -36,6 +36,10 @@ import {
 import { toast } from 'sonner'
 import SEO, { SITE_URL, buildItemListSchema } from '../../components/SEO'
 import { evaluateRestaurantSeo } from '../../lib/seoQualityGate'
+import { buildRestaurantFaqs, pickCrawlerReviews } from '../../lib/entityContent'
+import { buildFaqSchema, buildRestaurantSchema } from '../../lib/entitySchema'
+import { cityHubPath, slugifyCity } from '../../lib/cityHubs'
+import EntityFaqSection from '../../components/EntityFaqSection'
 import Footer from '../../components/Footer'
 import RestaurantDetailSkeleton from './RestaurantDetailSkeleton'
 import TourImageGallery from '../tour-detail/TourImageGallery'
@@ -572,6 +576,17 @@ export default function RestaurantDetailPage() {
       hours: venue.hours,
     }).robots
 
+  const faqs = buildRestaurantFaqs({ ...venue })
+  const approvedReviews = (reviewsQuery.data?.pages ?? []).flatMap((page) => page.reviews ?? [])
+  const crawlerReviews = pickCrawlerReviews({ reviews: approvedReviews }, 3)
+  const restaurantSchema = buildRestaurantSchema({
+    siteUrl: SITE_URL,
+    venue,
+    reviews: crawlerReviews,
+  })
+  const faqSchema = buildFaqSchema(faqs)
+  const cityHubSlug = slugifyCity(venue.city || '')
+
   return (
     <div className="restaurants-page">
       <SEO
@@ -585,30 +600,8 @@ export default function RestaurantDetailPage() {
         canonical={`${SITE_URL}/restaurants/${venue.slug}`}
         image={images[0]}
         jsonLd={[
-          {
-          '@context': 'https://schema.org',
-          '@type': 'Restaurant',
-          name: venue.name,
-          url: `${SITE_URL}/restaurants/${venue.slug}`,
-          image: images.length ? images : undefined,
-          address: {
-            '@type': 'PostalAddress',
-            streetAddress: venue.addressLine ?? undefined,
-            addressLocality: venue.city ?? undefined,
-            addressRegion: venue.region ?? undefined,
-            addressCountry: venue.country ?? undefined,
-          },
-          telephone: venue.phone ?? undefined,
-          aggregateRating:
-            venue.rating != null && venue.reviewCount > 0
-              ? {
-                  '@type': 'AggregateRating',
-                  ratingValue: venue.rating,
-                  reviewCount: venue.reviewCount,
-                  bestRating: 5,
-                }
-              : undefined,
-          },
+          restaurantSchema,
+          ...(faqSchema ? [faqSchema] : []),
           // Structured data for the cross-vertical modules: the same items
           // the visitor can click, mirrored as ItemLists (SEO.tsx contract).
           ...(exploreTours.length
@@ -959,6 +952,16 @@ export default function RestaurantDetailPage() {
                 />
               )}
             </section>
+
+            <EntityFaqSection faqs={faqs} className="rvd-section rvd-faq" />
+
+            {cityHubSlug && (
+              <p className="rvd-hub-link">
+                <Link to={cityHubPath(cityHubSlug, 'restaurants')}>More restaurants in {venue.city}</Link>
+                {' · '}
+                <Link to={cityHubPath(cityHubSlug)}>Explore {venue.city}: restaurants, places and tours</Link>
+              </p>
+            )}
 
             <section className="rvd-owner-band" id="owners">
               <div>
