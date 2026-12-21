@@ -48,7 +48,33 @@ function brandApiBase() {
 }
 
 const API_URL = brandApiBase();
-const OUTPUT = path.resolve(__dirname, '../public/sitemap.xml');
+const PUBLIC_DIR = path.resolve(__dirname, '../public');
+const OUTPUT = path.resolve(PUBLIC_DIR, 'sitemap.xml');
+
+/**
+ * Segmented sitemaps referenced by the sitemap index at /sitemap.xml.
+ * One child per URL family so Search Console shows coverage per section and a
+ * failure to fetch one catalogue cannot silently drop the others.
+ */
+const SITEMAP_FILES = {
+  static: 'sitemap-static.xml',
+  blog: 'sitemap-blog.xml',
+  tours: 'sitemap-tours.xml',
+  places: 'sitemap-places.xml',
+  restaurants: 'sitemap-restaurants.xml',
+  destinations: 'sitemap-destinations.xml',
+};
+
+/** Bare API origin, for routes mounted at /api (not under /api/<brand>). */
+function apiOriginBase(root = API_ROOT, brand = BRAND) {
+  return String(root || '')
+    .replace(/\/+$/, '')
+    .replace(new RegExp(`/api/${brand}$`, 'i'), '')
+    .replace(/\/api$/i, '');
+}
+
+/** Restaurant-venue `brand` query value (the storefront brand is travioghana). */
+const VENUE_BRAND = BRAND === 'travioghana' ? 'ghana' : BRAND;
 
 /** Catalogue paging, for the destination list. See the loop in main(). */
 const CATALOGUE_PAGE_SIZE = 50; // the API rejects limit above 50
@@ -93,6 +119,36 @@ function urlEntry(loc, { priority = 0.5, changefreq = 'weekly', lastmod } = {}) 
   <changefreq>${changefreq}</changefreq>
   <priority>${priority}</priority>
 </url>`;
+}
+
+/** Renders one child sitemap (<urlset>) from entry objects. */
+function buildUrlset(entries) {
+  const urls = (entries || []).map((entry) => urlEntry(entry.loc, entry));
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.sitemaps.org/schemas/sitemap/0.9
+        http://www.sitemaps.org/schemas/sitemap/0.9/sitemap.xsd">
+${urls.join('\n')}
+</urlset>
+`;
+}
+
+/** Renders the sitemap index at /sitemap.xml. */
+function buildSitemapIndex(children) {
+  const items = (children || [])
+    .filter((child) => child && child.loc)
+    .map((child) => {
+      const mod = child.lastmod ? `\n  <lastmod>${child.lastmod}</lastmod>` : '';
+      return `<sitemap>
+  <loc>${xmlEscape(child.loc)}</loc>${mod}
+</sitemap>`;
+    });
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${items.join('\n')}
+</sitemapindex>
+`;
 }
 
 function isoDate(value) {
@@ -349,6 +405,21 @@ async function main() {
     console.error(`WARN: could not fetch places: ${err.message}`);
   }
 
+  // Restaurant venues — already filtered by the API's shared SEO quality gate
+  // (complete ACTIVE venues only). The endpoint lives at /api/restaurant-venues
+  // (not under the brand prefix), so resolve the bare API origin.
+  let restaurantVenues = [];
+  try {
+    const data = await fetchJson(
+      `${apiOriginBase()}/api/restaurant-venues/sitemap?brand=${encodeURIComponent(VENUE_BRAND)}`
+    );
+    restaurantVenues = (data?.data?.venues || [])
+      .filter((v) => v?.slug)
+      .map((v) => ({ slug: v.slug, lastmod: isoDate(v.updatedAt) }));
+  } catch (err) {
+    console.error(`WARN: could not fetch restaurants: ${err.message}`);
+  }
+
   // Tours + destinations from the API (canonical /tour/{id}/{slug} URLs).
   let tourEntries = [];
   let places = [];
@@ -418,78 +489,119 @@ async function main() {
   const newestContentDate = contentDates[contentDates.length - 1] || new Date().toISOString().split('T')[0];
   const newestTourDate = tourEntries.map((t) => t.lastmod).filter(Boolean).sort().pop() || newestContentDate;
 
-  // ── 3. Entries ───────────────────────────────────────────────────────
-  const urls = [];
+  // ── 3. Entries, one bucket per child sitemap ─────────────────────────
+  const sections = {
+    static: [],
+    blog: [],
+    tours: [],
+    places: [],
+    restaurants: [],
+    destinations: [],
+  };
+  const push = (bucket, loc, opts) => sections[bucket].push({ loc, ...opts });
 
   // Marketing pages: the date their source last changed, taken from git.
   // HomePage is defined inline in App.tsx, so App.tsx *is* its source.
   const sources = staticPageSources();
-
-  // Homepage
-  urls.push(urlEntry(`${SITE_URL}/`, {
+  push('static', `${SITE_URL}/`, {
     priority: 1.0,
     changefreq: 'daily',
     lastmod: marketingLastmod('/', sources, newestContentDate),
-  }));
-
-  // Static pages
+  });
   for (const p of STATIC_PAGES) {
-    urls.push(
-      urlEntry(`${SITE_URL}${p.path}`, {
-        priority: p.priority,
-        changefreq: p.changefreq,
-        lastmod: marketingLastmod(p.path, sources, newestContentDate),
-      })
-    );
+    push('static', `${SITE_URL}${p.path}`, {
+      priority: p.priority,
+      changefreq: p.changefreq,
+      lastmod: marketingLastmod(p.path, sources, newestContentDate),
+    });
   }
 
   // Admin-published articles — /blog/<slug> is the SPA route; crawlers are
   // served the backend's prerendered copy of the same URL (see the
   // prerenderController /blog/:slug branch).
   for (const b of blogArticles) {
-    urls.push(urlEntry(`${SITE_URL}/blog/${encodeURIComponent(b.slug)}`, {
+    push('blog', `${SITE_URL}/blog/${encodeURIComponent(b.slug)}`, {
       priority: 0.6,
       changefreq: 'weekly',
       lastmod: b.lastmod,
-    }));
+    });
   }
 
   for (const t of tourEntries) {
-    urls.push(urlEntry(t.url, { priority: 0.8, changefreq: 'weekly', lastmod: t.lastmod }));
+    push('tours', t.url, { priority: 0.8, changefreq: 'weekly', lastmod: t.lastmod });
   }
 
   // Place detail pages — prerendered by the backend's /places/<slug> branch.
   for (const p of curatedPlaces) {
-    urls.push(urlEntry(`${SITE_URL}/places/${encodeURIComponent(p.slug)}`, {
+    push('places', `${SITE_URL}/places/${encodeURIComponent(p.slug)}`, {
       priority: 0.8,
       changefreq: 'weekly',
       lastmod: p.lastmod,
-    }));
+    });
+  }
+
+  // Restaurants hub + detail pages. The detail list is already filtered by the
+  // API's shared SEO quality gate (complete ACTIVE venues only). The hub is
+  // always listed even if the venue fetch fails.
+  const newestRestaurantDate =
+    latestDate(restaurantVenues.map((v) => v.lastmod)) || newestContentDate;
+  push('restaurants', `${SITE_URL}/restaurants`, {
+    priority: 0.9,
+    changefreq: 'weekly',
+    lastmod: newestRestaurantDate,
+  });
+  for (const v of restaurantVenues) {
+    push('restaurants', `${SITE_URL}/restaurants/${encodeURIComponent(v.slug)}`, {
+      priority: 0.8,
+      changefreq: 'weekly',
+      lastmod: v.lastmod,
+    });
   }
 
   // Destination listings mirror the (self-canonical) /tours?place= pages, so
   // they carry the newest tour date.
   for (const place of places) {
-    urls.push(urlEntry(`${SITE_URL}/tours?place=${encodeURIComponent(place)}`, {
+    push('destinations', `${SITE_URL}/tours?place=${encodeURIComponent(place)}`, {
       priority: 0.7,
       changefreq: 'weekly',
       lastmod: newestTourDate,
-    }));
+    });
   }
 
-  const entriesWithLastmod = urls.filter((u) => u.includes('<lastmod>')).length;
+  // ── 4. Write child sitemaps + the sitemap index ──────────────────────
+  fs.mkdirSync(PUBLIC_DIR, { recursive: true });
+  const childSummaries = [];
+  let totalUrls = 0;
+  let totalWithLastmod = 0;
+  for (const [key, file] of Object.entries(SITEMAP_FILES)) {
+    const entries = sections[key];
+    const xml = buildUrlset(entries);
+    fs.writeFileSync(path.resolve(PUBLIC_DIR, file), xml, 'utf8');
+    childSummaries.push({
+      key,
+      file,
+      count: entries.length,
+      lastmod: latestDate(entries.map((entry) => entry.lastmod)),
+    });
+    totalUrls += entries.length;
+    totalWithLastmod += entries.filter((entry) => entry.lastmod).length;
+  }
 
-  const xml = `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
-        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-        xsi:schemaLocation="http://www.sitemaps.org/schemas/sitemap/0.9
-        http://www.sitemaps.org/schemas/sitemap/0.9/sitemap.xsd">
-${urls.join('\n')}
-</urlset>`;
-
-  fs.mkdirSync(path.dirname(OUTPUT), { recursive: true });
-  fs.writeFileSync(OUTPUT, xml, 'utf8');
-  console.log(`Sitemap written: ${urls.length} URLs (${tourEntries.length} tours, ${places.length} destinations, ${curatedPlaces.length} places, ${STATIC_PAGES.length} static, ${blogArticles.length} blog articles) — ${entriesWithLastmod}/${urls.length} with lastmod — ${(Buffer.byteLength(xml) / 1024).toFixed(1)} KB`);
+  const indexXml = buildSitemapIndex(
+    childSummaries
+      .filter((child) => child.count > 0)
+      .map((child) => ({ loc: `${SITE_URL}/${child.file}`, lastmod: child.lastmod }))
+  );
+  fs.writeFileSync(OUTPUT, indexXml, 'utf8');
+  console.log(
+    `Sitemap index written: ${totalUrls} URLs across ${childSummaries.filter((c) => c.count > 0).length} child sitemaps ` +
+      `(${tourEntries.length} tours, ${places.length} destinations, ${curatedPlaces.length} places, ` +
+      `${restaurantVenues.length} restaurants, ${STATIC_PAGES.length + 1} static, ${blogArticles.length} blog articles) — ` +
+      `${totalWithLastmod}/${totalUrls} with lastmod`
+  );
+  for (const child of childSummaries) {
+    console.log(`  ${child.file}: ${child.count} URLs`);
+  }
 
   // robots.txt — generated so the Sitemap directive always uses the canonical
   // host (a hardcoded file drifts whenever the host changes).
@@ -533,11 +645,16 @@ module.exports = {
   STATIC_PAGES,
   SHARED_PAGE_SOURCES,
   CATALOGUE_BACKED_PAGES,
+  SITEMAP_FILES,
+  VENUE_BRAND,
   isoDate,
   latestDate,
   gitLastModified,
   staticPageSources,
   marketingLastmod,
+  buildUrlset,
+  buildSitemapIndex,
+  apiOriginBase,
 };
 
 if (require.main === module) {

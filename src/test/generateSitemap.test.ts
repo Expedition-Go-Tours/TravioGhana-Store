@@ -1,15 +1,21 @@
 import { describe, it, expect } from 'vitest'
 // Typed by scripts/generate-sitemap.d.cts — the script itself is plain .cjs
 // and sits outside every tsconfig include.
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import {
   STATIC_PAGES,
   SHARED_PAGE_SOURCES,
   CATALOGUE_BACKED_PAGES,
+  SITEMAP_FILES,
   isoDate,
   latestDate,
   gitLastModified,
   staticPageSources,
   marketingLastmod,
+  buildUrlset,
+  buildSitemapIndex,
+  apiOriginBase,
 } from '../../scripts/generate-sitemap.cjs'
 
 /**
@@ -107,6 +113,59 @@ describe('the route table resolves every static page', () => {
 
   it('never invents a date for a file git has no record of', () => {
     expect(gitLastModified(['src/does-not-exist.tsx'])).toBeUndefined()
+  })
+})
+
+describe('segmented sitemap index', () => {
+  const script = readFileSync(resolve(__dirname, '..', '..', 'scripts', 'generate-sitemap.cjs'), 'utf8')
+
+  it('names one child sitemap per URL family', () => {
+    expect(SITEMAP_FILES).toEqual({
+      static: 'sitemap-static.xml',
+      blog: 'sitemap-blog.xml',
+      tours: 'sitemap-tours.xml',
+      places: 'sitemap-places.xml',
+      restaurants: 'sitemap-restaurants.xml',
+      destinations: 'sitemap-destinations.xml',
+    })
+  })
+
+  it('builds a sitemap index pointing at absolute child URLs', () => {
+    const xml = buildSitemapIndex([
+      { loc: 'https://www.travioghana.com/sitemap-restaurants.xml', lastmod: '2026-12-20' },
+      { loc: 'https://www.travioghana.com/sitemap-tours.xml' },
+    ])
+    expect(xml).toContain('<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">')
+    expect(xml).toContain('<loc>https://www.travioghana.com/sitemap-restaurants.xml</loc>')
+    expect(xml).toContain('<lastmod>2026-12-20</lastmod>')
+    expect(xml.match(/<sitemap>/g)).toHaveLength(2)
+  })
+
+  it('builds child urlset entries with escaped locs and lastmod', () => {
+    const xml = buildUrlset([
+      {
+        loc: 'https://www.travioghana.com/restaurants/vixie-s-delicacies-accra',
+        priority: 0.8,
+        changefreq: 'weekly',
+        lastmod: '2026-12-18',
+      },
+    ])
+    expect(xml).toContain('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"')
+    expect(xml).toContain('<loc>https://www.travioghana.com/restaurants/vixie-s-delicacies-accra</loc>')
+    expect(xml).toContain('<lastmod>2026-12-18</lastmod>')
+    expect(xml).toContain('<priority>0.8</priority>')
+  })
+
+  it('lists the restaurants hub and reads the gated restaurant endpoint', () => {
+    expect(script).toContain('`${SITE_URL}/restaurants`')
+    expect(script).toContain('/api/restaurant-venues/sitemap?brand=')
+    expect(script).toMatch(/restaurantVenues/)
+  })
+
+  it('resolves the bare API origin for platform-mounted routes', () => {
+    expect(apiOriginBase('https://api.travioghana.com/api/travioghana')).toBe('https://api.travioghana.com')
+    expect(apiOriginBase('https://api.travioghana.com/api')).toBe('https://api.travioghana.com')
+    expect(apiOriginBase('https://apiv1.travioafrica.com')).toBe('https://apiv1.travioafrica.com')
   })
 })
 

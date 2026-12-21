@@ -1,7 +1,23 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import middleware from '../../middleware'
+import middleware, {
+  isEntityRoute,
+  prerenderCacheControl,
+  resetEntityStatusCacheForTests,
+} from '../../middleware'
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+  resetEntityStatusCacheForTests()
+})
+
+/** Stubs global fetch and returns the mock so tests can inspect its calls. */
+function stubFetch(handler: (url: string, init?: RequestInit) => Response | Promise<Response>) {
+  const mock = vi.fn(async (url: string, init?: RequestInit) => handler(url, init))
+  vi.stubGlobal('fetch', mock)
+  return mock
+}
 
 const ROOT = resolve(__dirname, '..', '..')
 const origin = 'https://www.travioghana.com'
@@ -35,7 +51,19 @@ describe('public URL normalization', () => {
     expect((await response('/about-us'))?.headers.get('x-middleware-rewrite'))
       .toBe('/__seo/about-us/index.html')
     expect((await response('/'))?.headers.get('x-middleware-rewrite')).toBe('/__seo/index.html')
-    const target = new URL((await response('/tours?place=Accra'))!.headers.get('x-middleware-rewrite')!)
+
+    // Live routes proxy the backend prerender directly so the crawler gets the
+    // real status + CDN cache headers (instead of a blind rewrite).
+    const upstream = stubFetch(() => new Response('<html>tours in Accra</html>', {
+      status: 200,
+      headers: { 'content-type': 'text/html; charset=utf-8' },
+    }))
+    const proxied = await response('/tours?place=Accra')
+    expect(proxied?.status).toBe(200)
+    expect(await proxied?.text()).toBe('<html>tours in Accra</html>')
+    expect(proxied?.headers.get('Cache-Control')).toContain('s-maxage=3600')
+    const target = new URL(String(upstream.mock.calls[0][0]))
+    expect(target.origin).toBe('https://apiv1.travioafrica.com')
     expect(target.searchParams.get('url')).toBe('/tours?place=Accra')
     expect(target.searchParams.get('host')).toBe('www.travioghana.com')
   })
@@ -62,6 +90,144 @@ describe('public URL normalization', () => {
       const res = await response(path)
       expect(res?.status).toBe(308)
       expect(res?.headers.get('Location')).toBe(`${origin}/blog`)
+    }
+  })
+})
+
+describe('entity routes: real 404s and edge caching', () => {
+  const browser = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/131 Safari/537.36'
+  const googlebot = 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)'
+
+  it('recognises entity routes but not hubs, dashboards or review forms', () => {
+    for (const path of [
+      '/places/elmina-castle',
+      '/restaurants/vixie-s-delicacies-accra',
+      '/tour/abc/tour-slug',
+      '/tour/abc',
+      '/blog/some-post',
+    ]) {
+      expect(isEntityRoute(path), path).toBe(true)
+    }
+    for (const path of [
+      '/places', '/restaurants', '/restaurants/own', '/restaurants/manage',
+      '/restaurants/manage/invite', '/places/elmina-castle/review',
+      '/restaurants/vixie/review', '/blog', '/tours',
+    ]) {
+      expect(isEntityRoute(path), path).toBe(false)
+    }
+  })
+
+  it('keeps tours at a 1h edge TTL and places/restaurants at 6h', () => {
+    expect(prerenderCacheControl('/tour/abc/slug')).toContain('s-maxage=3600')
+    expect(prerenderCacheControl('/tours')).toContain('s-maxage=3600')
+    expect(prerenderCacheControl('/places/elmina-castle')).toContain('s-maxage=21600')
+    expect(prerenderCacheControl('/restaurants/vixie')).toContain('s-maxage=21600')
+  })
+
+  it('proxies a valid entity to Googlebot with CDN cache headers', async () => {
+    const upstream = stubFetch(() => new Response('<title>Elmina Castle</title>', {
+      status: 200,
+      headers: { 'content-type': 'text/html; charset=utf-8' },
+    }))
+    const res = await middleware(new Request(`${origin}/places/elmina-castle`, {
+      headers: { 'user-agent': googlebot },
+    }))
+    expect(res?.status).toBe(200)
+    expect(res?.headers.get('Cache-Control')).toContain('s-maxage=21600')
+    expect(res?.headers.get('X-Prerender-Bot')).toBe('true')
+    expect(await res?.text()).toContain('Elmina Castle')
+    const target = new URL(String(upstream.mock.calls[0][0]))
+    expect(target.searchParams.get('url')).toBe('/places/elmina-castle')
+    expect(target.searchParams.get('host')).toBe('www.travioghana.com')
+  })
+
+  it('preserves the backend 404 for Googlebot and adds noindex', async () => {
+    stubFetch(() => new Response('<!DOCTYPE html><title>Page not found</title>', {
+      status: 404,
+      headers: { 'content-type': 'text/html; charset=utf-8' },
+    }))
+    const res = await middleware(new Request(`${origin}/places/this-slug-does-not-exist`, {
+      headers: { 'user-agent': googlebot },
+    }))
+    expect(res?.status).toBe(404)
+    expect(res?.headers.get('X-Robots-Tag')).toBe('noindex')
+    expect(res?.headers.get('Cache-Control')).toContain('s-maxage=60')
+  })
+
+  it('preserves backend 503 + Retry-After for crawlers', async () => {
+    stubFetch(() => new Response('unavailable', {
+      status: 503,
+      headers: { 'retry-after': '120' },
+    }))
+    const res = await middleware(new Request(`${origin}/restaurants/vixie-s-delicacies-accra`, {
+      headers: { 'user-agent': googlebot },
+    }))
+    expect(res?.status).toBe(503)
+    expect(res?.headers.get('Retry-After')).toBe('120')
+    expect(res?.headers.get('Cache-Control')).toBe('no-store')
+  })
+
+  it('returns a true 404 to human visitors for an unknown entity', async () => {
+    const upstream = stubFetch(() => new Response(null, { status: 404 }))
+    const res = await middleware(new Request(`${origin}/restaurants/this-slug-does-not-exist`, {
+      headers: { 'user-agent': browser },
+    }))
+    expect(res?.status).toBe(404)
+    expect(res?.headers.get('X-Robots-Tag')).toBe('noindex')
+    expect(res?.headers.get('Content-Type')).toContain('text/html')
+    expect(await res?.text()).toContain('<meta name="robots" content="noindex, follow">')
+    // Existence probe is a HEAD request and carries the public host.
+    const init = upstream.mock.calls[0][1]
+    expect(init?.method).toBe('HEAD')
+    const target = new URL(String(upstream.mock.calls[0][0]))
+    expect(target.searchParams.get('url')).toBe('/restaurants/this-slug-does-not-exist')
+  })
+
+  it('still serves the SPA shell to humans for a valid entity, caching the probe', async () => {
+    const upstream = stubFetch(() => new Response(null, { status: 200 }))
+    for (let i = 0; i < 2; i += 1) {
+      const res = await middleware(new Request(`${origin}/places/elmina-castle`, {
+        headers: { 'user-agent': browser },
+      }))
+      expect(res?.status).toBe(200)
+      expect(res?.headers.get('x-middleware-rewrite')).toBe(`${origin}/index.html`)
+    }
+    expect(upstream).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not probe reserved /restaurants dashboard paths', async () => {
+    const upstream = stubFetch(() => new Response(null, { status: 200 }))
+    for (const path of ['/restaurants/own', '/restaurants/manage']) {
+      const res = await middleware(new Request(`${origin}${path}`, {
+        headers: { 'user-agent': browser },
+      }))
+      expect(res?.headers.get('x-middleware-rewrite')).toBe(`${origin}/index.html`)
+    }
+    expect(upstream).not.toHaveBeenCalled()
+  })
+
+  it('fails open to the SPA when the existence probe errors or returns 5xx', async () => {
+    stubFetch(() => { throw new Error('network down') })
+    const res = await middleware(new Request(`${origin}/places/elmina-castle`, {
+      headers: { 'user-agent': browser },
+    }))
+    expect(res?.headers.get('x-middleware-rewrite')).toBe(`${origin}/index.html`)
+
+    resetEntityStatusCacheForTests()
+    stubFetch(() => new Response(null, { status: 503 }))
+    const res2 = await middleware(new Request(`${origin}/places/elmina-castle`, {
+      headers: { 'user-agent': browser },
+    }))
+    expect(res2?.headers.get('x-middleware-rewrite')).toBe(`${origin}/index.html`)
+  })
+
+  it('normalizes trailing slashes on entity routes', async () => {
+    for (const agent of [googlebot, browser]) {
+      const res = await middleware(new Request(`${origin}/places/elmina-castle/`, {
+        headers: { 'user-agent': agent },
+      }))
+      expect(res?.status).toBe(308)
+      expect(res?.headers.get('Location')).toBe(`${origin}/places/elmina-castle`)
     }
   })
 })

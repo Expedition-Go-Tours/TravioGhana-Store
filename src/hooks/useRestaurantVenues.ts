@@ -89,6 +89,8 @@ export interface RestaurantVenueDetail extends RestaurantVenue {
   mealTypes: string[]
   distribution: RestaurantDistribution
   externalStats: RestaurantVenueExternalStat[]
+  /** Shared SEO quality gate from the API (sitemap + prerender parity). */
+  seo?: { indexable: boolean; robots: string } | null
 }
 
 export interface RestaurantVenuePage {

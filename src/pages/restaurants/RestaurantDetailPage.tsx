@@ -35,6 +35,7 @@ import {
 } from 'lucide-react'
 import { toast } from 'sonner'
 import SEO, { SITE_URL, buildItemListSchema } from '../../components/SEO'
+import { evaluateRestaurantSeo } from '../../lib/seoQualityGate'
 import Footer from '../../components/Footer'
 import RestaurantDetailSkeleton from './RestaurantDetailSkeleton'
 import TourImageGallery from '../tour-detail/TourImageGallery'
@@ -557,10 +558,25 @@ export default function RestaurantDetailPage() {
     setSearchParams(next, { replace: true })
   }
 
+  // Same completeness rule as the backend sitemap + prerender. Prefer the
+  // API's own directive; fall back to the local mirror for older payloads.
+  const robots =
+    venue.seo?.robots ??
+    evaluateRestaurantSeo({
+      description: venue.description,
+      city: venue.city,
+      photos: venue.photos,
+      coverPhoto: venue.coverPhoto,
+      cuisines: venue.cuisines,
+      priceBand: venue.priceBand,
+      hours: venue.hours,
+    }).robots
+
   return (
     <div className="restaurants-page">
       <SEO
         title={venue.name}
+        robots={robots}
         description={
           venue.description
             ? venue.description.slice(0, 155)

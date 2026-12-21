@@ -118,6 +118,8 @@ export interface PlaceDetailRecord {
   gallery?: { url: string; credit: string | null; license: string | null }[]
   /** Contact, hours and editorial notes merged from the places directory. */
   visit?: PlaceVisitInfo | null
+  /** Shared SEO quality gate from the API (sitemap + prerender parity). */
+  seo?: { indexable: boolean; robots: string } | null
 }
 
 export interface NearbyPlace {
