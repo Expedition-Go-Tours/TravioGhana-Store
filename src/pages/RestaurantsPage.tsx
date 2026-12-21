@@ -1077,7 +1077,13 @@ function RestaurantHome() {
             section="nearby"
             to={
               near.nearMe
-                ? '/restaurants?sort=rating'
+                ? `/restaurants?${new URLSearchParams({
+                    lat: String(near.position.lat),
+                    lng: String(near.position.lng),
+                    radiusKm: '10',
+                    place: near.city || 'your location',
+                    sort: 'rating',
+                  }).toString()}`
                 : `/restaurants?city=${encodeURIComponent(near.city)}`
             }
           />
@@ -1203,7 +1209,7 @@ function RestaurantHome() {
               venues={rails.offers}
               loading={railsLoading}
               section="offers"
-              to="/restaurants?section=offers"
+              to="/restaurants?hasOffer=true"
             />
           </MountOnView>
 

@@ -245,7 +245,7 @@ export default function RestaurantCard({ venue, section, position }: RestaurantC
               <div key={`${photos[index]}-${index}`} className="rv-card__slide">
                 <OptimizedImage
                   src={photos[index]}
-                  alt={venue.name}
+                  alt={index === current ? venue.name : ''}
                   width={420}
                   height={310}
                   fit="crop"
