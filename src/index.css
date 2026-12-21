@@ -379,15 +379,12 @@ body {
   }
 }
 
-/* OptimizedImage: subtle fade-in on load. The base opacity is 1 so
-   cached images appear instantly. Only uncached images get the 200ms crossfade. */
+/* OptimizedImage: keep the image visible as soon as the browser paints it.
+   The old opacity-0 + 200ms fade made cached-near images feel slower; the
+   underlying box already carries the placeholder colour/background. */
 img.optimized-img {
   opacity: 1;
-  transition: opacity 0.2s ease-out;
   object-fit: cover;
-}
-img.optimized-img.optimized-img-loading {
-  opacity: 0;
 }
 
 /* Custom radio buttons — white unchecked, green checked */

@@ -106,6 +106,7 @@ function StayGallery({
           images={stay.photos}
           title={stay.name}
           fallbackImage={stay.photos[0]}
+          intrinsicWidth={1200}
           onBack={onBack}
           hideBack={hideBack}
           isSaved={isSaved}
@@ -134,6 +135,7 @@ function StayGallery({
               width={900}
               height={600}
               fit="crop"
+              intrinsicWidth={1200}
               sizes={index === 0 ? '(max-width: 760px) 100vw, 45vw' : '25vw'}
               loading={index === 0 ? 'eager' : 'lazy'}
               priority={index === 0}
@@ -553,7 +555,11 @@ export default function StayDetailPage() {
         title={`${stay.name} | Stays in Ghana`}
         description={stay.description}
         image={stay.photos[0]}
-        preloadImage={stay.photos[0]}
+        preloadImage={
+          stay.photos[0]?.startsWith('/assets/') && import.meta.env.PROD
+            ? `/_vercel/image?url=${encodeURIComponent(stay.photos[0])}&w=1080&q=75`
+            : undefined
+        }
         canonical={`${SITE_URL}/stays/${stay.slug}`}
         type="product"
         price={{ amount: String(displayNightlyUsd), currency: 'USD' }}

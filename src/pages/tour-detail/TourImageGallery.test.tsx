@@ -184,8 +184,10 @@ describe('TourImageGallery — desktop mosaic', () => {
     expect(container.querySelectorAll('.tour-gallery-dot')).toHaveLength(4)
   })
 
-  it('warms every viewer photo on load so "next" never waits on the network', async () => {
+  it('warms only a small desktop sample of viewer photos on load', async () => {
     // Run the idle callback immediately, and record what the prefetcher requests.
+    // Only indices 1..3 are warmed (photo 0 is the gallery hero) — the old
+    // code prefetched every photo at full viewer width, which wrecked mobile.
     class ImageStub {
       decoding = ''
       sizes = ''
@@ -205,7 +207,7 @@ describe('TourImageGallery — desktop mosaic', () => {
 
     render(<TourImageGallery images={IMAGES} title="Accra City Tour" />)
 
-    await waitFor(() => expect(created).toHaveLength(IMAGES.length))
+    await waitFor(() => expect(created).toHaveLength(3))
     // Same URL the viewer requests: uncropped (c_limit) with the viewer's srcset.
     for (const img of created) {
       expect(img.src).toContain('c_limit')

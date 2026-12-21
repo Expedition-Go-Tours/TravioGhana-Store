@@ -1,5 +1,5 @@
 import { useState, useCallback, useRef, useEffect } from 'react'
-import { transformImage, getSrcSet } from '@/lib/image'
+import { transformImage, getSrcSet, optimizedLocalSrcSet } from '@/lib/image'
 
 interface OptimizedImageProps extends Omit<React.ImgHTMLAttributes<HTMLImageElement>, 'src'> {
   src: string | null | undefined
@@ -21,6 +21,16 @@ interface OptimizedImageProps extends Omit<React.ImgHTMLAttributes<HTMLImageElem
   /** Show a tiny blurred LQIP while the full image loads. Off by default — the
    *  extra request isn't worth it for the many below-fold carousel images. */
   lqip?: boolean
+  /** Visual quality tier for CDN transforms. Cards/thumbs use `auto:eco` to
+   *  cut bytes; hero and large art use `auto:good`. */
+  quality?: 'auto:good' | 'auto:eco' | 'auto:low'
+  /**
+   * Intrinsic width (px) of a Vite-bundled `/assets/*` source. Bundled assets
+   * are not on Cloudinary, so they go through Vercel Image Optimization; this
+   * caps the srcset at the real source width so we never upscale. Ignored for
+   * remote CDN images.
+   */
+  intrinsicWidth?: number
 }
 
 /**
@@ -30,18 +40,23 @@ interface OptimizedImageProps extends Omit<React.ImgHTMLAttributes<HTMLImageElem
  * pass the 1x display box.
  */
 function buildBreakpoints(width: number): number[] {
-  return [width, width * 2]
+  // Three rungs let the browser pick a middle DPR candidate instead of
+  // jumping straight from 1x to 2x (e.g. 420 → 630 → 840 for a phone card).
+  return [...new Set([width, Math.round(width * 1.5), width * 2])].filter(
+    (value) => value > 0,
+  )
 }
 
 /**
  * Map a CSS pixel width to a viewport-based `sizes` descriptor.
- * Most images in this app render at ~50vw on desktop and 100vw on mobile.
- * The 768px breakpoint mirrors the app's `md` Tailwind breakpoint.
+ * Small fixed boxes (thumbnails ≤320px) declare their exact width so they
+ * never fetch a 100vw candidate; larger boxes keep the app's responsive
+ * 100vw mobile / half-width desktop rhythm.
  */
 function widthToSizes(width: number): string {
-  if (width <= 400) return '(max-width: 768px) 100vw, 50vw'
-  if (width <= 800) return '(max-width: 768px) 100vw, 50vw'
-  return '(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw'
+  if (width <= 320) return `${width}px`
+  if (width <= 800) return `(max-width: 768px) 100vw, ${width}px`
+  return `(max-width: 768px) 100vw, (max-width: 1200px) 50vw, ${width}px`
 }
 
 export default function OptimizedImage({
@@ -58,6 +73,8 @@ export default function OptimizedImage({
   sizes: sizesProp,
   priority = false,
   lqip = false,
+  quality = 'auto:good',
+  intrinsicWidth,
   onLoad,
   onError,
   ...imgProps
@@ -104,6 +121,35 @@ export default function OptimizedImage({
     src?.includes('images.unsplash.com') ||
     (src?.includes('commons.wikimedia.org') && src?.includes('Special:FilePath'))
 
+  // --- Vite-bundled assets: Vercel Image Optimization (AVIF/WebP) ---
+  // `src` stays the original file so local dev / non-optimizer builds still
+  // render; production gets a srcset capped at the asset's intrinsic width.
+  if (src && src.startsWith('/assets/')) {
+    const localSrcSet = optimizedLocalSrcSet(src, intrinsicWidth, import.meta.env.PROD)
+    const localSizes = localSrcSet
+      ? (sizesProp ?? (width ? widthToSizes(width) : undefined))
+      : sizesProp
+    return (
+      <img
+        ref={imgRef}
+        src={src}
+        srcSet={localSrcSet ?? undefined}
+        sizes={localSizes}
+        alt={alt}
+        width={width}
+        height={height}
+        loading={effectiveLoading}
+        decoding="async"
+        fetchPriority={fetchPriority}
+        className={`optimized-img${loaded ? '' : ' optimized-img-loading'} ${className}`}
+        style={style}
+        onLoad={handleLoad}
+        onError={handleError}
+        {...imgProps}
+      />
+    )
+  }
+
   // --- Non-optimized paths (transform-incapable and Google hosts) ---
   if (!src || (!canTransform && !src.includes('googleusercontent'))) {
     return (
@@ -149,7 +195,7 @@ export default function OptimizedImage({
   const transformOpts = {
     width: width ? width * 2 : undefined,
     height: height ? height * 2 : undefined,
-    quality: 'auto:good' as const,
+    quality,
     format: 'auto' as const,
     ...(crop ? { crop } : {}),
     ...(width && fit ? { fit } : {}),

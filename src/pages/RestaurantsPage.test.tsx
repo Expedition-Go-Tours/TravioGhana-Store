@@ -23,6 +23,7 @@ import {
   useLikelyToBookOutRestaurants,
   useRecommendedRestaurants,
   useRestaurantFacets,
+  useRestaurantHomeRails,
   useRestaurantSectionIds,
   useSpecialOfferRestaurants,
 } from '../hooks/useRestaurantHomepage'
@@ -44,6 +45,7 @@ vi.mock('../hooks/useRestaurantHomepage', () => ({
   useSpecialOfferRestaurants: vi.fn(),
   useRestaurantSectionIds: vi.fn(),
   useRestaurantFacets: vi.fn(),
+  useRestaurantHomeRails: vi.fn(),
 }))
 
 vi.mock('../hooks/useRecentRestaurantReviews', () => {
@@ -119,6 +121,7 @@ const mockLikelyToBookOut = vi.mocked(useLikelyToBookOutRestaurants)
 const mockSpecialOffers = vi.mocked(useSpecialOfferRestaurants)
 const mockSectionIds = vi.mocked(useRestaurantSectionIds)
 const mockFacets = vi.mocked(useRestaurantFacets)
+const mockHomeRails = vi.mocked(useRestaurantHomeRails)
 
 const venue: RestaurantVenue = {
   id: 'v1',
@@ -174,6 +177,34 @@ function queryResult(overrides: Record<string, unknown> = {}) {
     fetchNextPage: vi.fn(),
     ...overrides,
   } as unknown as ReturnType<typeof useRestaurantVenues>
+}
+
+const HOME_RAIL_KEYS = [
+  'nearby',
+  'topRated',
+  'ghanaian',
+  'trending',
+  'waterfront',
+  'fineDining',
+  'brunch',
+  'dateNight',
+  'seafood',
+  'budget',
+  'bars',
+  'offers',
+] as const
+
+function railsResult(overrides: Partial<Record<(typeof HOME_RAIL_KEYS)[number], RestaurantVenue[]>> = {}) {
+  const rails = Object.fromEntries(HOME_RAIL_KEYS.map((key) => [key, []])) as Record<
+    (typeof HOME_RAIL_KEYS)[number],
+    RestaurantVenue[]
+  >
+  return {
+    data: { rails: { ...rails, ...overrides } },
+    isLoading: false,
+    isError: false,
+    refetch: vi.fn(),
+  } as unknown as ReturnType<typeof useRestaurantHomeRails>
 }
 
 function pageResult(overrides: Record<string, unknown> = {}) {
@@ -317,6 +348,8 @@ beforeEach(() => {
   mockSpecialOffers.mockReturnValue(rankedResult([railVenue('v-offer', 'Offer Pick')]))
   mockSectionIds.mockReset()
   mockSectionIds.mockReturnValue(sectionIdsResult())
+  mockHomeRails.mockReset()
+  mockHomeRails.mockReturnValue(railsResult({ nearby: [venue] }))
   mockFacets.mockReset()
   mockFacets.mockReturnValue({
     data: {
@@ -340,39 +373,31 @@ describe('RestaurantsPage home', () => {
    * receipt passes and the whole lineup renders.
    */
   function uniqueVenuesPerQuery() {
-    let n = 0
-    mockHook.mockImplementation((filters) => {
-      n += 1
-      const bands = (filters && filters.priceBand) || [4]
-      const queriedCuisines = (filters && filters.cuisine) || []
-      const list = Array.isArray(queriedCuisines) ? queriedCuisines : [queriedCuisines]
-      return queryResult({
-        data: {
-          pages: [
-            page([
-              {
-                ...railVenue(`v${n}`, `Venue ${n}`),
-                rating: 4.8,
-                priceBand: Array.isArray(bands) ? bands[0] : bands,
-                highDemand: true,
-                cuisines: [...list, 'Ghanaian', 'Seafood', 'Grill', 'Bar', 'Cafe'],
-                amenities: ['waterfront', 'private-dining', 'full-bar', 'outdoor-seating'],
-                offers: [
-                  {
-                    id: `offer-${n}`,
-                    title: 'Deal',
-                    discountType: 'PERCENTAGE',
-                    discountValue: 10,
-                    promoCode: null,
-                    endsAt: null,
-                  },
-                ],
-              },
-            ]),
+    const rails: Partial<Record<(typeof HOME_RAIL_KEYS)[number], RestaurantVenue[]>> = {}
+    HOME_RAIL_KEYS.forEach((key, index) => {
+      const n = index + 1
+      rails[key] = [
+        {
+          ...railVenue(`v${n}`, `Venue ${n}`),
+          rating: 4.8,
+          priceBand: key === 'budget' ? 2 : 4,
+          highDemand: true,
+          cuisines: ['Ghanaian', 'Seafood', 'Grill', 'Bar', 'Cafe'],
+          amenities: ['waterfront', 'private-dining', 'full-bar', 'outdoor-seating'],
+          offers: [
+            {
+              id: `offer-${n}`,
+              title: 'Deal',
+              discountType: 'PERCENTAGE',
+              discountValue: 10,
+              promoCode: null,
+              endsAt: null,
+            },
           ],
         },
-      })
+      ]
     })
+    mockHomeRails.mockReturnValue(railsResult(rails))
   }
 
   it('renders the prototype section lineup', () => {
@@ -405,78 +430,23 @@ describe('RestaurantsPage home', () => {
     )
   })
 
-  it('shows each venue once, wherever the allocation claims it', () => {
-    // The same venue answers every query; exactly one section may render it.
-    // Which one is the allocation's business — theme-exclusive rails claim
-    // before the broad ones — but the page must never show it twice.
-    mockHook.mockReturnValue(queryResult())
+  it('renders rails from the compact home-rails payload without duplicating venues', () => {
+    // The server allocates/dedupes across rails; the page renders each returned
+    // venue once in the rail that claimed it.
+    mockHomeRails.mockReturnValue(railsResult({ nearby: [venue] }))
     renderPage('/restaurants')
 
     expect(screen.getAllByText('The Place')).toHaveLength(1)
   })
 
-  it('drops pool entries that do not match the rail title', () => {
-    const strong = railVenue('v-strong', 'Ratings Strong')
-    const weak = railVenue('v-weak', 'Ratings Weak')
-    mockHook.mockImplementation((filters) =>
-      queryResult({
-        data: {
-          pages: [
-            page(
-              filters && filters.minReviews === 5
-                ? [{ ...weak, rating: 3.2 }, { ...strong, rating: 4.8 }]
-                : [],
-            ),
-          ],
-        },
-      }),
-    )
-    renderPage('/restaurants')
-
-    const topRated = railSection('Top-Rated Restaurants')
-    expect(within(topRated).getByText('Ratings Strong')).toBeInTheDocument()
-    // 3.2 stars is not "top rated", whatever the sort order claims.
-    expect(screen.queryByText('Ratings Weak')).not.toBeInTheDocument()
-  })
-
-  it('includes venues whose displayed outside score qualifies for Top Rated', () => {
-    const external = {
-      ...railVenue('v-ext', 'External Star'),
-      rating: 4.2,
-      external: { source: 'TRIPADVISOR' as const, rating: 4.8, reviewCount: 120 },
-    }
-    const weak = {
-      ...railVenue('v-weak', 'Ratings Weak'),
-      rating: 3.2,
-      external: { source: 'TRIPADVISOR' as const, rating: 4.4, reviewCount: 20 },
-    }
-    mockHook.mockImplementation((filters) =>
-      queryResult({
-        data: {
-          pages: [page(filters && filters.minReviews === 5 ? [external, weak] : [])],
-        },
-      }),
-    )
-    renderPage('/restaurants')
-
-    const topRated = railSection('Top-Rated Restaurants')
-    expect(within(topRated).getByText('External Star')).toBeInTheDocument()
-    expect(within(topRated).queryByText('Ratings Weak')).not.toBeInTheDocument()
-  })
-
-  it('hides a rail when nothing in its pool qualifies', () => {
-    mockHook.mockImplementation((filters) =>
-      queryResult({
-        data: {
-          pages: [page(filters && filters.minReviews === 5 ? [{ ...railVenue('v-low', 'Not Top'), rating: 3.1 }] : [])],
-        },
-      }),
-    )
+  it('hides a rail when the compact payload returns no venues for it', () => {
+    mockHomeRails.mockReturnValue(railsResult({ nearby: [venue] }))
     renderPage('/restaurants')
 
     expect(screen.queryByRole('heading', { name: 'Top-Rated Restaurants' })).toBeNull()
     // Data-driven rails that do have material stay.
     expect(screen.getByRole('heading', { name: 'Explore by Cuisine' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Restaurants Near You' })).toBeTruthy()
   })
 
   it('links each themed rail to the matching filtered listing', () => {

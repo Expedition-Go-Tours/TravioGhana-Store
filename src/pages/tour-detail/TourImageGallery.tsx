@@ -22,6 +22,8 @@ interface TourImageGalleryProps {
   onShare?: () => void
   /** Accessible label for the mobile photo carousel (defaults to Tour photos). */
   carouselLabel?: string
+  /** Intrinsic width of Vite-bundled `/assets/*` photos (Stays mock catalogue). */
+  intrinsicWidth?: number
 }
 
 type Size = { w: number; h: number }
@@ -174,6 +176,7 @@ export default function TourImageGallery({
   onToggleSave,
   onShare,
   carouselLabel,
+  intrinsicWidth,
 }: TourImageGalleryProps) {
   const { t } = useTranslation()
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null)
@@ -325,6 +328,7 @@ export default function TourImageGallery({
             height={box.h}
             fit="fill"
             gravity="auto"
+            intrinsicWidth={intrinsicWidth}
             sizes="100vw"
             className="tour-gallery-mobile-image"
             priority={imageIndex === 0}
@@ -371,6 +375,7 @@ export default function TourImageGallery({
               height={mobileTileSizes[0]?.h}
               fit="fill"
               gravity="auto"
+              intrinsicWidth={intrinsicWidth}
               sizes="100vw"
               className="tour-gallery-mobile-image"
               onError={handleImageError}
@@ -424,6 +429,7 @@ export default function TourImageGallery({
                           height={box.h}
                           fit="fill"
                           gravity="auto"
+                          intrinsicWidth={intrinsicWidth}
                           sizes={`${box.w}px`}
                           className="tour-gallery-tile-image"
                           priority={imageIndex === 0}

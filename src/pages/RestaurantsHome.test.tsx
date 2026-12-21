@@ -108,6 +108,27 @@ vi.mock('../hooks/useRestaurantHomepage', () => {
     useLikelyToBookOutRestaurants: () => emptyRanked,
     useSpecialOfferRestaurants: () => emptyRanked,
     useRestaurantSectionIds: () => ({ data: undefined, isPending: false, isError: false }),
+    useRestaurantHomeRails: () => ({
+      data: {
+        rails: {
+          nearby: [venue(++venueCounter)],
+          topRated: [venue(++venueCounter)],
+          ghanaian: [venue(++venueCounter)],
+          trending: [venue(++venueCounter)],
+          waterfront: [venue(++venueCounter)],
+          fineDining: [venue(++venueCounter)],
+          brunch: [venue(++venueCounter)],
+          dateNight: [venue(++venueCounter)],
+          seafood: [venue(++venueCounter)],
+          budget: [venue(++venueCounter)],
+          bars: [venue(++venueCounter)],
+          offers: [venue(++venueCounter)],
+        },
+      },
+      isLoading: false,
+      isError: false,
+      refetch: vi.fn(),
+    }),
     useRestaurantFacets: () => ({
       data: {
         cuisines: [

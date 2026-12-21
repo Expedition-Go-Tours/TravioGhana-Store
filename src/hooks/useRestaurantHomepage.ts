@@ -66,6 +66,67 @@ export function useRestaurantFacets(enabled = true) {
 const DEFAULT_LIMIT = 8
 const STALE_TIME = 5 * 60 * 1000
 
+/** Every themed rail on the restaurant home page, returned together. */
+export type RestaurantHomeRailKey =
+  | 'nearby'
+  | 'topRated'
+  | 'ghanaian'
+  | 'trending'
+  | 'waterfront'
+  | 'fineDining'
+  | 'brunch'
+  | 'dateNight'
+  | 'seafood'
+  | 'budget'
+  | 'bars'
+  | 'offers'
+
+export type RestaurantHomeRails = Record<RestaurantHomeRailKey, RestaurantVenue[]>
+
+export interface RestaurantHomeRailsOptions {
+  city?: string | null
+  lat?: number | null
+  lng?: number | null
+  limit?: number
+}
+
+export function buildRestaurantHomeRailsPath(options: RestaurantHomeRailsOptions = {}) {
+  const params = new URLSearchParams({
+    brand: 'ghana',
+    limit: String(options.limit ?? 10),
+  })
+  if (options.city) params.set('city', options.city)
+  if (options.lat != null && options.lng != null) {
+    params.set('lat', String(options.lat))
+    params.set('lng', String(options.lng))
+  }
+  return `/v1/restaurant-venues/homepage/rails?${params.toString()}`
+}
+
+export function restaurantHomeRailsQueryKey(options: RestaurantHomeRailsOptions = {}) {
+  return [
+    'restaurant-venue-homepage',
+    'rails',
+    options.limit ?? 10,
+    options.city ?? null,
+    options.lat ?? null,
+    options.lng ?? null,
+  ] as const
+}
+
+/**
+ * One compact request for all themed home rails. Replaces the old 12 parallel
+ * `limit=50` list queries (~1.5 MB JSON); the server allocates/dedupes the
+ * rails and returns compact venue cards.
+ */
+export function useRestaurantHomeRails(options: RestaurantHomeRailsOptions = {}) {
+  return useQuery<{ rails: RestaurantHomeRails }, Error>({
+    queryKey: restaurantHomeRailsQueryKey(options),
+    queryFn: () => apiFetch<{ rails: RestaurantHomeRails }>(buildRestaurantHomeRailsPath(options)),
+    staleTime: STALE_TIME,
+  })
+}
+
 export function isRestaurantHomepageSection(
   value: string | null | undefined,
 ): value is RestaurantHomepageSection {

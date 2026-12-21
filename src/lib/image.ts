@@ -100,6 +100,7 @@ export function transformImage(
 function unsplashQuality(quality?: string): string | null {
   if (!quality) return '78'
   if (quality === 'auto:low') return '45'
+  if (quality === 'auto:eco') return '62'
   if (quality === 'auto:good') return '72'
   if (quality === 'auto') return '78'
   const n = Number(quality)

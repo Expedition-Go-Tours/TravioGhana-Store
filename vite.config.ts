@@ -352,11 +352,27 @@ export default defineConfig(({ mode }) => ({
             },
           },
           {
+            // Transformed Cloudinary URLs are deterministic and effectively
+            // immutable — serve repeats from cache instead of re-downloading
+            // in the background on every visit (the old SWR handler did that).
             urlPattern: ({ url }: { url: URL }) => url.hostname.includes('cloudinary.com'),
-            handler: 'StaleWhileRevalidate',
+            handler: 'CacheFirst',
             options: {
-              cacheName: 'cloudinary-images',
-              expiration: { maxEntries: 200, maxAgeSeconds: 60 * 60 * 24 * 30 },
+              cacheName: 'cloudinary-images-v2',
+              expiration: { maxEntries: 300, maxAgeSeconds: 60 * 60 * 24 * 30 },
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
+          {
+            // External restaurant/stay photo hosts used by some listings.
+            urlPattern: ({ url }: { url: URL }) =>
+              url.hostname.endsWith('googleusercontent.com') ||
+              url.hostname.endsWith('bstatic.com'),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'external-listing-images',
+              expiration: { maxEntries: 120, maxAgeSeconds: 60 * 60 * 24 * 14 },
+              cacheableResponse: { statuses: [0, 200] },
             },
           },
           {
