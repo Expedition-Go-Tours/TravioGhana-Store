@@ -23,6 +23,9 @@ describe('weather helpers', () => {
     expect(weatherTone('cloudy')).toBe('cloud')
     expect(weatherIcon('clear', true)).not.toBe(weatherIcon('clear', false))
     expect(Object.keys(WEATHER_CONDITION_LABELS)).toContain('rain')
+    expect(WEATHER_CONDITION_LABELS.patchy_rain).toBe('Patchy rain nearby')
+    expect(weatherTone('patchy_rain')).toBe('cloud')
+    expect(weatherTone('haze')).toBe('cloud')
   })
 
   it('formats temperatures in Celsius and Fahrenheit', () => {

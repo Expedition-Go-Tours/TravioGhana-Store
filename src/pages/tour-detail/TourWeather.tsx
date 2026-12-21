@@ -77,9 +77,12 @@ export default function TourWeather({ slug }: TourWeatherProps) {
   const condition = current.condition || 'cloudy'
   const tone = weatherTone(condition)
   const conditionClass = String(condition).toLowerCase().replace(/[^a-z0-9_]+/g, '-')
+  // Show the provider's actual condition text when it exists (e.g.
+  // "Patchy rain nearby", "Haze", "Sunny") rather than collapsing every code
+  // into a generic group label; the group still drives the icon and backdrop.
   const conditionLabel = t(
     `tourDetail.weather.condition.${condition}`,
-    WEATHER_CONDITION_LABELS[condition] || current.conditionText || 'Current weather',
+    current.conditionText || WEATHER_CONDITION_LABELS[condition] || 'Current weather',
   )
   const tempC = formatTempC(current.temperatureC)
   const tempF = formatTempF(current.temperatureC)

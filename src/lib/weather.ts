@@ -18,6 +18,8 @@ export const WEATHER_CONDITION_LABELS: Record<string, string> = {
   clear: 'Clear sky',
   partly_cloudy: 'Partly cloudy',
   cloudy: 'Cloudy',
+  haze: 'Haze',
+  patchy_rain: 'Patchy rain nearby',
   fog: 'Fog',
   drizzle: 'Drizzle',
   rain: 'Rain',
@@ -40,6 +42,7 @@ export function weatherIcon(condition: string | null | undefined, isDay = true):
     case 'clear':
       return isDay ? Sun : Moon
     case 'partly_cloudy':
+    case 'patchy_rain':
       return isDay ? CloudSun : CloudMoon
     case 'fog':
       return CloudFog
@@ -75,6 +78,8 @@ export function weatherTone(condition: string | null | undefined): WeatherTone {
     case 'sleet':
       return 'snow'
     case 'cloudy':
+    case 'haze':
+    case 'patchy_rain':
     default:
       return 'cloud'
   }
@@ -110,6 +115,12 @@ export function weatherTip(input: WeatherTipInput): { key: string; defaultValue:
     return {
       key: 'tourDetail.weather.tipRain',
       defaultValue: 'Rain is likely — bring a light rain jacket or umbrella.',
+    }
+  }
+  if (condition === 'patchy_rain') {
+    return {
+      key: 'tourDetail.weather.tipPatchyRain',
+      defaultValue: 'Patchy rain is possible nearby — keep a light rain layer handy.',
     }
   }
   if (uv >= 8) {

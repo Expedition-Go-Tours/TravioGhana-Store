@@ -23,6 +23,8 @@ function weatherKind(condition: string): WeatherKind {
     case 'freezing_rain':
       return 'freezing'
     case 'cloudy':
+    case 'haze':
+    case 'patchy_rain':
       return 'cloudy'
     case 'partly_cloudy':
       return 'partly'
