@@ -4,7 +4,7 @@
    next three photos stacked as equal tiles — the column bases are set inline
    by TourImageGallery.tsx. 4px gaps, 12px outer radius, and the whole box is
    pinned to the booking card's measured height beside it. Below 768px the
-   4:3 swipe carousel replaces the mosaic.
+   horizontal Viator-style shelf replaces the mosaic.
    Every tile is cropped at the CDN to the exact box it renders in
    (`c_fill,g_auto`), so the browser never crops or upscales. */
 
@@ -12,33 +12,35 @@
   position: relative;
 }
 
-/* ---------- Mobile (<768px): page-per-swipe gallery ----------
-   Mirrors the GetYourGuide phone gallery: a nearly square frame, one
-   composition per swipe, the neighbouring page peeking 8px at each edge, a
-   floating white pagination pill, and round back / save / share controls
-   pinned over the top of the frame. Desktop keeps the mosaic below. */
+/* ---------- Mobile (<768px): Viator-style horizontal shelf ----------
+   Full-bleed scroller with 16px content gutters, a 56vw primary photo, a 34vw
+   stacked pair, two more 56vw photos and a final See All tile. Height is set
+   taller than Viator's 56vw frame (64vw) while widths follow their shelf. */
 
 .tour-gallery-mobile {
+  --gallery-mobile-height: 64vw;
+  --gallery-mobile-primary-width: 56vw;
+  --gallery-mobile-stack-width: 34vw;
   position: relative;
-  width: 100%;
-  /* Taller than the slide is wide, matching the reference frame (h/w ≈ 1.06)
-     rather than the old near-square 0.97. */
-  aspect-ratio: 100 / 106;
-  overflow: hidden;
+  width: calc(100% + 32px);
+  margin-inline: -16px;
+  overflow: visible;
   background: #fff;
+}
+
+.tour-gallery-mobile--single .tour-gallery-mobile-scroller {
+  padding-inline: 0;
 }
 
 .tour-gallery-mobile-scroller {
   display: flex;
-  gap: 8px;
-  height: 100%;
-  /* An 8px gutter, not 16: the tiles run wider and the round controls get
-     room to sit inside the photo instead of straddling its edge. */
-  padding-inline: 8px;
+  align-items: stretch;
+  gap: 4px;
+  height: var(--gallery-mobile-height);
+  padding-inline: 16px;
   overflow-x: auto;
   overflow-y: hidden;
-  scroll-snap-type: x mandatory;
-  scroll-padding-inline: 8px;
+  scroll-snap-type: none;
   overscroll-behavior-x: contain;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
@@ -48,78 +50,63 @@
   display: none;
 }
 
-.tour-gallery-page {
-  /* 8px narrower than the content box so the next page still peeks by exactly
-     the gutter width, now that the gutter is 8px. */
-  flex: 0 0 calc(100% - 8px);
-  height: 100%;
-  min-width: 0;
-  scroll-snap-align: start;
-  scroll-snap-stop: always;
-}
-
-/* One-page galleries have no next page to peek: fill the full frame. */
-.tour-gallery-mobile--single .tour-gallery-mobile-scroller {
-  padding-inline: 0;
-  scroll-padding-inline: 0;
-}
-
-.tour-gallery-mobile--single .tour-gallery-page {
-  flex-basis: 100%;
-}
-
-/* Page compositions. Every gap is 8px and every tile is 12px-rounded, so the
-   page reads as one object rather than a set of separate photos. */
-
-.tour-gallery-hero {
-  display: grid;
-  grid-template-rows: 2fr 1fr;
-  gap: 8px;
-  height: 100%;
-}
-
-.tour-gallery-hero-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  min-height: 0;
-}
-
-.tour-gallery-two-up {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  height: 100%;
-}
-
-.tour-gallery-stacked {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  grid-template-rows: 1fr 1fr;
-  gap: 8px;
-  height: 100%;
-}
-
-/* The third photo takes the full-height right column beside the stacked pair. */
-.tour-gallery-stacked > :nth-child(3) {
-  grid-column: 2;
-  grid-row: 1 / span 2;
-}
-
 .tour-gallery-mobile-tile {
   position: relative;
   display: block;
-  width: 100%;
-  height: 100%;
   min-width: 0;
   min-height: 0;
   padding: 0;
   margin: 0;
   border: none;
   overflow: hidden;
-  border-radius: 12px;
   background: #f1f5f9;
   cursor: pointer;
+  flex: 0 0 auto;
+  height: 100%;
+}
+
+.tour-gallery-mobile-primary {
+  width: var(--gallery-mobile-primary-width);
+  flex-basis: var(--gallery-mobile-primary-width);
+  border-radius: 8px 0 0 8px;
+}
+
+.tour-gallery-mobile-primary--solo {
+  width: 100%;
+  flex-basis: 100%;
+  border-radius: 8px;
+}
+
+.tour-gallery-mobile-stack {
+  display: flex;
+  flex: 0 0 var(--gallery-mobile-stack-width);
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  height: 100%;
+}
+
+.tour-gallery-mobile-stack > .tour-gallery-mobile-tile {
+  width: 100%;
+  flex: 1 1 0;
+  height: auto;
+}
+
+.tour-gallery-mobile-stack > .tour-gallery-mobile-tile:first-child {
+  border-radius: 0 8px 0 0;
+}
+
+.tour-gallery-mobile-stack > .tour-gallery-mobile-tile:last-child {
+  border-radius: 0 0 8px 0;
+}
+
+.tour-gallery-mobile-full {
+  width: var(--gallery-mobile-primary-width);
+  flex-basis: var(--gallery-mobile-primary-width);
+}
+
+.tour-gallery-mobile-full--last {
+  border-radius: 0 8px 8px 0;
 }
 
 .tour-gallery-mobile-image {
@@ -129,39 +116,59 @@
   display: block;
 }
 
-/* Floating pagination pill: white at 85%, inactive dots at 30% navy, and the
-   active dot is a wide navy pill. Only width and opacity change, never hue. */
-.tour-gallery-pagination {
-  position: absolute;
-  bottom: 12px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 3;
+/* Final shelf tile: white "View all N images / Open gallery" card. */
+.tour-gallery-mobile-see-all {
   display: flex;
+  flex: 0 0 var(--gallery-mobile-primary-width);
+  flex-direction: column;
   align-items: center;
-  gap: 4px;
-  padding: 6px 12px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.85);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
-}
-
-.tour-gallery-dot {
-  width: 7px;
-  height: 7px;
+  justify-content: center;
+  gap: 10px;
+  width: var(--gallery-mobile-primary-width);
+  height: 100%;
   padding: 0;
   border: none;
-  border-radius: 50%;
-  background: rgba(30, 43, 71, 0.3);
+  background: #fff;
+  color: #333;
   cursor: pointer;
-  transition: width 0.2s ease, background-color 0.2s ease;
+  text-align: center;
 }
 
-.tour-gallery-dot.active {
-  width: 22px;
-  border-radius: 999px;
-  background: #1e2b47;
+.tour-gallery-mobile-see-all svg {
+  display: block;
+  flex-shrink: 0;
+  width: 24px;
+  height: 25px;
+  color: #000;
+}
+
+.tour-gallery-view-all-text {
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.15;
+  color: #333;
+}
+
+.tour-gallery-view-all-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 13px 24px;
+  border: 2px solid var(--primary, #16a34a);
+  border-radius: 8px;
+  background: var(--bv-accent-soft, #ecfdf3);
+  color: var(--primary, #16a34a);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.tour-gallery-mobile-see-all:hover .tour-gallery-view-all-pill {
+  border-color: var(--bv-accent, #16a34a);
+  background: var(--bv-accent, #16a34a);
+  color: #fff;
 }
 
 /* Save + share, top-right, mirroring the back button on the other side.
@@ -207,16 +214,6 @@
 .tour-gallery-round:focus-visible {
   outline: 2px solid #fff;
   outline-offset: 2px;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .tour-gallery-mobile-scroller {
-    scroll-behavior: auto;
-  }
-
-  .tour-gallery-dot {
-    transition: none;
-  }
 }
 
 /* ---------- Desktop / tablet (≥768px): 4-tile mosaic ---------- */
@@ -292,14 +289,16 @@
 
 .tour-gallery-tile:focus-visible,
 .tour-gallery-mobile-tile:focus-visible,
+.tour-gallery-mobile-see-all:focus-visible,
 .tour-gallery-show-all:focus-visible,
-.tour-gallery-dot:focus-visible {
+.tour-gallery-mobile-scroller:focus-visible {
   outline: 2px solid #166534;
   outline-offset: 2px;
 }
 
 .tour-gallery-tile:focus-visible,
-.tour-gallery-mobile-tile:focus-visible {
+.tour-gallery-mobile-tile:focus-visible,
+.tour-gallery-mobile-see-all:focus-visible {
   outline-offset: -2px;
 }
 
@@ -387,37 +386,9 @@
     height: 44px;
   }
 
-  /* The mobile strip previews at most four pages, so the pagination capsule
-     stays narrow. The compact View all pill sits opposite it on the same
-     baseline, matching its height for a balanced bottom row. */
-  .tour-gallery-pagination {
-    bottom: 12px;
-    min-height: 30px;
-    padding: 0 9px;
-    gap: 4px;
-  }
-
+  /* The last shelf tile is the phone's "View all" affordance; the desktop
+     floating pill is hidden below the mosaic breakpoint. */
   .tour-gallery-show-all {
-    bottom: 12px;
-    right: 12px;
-    gap: 4px;
-    min-height: 30px;
-    padding: 5px 9px;
-    border-radius: 999px;
-    font-size: 12px;
-    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.22);
-  }
-
-  .tour-gallery-show-all svg {
-    width: 15px;
-    height: 15px;
-  }
-
-  .tour-gallery-show-all-desktop {
     display: none;
-  }
-
-  .tour-gallery-show-all-mobile {
-    display: inline;
   }
 }
