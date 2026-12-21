@@ -103,7 +103,9 @@ function placeCategoryBadge(category: string | null | undefined): ExploreBadge |
     return { label: 'Scenic', tone: 'scenic', icon: Mountain }
   }
   if (/family|recreation/.test(value)) {
-    return { label: 'Family', tone: 'family', icon: Trees }
+    // Matches PLACE_TAG_BADGES.family so a place with both the category and
+    // the tag shows one Family-friendly pill instead of two near-duplicates.
+    return { label: 'Family-friendly', tone: 'family', icon: Trees }
   }
   if (/beach|coast|water/.test(value)) {
     return { label: 'Beach', tone: 'water', icon: Waves }

@@ -58,6 +58,51 @@ describe('PlaceContinuePlanningCard kind badge', () => {
     expect(bodyBadges).toContain('Nature')
   })
 
+  it('shows recency only in the text column, never as a second pill on the photo', () => {
+    renderCard()
+
+    expect(document.querySelector('.cp-card-media .xp-card__recent')).toBeNull()
+    expect(document.querySelectorAll('.cp-card-media .xp-card__badge')).toHaveLength(1)
+    expect(document.body.textContent).not.toContain('Recently viewed')
+    expect(document.body.textContent).toContain('Viewed just now')
+  })
+
+  it('dedupes Family badges, drops tour-count pills and caps body badges at two', () => {
+    renderCard({
+      name: 'Accra International Airport',
+      slug: 'accra-international-airport',
+      category: 'Family & Recreation',
+      placeKind: 'transport',
+      placeType: 'International airport',
+      listingGroup: 'Transport & Civic Landmarks',
+      primaryCategory: 'Civic, Transport & Infrastructure Landmarks',
+      tags: ['family'],
+      tourCount: 0,
+      avgRating: null,
+      reviewAvgRating: null,
+      tripadvisorRating: null,
+    })
+
+    expect(document.querySelector('.cp-card-media .cp-card__type-badge')?.textContent?.trim())
+      .toBe('Airport')
+    const bodyBadges = Array.from(
+      document.querySelectorAll('.xp-card__badges .xp-card__badge'),
+    ).map((badge) => badge.textContent?.trim())
+    expect(bodyBadges).toEqual(['Family-friendly'])
+    expect(document.querySelector('.xp-card__cta')?.textContent).toContain('View place')
+  })
+
+  it('never repeats the tour count or region inside the badge row', () => {
+    renderCard({ tourCount: 7, region: 'Central' })
+
+    const bodyBadges = Array.from(
+      document.querySelectorAll('.xp-card__badges .xp-card__badge'),
+    ).map((badge) => badge.textContent?.trim())
+    expect(bodyBadges).not.toContain('7 tours')
+    expect(bodyBadges).not.toContain('Central')
+    expect(document.querySelector('.xp-card__cta')?.textContent).toContain('7 tours')
+  })
+
   it('uses the specific classification for non-attractions on the photo', () => {
     renderCard({
       name: 'Accra Mall',

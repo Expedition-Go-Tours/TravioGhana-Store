@@ -107,7 +107,7 @@ describe('derivePlaceBadges', () => {
         category: 'Family & Recreation',
         placeKind: 'shopping',
       }).map((badge) => badge.label),
-    ).toEqual(['Shopping', 'Family', 'Ghana'])
+    ).toEqual(['Shopping', 'Family-friendly', 'Ghana'])
     expect(
       derivePlaceBadges({
         name: 'Accra International Airport',
