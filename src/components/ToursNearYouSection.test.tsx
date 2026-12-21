@@ -6,10 +6,18 @@ import ToursNearYouSection from './ToursNearYouSection'
 const mocks = vi.hoisted(() => ({
   useNearbyPlace: vi.fn(),
   useNearbyTours: vi.fn(),
+  useRecommendedTours: vi.fn(),
+  trackSectionImpression: vi.fn(),
 }))
 
 vi.mock('../hooks/useNearbyPlace', () => ({ useNearbyPlace: mocks.useNearbyPlace }))
-vi.mock('../hooks/useExpeditionTours', () => ({ useNearbyTours: mocks.useNearbyTours }))
+vi.mock('../hooks/useExpeditionTours', () => ({
+  useNearbyTours: mocks.useNearbyTours,
+  useRecommendedTours: mocks.useRecommendedTours,
+}))
+vi.mock('../lib/analytics', () => ({
+  trackSectionImpression: mocks.trackSectionImpression,
+}))
 vi.mock('./TourCardSkeleton', () => ({ default: () => <div data-testid="skeleton" /> }))
 vi.mock('./TourCard', () => ({
   default: ({ title }: { title: string }) => <article>{title}</article>,
@@ -18,6 +26,9 @@ vi.mock('./TourCard', () => ({
 beforeEach(() => {
   mocks.useNearbyPlace.mockReset()
   mocks.useNearbyTours.mockReset()
+  mocks.useRecommendedTours.mockReset()
+  mocks.trackSectionImpression.mockReset()
+  mocks.useRecommendedTours.mockReturnValue({ data: [], isLoading: false })
 })
 
 describe('ToursNearYouSection', () => {
@@ -172,7 +183,43 @@ describe('ToursNearYouSection', () => {
     expect(screen.queryByText('Based on your approximate network location')).toBeNull()
   })
 
-  it('hides itself when there are no nearby tours', () => {
+  it('falls back to a labelled popular rail when the nearby feed is empty', () => {
+    mocks.useNearbyPlace.mockReturnValue({
+      city: 'Accra',
+      nearMe: true,
+      position: { lat: 5.6037, lng: -0.187 },
+      source: 'exact',
+      cityKnown: true,
+      approximateCity: 'Accra',
+    })
+    mocks.useNearbyTours.mockReturnValue({ data: [], isLoading: false, isError: true })
+    mocks.useRecommendedTours.mockReturnValue({
+      data: [{ id: 'r1', title: 'Popular Tour' }],
+      isLoading: false,
+    })
+
+    render(
+      <MemoryRouter>
+        <ToursNearYouSection />
+      </MemoryRouter>,
+    )
+
+    expect(screen.getByRole('heading', { name: 'Popular experiences in Ghana' })).toBeInTheDocument()
+    expect(screen.getByText('Popular Tour')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /View all/i })).toHaveAttribute('href', '/tours')
+    expect(mocks.useRecommendedTours).toHaveBeenCalledWith(12, true)
+    expect(mocks.trackSectionImpression).toHaveBeenCalledWith(
+      'tours_near_you',
+      1,
+      expect.objectContaining({
+        locationSource: 'recommended',
+        fallbackUsed: true,
+        nearbyError: true,
+      }),
+    )
+  })
+
+  it('hides itself when neither nearby nor fallback has tours', () => {
     mocks.useNearbyPlace.mockReturnValue({
       city: 'Accra',
       nearMe: true,
@@ -182,6 +229,7 @@ describe('ToursNearYouSection', () => {
       approximateCity: 'Accra',
     })
     mocks.useNearbyTours.mockReturnValue({ data: [], isLoading: false })
+    mocks.useRecommendedTours.mockReturnValue({ data: [], isLoading: false })
 
     const { container } = render(
       <MemoryRouter>

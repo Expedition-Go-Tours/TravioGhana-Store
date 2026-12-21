@@ -4,7 +4,8 @@ import SectionHeading from './SectionHeading'
 import TourCard from './TourCard'
 import TourCardSkeleton from './TourCardSkeleton'
 import { useNearbyPlace, type NearbyPlaceState } from '../hooks/useNearbyPlace'
-import { useNearbyTours } from '../hooks/useExpeditionTours'
+import { useNearbyTours, useRecommendedTours } from '../hooks/useExpeditionTours'
+import { trackSectionImpression } from '../lib/analytics'
 import './ToursNearYouSection.css'
 
 const CARD_WIDTH = 295
@@ -44,12 +45,17 @@ export default function ToursNearYouSection() {
   const [canScrollRight, setCanScrollRight] = useState(true)
   const near = useNearbyPlace()
   const hasCoordinateSource = near.source === 'exact' || near.source === 'approximate'
-  const { data: tours, isLoading } = useNearbyTours({
+  const { data: tours, isLoading, isError } = useNearbyTours({
     lat: hasCoordinateSource ? near.position.lat : null,
     lng: hasCoordinateSource ? near.position.lng : null,
     exact: near.source === 'exact',
     city: near.city,
   })
+  const nearbyReady = !isLoading && !tours?.length
+  const { data: fallbackTours, isLoading: fallbackLoading } = useRecommendedTours(12, nearbyReady)
+  const displayTours = tours?.length ? tours : (fallbackTours ?? [])
+  const usingFallbackRail = nearbyReady && (fallbackTours?.length ?? 0) > 0
+  const showSkeleton = (isLoading && !tours) || (nearbyReady && fallbackLoading && !fallbackTours)
 
   const updateArrows = useCallback(() => {
     const el = scrollRef.current
@@ -80,10 +86,20 @@ export default function ToursNearYouSection() {
     return () => el.removeEventListener('scroll', onScroll)
   }, [updateArrows])
 
-  if (!tours?.length && !isLoading) return null
+  useEffect(() => {
+    if (showSkeleton || displayTours.length === 0) return
+    trackSectionImpression('tours_near_you', displayTours.length, {
+      locationSource: usingFallbackRail ? 'recommended' : near.source,
+      fallbackUsed: usingFallbackRail,
+      nearbyError: Boolean(isError),
+      cityKnown: near.cityKnown,
+    })
+  }, [showSkeleton, displayTours.length, usingFallbackRail, near.source, near.cityKnown, isError])
 
-  const nearestDistance = tours?.[0]?.distanceKm ?? null
-  const beyondNearRadius = nearestDistance != null && nearestDistance > NEAR_RADIUS_KM
+  if (!displayTours.length && !showSkeleton) return null
+
+  const nearestDistance = displayTours[0]?.distanceKm ?? null
+  const beyondNearRadius = !usingFallbackRail && nearestDistance != null && nearestDistance > NEAR_RADIUS_KM
   // An approximate GeoIP fix can carry coordinates without a city name (or a
   // city outside the canonical list). Only claim a named city when we actually
   // resolved one; otherwise say "you" rather than falling back to Accra.
@@ -91,18 +107,21 @@ export default function ToursNearYouSection() {
   const locationLabel = hasNamedLocation ? near.city : 'you'
   // A usable position (exact or approximate) keeps the standard "Near You"
   // heading without adding a city name or approximate-location caption. Only
-  // the unknown-location Accra fallback gets a location-explicit heading.
-  const heading = near.source === 'fallback'
-    ? t('sections.popularToursInCity', {
-        defaultValue: 'Popular experiences in {{city}}',
-        city: near.city,
-      })
-    : beyondNearRadius
-      ? t('sections.toursClosestTo', {
-          defaultValue: 'Closest experiences to {{city}}',
-          city: locationLabel,
+  // the unknown-location Accra fallback gets a location-explicit heading, and
+  // an empty nearby feed degrades to a clearly labelled popular rail.
+  const heading = usingFallbackRail
+    ? t('sections.popularToursInGhana', { defaultValue: 'Popular experiences in Ghana' })
+    : near.source === 'fallback'
+      ? t('sections.popularToursInCity', {
+          defaultValue: 'Popular experiences in {{city}}',
+          city: near.city,
         })
-      : t('sections.toursNearYou', { defaultValue: 'Experiences Near You' })
+      : beyondNearRadius
+        ? t('sections.toursClosestTo', {
+            defaultValue: 'Closest experiences to {{city}}',
+            city: locationLabel,
+          })
+        : t('sections.toursNearYou', { defaultValue: 'Experiences Near You' })
 
   return (
     <section className="toursnear-section">
@@ -110,7 +129,7 @@ export default function ToursNearYouSection() {
         <div className="toursnear-viewport">
           <SectionHeading
             title={heading}
-            viewAllLink={nearbyToursViewAllHref(near)}
+            viewAllLink={usingFallbackRail ? '/tours' : nearbyToursViewAllHref(near)}
             onScrollLeft={() => scroll('left')}
             onScrollRight={() => scroll('right')}
             disableLeft={!canScrollLeft}
@@ -118,13 +137,13 @@ export default function ToursNearYouSection() {
           />
           <div className="toursnear-clip">
             <div className="toursnear-carousel" ref={scrollRef}>
-              {isLoading && !tours
+              {showSkeleton
                 ? Array.from({ length: 6 }).map((_, index) => (
                     <div key={`skeleton-${index}`} className="toursnear-card-wrap">
                       <TourCardSkeleton />
                     </div>
                   ))
-                : tours?.map((tour) => (
+                : displayTours.map((tour) => (
                     <div key={tour.id} className="toursnear-card-wrap">
                       <TourCard {...tour} imageClean hideFeatures />
                     </div>
