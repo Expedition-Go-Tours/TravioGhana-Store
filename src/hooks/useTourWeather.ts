@@ -61,9 +61,12 @@ export function useTourWeather(slug?: string | null) {
   return useQuery({
     queryKey: ['weather', 'tour', slug],
     enabled: !!slug,
-    staleTime: 10 * 60_000,
+    staleTime: 5 * 60_000,
+    refetchInterval: 10 * 60_000,
+    refetchIntervalInBackground: false,
+    refetchOnWindowFocus: true,
+    refetchOnReconnect: true,
     retry: 1,
-    refetchOnWindowFocus: false,
     queryFn: async () => {
       const res = await fetchWithAuth(`/tours/${encodeURIComponent(slug!)}/weather`)
       if (!res.ok) throw new Error(`Weather request failed (${res.status})`)

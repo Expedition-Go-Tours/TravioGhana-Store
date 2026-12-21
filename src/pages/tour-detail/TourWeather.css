@@ -7,37 +7,43 @@
 .tour-weather {
   --tour-weather-height: 98px;
   --tour-weather-bg:
-    radial-gradient(120% 150% at 84% 4%, rgba(255, 232, 174, 0.26) 0%, rgba(255, 232, 174, 0) 46%),
-    linear-gradient(155deg, #3a96ee 0%, #1e70cf 46%, #0f4a94 100%);
+    radial-gradient(120% 150% at 84% 4%, rgba(255, 232, 174, 0.16) 0%, rgba(255, 232, 174, 0) 46%),
+    linear-gradient(155deg, #1c6cb8 0%, #15558f 48%, #0c3a6f 100%);
+  position: relative;
   min-width: 0;
   width: 100%;
   max-width: 100%;
   color: #fff;
   font-family: 'DM Sans', sans-serif;
+  box-sizing: border-box;
+}
+
+.tour-weather--open {
+  z-index: 80;
 }
 
 .tour-weather--sun {
   --tour-weather-bg:
-    radial-gradient(125% 150% at 84% 2%, rgba(255, 229, 158, 0.30) 0%, rgba(255, 229, 158, 0) 46%),
-    linear-gradient(155deg, #3596f0 0%, #1c70d1 46%, #0e478f 100%);
+    radial-gradient(125% 150% at 84% 2%, rgba(255, 229, 158, 0.18) 0%, rgba(255, 229, 158, 0) 46%),
+    linear-gradient(155deg, #1a66b0 0%, #124f8c 48%, #0a3262 100%);
 }
 
 .tour-weather--haze {
   --tour-weather-bg:
-    radial-gradient(125% 150% at 84% 4%, rgba(255, 208, 138, 0.40) 0%, rgba(255, 208, 138, 0) 46%),
-    linear-gradient(155deg, #b47e4f 0%, #8a5b43 50%, #52362f 100%);
+    radial-gradient(125% 150% at 84% 4%, rgba(255, 208, 138, 0.24) 0%, rgba(255, 208, 138, 0) 46%),
+    linear-gradient(155deg, #7d5235 0%, #5f3d2c 52%, #33211d 100%);
 }
 
 .tour-weather--cloud {
   --tour-weather-bg:
-    radial-gradient(120% 150% at 82% 0%, rgba(226, 238, 250, 0.20) 0%, rgba(226, 238, 250, 0) 48%),
-    linear-gradient(155deg, #8299af 0%, #526b83 52%, #2f4459 100%);
+    radial-gradient(120% 150% at 82% 0%, rgba(226, 238, 250, 0.14) 0%, rgba(226, 238, 250, 0) 48%),
+    linear-gradient(155deg, #4d657c 0%, #354b61 52%, #223447 100%);
 }
 
 .tour-weather--rain {
   --tour-weather-bg:
-    radial-gradient(120% 150% at 80% 0%, rgba(190, 220, 248, 0.16) 0%, rgba(190, 220, 248, 0) 48%),
-    linear-gradient(155deg, #4c7497 0%, #2c5478 50%, #14324e 100%);
+    radial-gradient(120% 150% at 80% 0%, rgba(190, 220, 248, 0.12) 0%, rgba(190, 220, 248, 0) 48%),
+    linear-gradient(155deg, #385d7f 0%, #264662 52%, #122c42 100%);
 }
 
 .tour-weather--storm {
@@ -48,29 +54,29 @@
 
 .tour-weather--snow {
   --tour-weather-bg:
-    radial-gradient(120% 150% at 80% 0%, rgba(235, 246, 255, 0.22) 0%, rgba(235, 246, 255, 0) 48%),
-    linear-gradient(155deg, #8ba6be 0%, #5e7c96 52%, #3c566d 100%);
+    radial-gradient(120% 150% at 80% 0%, rgba(235, 246, 255, 0.16) 0%, rgba(235, 246, 255, 0) 48%),
+    linear-gradient(155deg, #58758f 0%, #415b73 52%, #2d4457 100%);
 }
 
 /* Night-time variants: same semantics, moonlit palette. */
 .tour-weather--sun.tour-weather--night {
   --tour-weather-bg:
-    radial-gradient(120% 150% at 84% 2%, rgba(166, 196, 255, 0.24) 0%, rgba(166, 196, 255, 0) 46%),
+    radial-gradient(120% 150% at 84% 2%, rgba(166, 196, 255, 0.2) 0%, rgba(166, 196, 255, 0) 46%),
     linear-gradient(155deg, #253b6d 0%, #13244a 52%, #071129 100%);
 }
 
 .tour-weather--haze.tour-weather--night {
   --tour-weather-bg:
-    radial-gradient(120% 150% at 84% 4%, rgba(255, 196, 128, 0.22) 0%, rgba(255, 196, 128, 0) 46%),
-    linear-gradient(155deg, #6d5347 0%, #473633 52%, #241c20 100%);
+    radial-gradient(120% 150% at 84% 4%, rgba(255, 196, 128, 0.16) 0%, rgba(255, 196, 128, 0) 46%),
+    linear-gradient(155deg, #5b4339 0%, #3a2b27 52%, #1e1718 100%);
 }
 
 .tour-weather--cloud.tour-weather--night {
-  --tour-weather-bg: linear-gradient(155deg, #43546a 0%, #283648 52%, #141e2d 100%);
+  --tour-weather-bg: linear-gradient(155deg, #3a4a5e 0%, #243244 52%, #121c29 100%);
 }
 
 .tour-weather--rain.tour-weather--night {
-  --tour-weather-bg: linear-gradient(155deg, #344f6c 0%, #1d344d 52%, #0c1c2f 100%);
+  --tour-weather-bg: linear-gradient(155deg, #2c4660 0%, #183047 52%, #0b1b2c 100%);
 }
 
 .tour-weather--storm.tour-weather--night {
@@ -78,7 +84,11 @@
 }
 
 .tour-weather--snow.tour-weather--night {
-  --tour-weather-bg: linear-gradient(155deg, #748fa8 0%, #4a6883 52%, #2b4359 100%);
+  --tour-weather-bg: linear-gradient(155deg, #4d6981 0%, #344d63 52%, #213548 100%);
+}
+
+.tour-weather--cond-fog {
+  --tour-weather-bg: linear-gradient(150deg, #4f6074 0%, #3a4a5c 55%, #2a3746 100%);
 }
 
 /* ── Widget card ─────────────────────────────────────────────────────── */
@@ -90,11 +100,12 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  box-sizing: border-box;
   width: 100%;
   height: var(--tour-weather-height);
   min-height: var(--tour-weather-height);
   padding: 12px 16px;
-  border: 1px solid rgba(255, 255, 255, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.2);
   border-radius: 20px;
   background: var(--tour-weather-bg);
   color: #fff;
@@ -102,14 +113,19 @@
   text-align: left;
   cursor: pointer;
   overflow: hidden;
-  box-shadow: 0 12px 26px -18px rgba(15, 23, 42, 0.55), 0 2px 6px rgba(15, 23, 42, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  box-shadow:
+    0 12px 26px -18px rgba(15, 23, 42, 0.55),
+    0 2px 6px rgba(15, 23, 42, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16);
   transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease;
 }
 
 .tour-weather__widget:hover {
   filter: brightness(1.04);
   transform: translateY(-1px);
-  box-shadow: 0 16px 30px -18px rgba(15, 23, 42, 0.6), 0 2px 6px rgba(15, 23, 42, 0.14);
+  box-shadow:
+    0 16px 30px -18px rgba(15, 23, 42, 0.6),
+    0 2px 6px rgba(15, 23, 42, 0.14);
 }
 
 .tour-weather__widget:active {
@@ -163,11 +179,11 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
   letter-spacing: 0.01em;
-  color: rgba(255, 255, 255, 0.94);
-  text-shadow: 0 1px 2px rgba(6, 18, 32, 0.28);
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(6, 18, 32, 0.38);
 }
 
 .tour-weather__widget-place svg {
@@ -177,17 +193,14 @@
 .tour-weather__widget-forecast {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
+  gap: 2px;
   flex: 0 0 auto;
-  padding: 3px 8px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.14);
-  font-size: 10.5px;
+  font-size: 11.5px;
   font-weight: 700;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.01em;
   line-height: 1;
-  color: rgba(255, 255, 255, 0.94);
-  text-shadow: 0 1px 1px rgba(6, 18, 32, 0.18);
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(6, 18, 32, 0.38);
 }
 
 .tour-weather__chevron {
@@ -217,7 +230,7 @@
   line-height: 1;
   letter-spacing: -0.045em;
   color: #fff;
-  text-shadow: 0 2px 5px rgba(6, 18, 32, 0.22);
+  text-shadow: 0 2px 5px rgba(6, 18, 32, 0.3);
 }
 
 .tour-weather__widget-unit {
@@ -226,7 +239,7 @@
   font-weight: 700;
   line-height: 1;
   letter-spacing: -0.01em;
-  color: rgba(255, 255, 255, 0.88);
+  color: rgba(255, 255, 255, 0.94);
 }
 
 .tour-weather__widget-condition {
@@ -234,10 +247,10 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 600;
-  color: rgba(255, 255, 255, 0.94);
-  text-shadow: 0 1px 2px rgba(6, 18, 32, 0.28);
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(6, 18, 32, 0.38);
 }
 
 .tour-weather__widget-aside {
@@ -256,22 +269,22 @@
   align-items: center;
   justify-content: center;
   color: #fff;
-  filter: drop-shadow(0 3px 9px rgba(8, 20, 38, 0.32));
+  filter: drop-shadow(0 3px 9px rgba(8, 20, 38, 0.36));
 }
 
 .tour-weather--sun .tour-weather__widget-icon {
   color: #fff6cf;
-  filter: drop-shadow(0 0 10px rgba(255, 225, 150, 0.45)) drop-shadow(0 3px 8px rgba(8, 20, 38, 0.28));
+  filter: drop-shadow(0 0 10px rgba(255, 225, 150, 0.4)) drop-shadow(0 3px 8px rgba(8, 20, 38, 0.32));
 }
 
 .tour-weather--sun.tour-weather--night .tour-weather__widget-icon {
   color: #e8f0ff;
-  filter: drop-shadow(0 0 10px rgba(180, 205, 255, 0.38)) drop-shadow(0 3px 8px rgba(4, 10, 24, 0.32));
+  filter: drop-shadow(0 0 10px rgba(180, 205, 255, 0.36)) drop-shadow(0 3px 8px rgba(4, 10, 24, 0.36));
 }
 
 .tour-weather--haze .tour-weather__widget-icon {
   color: #ffedcf;
-  filter: drop-shadow(0 3px 9px rgba(46, 24, 10, 0.32));
+  filter: drop-shadow(0 3px 9px rgba(46, 24, 10, 0.36));
 }
 
 .tour-weather--rain .tour-weather__widget-icon,
@@ -296,20 +309,20 @@
   gap: 5px;
   font-size: 12px;
   font-weight: 600;
-  color: rgba(255, 255, 255, 0.95);
+  color: #fff;
   white-space: nowrap;
-  text-shadow: 0 1px 2px rgba(6, 18, 32, 0.28);
+  text-shadow: 0 1px 2px rgba(6, 18, 32, 0.38);
 }
 
 .tour-weather__widget-hl {
-  font-size: 10px;
+  font-size: 10.5px;
   font-weight: 700;
   letter-spacing: 0.03em;
-  color: rgba(255, 255, 255, 0.68);
+  color: rgba(255, 255, 255, 0.86);
 }
 
 .tour-weather__widget-sep {
-  color: rgba(255, 255, 255, 0.5);
+  color: rgba(255, 255, 255, 0.68);
   font-size: 11px;
 }
 
@@ -317,32 +330,43 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 2px 6px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.16);
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
   line-height: 1;
-  color: rgba(240, 249, 255, 0.98);
+  color: #e4f3ff;
   white-space: nowrap;
+  text-shadow: 0 1px 2px rgba(6, 18, 32, 0.32);
 }
 
-/* ── Expanded forecast panel ─────────────────────────────────────────── */
+/* ── Expanded forecast: desktop popover, mobile bottom sheet ─────────── */
+
+.tour-weather__scrim {
+  display: none;
+}
 
 .tour-weather__panel {
+  position: relative;
+  z-index: 60;
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 14px;
   min-width: 0;
   max-width: 100%;
-  margin-top: 12px;
+  margin-top: 10px;
+  overflow: hidden;
   padding: 18px;
-  border: 1px solid rgba(255, 255, 255, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.22);
   border-radius: 20px;
   background: var(--tour-weather-bg);
   color: #fff;
-  box-shadow: 0 12px 26px -18px rgba(15, 23, 42, 0.55), 0 2px 6px rgba(15, 23, 42, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.16);
-  animation: tour-weather-panel-in 0.18s ease-out;
+  box-shadow:
+    0 24px 48px -20px rgba(6, 18, 32, 0.55),
+    0 4px 12px rgba(6, 18, 32, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.35) transparent;
+  animation: tour-weather-panel-in 0.2s ease-out;
 }
 
 @keyframes tour-weather-panel-in {
@@ -356,40 +380,122 @@
   }
 }
 
+.tour-weather__panel::-webkit-scrollbar {
+  display: none;
+}
+
+.tour-weather__handle {
+  display: none;
+}
+
 .tour-weather__panel-head {
   display: flex;
-  align-items: baseline;
+  align-items: flex-start;
   justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 4px 12px;
-  padding: 0 2px;
+  gap: 12px;
+  min-width: 0;
+}
+
+.tour-weather__panel-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
 }
 
 .tour-weather__panel-title {
-  font-size: 15.5px;
+  font-size: 16px;
   font-weight: 700;
+  line-height: 1.25;
   letter-spacing: -0.01em;
   color: #fff;
-  text-shadow: 0 1px 2px rgba(6, 18, 32, 0.28);
+  text-shadow: 0 1px 2px rgba(6, 18, 32, 0.38);
 }
 
 .tour-weather__updated {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 500;
-  color: rgba(255, 255, 255, 0.78);
-  text-shadow: 0 1px 2px rgba(6, 18, 32, 0.28);
+  color: rgba(255, 255, 255, 0.86);
+  text-shadow: 0 1px 2px rgba(6, 18, 32, 0.32);
+}
+
+.tour-weather__panel-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+
+.tour-weather__unit-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 999px;
+  background: rgba(4, 14, 28, 0.28);
+}
+
+.tour-weather__unit-btn {
+  min-width: 38px;
+  height: 30px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.84);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.tour-weather__unit-btn:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.tour-weather__unit-btn--active,
+.tour-weather__unit-btn--active:hover {
+  background: #fff;
+  color: #0b2a4a;
+}
+
+.tour-weather__unit-btn:focus-visible,
+.tour-weather__close:focus-visible,
+.tour-weather__hour:focus-visible,
+.tour-weather__day:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+.tour-weather__close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(4, 14, 28, 0.26);
+  color: #fff;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.tour-weather__close:hover {
+  background: rgba(4, 14, 28, 0.42);
 }
 
 .tour-weather__now {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 12px 14px;
+  gap: 10px 12px;
   min-width: 0;
-  padding: 14px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 16px;
-  background: rgba(255, 255, 255, 0.12);
 }
 
 .tour-weather__now-icon {
@@ -397,10 +503,10 @@
   align-items: center;
   justify-content: center;
   flex: 0 0 auto;
-  width: 54px;
-  height: 54px;
+  width: 48px;
+  height: 48px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.18);
+  background: rgba(4, 14, 28, 0.24);
   color: #fff;
 }
 
@@ -408,34 +514,33 @@
   display: flex;
   align-items: baseline;
   gap: 6px;
+  flex: 0 0 auto;
 }
 
-.tour-weather__temp-c {
+.tour-weather__temp-main {
   font-size: 38px;
   font-weight: 700;
   line-height: 1;
-  letter-spacing: -0.035em;
+  letter-spacing: -0.04em;
   color: #fff;
-}
-
-.tour-weather__temp-f {
-  font-size: 14px;
-  font-weight: 600;
-  color: rgba(255, 255, 255, 0.76);
+  text-shadow: 0 2px 5px rgba(6, 18, 32, 0.28);
 }
 
 .tour-weather__now-meta {
   display: flex;
   flex-direction: column;
+  align-items: flex-end;
   gap: 3px;
+  margin-left: auto;
   min-width: 0;
+  text-align: right;
   font-size: 12.5px;
   line-height: 1.35;
-  color: rgba(255, 255, 255, 0.82);
+  color: rgba(255, 255, 255, 0.9);
 }
 
 .tour-weather__now-meta strong {
-  font-size: 14.5px;
+  font-size: 14px;
   font-weight: 700;
   color: #fff;
 }
@@ -443,7 +548,10 @@
 .tour-weather__stats {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 14px;
+  background: rgba(4, 14, 28, 0.2);
+  overflow: hidden;
 }
 
 .tour-weather__stat {
@@ -452,15 +560,21 @@
   gap: 7px;
   min-width: 0;
   padding: 10px 12px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.13);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
   font-size: 12.5px;
   font-weight: 600;
   color: #fff;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.tour-weather__stat:nth-child(odd) {
+  border-right: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.tour-weather__stat:nth-last-child(-n + 2) {
+  border-bottom: 0;
 }
 
 .tour-weather__stat svg {
@@ -471,28 +585,28 @@
 .tour-weather__section {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
   min-width: 0;
 }
 
 .tour-weather__section-title {
   margin: 0;
-  padding: 0 2px;
-  font-size: 10.5px;
+  font-size: 11.5px;
   font-weight: 700;
-  letter-spacing: 0.085em;
+  letter-spacing: 0.07em;
   text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.68);
+  color: rgba(255, 255, 255, 0.86);
 }
 
 .tour-weather__hours {
   display: flex;
-  gap: 8px;
+  gap: 4px;
   width: 100%;
   min-width: 0;
   max-width: 100%;
   overflow-x: auto;
-  padding-bottom: 4px;
+  padding-bottom: 2px;
+  scroll-snap-type: x proximity;
   scrollbar-width: none;
 }
 
@@ -504,21 +618,34 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 5px;
-  flex: 0 0 auto;
-  min-width: 62px;
-  padding: 10px 6px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.11);
+  gap: 4px;
+  flex: 1 0 44px;
+  min-width: 44px;
+  padding: 9px 3px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: transparent;
+  font: inherit;
   font-size: 12px;
   color: #fff;
+  cursor: pointer;
+  scroll-snap-align: start;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.tour-weather__hour:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.tour-weather__hour--selected {
+  border-color: rgba(255, 255, 255, 0.34);
+  background: rgba(255, 255, 255, 0.2);
 }
 
 .tour-weather__hour-time {
-  font-size: 10.5px;
+  font-size: 11.5px;
   font-weight: 600;
-  color: rgba(255, 255, 255, 0.78);
+  color: rgba(255, 255, 255, 0.9);
   white-space: nowrap;
 }
 
@@ -527,20 +654,43 @@
 }
 
 .tour-weather__hour-temp {
+  font-size: 13.5px;
   font-weight: 700;
   color: #fff;
 }
 
 .tour-weather__hour-rain {
-  font-size: 10px;
+  font-size: 10.5px;
   font-weight: 700;
-  color: #bae6fd;
+  color: #d8f0ff;
+}
+
+.tour-weather__detail {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 9px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  background: rgba(4, 14, 28, 0.22);
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: #fff;
+}
+
+.tour-weather__detail-primary strong {
+  font-weight: 700;
+}
+
+.tour-weather__detail-meta {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.9);
 }
 
 .tour-weather__days {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 2px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -548,16 +698,30 @@
 
 .tour-weather__day {
   display: grid;
-  grid-template-columns: minmax(56px, 1fr) 18px auto minmax(48px, auto);
+  grid-template-columns: minmax(70px, 1fr) 20px auto minmax(44px, auto);
   align-items: center;
-  gap: 10px;
+  gap: 8px;
+  width: 100%;
   min-width: 0;
-  padding: 9px 12px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.11);
-  font-size: 12.5px;
+  padding: 10px;
+  border: 1px solid transparent;
+  border-radius: 11px;
+  background: transparent;
+  font: inherit;
+  font-size: 13px;
   color: #fff;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.tour-weather__day:hover {
+  background: rgba(255, 255, 255, 0.09);
+}
+
+.tour-weather__day--selected {
+  border-color: rgba(255, 255, 255, 0.3);
+  background: rgba(255, 255, 255, 0.17);
 }
 
 .tour-weather__day svg {
@@ -584,7 +748,7 @@
 
 .tour-weather__day-temp span {
   font-weight: 500;
-  color: rgba(255, 255, 255, 0.72);
+  color: rgba(255, 255, 255, 0.86);
 }
 
 .tour-weather__day-rain {
@@ -594,31 +758,28 @@
   justify-content: flex-end;
   font-size: 11.5px;
   font-weight: 600;
-  color: #bae6fd;
+  color: #d8f0ff;
   white-space: nowrap;
 }
 
 .tour-weather__day-rain svg {
-  color: #bae6fd;
+  color: #d8f0ff;
 }
 
 .tour-weather__tip {
   margin: 0;
-  padding: 12px 14px;
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.15);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  font-size: 12.5px;
+  padding: 2px 0 2px 12px;
+  border-left: 3px solid rgba(255, 255, 255, 0.5);
+  font-size: 13px;
   font-weight: 500;
-  line-height: 1.5;
-  color: #fff;
+  line-height: 1.55;
+  color: rgba(255, 255, 255, 0.96);
 }
 
 .tour-weather__attribution {
-  margin: -2px 0 0;
-  padding: 0 2px;
-  font-size: 10.5px;
-  color: rgba(255, 255, 255, 0.68);
+  margin: 0;
+  font-size: 11.5px;
+  color: rgba(255, 255, 255, 0.84);
 }
 
 .tour-weather__attribution a {
@@ -631,31 +792,7 @@
   color: #fff;
 }
 
-/* Loading skeleton reserves the widget's exact size so nothing jumps. */
-.tour-weather--loading {
-  min-height: var(--tour-weather-height);
-}
-
-.tour-weather__skeleton {
-  display: block;
-  width: 100%;
-  height: var(--tour-weather-height);
-  border-radius: 20px;
-  background: linear-gradient(90deg, #e8eef5 25%, #f5f8fb 37%, #e8eef5 63%);
-  background-size: 400% 100%;
-  animation: tour-weather-shimmer 1.5s ease infinite;
-}
-
-@keyframes tour-weather-shimmer {
-  0% {
-    background-position: 100% 0;
-  }
-  100% {
-    background-position: 0 0;
-  }
-}
-
-@media (max-width: 640px) {
+@media (max-width: 767px) {
   .tour-weather {
     --tour-weather-height: 88px;
   }
@@ -675,12 +812,11 @@
   }
 
   .tour-weather__widget-condition {
-    font-size: 12px;
+    font-size: 12.5px;
   }
 
   .tour-weather__widget-forecast {
-    padding: 2px 6px;
-    font-size: 10px;
+    font-size: 11.5px;
   }
 
   .tour-weather__widget-icon svg {
@@ -688,70 +824,136 @@
     height: 32px;
   }
 
+  .tour-weather__scrim {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    background: rgba(6, 14, 26, 0.52);
+    backdrop-filter: blur(2px);
+    animation: tour-weather-scrim-in 0.2s ease-out;
+  }
+
+  @keyframes tour-weather-scrim-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
   .tour-weather__panel {
-    padding: 14px;
-    gap: 14px;
-    border-radius: 18px;
+    position: fixed;
+    inset: auto 0 0 0;
+    z-index: 1001;
+    width: auto;
+    max-height: min(88dvh, 760px);
+    margin: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    padding: 8px 16px max(18px, env(safe-area-inset-bottom));
+    border-left: 0;
+    border-right: 0;
+    border-bottom: 0;
+    border-radius: 24px 24px 0 0;
+    transform: translateY(var(--tour-weather-drag, 0px));
+    animation: tour-weather-sheet-in 0.26s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  @keyframes tour-weather-sheet-in {
+    from {
+      opacity: 0.7;
+      transform: translateY(100%);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .tour-weather__handle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2px 0 4px;
+    flex: 0 0 auto;
+  }
+
+  .tour-weather__handle span {
+    display: block;
+    width: 38px;
+    height: 4px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.5);
+  }
+
+  .tour-weather__close {
+    width: 44px;
+    height: 44px;
+  }
+
+  .tour-weather__unit-btn {
+    min-width: 40px;
+    height: 32px;
   }
 
   .tour-weather__now {
-    padding: 12px;
-    gap: 10px 12px;
+    gap: 8px 10px;
   }
 
   .tour-weather__now-icon {
-    width: 48px;
-    height: 48px;
+    width: 44px;
+    height: 44px;
+  }
+
+  .tour-weather__temp-main {
+    font-size: 34px;
   }
 
   .tour-weather__stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
   }
 
   .tour-weather__stat {
     padding: 9px 10px;
-  }
-
-  .tour-weather__temp-c {
-    font-size: 32px;
+    font-size: 12px;
   }
 
   .tour-weather__day {
-    padding: 8px 10px;
-    gap: 8px;
+    padding: 10px 8px;
+    gap: 7px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tour-weather__panel {
+  .tour-weather__panel,
+  .tour-weather__scrim {
     animation: none;
   }
 
   .tour-weather__chevron,
-  .tour-weather__widget {
+  .tour-weather__widget,
+  .tour-weather__unit-btn,
+  .tour-weather__close,
+  .tour-weather__hour,
+  .tour-weather__day {
     transition: none;
   }
 
   .tour-weather__widget {
     animation: none;
   }
-
-  .tour-weather__skeleton {
-    animation: none;
-  }
 }
 
 /* Live-weather canvas backdrop (rain, snow, clouds, sun, lightning). */
-.tour-weather--cond-fog {
-  --tour-weather-bg: linear-gradient(150deg, #8796a8 0%, #57687b 55%, #3a495b 100%);
-}
-
-.tour-weather__widget,
-.tour-weather__panel {
+.tour-weather__widget {
   position: relative;
   isolation: isolate;
   overflow: hidden;
+}
+
+.tour-weather__panel {
+  isolation: isolate;
 }
 
 .tour-weather__widget > .tour-weather__canvas,
@@ -771,4 +973,9 @@
 .tour-weather__panel > *:not(.tour-weather__canvas) {
   position: relative;
   z-index: 1;
+}
+
+/* Let the panel scroll instead of flex-shrinking compact rows like stats. */
+.tour-weather__panel > *:not(.tour-weather__canvas) {
+  flex: 0 0 auto;
 }
