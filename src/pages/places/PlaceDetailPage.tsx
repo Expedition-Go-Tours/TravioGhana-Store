@@ -22,10 +22,8 @@ import TourCard from '../../components/TourCard'
 import NotFoundPage from '../NotFoundPage'
 import { usePlaceDetail, usePlacesDirectory, type PlaceDetail, type PlaceSummary } from '../../hooks/usePlaces'
 import { evaluatePlaceSeo } from '../../lib/seoQualityGate'
-import { buildPlaceFaqs } from '../../lib/entityContent'
-import { buildFaqSchema, buildPlaceSchema } from '../../lib/entitySchema'
+import { buildPlaceSchema } from '../../lib/entitySchema'
 import { cityHubPath, slugifyCity } from '../../lib/cityHubs'
-import EntityFaqSection from '../../components/EntityFaqSection'
 import { usePlaceTours, mapToTourCard } from '../../hooks/useHomepageSections'
 import { useRestaurantVenues } from '../../hooks/useRestaurantVenues'
 import { useAllExpeditionTours, useNearbyTours } from '../../hooks/useExpeditionTours'
@@ -558,12 +556,7 @@ export default function PlaceDetailPage() {
 
   const nearbyList = (data?.nearby ?? []).filter((item) => item.slug)
 
-  const faqs = buildPlaceFaqs(
-    { ...place, visit: place.visit },
-    { toursCount: Number(place.tourCount) || includingTours.length },
-  )
   const cityHubSlug = slugifyCity(place.town || '')
-  const faqSchema = buildFaqSchema(faqs)
   const entityLd = buildPlaceSchema({
     siteUrl: SITE_URL,
     place: { ...place, about: place.about || fallbackAbout(place) },
@@ -602,7 +595,6 @@ export default function PlaceDetailPage() {
         url={canonical}
         jsonLd={[
           entityLd,
-          ...(faqSchema ? [faqSchema] : []),
           buildBreadcrumbSchema(breadcrumb),
           // Structured data for the cross-vertical modules: the same items
           // the visitor can click, mirrored as ItemLists (SEO.tsx contract).
@@ -1011,7 +1003,6 @@ export default function PlaceDetailPage() {
             </aside>
           </div>
         </div>
-        <EntityFaqSection faqs={faqs} className="place-detail__section place-detail__faq" />
         {cityHubSlug && (
           <p className="place-detail__hub-link">
             <Link to={cityHubPath(cityHubSlug)}>Explore {place.town}: restaurants, places and tours</Link>

@@ -163,8 +163,7 @@ describe('PlaceDetailPage', () => {
     expect(screen.getByRole('heading', { name: 'Tours & experiences' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'See options' })).toHaveAttribute('href', '#place-tours')
     expect(screen.getByRole('heading', { name: 'Good to know' })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Frequently asked questions' })).toBeInTheDocument()
-    expect(screen.getByText('Where is Kakum National Park located?')).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Frequently asked questions' })).toBeNull()
   })
 
   it('uses the same photo gallery component as tour detail', async () => {
