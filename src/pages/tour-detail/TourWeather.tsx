@@ -65,13 +65,10 @@ export default function TourWeather({ slug }: TourWeatherProps) {
 
   if (!slug) return null
 
-  if (isLoading) {
-    return (
-      <div className="tour-weather tour-weather--loading" aria-hidden="true">
-        <span className="tour-weather__skeleton" />
-      </div>
-    )
-  }
+  // No loading skeleton: when the provider is unavailable (e.g. missing API key
+  // or upstream failure) the endpoint answers `available:false` quickly and the
+  // widget must disappear silently rather than flashing a placeholder first.
+  if (isLoading) return null
 
   const current = data?.current
   const location = data?.location
