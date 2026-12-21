@@ -124,6 +124,25 @@ describe('TourWeather', () => {
     expect(chip).toHaveAttribute('aria-expanded', 'false')
   })
 
+  it('switches to the moonlit night treatment after dark', () => {
+    hookState.value = {
+      data: {
+        ...weatherData,
+        current: {
+          ...weatherData.current!,
+          condition: 'clear',
+          conditionCode: 1000,
+          conditionText: 'Sunny',
+          isDay: false,
+        },
+      },
+      isLoading: false,
+    }
+    const { container } = render(<TourWeather slug="accra-tour" />)
+    expect(container.querySelector('.tour-weather')?.className).toContain('tour-weather--night')
+    expect(screen.getByRole('button')).toHaveTextContent('Clear')
+  })
+
   it('labels meeting-point precision honestly', () => {
     hookState.value = {
       data: {

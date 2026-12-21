@@ -43,9 +43,9 @@ function weatherGlyph(
 /**
  * Current weather for the tour's destination + expandable forecast.
  *
- * Renders directly under the tour header's info card. Loading shows a
- * fixed-size skeleton (no layout jump); unavailable/error renders nothing so
- * the tour page never breaks or shows fabricated weather.
+ * Renders directly under the tour header's info card. Loading and
+ * unavailable/error states render nothing so the tour page never breaks,
+ * flashes a placeholder, or shows fabricated weather.
  */
 export default function TourWeather({ slug }: TourWeatherProps) {
   const { t } = useTranslation()
@@ -74,20 +74,25 @@ export default function TourWeather({ slug }: TourWeatherProps) {
   if (!data?.available || !current || !location || current.temperatureC == null) return null
 
   const condition = current.condition || 'cloudy'
+  const isDay = current.isDay !== false
   const conditionClass = String(condition).toLowerCase().replace(/[^a-z0-9_]+/g, '-')
   const tempC = formatTempC(current.temperatureC)
   const tempF = formatTempF(current.temperatureC)
   const timezone = location.timezone || 'Africa/Accra'
   const hourly = (data.hourly ?? []).slice(0, 6)
   const daily = data.daily ?? []
+  const todayHigh = daily[0]?.highC ?? null
+  const todayLow = daily[0]?.lowC ?? null
+  const rainChance = daily[0]?.precipitationChance ?? hourly[0]?.precipitationChance ?? null
   const headline = weatherHeadline({
     condition,
     conditionText: current.conditionText,
     temperatureC: current.temperatureC,
     feelsLikeC: current.feelsLikeC,
     precipitationMm: current.precipitationMm,
-    precipitationChance: daily[0]?.precipitationChance ?? hourly[0]?.precipitationChance ?? null,
+    precipitationChance: rainChance,
     dailyCondition: daily[0]?.condition,
+    isDay,
   })
   const tone = headline.tone
   const displayCondition = headline.iconCondition
@@ -96,7 +101,8 @@ export default function TourWeather({ slug }: TourWeatherProps) {
   const tipInfo = weatherTip({
     condition,
     temperatureC: current.temperatureC,
-    precipitationChance: daily[0]?.precipitationChance ?? hourly[0]?.precipitationChance ?? null,
+    precipitationChance: rainChance,
+    precipitationMm: current.precipitationMm,
     uvIndex: current.uvIndex,
   })
   const tipText = t(tipInfo.key, tipInfo.defaultValue)
@@ -112,9 +118,6 @@ export default function TourWeather({ slug }: TourWeatherProps) {
             place: location.name,
           })
         : t('tourDetail.weather.inPlace', 'Weather in {{place}}', { place: location.name })
-  const todayHigh = daily[0]?.highC ?? null
-  const todayLow = daily[0]?.lowC ?? null
-  const rainChance = daily[0]?.precipitationChance ?? hourly[0]?.precipitationChance ?? null
   const widgetLabel = `${tempC} ${conditionLabel}, ${location.name}`
   const hasCelsiusUnit = tempC.endsWith('°C')
   const tempValue = hasCelsiusUnit ? tempC.slice(0, -2) : tempC
@@ -122,7 +125,7 @@ export default function TourWeather({ slug }: TourWeatherProps) {
 
   return (
     <div
-      className={`tour-weather tour-weather--${tone} tour-weather--cond-${conditionClass}${open ? ' tour-weather--open' : ''}`}
+      className={`tour-weather tour-weather--${tone} tour-weather--cond-${conditionClass}${isDay ? '' : ' tour-weather--night'}${open ? ' tour-weather--open' : ''}`}
     >
       <button
         type="button"
@@ -231,6 +234,7 @@ export default function TourWeather({ slug }: TourWeatherProps) {
               <span className="tour-weather__stat">
                 <Wind size={14} aria-hidden="true" />
                 {t('tourDetail.weather.wind', 'Wind')} {Math.round(current.windKph)} km/h
+                {current.windDirection ? ` ${current.windDirection}` : ''}
               </span>
             )}
             {current.precipitationMm != null && (

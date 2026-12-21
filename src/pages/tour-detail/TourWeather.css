@@ -6,7 +6,9 @@
 
 .tour-weather {
   --tour-weather-height: 98px;
-  --tour-weather-bg: linear-gradient(150deg, #5c9ee8 0%, #2c6fc4 58%, #1c4f9c 100%);
+  --tour-weather-bg:
+    radial-gradient(120% 150% at 84% 4%, rgba(255, 232, 174, 0.26) 0%, rgba(255, 232, 174, 0) 46%),
+    linear-gradient(155deg, #3a96ee 0%, #1e70cf 46%, #0f4a94 100%);
   min-width: 0;
   width: 100%;
   max-width: 100%;
@@ -15,23 +17,68 @@
 }
 
 .tour-weather--sun {
-  --tour-weather-bg: linear-gradient(150deg, #4aa5f4 0%, #2477d1 50%, #134c96 100%);
+  --tour-weather-bg:
+    radial-gradient(125% 150% at 84% 2%, rgba(255, 229, 158, 0.30) 0%, rgba(255, 229, 158, 0) 46%),
+    linear-gradient(155deg, #3596f0 0%, #1c70d1 46%, #0e478f 100%);
+}
+
+.tour-weather--haze {
+  --tour-weather-bg:
+    radial-gradient(125% 150% at 84% 4%, rgba(255, 208, 138, 0.40) 0%, rgba(255, 208, 138, 0) 46%),
+    linear-gradient(155deg, #b47e4f 0%, #8a5b43 50%, #52362f 100%);
 }
 
 .tour-weather--cloud {
-  --tour-weather-bg: linear-gradient(150deg, #7e95ac 0%, #506981 55%, #33485d 100%);
+  --tour-weather-bg:
+    radial-gradient(120% 150% at 82% 0%, rgba(226, 238, 250, 0.20) 0%, rgba(226, 238, 250, 0) 48%),
+    linear-gradient(155deg, #8299af 0%, #526b83 52%, #2f4459 100%);
 }
 
 .tour-weather--rain {
-  --tour-weather-bg: linear-gradient(150deg, #4f7397 0%, #2f5478 48%, #18344f 100%);
+  --tour-weather-bg:
+    radial-gradient(120% 150% at 80% 0%, rgba(190, 220, 248, 0.16) 0%, rgba(190, 220, 248, 0) 48%),
+    linear-gradient(155deg, #4c7497 0%, #2c5478 50%, #14324e 100%);
 }
 
 .tour-weather--storm {
-  --tour-weather-bg: linear-gradient(150deg, #3a3163 0%, #211c44 55%, #0e0b24 100%);
+  --tour-weather-bg:
+    radial-gradient(120% 150% at 80% 0%, rgba(170, 164, 240, 0.16) 0%, rgba(170, 164, 240, 0) 48%),
+    linear-gradient(155deg, #3a3468 0%, #211c47 55%, #0b0920 100%);
 }
 
 .tour-weather--snow {
-  --tour-weather-bg: linear-gradient(150deg, #8fa9c0 0%, #5f7d97 55%, #3d566e 100%);
+  --tour-weather-bg:
+    radial-gradient(120% 150% at 80% 0%, rgba(235, 246, 255, 0.22) 0%, rgba(235, 246, 255, 0) 48%),
+    linear-gradient(155deg, #8ba6be 0%, #5e7c96 52%, #3c566d 100%);
+}
+
+/* Night-time variants: same semantics, moonlit palette. */
+.tour-weather--sun.tour-weather--night {
+  --tour-weather-bg:
+    radial-gradient(120% 150% at 84% 2%, rgba(166, 196, 255, 0.24) 0%, rgba(166, 196, 255, 0) 46%),
+    linear-gradient(155deg, #253b6d 0%, #13244a 52%, #071129 100%);
+}
+
+.tour-weather--haze.tour-weather--night {
+  --tour-weather-bg:
+    radial-gradient(120% 150% at 84% 4%, rgba(255, 196, 128, 0.22) 0%, rgba(255, 196, 128, 0) 46%),
+    linear-gradient(155deg, #6d5347 0%, #473633 52%, #241c20 100%);
+}
+
+.tour-weather--cloud.tour-weather--night {
+  --tour-weather-bg: linear-gradient(155deg, #43546a 0%, #283648 52%, #141e2d 100%);
+}
+
+.tour-weather--rain.tour-weather--night {
+  --tour-weather-bg: linear-gradient(155deg, #344f6c 0%, #1d344d 52%, #0c1c2f 100%);
+}
+
+.tour-weather--storm.tour-weather--night {
+  --tour-weather-bg: linear-gradient(155deg, #2b2554 0%, #171333 55%, #07061a 100%);
+}
+
+.tour-weather--snow.tour-weather--night {
+  --tour-weather-bg: linear-gradient(155deg, #748fa8 0%, #4a6883 52%, #2b4359 100%);
 }
 
 /* ── Widget card ─────────────────────────────────────────────────────── */
@@ -55,7 +102,7 @@
   text-align: left;
   cursor: pointer;
   overflow: hidden;
-  box-shadow: 0 12px 26px -18px rgba(15, 23, 42, 0.55), 0 2px 6px rgba(15, 23, 42, 0.12);
+  box-shadow: 0 12px 26px -18px rgba(15, 23, 42, 0.55), 0 2px 6px rgba(15, 23, 42, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.16);
   transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease;
 }
 
@@ -213,7 +260,27 @@
 }
 
 .tour-weather--sun .tour-weather__widget-icon {
-  color: #fff3c4;
+  color: #fff6cf;
+  filter: drop-shadow(0 0 10px rgba(255, 225, 150, 0.45)) drop-shadow(0 3px 8px rgba(8, 20, 38, 0.28));
+}
+
+.tour-weather--sun.tour-weather--night .tour-weather__widget-icon {
+  color: #e8f0ff;
+  filter: drop-shadow(0 0 10px rgba(180, 205, 255, 0.38)) drop-shadow(0 3px 8px rgba(4, 10, 24, 0.32));
+}
+
+.tour-weather--haze .tour-weather__widget-icon {
+  color: #ffedcf;
+  filter: drop-shadow(0 3px 9px rgba(46, 24, 10, 0.32));
+}
+
+.tour-weather--rain .tour-weather__widget-icon,
+.tour-weather--storm .tour-weather__widget-icon {
+  color: #e4efff;
+}
+
+.tour-weather--snow .tour-weather__widget-icon {
+  color: #f4faff;
 }
 
 .tour-weather__widget-meta {
@@ -274,7 +341,7 @@
   border-radius: 20px;
   background: var(--tour-weather-bg);
   color: #fff;
-  box-shadow: 0 12px 26px -18px rgba(15, 23, 42, 0.55), 0 2px 6px rgba(15, 23, 42, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  box-shadow: 0 12px 26px -18px rgba(15, 23, 42, 0.55), 0 2px 6px rgba(15, 23, 42, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.16);
   animation: tour-weather-panel-in 0.18s ease-out;
 }
 
@@ -303,12 +370,14 @@
   font-weight: 700;
   letter-spacing: -0.01em;
   color: #fff;
+  text-shadow: 0 1px 2px rgba(6, 18, 32, 0.28);
 }
 
 .tour-weather__updated {
   font-size: 11px;
   font-weight: 500;
-  color: rgba(255, 255, 255, 0.74);
+  color: rgba(255, 255, 255, 0.78);
+  text-shadow: 0 1px 2px rgba(6, 18, 32, 0.28);
 }
 
 .tour-weather__now {
