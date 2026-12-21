@@ -210,7 +210,7 @@ export default function StayCard({ stay, badge, priority = false }: StayCardProp
                 {isActive || isAdjacent ? (
                   <OptimizedImage
                     src={src}
-                    alt={stay.name}
+                    alt={isActive ? stay.name : ''}
                     width={600}
                     height={400}
                     fit="crop"
