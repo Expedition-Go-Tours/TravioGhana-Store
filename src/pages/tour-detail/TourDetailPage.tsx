@@ -46,6 +46,7 @@ import { GHANA_TOUR_SEO } from './tourSeo'
 import Breadcrumb from './Breadcrumb'
 import TourImageGallery from './TourImageGallery'
 import TourHeader from './TourHeader'
+import TourWeather from './TourWeather'
 import TourQuickFacts from './TourQuickFacts'
 import BookingWidget from './BookingWidget'
 import RelatedTours from './RelatedTours'
@@ -409,6 +410,26 @@ export default function TourDetailPage() {
   const pricingRef = useRef<HTMLDivElement>(null)
   const galleryRef = useRef<HTMLDivElement>(null)
   const reviewsRef = useRef<HTMLDivElement>(null)
+  const headerRowRef = useRef<HTMLDivElement>(null)
+
+  // Match the weather widget's height to the Reviews / Destination / Host
+  // info card in the other column. The card height varies with viewport,
+  // locale and how many trust cues render, so observe it instead of guessing.
+  const [infoRowHeight, setInfoRowHeight] = useState<number | null>(null)
+  useEffect(() => {
+    const row = headerRowRef.current
+    const infoRow = row?.querySelector<HTMLElement>('.tour-header-info-row')
+    if (!infoRow) return
+    const measure = () => {
+      const measured = Math.round(infoRow.getBoundingClientRect().height)
+      if (measured > 0) setInfoRowHeight(measured)
+    }
+    measure()
+    if (typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(measure)
+    observer.observe(infoRow)
+    return () => observer.disconnect()
+  }, [tour?.id])
 
   // Height of the booking card, published as `--tour-hero-height` so the photo
   // mosaic beside it can match it and the two columns finish on the same line.
@@ -1232,7 +1253,7 @@ export default function TourDetailPage() {
         keywords={`${tour.title}, ${tour.location} tours, ${tour.category || 'tours'} in ${tour.location?.split(',')[0] || 'Ghana'}, Ghana tours, book ${tour.title}`}
         image={mergedImages[0] || undefined}
         type="product"
-        canonical={`${SITE_URL}${tourPath}`}
+        canonical={`https://www.travioghana.com${tourPath}`}
         price={{ amount: String(tour.price), currency: 'USD' }}
         jsonLd={[
           buildProductSchema({
@@ -1279,66 +1300,184 @@ export default function TourDetailPage() {
             className="tour-detail-content"
             style={heroHeight ? ({ '--tour-hero-height': `${heroHeight}px` } as CSSProperties) : undefined}
           >
-            <div className="tour-detail-main" ref={galleryRef}>
-              <TourImageGallery
-                images={mergedImages}
-                title={selectedTourTitle}
-                fallbackImage={mergedImages[0]}
-                onBack={handleBack}
-                hideBack={showStickyTitle || tabsStuck}
-                isSaved={isFavorited}
-                onToggleSave={() => handleWishlistToggle()}
-                onShare={handleShare}
-              />
-            </div>
+            <div className="tour-detail-primary">
+              <div className="tour-detail-header-row" ref={headerRowRef}>
+                <TourHeader
+                  title={selectedTourTitle}
+                  rating={selectedTourRating}
+                  reviewCount={selectedTourReviews}
+                  verifiedReviewCount={tourTrust?.verifiedReviewCount ?? null}
+                  bookingsLast7Days={tourTrust?.bookingsLast7Days ?? null}
+                  location={tour.location}
+                  supplierName={tour.supplierName}
+                  operatorProof={operatorProof}
+                  onOperatorReviewsClick={() => navigate('/reviews')}
+                  onReviewsClick={handleReviewsTab}
+                />
+              </div>
 
-            {/* Title/rating block — after the gallery so the stacked layout
-                (below 1024px) leads with the photo carousel right under the
-                navbar and everything else follows below it. The desktop grid
-                re-places this row on top, spanning both columns (see
-                `.tour-detail-header-row` in TourDetailPage.css). */}
-            <div className="tour-detail-header-row">
-              <TourHeader
-                title={selectedTourTitle}
-                rating={selectedTourRating}
-                reviewCount={selectedTourReviews}
-                verifiedReviewCount={tourTrust?.verifiedReviewCount ?? null}
-                bookingsLast7Days={tourTrust?.bookingsLast7Days ?? null}
-                location={tour.location}
-                supplierName={tour.supplierName}
-                operatorProof={operatorProof}
-                onOperatorReviewsClick={() => navigate('/reviews')}
-                onReviewsClick={handleReviewsTab}
-              />
-              <div className="tour-detail-header-actions">
-                <button
-                  type="button"
-                  onClick={() => handleWishlistToggle(true)}
-                  className="tour-detail-action-btn tour-detail-wishlist-btn"
-                  aria-label={isFavorited ? t('common.removeFromWishlist') : t('common.addToWishlist')}
-                  aria-pressed={isFavorited}
-                >
-                  <Heart size={20} className={isFavorited ? 'wishlist-active' : ''} />
-                </button>
-                <button
-                  type="button"
-                  onClick={handleShare}
-                  className="tour-detail-action-btn"
-                  aria-label={t('common.share', { defaultValue: 'Share' })}
-                >
-                  <Upload size={20} />
-                </button>
-                <button
-                  type="button"
-                  onClick={handleWriteReview}
-                  className="tour-detail-write-review-btn"
-                >
-                  {t('reviews.writeAReview')}
-                </button>
+              <div className="tour-detail-main" ref={galleryRef}>
+                <TourImageGallery
+                  images={mergedImages}
+                  title={selectedTourTitle}
+                  fallbackImage={mergedImages[0]}
+                  onBack={handleBack}
+                  hideBack={showStickyTitle || tabsStuck}
+                  isSaved={isFavorited}
+                  onToggleSave={() => handleWishlistToggle()}
+                  onShare={handleShare}
+                />
+              </div>
+
+              <div className="tour-detail-bottom">
+                <TourDetailTabs
+                  tabs={tourDetailTabs}
+                  activeTab={activeTab}
+                  onTabChange={handleTabChange}
+                  onBack={handleBack}
+                  showBack={tabsStuck}
+                />
+
+                <div className="tour-detail-tab-content">
+                  <AnimatePresence mode="wait">
+                    {activeTab === 'overview' && (
+                      <motion.div
+                        key="overview"
+                        initial={{ opacity: 0, y: 12 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -12 }}
+                        transition={{ duration: 0.2, ease: 'easeOut' }}
+                      >
+                        <div className="tour-detail-overview">
+                          {shortDescriptionText && (
+                            <div className="tour-detail-short-description-block">
+                              <h2 className="overview-section-title">{t('tourDetail.shortDescription')}</h2>
+                              <p className="tour-detail-short-description">{shortDescriptionText}</p>
+                            </div>
+                          )}
+
+                          <TourQuickFacts items={tourQuickFacts} />
+
+                          <TourItineraryPreview
+                            itinerary={tour.itinerary}
+                            meeting={tour}
+                            dropoff={tour}
+                            accommodationIncluded={tour.accommodationIncluded}
+                            meals={tour.meals}
+                            dayLogistics={tour.dayLogistics}
+                          />
+
+                          <OverviewSection
+                            descriptionSteps={descriptionSteps}
+                            descriptionLong={(tour?.description?.length || 0) > 300}
+                            highlights={highlights}
+                            reviews={[
+                              ...allReviewCards.map(r => ({ id: r.id, name: r.name, date: r.date, rating: r.rating, text: r.text, country: '' })),
+                              ...featuredExternalReviewCards.map(r => ({ id: r.id, name: r.name, date: r.date, rating: r.rating, text: r.text, country: '', source: r.source, externalUrl: r.externalUrl })),
+                            ].slice(0, 12)}
+                            onTabChange={handleTabChange}
+                            onReviewReadMore={setReviewDetail}
+                          />
+
+                          <section className="overview-includes">
+                            <h2 className="overview-section-title">{t('tourDetail.included')}</h2>
+                            {buildIncludedExcludedContent(tour?.included, tour?.excluded)}
+                          </section>
+                        </div>
+                      </motion.div>
+                    )}
+
+                    {activeTab === 'additional' && (
+                      <DetailsSection
+                        key="additional"
+                        sections={additionalInfoSections}
+                      />
+                    )}
+
+                    {activeTab === 'reviews' && (
+                      <div key="reviews" ref={reviewsRef} className="tour-detail-reviews-anchor">
+                        <ReviewsSection
+                          rating={selectedTourRating}
+                          reviewCount={selectedTourReviews}
+                          reviewBreakdown={reviewBreakdown}
+                          reviews={visibleReviewCards}
+                          hasMore={hasMoreReviews}
+                          loadingMore={false}
+                          onLoadMore={loadMoreReviews}
+                          onWriteReview={handleWriteReview}
+                          starFilter={reviewStarFilter}
+                          onStarFilterChange={setReviewStarFilter}
+                          supplierName={supplierData?.name || ''}
+                          operatorProof={operatorProof}
+                          onOperatorReviewsClick={() => navigate('/reviews')}
+                          photosOnly={reviewPhotosOnly}
+                          photoCount={photoReviewCount}
+                          onPhotosOnlyChange={setReviewPhotosOnly}
+                        />
+                      </div>
+                    )}
+
+                    {activeTab === 'supplier' && (
+                      <SupplierSection
+                        key="supplier"
+                        name={supplierData.name}
+                        logo={supplierData.logo}
+                        description={supplierData.description}
+                        rating={supplierData.rating}
+                        totalTours={supplierTourCount ?? undefined}
+                        email={supplierData.email}
+                        verified={supplierData.verified}
+                        supplierType={supplierData.supplierType}
+                        tours={supplierTours}
+                        tourId={tour?.id}
+                        supplierId={supplierData.supplierId}
+                        infoOpen={supplierInfoOpen}
+                        onToggleInfo={() => setSupplierInfoOpen((v) => !v)}
+                        onOpenInfo={() => setSupplierInfoOpen(true)}
+                      />
+                    )}
+                  </AnimatePresence>
+                </div>
               </div>
             </div>
 
-            <aside className="tour-detail-sidebar" ref={pricingRef}>
+            <aside className="tour-detail-sidebar">
+              <div
+                className="tour-detail-header-side"
+                style={infoRowHeight ? ({ '--tour-weather-matched-height': `${infoRowHeight}px` } as CSSProperties) : undefined}
+              >
+                <div className="tour-detail-header-actions">
+                  <button
+                    type="button"
+                    onClick={() => handleWishlistToggle(true)}
+                    className="tour-detail-action-btn tour-detail-wishlist-btn"
+                    aria-label={isFavorited ? t('common.removeFromWishlist') : t('common.addToWishlist')}
+                    aria-pressed={isFavorited}
+                  >
+                    <Heart size={20} className={isFavorited ? 'wishlist-active' : ''} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleShare}
+                    className="tour-detail-action-btn"
+                    aria-label={t('common.share', { defaultValue: 'Share' })}
+                  >
+                    <Upload size={20} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleWriteReview}
+                    className="tour-detail-write-review-btn"
+                  >
+                    {t('reviews.writeAReview')}
+                  </button>
+                </div>
+                {/* Weather widget fills the gap between Write a review and the
+                    booking card, matching the info-card height in the left
+                    column and the booking card width in this column. */}
+                <TourWeather slug={tour.slug} />
+              </div>
+              <div className="tour-detail-booking" ref={pricingRef}>
               {isExternal && tour.externalUrl ? (
                 <div className="external-booking-card" style={{
                   background: '#fff', borderRadius: 12, padding: 24,
@@ -1380,118 +1519,8 @@ export default function TourDetailPage() {
                   onSelectedDateChange={setWidgetSelectedDate}
                 />
               )}
-            </aside>
-
-            <div className="tour-detail-bottom">
-              <TourDetailTabs
-                tabs={tourDetailTabs}
-                activeTab={activeTab}
-                onTabChange={handleTabChange}
-                onBack={handleBack}
-                showBack={tabsStuck}
-              />
-
-              <div className="tour-detail-tab-content">
-                <AnimatePresence mode="wait">
-                  {activeTab === 'overview' && (
-                    <motion.div
-                      key="overview"
-                      initial={{ opacity: 0, y: 12 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -12 }}
-                      transition={{ duration: 0.2, ease: 'easeOut' }}
-                    >
-                      <div className="tour-detail-overview">
-                        {shortDescriptionText && (
-                          <div className="tour-detail-short-description-block">
-                            <h2 className="overview-section-title">{t('tourDetail.shortDescription')}</h2>
-                            <p className="tour-detail-short-description">{shortDescriptionText}</p>
-                          </div>
-                        )}
-
-                        <TourQuickFacts items={tourQuickFacts} />
-
-                        <TourItineraryPreview
-                          itinerary={tour.itinerary}
-                          meeting={tour}
-                          dropoff={tour}
-                          accommodationIncluded={tour.accommodationIncluded}
-                          meals={tour.meals}
-                          dayLogistics={tour.dayLogistics}
-                        />
-
-                        <OverviewSection
-                          descriptionSteps={descriptionSteps}
-                          descriptionLong={(tour?.description?.length || 0) > 300}
-                          highlights={highlights}
-                          reviews={[
-                            ...allReviewCards.map(r => ({ id: r.id, name: r.name, date: r.date, rating: r.rating, text: r.text, country: '' })),
-                            ...featuredExternalReviewCards.map(r => ({ id: r.id, name: r.name, date: r.date, rating: r.rating, text: r.text, country: '', source: r.source, externalUrl: r.externalUrl })),
-                          ].slice(0, 12)}
-                          onTabChange={handleTabChange}
-                          onReviewReadMore={setReviewDetail}
-                        />
-
-                        <section className="overview-includes">
-                          <h2 className="overview-section-title">{t('tourDetail.included')}</h2>
-                          {buildIncludedExcludedContent(tour?.included, tour?.excluded)}
-                        </section>
-                      </div>
-                    </motion.div>
-                  )}
-
-                  {activeTab === 'additional' && (
-                    <DetailsSection
-                      key="additional"
-                      sections={additionalInfoSections}
-                    />
-                  )}
-
-                  {activeTab === 'reviews' && (
-                    <div key="reviews" ref={reviewsRef} className="tour-detail-reviews-anchor">
-                      <ReviewsSection
-                        rating={selectedTourRating}
-                        reviewCount={selectedTourReviews}
-                        reviewBreakdown={reviewBreakdown}
-                        reviews={visibleReviewCards}
-                        hasMore={hasMoreReviews}
-                        loadingMore={false}
-                        onLoadMore={loadMoreReviews}
-                        onWriteReview={handleWriteReview}
-                        starFilter={reviewStarFilter}
-                        onStarFilterChange={setReviewStarFilter}
-                        supplierName={supplierData?.name || ''}
-                        operatorProof={operatorProof}
-                        onOperatorReviewsClick={() => navigate('/reviews')}
-                        photosOnly={reviewPhotosOnly}
-                        photoCount={photoReviewCount}
-                        onPhotosOnlyChange={setReviewPhotosOnly}
-                      />
-                    </div>
-                  )}
-
-                  {activeTab === 'supplier' && (
-                    <SupplierSection
-                      key="supplier"
-                      name={supplierData.name}
-                      logo={supplierData.logo}
-                      description={supplierData.description}
-                      rating={supplierData.rating}
-                      totalTours={supplierTourCount ?? undefined}
-                      email={supplierData.email}
-                      verified={supplierData.verified}
-                      supplierType={supplierData.supplierType}
-                      tours={supplierTours}
-                      tourId={tour?.id}
-                      supplierId={supplierData.supplierId}
-                      infoOpen={supplierInfoOpen}
-                      onToggleInfo={() => setSupplierInfoOpen((v) => !v)}
-                      onOpenInfo={() => setSupplierInfoOpen(true)}
-                    />
-                  )}
-                </AnimatePresence>
               </div>
-            </div>
+            </aside>
           </div>
 
           <NearbyExploreRail

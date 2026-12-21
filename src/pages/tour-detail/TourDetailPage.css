@@ -37,25 +37,74 @@
   }
 }
 
-/* Content Layout — mobile-first DOM order: gallery, then the title/rating
-   block, then the booking widget and the tab content. Desktop re-places the
-   header row above both columns via explicit grid rows. */
+/* Content Layout — two independent columns on desktop.
+   Left column: title/rating, gallery, tabs + content.
+   Right column: actions, weather widget, booking card.
+   Keeping the columns as separate wrappers means expanding the weather panel
+   only pushes the booking card down — never the gallery or tabs. */
 .tour-detail-content {
   display: grid;
-  grid-template-columns: 1fr;
-  gap: 20px 32px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
   padding-bottom: 40px;
+}
+
+.tour-detail-primary,
+.tour-detail-sidebar {
+  min-width: 0;
+}
+
+@media (max-width: 1023.98px) {
+  /* Mobile/tablet: unwrap the column wrappers so children order like the old
+     stacked layout — gallery, title/info, actions + weather, booking, tabs. */
+  .tour-detail-primary,
+  .tour-detail-sidebar {
+    display: contents;
+  }
+
+  .tour-detail-main { order: 1; }
+  .tour-detail-header-row { order: 2; }
+  .tour-detail-header-side { order: 3; }
+  .tour-detail-booking { order: 4; }
+  .tour-detail-bottom { order: 5; }
 }
 
 @media (min-width: 1024px) {
   .tour-detail-content {
-    grid-template-columns: 1fr 380px;
+    grid-template-columns: minmax(0, 1fr) 380px;
+    gap: 0 32px;
+    align-items: stretch;
+  }
+
+  .tour-detail-primary {
+    grid-column: 1;
+    grid-row: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    min-width: 0;
+  }
+
+  .tour-detail-sidebar {
+    grid-column: 2;
+    grid-row: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    min-width: 0;
+    width: 100%;
+  }
+
+  .tour-detail-booking {
+    position: sticky;
+    top: 100px;
+    align-self: stretch;
   }
 }
 
 @media (min-width: 1400px) {
   .tour-detail-content {
-    grid-template-columns: 1fr 400px;
+    grid-template-columns: minmax(0, 1fr) 400px;
   }
 }
 
@@ -87,58 +136,49 @@
   color: #000;
 }
 
-@media (min-width: 1024px) {
-  /* Row 2 — the header row spans both columns above the gallery. */
-  .tour-detail-main {
-    grid-column: 1;
-    grid-row: 2;
-    min-width: 0;
-  }
-}
-
-/* Sidebar - after the gallery + title on mobile; right column (rows 2-3,
-   under the header row) beside the gallery on desktop */
-.tour-detail-sidebar {
-  width: 100%;
-  min-width: 0;
-}
-
-@media (min-width: 1024px) {
-  .tour-detail-sidebar {
-    grid-column: 2;
-    grid-row: 2 / span 2;
-    position: sticky;
-    top: 100px;
-    align-self: start;
-    width: auto;
-    min-width: 0;
-  }
-}
-
 /* Bottom section (tabs + content) */
 .tour-detail-bottom {
   width: 100%;
   min-width: 0;
 }
 
-@media (min-width: 1024px) {
-  .tour-detail-bottom {
-    grid-column: 1;
-    grid-row: 3;
-  }
-}
-
-@media (min-width: 1400px) {
-  .tour-detail-sidebar {
-    width: 400px;
-    min-width: 400px;
-  }
-}
-
 /* Header Row - title left, write review right. It lives inside
    `.tour-detail-content` after the gallery; the grid gap owns the spacing. */
 .tour-detail-header-row .tour-header-new {
   margin-bottom: 0;
+}
+
+/* Right side of the header row: actions + weather widget. The grid column is
+   the same width as the booking sidebar below (380px/400px desktop, full width
+   mobile), so the weather card matches the booking card exactly and fills the
+   space between "Write a review" and the booking card. */
+.tour-detail-header-side {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+}
+
+.tour-detail-header-side .tour-weather {
+  --tour-weather-height: var(--tour-weather-matched-height, 98px);
+  margin-top: 0;
+  width: 100%;
+}
+
+@media (max-width: 640px) {
+  .tour-detail-header-side .tour-weather {
+    --tour-weather-height: var(--tour-weather-matched-height, 88px);
+  }
+}
+
+@media (min-width: 1024px) {
+  .tour-detail-header-side {
+    gap: 16px;
+    align-self: stretch;
+    width: 100%;
+    min-width: 0;
+  }
 }
 
 .tour-detail-write-review-btn {
@@ -165,25 +205,8 @@
     font-size: 16px;
   }
 
-  /* Row 1: on desktop the header returns to the top, spanning both columns
-     so its title/actions grid stays aligned with the gallery/widget columns. */
-  .tour-detail-header-row {
-    grid-column: 1 / -1;
-    grid-row: 1;
-    display: grid;
-    grid-template-columns: 1fr 380px;
-    align-items: start;
-    gap: 32px;
-  }
-
   .tour-detail-header-row .tour-header-new {
     min-width: 0;
-  }
-}
-
-@media (min-width: 1400px) {
-  .tour-detail-header-row {
-    grid-template-columns: 1fr 400px;
   }
 }
 
@@ -197,7 +220,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  margin-top: 12px;
+  margin-top: 0;
 }
 
 .tour-detail-header-actions .tour-detail-write-review-btn {
