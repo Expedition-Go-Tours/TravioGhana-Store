@@ -50,8 +50,8 @@ describe('StayCard', () => {
     expect(screen.queryByRole('link', { name: 'View stay' })).not.toBeInTheDocument()
     const titleLink = screen.getByRole('link', { name: stay.name })
     expect(titleLink).toHaveAttribute('href', `/stays/${stay.slug}`)
-    expect(titleLink).toHaveAttribute('target', '_blank')
-    expect(titleLink).toHaveAttribute('rel', 'noopener')
+    expect(titleLink).not.toHaveAttribute('target', '_blank')
+    expect(titleLink).not.toHaveAttribute('rel', 'noopener')
   })
 
   it('shows a Booking.com source link without opening the Travio detail page', () => {
@@ -94,11 +94,21 @@ describe('StayCard', () => {
     expect(image.getAttribute('src')).toContain('bstatic.com')
   })
 
-  it('opens the property detail in a new tab when the card is clicked', () => {
+  it('navigates in the same tab when the card is clicked', () => {
     const open = vi.spyOn(window, 'open').mockImplementation(() => null)
     const router = renderCardRoute()
 
     fireEvent.click(screen.getByRole('link', { name: `View ${stay.name}` }))
+
+    expect(router.state.location.pathname).toBe(`/stays/${stay.slug}`)
+    expect(open).not.toHaveBeenCalled()
+  })
+
+  it('keeps modifier-click opening a new tab', () => {
+    const open = vi.spyOn(window, 'open').mockImplementation(() => null)
+    const router = renderCardRoute()
+
+    fireEvent.click(screen.getByRole('link', { name: `View ${stay.name}` }), { ctrlKey: true })
 
     expect(open).toHaveBeenCalledWith(`/stays/${stay.slug}`, '_blank', 'noopener')
     expect(router.state.location.pathname).toBe('/stays')

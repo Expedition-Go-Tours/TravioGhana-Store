@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { BedDouble, Check, Heart, MapPin, Star } from 'lucide-react'
 import { toast } from 'sonner'
 import FormattedPrice from './FormattedPrice'
@@ -16,14 +16,23 @@ import './StayContinueCard.css'
  * per-night price differ.
  */
 export default function StayContinueCard({ stay }: { stay: Stay }) {
+  const navigate = useNavigate()
   const { isSaved, toggle } = useSavedStays()
   const saved = isSaved(stay.id)
   const to = `/stays/${stay.slug}`
   const features = stay.features.slice(0, 3)
 
-  // Property cards open in a new tab, matching the tours & attractions cards.
-  const openStay = () => {
-    window.open(to, '_blank', 'noopener')
+  // SPA navigation by default so Back returns to the rail; modifier clicks
+  // still open a new tab.
+  const openStay = (event?: React.MouseEvent) => {
+    const wantsNewTab =
+      event != null &&
+      (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button === 1)
+    if (wantsNewTab) {
+      window.open(to, '_blank', 'noopener')
+      return
+    }
+    navigate(to)
   }
 
   const handleTitleClick = (event: React.MouseEvent) => {
@@ -50,10 +59,10 @@ export default function StayContinueCard({ stay }: { stay: Stay }) {
       className="cp-card stay-cp-card"
       role="link"
       tabIndex={0}
-      onClick={openStay}
+      onClick={(event) => openStay(event)}
       onAuxClick={(event) => {
         if ((event.target as HTMLElement).closest?.('a')) return
-        if (event.button === 1) openStay()
+        if (event.button === 1) openStay(event)
       }}
       onKeyDown={handleKeyDown}
       aria-label={`View ${stay.name}`}
@@ -86,7 +95,7 @@ export default function StayContinueCard({ stay }: { stay: Stay }) {
 
       <div className="cp-card-content">
         <h3 className="cp-card-title">
-          <Link to={to} target="_blank" rel="noopener" onClick={handleTitleClick}>
+          <Link to={to} onClick={handleTitleClick}>
             {stay.name}
           </Link>
         </h3>

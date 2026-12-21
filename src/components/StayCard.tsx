@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { BedDouble, ExternalLink, Heart, MapPin, Star } from 'lucide-react'
 import { toast } from 'sonner'
 import FormattedPrice from './FormattedPrice'
@@ -59,6 +59,7 @@ interface StayCardProps {
 }
 
 export default function StayCard({ stay, badge, priority = false }: StayCardProps) {
+  const navigate = useNavigate()
   const { isSaved, toggle } = useSavedStays()
   const saved = isSaved(stay.id)
   const to = `/stays/${stay.slug}`
@@ -68,11 +69,18 @@ export default function StayCard({ stay, badge, priority = false }: StayCardProp
   const bookingMatch = allowsBookingCom(stay) ? lookupStayBookingMatch(stay) : null
   const bookingUrl = bookingMatch?.status === 'matched' ? bookingMatch.bookingUrl : null
 
-  // Property cards open in a new tab, matching the tours & attractions cards.
-  // The title keeps a real <a href> so crawlers and native new-tab gestures
-  // still work.
-  const openStay = () => {
-    window.open(to, '_blank', 'noopener')
+  // SPA navigation by default so Back on the stay detail returns here;
+  // modifier clicks keep the browser's "open in new tab" gesture. The title
+  // keeps a real <Link href> so crawlers still see the URL.
+  const openStay = (event?: React.MouseEvent) => {
+    const wantsNewTab =
+      event != null &&
+      (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button === 1)
+    if (wantsNewTab) {
+      window.open(to, '_blank', 'noopener')
+      return
+    }
+    navigate(to)
   }
 
   const handleTitleClick = (event: React.MouseEvent) => {
@@ -99,10 +107,10 @@ export default function StayCard({ stay, badge, priority = false }: StayCardProp
       className="tour-card stay-card"
       role="link"
       tabIndex={0}
-      onClick={openStay}
+      onClick={(event) => openStay(event)}
       onAuxClick={(event) => {
         if ((event.target as HTMLElement).closest?.('a')) return
-        if (event.button === 1) openStay()
+        if (event.button === 1) openStay(event)
       }}
       onKeyDown={handleKeyDown}
       aria-label={`View ${stay.name}`}
@@ -172,7 +180,7 @@ export default function StayCard({ stay, badge, priority = false }: StayCardProp
         </div>
 
         <h3 className="tour-card-title">
-          <Link to={to} target="_blank" rel="noopener" onClick={handleTitleClick}>
+          <Link to={to} onClick={handleTitleClick}>
             {stay.name}
           </Link>
         </h3>

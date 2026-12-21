@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { X } from 'lucide-react'
 import OptimizedImage from '@/components/shared/OptimizedImage'
@@ -187,24 +188,16 @@ function TopRecommendationItem({
 
   return (
     <article className={`top-rec-item${expanded ? ' top-rec-item--expanded' : ''}`}>
-      <a
-        href={href}
-        target="_blank"
-        rel="noopener"
-        className="top-rec-image"
-        aria-label={item.title}
-      >
+      <Link to={href} className="top-rec-image" aria-label={item.title}>
         {item.image ? (
           <OptimizedImage src={item.image} alt="" width={640} className="top-rec-img" />
         ) : (
           <span className="top-rec-image-fallback" />
         )}
-      </a>
+      </Link>
       <div className="top-rec-body">
         <h3 className="top-rec-title">
-          <a href={href} target="_blank" rel="noopener">
-            {item.title}
-          </a>
+          <Link to={href}>{item.title}</Link>
         </h3>
         {paragraphs.length > 0 &&
           (tappableExcerpt ? (

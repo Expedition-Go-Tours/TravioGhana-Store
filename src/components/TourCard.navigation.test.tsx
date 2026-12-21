@@ -68,20 +68,20 @@ describe('TourCard navigation', () => {
     vi.restoreAllMocks()
   })
 
-  it('opens a new tab by default (homepage, search, related, grid, …)', () => {
+  it('navigates in the same tab by default so Back returns to the listing', () => {
     const { container } = renderCard()
-    fireEvent.click(container.querySelector('.tour-card')!)
-
-    expect(window.open).toHaveBeenCalledWith('/tour/accra-city-tour', '_blank', 'noopener')
-    expect(navigateMock).not.toHaveBeenCalled()
-  })
-
-  it('can opt a surface back into same-tab routing', () => {
-    const { container } = renderCard({ openInNewTab: false })
     fireEvent.click(container.querySelector('.tour-card')!)
 
     expect(navigateMock).toHaveBeenCalledWith('/tour/accra-city-tour')
     expect(window.open).not.toHaveBeenCalled()
+  })
+
+  it('still allows an explicit new-tab opt-in', () => {
+    const { container } = renderCard({ openInNewTab: true })
+    fireEvent.click(container.querySelector('.tour-card')!)
+
+    expect(window.open).toHaveBeenCalledWith('/tour/accra-city-tour', '_blank', 'noopener')
+    expect(navigateMock).not.toHaveBeenCalled()
   })
 
   it('caps the photo dots at five and slides the window with the active photo', () => {
@@ -99,7 +99,7 @@ describe('TourCard navigation', () => {
   })
 
   it('keeps modifier-click opening a new tab on same-tab cards', () => {
-    const { container } = renderCard({ openInNewTab: false })
+    const { container } = renderCard()
     fireEvent.click(container.querySelector('.tour-card')!, { ctrlKey: true })
 
     expect(window.open).toHaveBeenCalledWith('/tour/accra-city-tour', '_blank', 'noopener')

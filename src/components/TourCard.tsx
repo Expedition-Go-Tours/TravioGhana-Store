@@ -71,13 +71,14 @@ interface TourCardProps extends Tour {
       card; grids with a different column width (e.g. the 4-column search
       results) pass their own so the browser picks the right srcSet candidate. */
   sizes?: string
-  /** Open the tour in a new tab instead of SPA navigation. Defaults to true —
-      every tour click keeps the current page; pass false to opt a surface
-      back into same-tab routing. */
+  /** Opt a surface into opening the tour in a new tab. Defaults to false so
+      internal cards behave like normal links and the detail page's Back
+      button returns to the listing/search the traveller came from. Modifier
+      clicks (Cmd/Ctrl/middle) still open a new tab. */
   openInNewTab?: boolean
 }
 
-export default function TourCard({ id, title, duration, features, price, rating, reviews, location, image, photos, discount, difficulty, cancellationPolicy, pickupIncluded, accommodationIncluded, meetingMode, category, languages, source, externalUrl, slug, supplierName, isNew, hideSourceBadge, hideFeatures, imageClean, priceValue, specialOffers, likelyToSellOut, hideOfferBadge, compactDurationOnMobile, bodyOfferBadgesOnMobile, priority, sizes, openInNewTab = true }: TourCardProps) {
+export default function TourCard({ id, title, duration, features, price, rating, reviews, location, image, photos, discount, difficulty, cancellationPolicy, pickupIncluded, accommodationIncluded, meetingMode, category, languages, source, externalUrl, slug, supplierName, isNew, hideSourceBadge, hideFeatures, imageClean, priceValue, specialOffers, likelyToSellOut, hideOfferBadge, compactDurationOnMobile, bodyOfferBadgesOnMobile, priority, sizes, openInNewTab = false }: TourCardProps) {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const { isInWishlist, addToWishlist, removeFromWishlist } = useWishlist()

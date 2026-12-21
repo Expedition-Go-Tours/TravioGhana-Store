@@ -90,10 +90,9 @@ describe('TopRecommendationsSection — homepage rail', () => {
     const links = within(card).getAllByRole('link')
     expect(links).toHaveLength(1)
     expect(links[0]).toHaveAttribute('href', '/tour/abc/abc')
-    // Mirrors the rest of the homepage: the tour opens in a new tab so the
-    // rail keeps its scroll position behind it.
-    expect(links[0]).toHaveAttribute('target', '_blank')
-    expect(links[0]).toHaveAttribute('rel', 'noopener')
+    // Same-tab navigation: the detail page's Back button returns to the rail.
+    expect(links[0]).not.toHaveAttribute('target', '_blank')
+    expect(links[0]).not.toHaveAttribute('rel', 'noopener')
     expect(screen.getByText('Check availability')).toBeInTheDocument()
   })
 
@@ -139,11 +138,13 @@ describe('TopRecommendationsSection — homepage rail', () => {
 describe('TopRecommendationsGrid — cards layout', () => {
   it('opens the dialog from "See more" on desktop instead of expanding the card', () => {
     render(
-      <TopRecommendationsGrid
-        layout="cards"
-        items={[{ id: 'r0', title: 'Waterfalls Day Tour', slug: 'r0', image: 'https://img/r0.jpg' }]}
-        descriptions={new Map([['r0', `${PARA_ONE}\n${PARA_TWO}`]])}
-      />,
+      <MemoryRouter>
+        <TopRecommendationsGrid
+          layout="cards"
+          items={[{ id: 'r0', title: 'Waterfalls Day Tour', slug: 'r0', image: 'https://img/r0.jpg' }]}
+          descriptions={new Map([['r0', `${PARA_ONE}\n${PARA_TWO}`]])}
+        />
+      </MemoryRouter>,
     )
 
     fireEvent.click(screen.getByRole('button', { name: 'See more' }))
