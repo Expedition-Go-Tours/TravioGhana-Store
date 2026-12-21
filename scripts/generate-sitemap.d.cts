@@ -19,7 +19,7 @@ export declare const CATALOGUE_BACKED_PAGES: Set<string>;
 
 /** Child sitemap filenames referenced by the /sitemap.xml index. */
 export declare const SITEMAP_FILES: Record<
-  'static' | 'blog' | 'tours' | 'places' | 'restaurants' | 'destinations',
+  'static' | 'blog' | 'tours' | 'places' | 'restaurants' | 'destinations' | 'cities',
   string
 >;
 

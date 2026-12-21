@@ -63,6 +63,7 @@ const SITEMAP_FILES = {
   places: 'sitemap-places.xml',
   restaurants: 'sitemap-restaurants.xml',
   destinations: 'sitemap-destinations.xml',
+  cities: 'sitemap-cities.xml',
 };
 
 /** Bare API origin, for routes mounted at /api (not under /api/<brand>). */
@@ -420,6 +421,17 @@ async function main() {
     console.error(`WARN: could not fetch restaurants: ${err.message}`);
   }
 
+  // Clean city hubs — only hubs/verticals the backend marks indexable (it
+  // applies the same publishing thresholds as the prerenderer). The endpoint
+  // lives on the brand-scoped base (/city-hubs); fail-soft like places/blog.
+  let cityHubs = [];
+  try {
+    const data = await fetchJson(`${API_URL}/city-hubs`);
+    cityHubs = (data?.data?.cities || []).filter((hub) => hub?.slug && (hub.indexable || hub.verticals));
+  } catch (err) {
+    console.warn(`WARN: could not fetch city hubs: ${err.message}`);
+  }
+
   // Tours + destinations from the API (canonical /tour/{id}/{slug} URLs).
   let tourEntries = [];
   let places = [];
@@ -497,6 +509,7 @@ async function main() {
     places: [],
     restaurants: [],
     destinations: [],
+    cities: [],
   };
   const push = (bucket, loc, opts) => sections[bucket].push({ loc, ...opts });
 
@@ -568,6 +581,25 @@ async function main() {
     });
   }
 
+  // Clean city hubs: overview + only the verticals that clear their own
+  // publishing threshold. Never list a noindex hub.
+  for (const hub of cityHubs) {
+    const mod = isoDate(hub.updatedAt) || newestContentDate;
+    const base = `${SITE_URL}/ghana/${encodeURIComponent(hub.slug)}`;
+    if (hub.indexable) {
+      push('cities', base, { priority: 0.8, changefreq: 'weekly', lastmod: mod });
+    }
+    for (const key of ['restaurants', 'places', 'tours']) {
+      if (hub.verticals && hub.verticals[key]) {
+        push('cities', `${base}/${key}`, {
+          priority: key === 'restaurants' ? 0.8 : 0.7,
+          changefreq: 'weekly',
+          lastmod: mod,
+        });
+      }
+    }
+  }
+
   // ── 4. Write child sitemaps + the sitemap index ──────────────────────
   fs.mkdirSync(PUBLIC_DIR, { recursive: true });
   const childSummaries = [];
@@ -596,7 +628,8 @@ async function main() {
   console.log(
     `Sitemap index written: ${totalUrls} URLs across ${childSummaries.filter((c) => c.count > 0).length} child sitemaps ` +
       `(${tourEntries.length} tours, ${places.length} destinations, ${curatedPlaces.length} places, ` +
-      `${restaurantVenues.length} restaurants, ${STATIC_PAGES.length + 1} static, ${blogArticles.length} blog articles) — ` +
+      `${restaurantVenues.length} restaurants, ${sections.cities.length} city hubs, ` +
+      `${STATIC_PAGES.length + 1} static, ${blogArticles.length} blog articles) — ` +
       `${totalWithLastmod}/${totalUrls} with lastmod`
   );
   for (const child of childSummaries) {

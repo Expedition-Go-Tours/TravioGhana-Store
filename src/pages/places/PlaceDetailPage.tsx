@@ -22,6 +22,10 @@ import TourCard from '../../components/TourCard'
 import NotFoundPage from '../NotFoundPage'
 import { usePlaceDetail, usePlacesDirectory, type PlaceDetail, type PlaceSummary } from '../../hooks/usePlaces'
 import { evaluatePlaceSeo } from '../../lib/seoQualityGate'
+import { buildPlaceFaqs } from '../../lib/entityContent'
+import { buildFaqSchema, buildPlaceSchema } from '../../lib/entitySchema'
+import { cityHubPath, slugifyCity } from '../../lib/cityHubs'
+import EntityFaqSection from '../../components/EntityFaqSection'
 import { usePlaceTours, mapToTourCard } from '../../hooks/useHomepageSections'
 import { useRestaurantVenues } from '../../hooks/useRestaurantVenues'
 import { useAllExpeditionTours, useNearbyTours } from '../../hooks/useExpeditionTours'
@@ -554,32 +558,17 @@ export default function PlaceDetailPage() {
 
   const nearbyList = (data?.nearby ?? []).filter((item) => item.slug)
 
-  const entityLd: Record<string, unknown> = {
-    '@context': 'https://schema.org',
-    '@type': cityPlace ? 'TouristDestination' : 'TouristAttraction',
-    name: place.name,
-    description: place.about || fallbackAbout(place),
-    url: canonical,
-    ...(place.heroImage ? { image: place.heroImage } : {}),
-    ...(place.latitude != null && place.longitude != null
-      ? { geo: { '@type': 'GeoCoordinates', latitude: place.latitude, longitude: place.longitude } }
-      : {}),
-    address: {
-      '@type': 'PostalAddress',
-      addressLocality: place.town || undefined,
-      addressRegion: region || undefined,
-      addressCountry: 'GH',
-    },
-    ...(cityPlace && nearbyList.length > 0
-      ? {
-          includesAttraction: nearbyList.slice(0, 10).map((item) => ({
-            '@type': 'TouristAttraction',
-            name: item.name,
-            url: `${SITE_URL}/places/${item.slug}`,
-          })),
-        }
-      : {}),
-  }
+  const faqs = buildPlaceFaqs(
+    { ...place, visit: place.visit },
+    { toursCount: Number(place.tourCount) || includingTours.length },
+  )
+  const cityHubSlug = slugifyCity(place.town || '')
+  const faqSchema = buildFaqSchema(faqs)
+  const entityLd = buildPlaceSchema({
+    siteUrl: SITE_URL,
+    place: { ...place, about: place.about || fallbackAbout(place) },
+    nearbyPlaces: nearbyList.map((item) => ({ name: item.name, slug: item.slug })),
+  })
 
   // Review mean once reviews exist; tour-derived rating until then.
   const displayRating = place.reviewCount && place.reviewAvgRating != null ? place.reviewAvgRating : place.avgRating
@@ -613,6 +602,7 @@ export default function PlaceDetailPage() {
         url={canonical}
         jsonLd={[
           entityLd,
+          ...(faqSchema ? [faqSchema] : []),
           buildBreadcrumbSchema(breadcrumb),
           // Structured data for the cross-vertical modules: the same items
           // the visitor can click, mirrored as ItemLists (SEO.tsx contract).
@@ -1021,6 +1011,16 @@ export default function PlaceDetailPage() {
             </aside>
           </div>
         </div>
+        <EntityFaqSection faqs={faqs} className="place-detail__section place-detail__faq" />
+        {cityHubSlug && (
+          <p className="place-detail__hub-link">
+            <Link to={cityHubPath(cityHubSlug)}>Explore {place.town}: restaurants, places and tours</Link>
+            {' · '}
+            <Link to={cityHubPath(cityHubSlug, 'restaurants')}>Restaurants in {place.town}</Link>
+            {' · '}
+            <Link to={cityHubPath(cityHubSlug, 'places')}>Places in {place.town}</Link>
+          </p>
+        )}
         <div className="place-detail__mobile-cta">
           <div className="place-detail__mobile-cta__price">
             {place.startingPrice != null ? (

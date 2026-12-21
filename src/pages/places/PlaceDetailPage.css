@@ -1459,3 +1459,38 @@
 
 
 }
+
+.place-detail__faq dl,
+.rvd-faq dl {
+  margin: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.place-detail__faq .entity-faq__item,
+.rvd-faq .entity-faq__item {
+  border: 1px solid #e4ebe6;
+  border-radius: 10px;
+  padding: 12px 14px;
+  background: #fff;
+}
+
+.place-detail__faq dt,
+.rvd-faq dt {
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.place-detail__faq dd,
+.rvd-faq dd {
+  margin: 0;
+  line-height: 1.55;
+  color: #3d4843;
+}
+
+.place-detail__hub-link,
+.rvd-hub-link {
+  margin: 18px 0;
+  font-size: 0.92rem;
+  font-weight: 600;
+}
