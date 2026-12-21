@@ -55,7 +55,7 @@ describe('ToursNearYouSection', () => {
     })
   })
 
-  it('labels an approximate GeoIP city and ranks from its real coordinates', () => {
+  it('keeps the standard Near You heading for an approximate GeoIP fix and ranks from its real coordinates', () => {
     mocks.useNearbyPlace.mockReturnValue({
       city: 'Kumasi',
       nearMe: false,
@@ -75,7 +75,7 @@ describe('ToursNearYouSection', () => {
       </MemoryRouter>,
     )
 
-    expect(screen.getByRole('heading', { name: 'Experiences near Kumasi' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Experiences Near You' })).toBeInTheDocument()
     expect(screen.queryByText('Based on your approximate network location')).toBeNull()
     expect(screen.getByText('Kumasi Walk')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /View all/i })).toHaveAttribute(
@@ -110,7 +110,7 @@ describe('ToursNearYouSection', () => {
       </MemoryRouter>,
     )
 
-    expect(screen.getByRole('heading', { name: 'Experiences near you' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Experiences Near You' })).toBeInTheDocument()
     expect(screen.queryByText('Based on your approximate network location')).toBeNull()
     expect(screen.getByRole('link', { name: /View all/i })).toHaveAttribute(
       'href',

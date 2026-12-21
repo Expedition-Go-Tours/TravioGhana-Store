@@ -89,6 +89,9 @@ export default function ToursNearYouSection() {
   // resolved one; otherwise say "you" rather than falling back to Accra.
   const hasNamedLocation = near.cityKnown || (near.source === 'approximate' && Boolean(near.approximateCity))
   const locationLabel = hasNamedLocation ? near.city : 'you'
+  // A usable position (exact or approximate) keeps the standard "Near You"
+  // heading without adding a city name or approximate-location caption. Only
+  // the unknown-location Accra fallback gets a location-explicit heading.
   const heading = near.source === 'fallback'
     ? t('sections.popularToursInCity', {
         defaultValue: 'Popular experiences in {{city}}',
@@ -99,14 +102,7 @@ export default function ToursNearYouSection() {
           defaultValue: 'Closest experiences to {{city}}',
           city: locationLabel,
         })
-      : near.source === 'exact'
-        ? t('sections.toursNearYou', { defaultValue: 'Experiences Near You' })
-        : hasNamedLocation
-          ? t('sections.toursNearCity', {
-              defaultValue: 'Experiences near {{city}}',
-              city: locationLabel,
-            })
-          : t('sections.toursNearYouApprox', { defaultValue: 'Experiences near you' })
+      : t('sections.toursNearYou', { defaultValue: 'Experiences Near You' })
 
   return (
     <section className="toursnear-section">
