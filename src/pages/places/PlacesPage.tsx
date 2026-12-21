@@ -472,6 +472,11 @@ export default function PlacesPage() {
     <>
       <SEO
         title={hasNear ? `Places near ${near} | Travio Ghana` : 'Places to Visit in Ghana | Attractions, Towns & Hidden Gems'}
+        robots={
+          region && isResults && !isDirectoryLoading && !isDirectoryError && total === 0
+            ? 'noindex, follow'
+            : undefined
+        }
         description="Explore Ghana's places and attractions: cities, heritage sites, national parks and beaches — then book the tours that take you there."
         keywords="places to visit in Ghana, Ghana attractions, Ghana landmarks, things to see in Ghana, Accra attractions, Cape Coast Castle, Kakum National Park, Mole National Park"
         jsonLd={(() => {

@@ -288,9 +288,9 @@ describe('AllToursPage — place query robots', () => {
     expect(seoCapture.robots).toBeUndefined()
   })
 
-  it('does not emit noindex for places with no tours', () => {
+  it('emits noindex, follow for a destination query with zero tours', () => {
     withPlaceScope('place', [])
     renderPage('/tours?place=Accra')
-    expect(seoCapture.robots).toBeUndefined()
+    expect(seoCapture.robots).toBe('noindex, follow')
   })
 })

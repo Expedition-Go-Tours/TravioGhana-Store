@@ -1565,10 +1565,16 @@ function RestaurantResults() {
     </div>
   )
 
+  // An unknown city filter is a zero-result view, not a real hub: keep it
+  // crawlable (follow) but out of the index, matching the backend prerender.
+  const emptyCityHub =
+    Boolean(filters.city) && !section && !isPending && !isError && venues.length === 0
+
   return (
     <div className="restaurants-page restaurants-page--results">
       <SEO
         title={resultsHeading}
+        robots={emptyCityHub ? 'noindex, follow' : undefined}
         description={seoDescription}
         keywords="Ghana restaurants, Accra restaurants, restaurants by cuisine"
       />

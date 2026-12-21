@@ -21,6 +21,7 @@ import PlaceDetailSkeleton from '../../components/places/PlaceDetailSkeleton'
 import TourCard from '../../components/TourCard'
 import NotFoundPage from '../NotFoundPage'
 import { usePlaceDetail, usePlacesDirectory, type PlaceDetail, type PlaceSummary } from '../../hooks/usePlaces'
+import { evaluatePlaceSeo } from '../../lib/seoQualityGate'
 import { usePlaceTours, mapToTourCard } from '../../hooks/useHomepageSections'
 import { useRestaurantVenues } from '../../hooks/useRestaurantVenues'
 import { useAllExpeditionTours, useNearbyTours } from '../../hooks/useExpeditionTours'
@@ -583,10 +584,26 @@ export default function PlaceDetailPage() {
   // Review mean once reviews exist; tour-derived rating until then.
   const displayRating = place.reviewCount && place.reviewAvgRating != null ? place.reviewAvgRating : place.avgRating
 
+  // Same completeness rule as the backend sitemap + prerender. Prefer the
+  // API's own directive; fall back to the local mirror for older payloads.
+  const robots =
+    place.seo?.robots ??
+    evaluatePlaceSeo({
+      about: place.about,
+      town: place.town,
+      region: place.region,
+      latitude: place.latitude,
+      longitude: place.longitude,
+      heroImage: place.heroImage,
+      visit: place.visit,
+      hasGalleryImage: (place.gallery?.length ?? 0) > 0,
+    }).robots
+
   return (
     <>
       <SEO
         title={`${place.name} | Places to Visit in Ghana`}
+        robots={robots}
         description={
           place.about
             ? place.about.slice(0, 155)

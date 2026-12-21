@@ -710,11 +710,17 @@ export default function AllToursPage() {
     </div>
   )
 
+  // A destination query with zero tours is a zero-result view, not a real hub:
+  // keep it crawlable (follow) but out of the index, matching the backend
+  // prerender's noindex for the same URL.
+  const emptyPlaceHub = Boolean(placeParam) && !isBusy && !isError && (allTours?.length ?? 0) === 0
+
   return (
     <div className="all-tours-page">
       <SEO
         title={seoTitle}
         appendSiteName
+        robots={emptyPlaceHub ? 'noindex, follow' : undefined}
         description={seoDescription}
         keywords={seoKeywords}
         jsonLd={[

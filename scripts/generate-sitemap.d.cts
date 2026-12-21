@@ -17,6 +17,36 @@ export declare const SHARED_PAGE_SOURCES: string[];
 /** Marketing pages whose body is the catalogue, so they inherit its date as a floor. */
 export declare const CATALOGUE_BACKED_PAGES: Set<string>;
 
+/** Child sitemap filenames referenced by the /sitemap.xml index. */
+export declare const SITEMAP_FILES: Record<
+  'static' | 'blog' | 'tours' | 'places' | 'restaurants' | 'destinations',
+  string
+>;
+
+/** Restaurant-venue `brand` query value derived from the storefront brand. */
+export declare const VENUE_BRAND: string;
+
+export interface SitemapEntry {
+  loc: string;
+  priority?: number;
+  changefreq?: string;
+  lastmod?: string;
+}
+
+export interface SitemapChild {
+  loc: string;
+  lastmod?: string;
+}
+
+/** Renders one child sitemap (<urlset>). */
+export declare function buildUrlset(entries: SitemapEntry[]): string;
+
+/** Renders the sitemap index at /sitemap.xml. */
+export declare function buildSitemapIndex(children: SitemapChild[]): string;
+
+/** Bare API origin for routes mounted at /api rather than /api/<brand>. */
+export declare function apiOriginBase(root?: string, brand?: string): string;
+
 export declare function isoDate(value: unknown): string | undefined;
 
 /** Newest of a set of YYYY-MM-DD strings; undefined when none survive. */

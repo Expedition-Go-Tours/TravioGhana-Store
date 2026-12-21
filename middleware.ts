@@ -107,6 +107,261 @@ function isReadMethod(method: string) {
 }
 
 /* --------------------------------------------------------------------------
+ * Crawler prerender proxy + entity existence checks
+ *
+ * The backend prerenderer is the single source of truth for entity pages
+ * (/places/:slug, /restaurants/:slug, /tour/:id/:slug, /blog/:slug). It answers
+ * 200 for a live entity, 404 for an unknown one and 503 when the upstream API
+ * fails. Proxying it here — instead of blindly rewriting — lets us:
+ *
+ *   1. preserve the real HTTP status for BOTH crawlers and visitors, so an
+ *      invalid slug is a true 404 rather than a 200 SPA shell (soft 404);
+ *   2. attach explicit CDN cache headers per route family (tours are
+ *      price-sensitive, so they stay at 1h; places/restaurants/blog can sit
+ *      longer at the edge);
+ *   3. fail open for visitors (a slow/down existence probe never blocks the
+ *      SPA) while returning 503 + Retry-After to crawlers on upstream failure.
+ * ------------------------------------------------------------------------ */
+
+const PRERENDER_ORIGIN = 'https://apiv1.travioafrica.com'
+const PRERENDER_PATH = '/api/prerender'
+const PRERENDER_FETCH_TIMEOUT_MS = 8000
+const ENTITY_CHECK_TIMEOUT_MS = 4000
+
+const ENTITY_ROUTE_PATTERNS = [
+  /^\/places\/[^/]+$/,
+  /^\/restaurants\/(?!own$|manage$)[^/]+$/,
+  /^\/tour\/[^/]+(?:\/[^/]+)?$/,
+  /^\/blog\/[^/]+$/,
+]
+
+/** True for public single-entity paths (not hubs, dashboards or review forms). */
+export function isEntityRoute(pathname: string): boolean {
+  return ENTITY_ROUTE_PATTERNS.some((re) => re.test(pathname))
+}
+
+/** Edge cache TTL per route family. */
+export function prerenderCacheControl(pathname: string): string {
+  if (pathname === '/tours' || pathname.startsWith('/tour/')) {
+    return 'public, max-age=0, s-maxage=3600, stale-while-revalidate=86400'
+  }
+  return 'public, max-age=0, s-maxage=21600, stale-while-revalidate=43200'
+}
+
+function buildPrerenderUrl(target: string, publicHost: string): URL {
+  const url = new URL(PRERENDER_PATH, PRERENDER_ORIGIN)
+  url.searchParams.set('url', target)
+  if (publicHost) url.searchParams.set('host', publicHost)
+  return url
+}
+
+async function fetchPrerenderWithTimeout(
+  url: string,
+  init: RequestInit,
+  timeoutMs: number,
+): Promise<Response> {
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), timeoutMs)
+  try {
+    return await fetch(url, { ...init, signal: controller.signal })
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+interface EntityStatusCacheEntry {
+  status: number
+  expiresAt: number
+}
+
+const entityStatusCache = new Map<string, EntityStatusCacheEntry>()
+const ENTITY_STATUS_TTL_MS = 5 * 60 * 1000
+const ENTITY_MISS_TTL_MS = 60 * 1000
+const ENTITY_STATUS_CACHE_MAX = 1000
+
+/** Clears the per-instance existence cache (tests only). */
+export function resetEntityStatusCacheForTests() {
+  entityStatusCache.clear()
+}
+
+function readCachedEntityStatus(key: string): number | undefined {
+  const hit = entityStatusCache.get(key)
+  if (!hit) return undefined
+  if (hit.expiresAt <= Date.now()) {
+    entityStatusCache.delete(key)
+    return undefined
+  }
+  return hit.status
+}
+
+function writeCachedEntityStatus(key: string, status: number) {
+  if (entityStatusCache.size >= ENTITY_STATUS_CACHE_MAX) {
+    const oldest = entityStatusCache.keys().next().value
+    if (oldest !== undefined) entityStatusCache.delete(oldest)
+  }
+  entityStatusCache.set(key, {
+    status,
+    expiresAt: Date.now() + (status === 200 ? ENTITY_STATUS_TTL_MS : ENTITY_MISS_TTL_MS),
+  })
+}
+
+function entityNotFoundHtml(): string {
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, follow">
+  <title>Page not found | Travio Ghana</title>
+</head>
+<body>
+  <main>
+    <h1>Page not found</h1>
+    <p>The page you are looking for could not be found. It may have moved or is no longer published.</p>
+    <p><a href="/">Home</a> · <a href="/tours">Browse Ghana tours</a> · <a href="/places">Places to visit</a> · <a href="/restaurants">Restaurants</a></p>
+  </main>
+</body>
+</html>`
+}
+
+function entityNotFoundResponse(headOnly: boolean): Response {
+  return new Response(headOnly ? null : entityNotFoundHtml(), {
+    status: 404,
+    headers: {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Cache-Control': 'public, max-age=0, s-maxage=60, stale-while-revalidate=300',
+      'X-Robots-Tag': 'noindex',
+    },
+  })
+}
+
+/**
+ * Proxies the backend prerender for crawlers, preserving its HTTP status and
+ * adding edge cache headers. Returns null when the fetch itself failed so the
+ * caller can fall back to the platform rewrite.
+ */
+async function proxyPrerenderForBot(
+  request: Request,
+  target: string,
+  pathname: string,
+  publicHost: string,
+): Promise<Response | null> {
+  let upstream: Response
+  try {
+    upstream = await fetchPrerenderWithTimeout(
+      buildPrerenderUrl(target, publicHost).toString(),
+      {
+        method: 'GET',
+        headers: {
+          'user-agent': request.headers.get('user-agent') || '',
+          'x-forwarded-host': publicHost,
+        },
+        redirect: 'manual',
+      },
+      PRERENDER_FETCH_TIMEOUT_MS,
+    )
+  } catch {
+    return null
+  }
+
+  const headOnly = request.method === 'HEAD'
+  const contentType = upstream.headers.get('content-type') || 'text/html; charset=utf-8'
+  const baseHeaders = {
+    'Content-Type': contentType,
+    'X-Prerender-Bot': 'true',
+  }
+
+  if ([301, 302, 307, 308].includes(upstream.status)) {
+    const location = upstream.headers.get('location')
+    if (!location) return null
+    return new Response(null, {
+      status: upstream.status,
+      headers: { Location: new URL(location, request.url).toString() },
+    })
+  }
+
+  if (upstream.status === 404) {
+    return new Response(headOnly ? null : upstream.body, {
+      status: 404,
+      headers: {
+        ...baseHeaders,
+        'Cache-Control': 'public, max-age=0, s-maxage=60, stale-while-revalidate=300',
+        'X-Robots-Tag': 'noindex',
+      },
+    })
+  }
+
+  if (upstream.status >= 500) {
+    return new Response(headOnly ? null : upstream.body, {
+      status: upstream.status,
+      headers: {
+        ...baseHeaders,
+        'Cache-Control': 'no-store',
+        'Retry-After': upstream.headers.get('retry-after') || '120',
+      },
+    })
+  }
+
+  if (upstream.status !== 200 && upstream.status !== 304) {
+    return new Response(headOnly ? null : upstream.body, {
+      status: upstream.status,
+      headers: { ...baseHeaders, 'Cache-Control': 'no-store' },
+    })
+  }
+
+  return new Response(headOnly ? null : upstream.body, {
+    status: 200,
+    headers: {
+      ...baseHeaders,
+      'Cache-Control': prerenderCacheControl(pathname),
+    },
+  })
+}
+
+/**
+ * Cheap existence check for human visitors on entity routes. A cached 404
+ * turns the SPA's 200 "not found" screen into a real HTTP 404; a 200/5xx/network
+ * failure falls through to the SPA so a slow probe never blocks a real visitor.
+ */
+async function entityExists(
+  request: Request,
+  pathname: string,
+  publicHost: string,
+): Promise<boolean> {
+  const key = `${publicHost}${pathname}`
+  const cached = readCachedEntityStatus(key)
+  if (cached !== undefined) return cached === 200
+
+  let upstream: Response
+  try {
+    upstream = await fetchPrerenderWithTimeout(
+      buildPrerenderUrl(pathname, publicHost).toString(),
+      {
+        method: 'HEAD',
+        headers: {
+          'user-agent': request.headers.get('user-agent') || '',
+          'x-forwarded-host': publicHost,
+        },
+        redirect: 'manual',
+      },
+      ENTITY_CHECK_TIMEOUT_MS,
+    )
+  } catch {
+    return true
+  }
+
+  if (upstream.status === 200) {
+    writeCachedEntityStatus(key, 200)
+    return true
+  }
+  if (upstream.status === 404) {
+    writeCachedEntityStatus(key, 404)
+    return false
+  }
+  return true
+}
+
+/* --------------------------------------------------------------------------
  * SerpApi Google Maps search (inlined — see the note at the top of the file).
  *
  * SerpApi blocks browser calls (it sends no CORS headers) and the API key must
@@ -883,7 +1138,8 @@ export default async function middleware(request: Request) {
   const barePath = pathname.replace(/\/+$/, '') || '/'
   const isPublicPage = PRERENDER_ROUTES.has(barePath)
     || barePath === '/tours'
-    || /^\/tour\/[^/]+(?:\/[^/]+)?$/.test(barePath)
+    || barePath === '/restaurants'
+    || isEntityRoute(barePath)
   if (isReadMethod(request.method) && pathname !== barePath && isPublicPage) {
     url.pathname = barePath
     return new Response(null, {
@@ -938,19 +1194,30 @@ export default async function middleware(request: Request) {
 
     // The prerenderer resolves the brand from `host`: without it every
     // travighana.com request falls back to the Expedition-Go Tours brand and
-    // ships expeditiongotours.com canonicals. The rewrite targets a shared API
+    // ships expeditiongotours.com canonicals. The proxy targets a shared API
     // host, so the public host must travel in the query string.
     const publicHost = request.headers.get('x-forwarded-host') || url.host
-    const prerenderUrl = new URL('https://apiv1.travioafrica.com/api/prerender')
-    prerenderUrl.searchParams.set('url', target)
-    if (publicHost) prerenderUrl.searchParams.set('host', publicHost)
+    const proxied = await proxyPrerenderForBot(request, target, pathname, publicHost)
+    if (proxied) return proxied
+    // Upstream fetch failed at the edge: fall back to the platform rewrite so
+    // the backend still gets a chance to answer.
     return new Response(null, {
       status: 200,
       headers: {
-        'x-middleware-rewrite': prerenderUrl.toString(),
+        'x-middleware-rewrite': buildPrerenderUrl(target, publicHost).toString(),
         'X-Prerender-Bot': 'true',
       },
     })
+  }
+
+  // True 404s for visitors on entity routes: the SPA renders a nice empty
+  // state for an unknown slug, but with HTTP 200 it is a soft 404. Ask the
+  // backend prerenderer (HEAD, cached per edge instance) and only rewrite to
+  // index.html when the entity exists (or the probe cannot decide).
+  if (isReadMethod(request.method) && isEntityRoute(barePath) && !shouldSkip(pathname)) {
+    const publicHost = request.headers.get('x-forwarded-host') || url.host
+    const exists = await entityExists(request, barePath, publicHost)
+    if (!exists) return entityNotFoundResponse(request.method === 'HEAD')
   }
 
   // SPA routing: rewrite non-file requests to index.html
