@@ -10,7 +10,8 @@ interface TravioLogoProps {
 }
 
 /**
- * TravioGhana wordmark with a seasonal Santa hat perched on the "T".
+ * TravioGhana wordmark with a seasonal Santa hat perched diagonally at the
+ * top-left corner of the "T".
  *
  * The hat is a decorative inline SVG overlay (no extra image request) shown
  * only during the Christmas/December Deals window (`isHolidayDecorLive`).

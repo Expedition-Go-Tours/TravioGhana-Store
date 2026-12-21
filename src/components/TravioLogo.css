@@ -11,14 +11,16 @@
   position: absolute;
   /* Percentages are relative to the wordmark box, so the hat scales with the
      logo in the navbar (38/30px), booking page (38/30px), checkout (38/30px)
-     and dashboard topbar (40/30px). Perched on the "T" of Travio. */
-  top: -31%;
-  left: 0%;
-  width: 21%;
+     and dashboard topbar (40/30px). The brim pivots at its bottom centre so
+     the hat sits diagonally on the top-left corner of the "T": the brim rests
+     over that corner slightly while the rest of "T" and all of "r" stay clear. */
+  top: -35.73%;
+  left: -6.48%;
+  width: 15%;
   height: auto;
   pointer-events: none;
   z-index: 2;
-  transform: rotate(-8deg);
-  transform-origin: 28% 92%;
+  transform: rotate(-35deg);
+  transform-origin: 50% 91.67%;
   filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.22));
 }
