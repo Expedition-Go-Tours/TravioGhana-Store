@@ -191,7 +191,9 @@ export function weatherHeadline(input: WeatherHeadlineInput): WeatherHeadline {
     }
     if (chance >= 50) {
       return {
-        key: 'tourDetail.weather.headline.hotShowers',
+        key: hot
+          ? 'tourDetail.weather.headline.hotShowers'
+          : 'tourDetail.weather.headline.scatteredShowers',
         defaultLabel: hot ? 'Hot with scattered showers' : 'Scattered showers nearby',
         tone: 'cloud',
         iconCondition: 'drizzle',
@@ -199,8 +201,15 @@ export function weatherHeadline(input: WeatherHeadlineInput): WeatherHeadline {
       }
     }
     if (daily === 'clear' || chance <= 25) {
+      const key = isDay
+        ? hot
+          ? 'tourDetail.weather.headline.hotSunny'
+          : 'tourDetail.weather.headline.mostlySunny'
+        : hot
+          ? 'tourDetail.weather.headline.warmClearNight'
+          : 'tourDetail.weather.headline.clearSky'
       return {
-        key: isDay ? 'tourDetail.weather.headline.hotSunny' : 'tourDetail.weather.headline.clearNight',
+        key,
         defaultLabel: isDay
           ? hot
             ? 'Hot & sunny'
@@ -213,8 +222,15 @@ export function weatherHeadline(input: WeatherHeadlineInput): WeatherHeadline {
         backdropCondition: 'clear',
       }
     }
+    const key = isDay
+      ? hot
+        ? 'tourDetail.weather.headline.hotIsolatedShowers'
+        : 'tourDetail.weather.headline.isolatedShowers'
+      : hot
+        ? 'tourDetail.weather.headline.warmIsolatedShowers'
+        : 'tourDetail.weather.headline.nightIsolatedShowers'
     return {
-      key: 'tourDetail.weather.headline.hotIsolatedShowers',
+      key,
       defaultLabel: isDay
         ? hot
           ? 'Hot with isolated showers'
@@ -230,7 +246,7 @@ export function weatherHeadline(input: WeatherHeadlineInput): WeatherHeadline {
 
   if (condition === 'haze') {
     return {
-      key: 'tourDetail.weather.headline.hotHaze',
+      key: hot ? 'tourDetail.weather.headline.hotHaze' : 'tourDetail.weather.condition.haze',
       defaultLabel: hot ? 'Hot & hazy' : 'Haze',
       tone: 'haze',
       iconCondition: 'haze',
@@ -269,54 +285,76 @@ export function weatherTip(input: WeatherTipInput): { key: string; defaultValue:
   if (condition === 'thunderstorm') {
     return {
       key: 'tourDetail.weather.tipStorm',
-      defaultValue: 'Thunderstorms are possible — keep an eye on the sky and follow your guide’s advice.',
+      defaultValue: 'Thunderstorms are possible. Watch the sky and follow your guide’s lead.',
     }
   }
   if (condition === 'snow' || condition === 'sleet' || condition === 'freezing_rain') {
     return {
       key: 'tourDetail.weather.tipCold',
-      defaultValue: 'Cold, wintry conditions — bring a warm layer.',
+      defaultValue: 'It’s cold out there. Bring a warm layer.',
     }
   }
   if (condition === 'rain' || condition === 'drizzle' || rainChance >= 60) {
     return {
       key: 'tourDetail.weather.tipRain',
-      defaultValue: 'Rain is likely — bring a light rain jacket or umbrella.',
+      defaultValue: 'Rain is likely. Bring a light jacket or umbrella.',
     }
   }
   if (condition === 'patchy_rain' && ((input.precipitationMm ?? 0) >= 0.5 || rainChance >= 40)) {
     return {
       key: 'tourDetail.weather.tipPatchyRain',
-      defaultValue: 'Patchy rain is possible nearby — keep a light rain layer handy.',
+      defaultValue: 'Patchy rain may pass through. A light rain layer is worth packing.',
     }
   }
   if (condition === 'haze') {
     return {
       key: 'tourDetail.weather.tipHaze',
-      defaultValue: 'Hazy conditions — sensitive travellers may want a mask and to take it easy outdoors.',
+      defaultValue: 'Hazy today. Sensitive travellers may want a mask and a slower pace outdoors.',
     }
   }
   if (uv >= 8) {
     return {
       key: 'tourDetail.weather.tipUv',
-      defaultValue: 'High UV today — sunscreen, a hat and drinking water recommended.',
+      defaultValue: 'UV is high. Wear sunscreen, a hat, and carry water.',
     }
   }
   if (temp >= 33) {
     return {
       key: 'tourDetail.weather.tipHeat',
-      defaultValue: 'Hot conditions — carry water and plan shade breaks.',
+      defaultValue: 'It’s hot. Carry water and plan shade breaks.',
     }
   }
   if (condition === 'clear' || condition === 'partly_cloudy' || condition === 'patchy_rain') {
     return {
       key: 'tourDetail.weather.tipGood',
-      defaultValue: 'Good conditions for sightseeing — comfortable layers should be enough.',
+      defaultValue: 'Good conditions for sightseeing. Light layers should be enough.',
     }
   }
   return {
     key: 'tourDetail.weather.tipMild',
-    defaultValue: 'Mild conditions — light layers are usually enough.',
+    defaultValue: 'Mild out. A light layer is usually enough.',
+  }
+}
+
+export type WeatherUnit = 'C' | 'F'
+
+export function convertTemperature(valueC: number, unit: WeatherUnit): number {
+  return unit === 'F' ? (valueC * 9) / 5 + 32 : valueC
+}
+
+export function formatTemp(valueC: number | null | undefined, unit: WeatherUnit): string {
+  if (valueC == null || !Number.isFinite(Number(valueC))) return '—'
+  return `${Math.round(convertTemperature(Number(valueC), unit))}°${unit}`
+}
+
+export function formatTempParts(
+  valueC: number | null | undefined,
+  unit: WeatherUnit,
+): { value: string; unit: string } {
+  if (valueC == null || !Number.isFinite(Number(valueC))) return { value: '—', unit: '' }
+  return {
+    value: String(Math.round(convertTemperature(Number(valueC), unit))),
+    unit: `°${unit}`,
   }
 }
 
@@ -330,20 +368,43 @@ export function formatTempF(valueC: number | null | undefined): string | null {
   return `${Math.round((Number(valueC) * 9) / 5 + 32)}°F`
 }
 
+export function formatWind(kph: number | null | undefined, unit: WeatherUnit): string {
+  if (kph == null || !Number.isFinite(Number(kph))) return '—'
+  if (unit === 'F') return `${Math.round(Number(kph) * 0.621371)} mph`
+  return `${Math.round(Number(kph))} km/h`
+}
+
+export function formatPrecip(mm: number | null | undefined, unit: WeatherUnit): string {
+  if (mm == null || !Number.isFinite(Number(mm))) return '—'
+  if (unit === 'F') {
+    const value = Number(mm)
+    if (value === 0) return '0 in'
+    const inches = value / 25.4
+    if (inches < 0.01) return '<0.01 in'
+    return `${inches.toFixed(2)} in`
+  }
+  return `${Number(mm)} mm`
+}
+
 /** Local hour label in the tour location's timezone (e.g. "1 PM" / "Now"). */
-export function formatHour(iso: string | null | undefined, timezone: string, nowLabel = 'Now', isFirst = false): string {
+export function formatHour(
+  iso: string | null | undefined,
+  timezone: string,
+  nowLabel = 'Now',
+  isFirst = false,
+  locale = 'en',
+): string {
   if (isFirst) return nowLabel
   if (!iso) return '—'
   const date = new Date(iso)
   if (Number.isNaN(date.getTime())) return '—'
   try {
-    return new Intl.DateTimeFormat(undefined, {
+    return new Intl.DateTimeFormat(locale, {
       hour: 'numeric',
-      hour12: true,
       timeZone: timezone || 'Africa/Accra',
     }).format(date)
   } catch {
-    return new Intl.DateTimeFormat(undefined, { hour: 'numeric', hour12: true }).format(date)
+    return new Intl.DateTimeFormat(locale, { hour: 'numeric' }).format(date)
   }
 }
 
@@ -353,20 +414,36 @@ export function formatDayLabel(
   index: number,
   todayLabel: string,
   tomorrowLabel: string,
+  locale = 'en',
 ): string {
   if (index === 0) return todayLabel
   if (index === 1) return tomorrowLabel
   if (!date) return ''
   const parsed = new Date(`${date}T12:00:00`)
   if (Number.isNaN(parsed.getTime())) return date
-  return new Intl.DateTimeFormat(undefined, { weekday: 'short' }).format(parsed)
+  try {
+    return new Intl.DateTimeFormat(locale, { weekday: 'short' }).format(parsed)
+  } catch {
+    return new Intl.DateTimeFormat(undefined, { weekday: 'short' }).format(parsed)
+  }
 }
 
-export function formatRelativeUpdated(fetchedAt: string | null | undefined, justNowLabel = 'Updated just now'): string {
-  if (!fetchedAt) return ''
-  const ts = Date.parse(fetchedAt)
-  if (Number.isNaN(ts)) return ''
-  const minutes = Math.max(0, Math.round((Date.now() - ts) / 60000))
+/** Minutes since the provider's observation time, clamped at zero. */
+export function updatedAgeMinutes(observedAt: string | null | undefined, now = Date.now()): number | null {
+  if (!observedAt) return null
+  const ts = Date.parse(observedAt)
+  if (Number.isNaN(ts)) return null
+  return Math.max(0, Math.floor((now - ts) / 60_000))
+}
+
+export function formatRelativeUpdated(
+  observedAt: string | null | undefined,
+  justNowLabel = 'Updated just now',
+  now = Date.now(),
+): string {
+  const minutes = updatedAgeMinutes(observedAt, now)
+  if (minutes == null) return ''
   if (minutes < 1) return justNowLabel
-  return `Updated ${minutes} min ago`
+  if (minutes < 60) return `Updated ${minutes} min ago`
+  return `Updated ${Math.floor(minutes / 60)} hr ago`
 }

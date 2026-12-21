@@ -196,42 +196,14 @@ function drawSun(ctx: CanvasRenderingContext2D, w: number, h: number, time: numb
   }
   ctx.restore()
 
-  // Full sun disc only in the compact widget; the expanded panel gets the
-  // soft bloom + rays so a second bright disc doesn't sit behind its content.
-  if (!compact) return
-
-  // Bright core disc with a soft edge.
-  const core = base * (0.15 + 0.004 * breathe)
-  const disc = ctx.createRadialGradient(
-    cx - core * 0.18,
-    cy - core * 0.2,
-    core * 0.05,
-    cx,
-    cy,
-    core,
-  )
-  disc.addColorStop(0, 'rgba(255, 255, 250, 1)')
-  disc.addColorStop(0.45, 'rgba(255, 249, 226, 0.98)')
-  disc.addColorStop(0.8, 'rgba(255, 238, 189, 0.92)')
-  disc.addColorStop(1, 'rgba(255, 226, 152, 0)')
-  ctx.fillStyle = disc
-  ctx.beginPath()
-  ctx.arc(cx, cy, core, 0, Math.PI * 2)
-  ctx.fill()
-
-  // Faint breathing corona ring for depth.
-  ctx.save()
-  ctx.strokeStyle = `rgba(255, 250, 232, ${0.12 + 0.05 * breathe})`
-  ctx.lineWidth = Math.max(1, base * 0.008)
-  ctx.beginPath()
-  ctx.arc(cx, cy, core * 1.65 + Math.sin(time * 0.6) * base * 0.015, 0, Math.PI * 2)
-  ctx.stroke()
-  ctx.restore()
+  // No solid disc here: the condition icon already carries the sun glyph, so
+  // the backdrop stays atmospheric and never competes with it.
+  void compact
 }
 
-/** Crescent moon with a cool halo for clear nights. */
+/** Cool halo for clear nights; the crescent itself lives in the condition icon. */
 function drawMoon(ctx: CanvasRenderingContext2D, w: number, h: number, time: number) {
-  const { compact, base, cx, cy } = celestialAnchor(w, h)
+  const { base, cx, cy } = celestialAnchor(w, h)
   const radius = base * 0.115
   const breathe = 0.5 + 0.5 * Math.sin(time * 0.5)
 
@@ -243,27 +215,6 @@ function drawMoon(ctx: CanvasRenderingContext2D, w: number, h: number, time: num
   halo.addColorStop(1, 'rgba(110, 150, 255, 0)')
   ctx.fillStyle = halo
   ctx.fillRect(0, 0, w, h)
-
-  if (!compact) return
-
-  const offsetX = radius * 0.42
-  const offsetY = -radius * 0.3
-  const biteRadius = radius * 0.93
-
-  ctx.save()
-  ctx.shadowColor = 'rgba(214, 230, 255, 0.5)'
-  ctx.shadowBlur = radius * 0.9
-  ctx.beginPath()
-  ctx.arc(cx, cy, radius, 0, Math.PI * 2)
-  ctx.moveTo(cx + offsetX + biteRadius, cy + offsetY)
-  ctx.arc(cx + offsetX, cy + offsetY, biteRadius, 0, Math.PI * 2)
-  const moon = ctx.createLinearGradient(cx - radius, cy - radius, cx + radius, cy + radius)
-  moon.addColorStop(0, 'rgba(255, 253, 243, 1)')
-  moon.addColorStop(0.55, 'rgba(232, 240, 255, 0.98)')
-  moon.addColorStop(1, 'rgba(184, 205, 244, 0.94)')
-  ctx.fillStyle = moon
-  ctx.fill('evenodd')
-  ctx.restore()
 }
 
 function drawStars(ctx: CanvasRenderingContext2D, stars: Star[], time: number) {
@@ -339,18 +290,7 @@ function drawHaze(
   ctx.fillStyle = bloom
   ctx.fillRect(0, 0, w, h)
 
-  // Sun seen through dust: dimmed and softly diffused (compact widget only).
-  if (compact) {
-    const discRadius = base * 0.088
-    const disc = ctx.createRadialGradient(cx, cy, 0, cx, cy, discRadius)
-    disc.addColorStop(0, 'rgba(255, 248, 224, 0.82)')
-    disc.addColorStop(0.55, 'rgba(255, 234, 188, 0.6)')
-    disc.addColorStop(1, 'rgba(255, 222, 166, 0)')
-    ctx.fillStyle = disc
-    ctx.beginPath()
-    ctx.arc(cx, cy, discRadius, 0, Math.PI * 2)
-    ctx.fill()
-  }
+  void compact
 
   for (let i = 0; i < 4; i += 1) {
     const y = h * (0.16 + i * 0.22) + Math.sin(time * 0.18 + i * 1.4) * h * 0.04
@@ -901,9 +841,9 @@ export default function TourWeatherBackdrop({ condition, isDay = true }: TourWea
         scene === 'partly-day' ||
         scene === 'partly-night'
       const scrim = context.createLinearGradient(0, 0, width, 0)
-      scrim.addColorStop(0, light ? 'rgba(4, 14, 28, 0.12)' : 'rgba(4, 14, 28, 0.24)')
-      scrim.addColorStop(0.55, light ? 'rgba(4, 14, 28, 0.02)' : 'rgba(4, 14, 28, 0.08)')
-      scrim.addColorStop(1, light ? 'rgba(4, 14, 28, 0)' : 'rgba(4, 14, 28, 0.12)')
+      scrim.addColorStop(0, light ? 'rgba(4, 14, 28, 0.22)' : 'rgba(4, 14, 28, 0.32)')
+      scrim.addColorStop(0.55, light ? 'rgba(4, 14, 28, 0.07)' : 'rgba(4, 14, 28, 0.14)')
+      scrim.addColorStop(1, light ? 'rgba(4, 14, 28, 0.04)' : 'rgba(4, 14, 28, 0.18)')
       context.fillStyle = scrim
       context.fillRect(0, 0, width, height)
 

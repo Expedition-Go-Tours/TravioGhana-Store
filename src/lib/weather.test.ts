@@ -3,8 +3,14 @@ import {
   WEATHER_CONDITION_LABELS,
   formatDayLabel,
   formatHour,
+  formatPrecip,
+  formatRelativeUpdated,
+  formatTemp,
   formatTempC,
   formatTempF,
+  formatTempParts,
+  formatWind,
+  updatedAgeMinutes,
   weatherConditionLabel,
   weatherHeadline,
   weatherIcon,
@@ -138,6 +144,40 @@ describe('weather helpers', () => {
     expect(formatTempC(null)).toBe('—')
     expect(formatTempF(29)).toBe('84°F')
     expect(formatTempF(null)).toBeNull()
+    expect(formatTemp(29.4, 'C')).toBe('29°C')
+    expect(formatTemp(29.4, 'F')).toBe('85°F')
+    expect(formatTemp(null, 'F')).toBe('—')
+    expect(formatTempParts(29.4, 'C')).toEqual({ value: '29', unit: '°C' })
+    expect(formatTempParts(29.4, 'F')).toEqual({ value: '85', unit: '°F' })
+    expect(formatTempParts(null, 'C')).toEqual({ value: '—', unit: '' })
+  })
+
+  it('converts wind and rain with the selected unit', () => {
+    expect(formatWind(14.2, 'C')).toBe('14 km/h')
+    expect(formatWind(14.2, 'F')).toBe('9 mph')
+    expect(formatWind(null, 'C')).toBe('—')
+    expect(formatPrecip(0.2, 'C')).toBe('0.2 mm')
+    expect(formatPrecip(25.4, 'F')).toBe('1.00 in')
+    expect(formatPrecip(0.1, 'F')).toBe('<0.01 in')
+    expect(formatPrecip(0, 'F')).toBe('0 in')
+    expect(formatPrecip(null, 'F')).toBe('—')
+  })
+
+  it('describes freshness from the observation timestamp', () => {
+    const now = Date.parse('2026-12-21T12:00:00.000Z')
+    expect(updatedAgeMinutes('2026-12-21T11:58:30.000Z', now)).toBe(1)
+    expect(updatedAgeMinutes('2026-12-21T12:05:00.000Z', now)).toBe(0)
+    expect(updatedAgeMinutes(null, now)).toBeNull()
+    expect(formatRelativeUpdated('2026-12-21T12:00:00.000Z', 'Updated just now', now)).toBe(
+      'Updated just now',
+    )
+    expect(formatRelativeUpdated('2026-12-21T11:55:00.000Z', 'Updated just now', now)).toBe(
+      'Updated 5 min ago',
+    )
+    expect(formatRelativeUpdated('2026-12-21T09:00:00.000Z', 'Updated just now', now)).toBe(
+      'Updated 3 hr ago',
+    )
+    expect(formatRelativeUpdated(null, 'Updated just now', now)).toBe('')
   })
 
   it('picks a travel tip from the dominant condition', () => {
