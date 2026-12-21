@@ -85,6 +85,96 @@ export function weatherTone(condition: string | null | undefined): WeatherTone {
   }
 }
 
+export interface WeatherHeadlineInput {
+  condition?: string | null
+  conditionText?: string | null
+  temperatureC?: number | null
+  feelsLikeC?: number | null
+  precipitationMm?: number | null
+  precipitationChance?: number | null
+  dailyCondition?: string | null
+}
+
+export interface WeatherHeadline {
+  key: string
+  defaultLabel: string
+  tone: WeatherTone
+  iconCondition: string
+  backdropCondition: string
+}
+
+/**
+ * Human headline for the widget. WeatherAPI's 1063 "Patchy rain nearby" is a
+ * forecast-nearby flag that routinely arrives with 0 mm of rain, low rain
+ * chance and a 35°C feels-like temperature in Ghana. Showing that raw text as
+ * the headline makes a hot day look like a washout, so lead with what the
+ * traveller will actually feel and only mention rain when it is meaningful.
+ */
+export function weatherHeadline(input: WeatherHeadlineInput): WeatherHeadline {
+  const condition = String(input.condition || 'cloudy').toLowerCase()
+  const temp = Number(input.temperatureC ?? 0)
+  const feels = Number(input.feelsLikeC ?? input.temperatureC ?? 0)
+  const hot = temp >= 32 || feels >= 34
+  const chance = Number(input.precipitationChance ?? 0)
+  const daily = String(input.dailyCondition || '').toLowerCase()
+
+  if (condition === 'patchy_rain') {
+    const precip = Number(input.precipitationMm ?? 0)
+    if (precip >= 0.5) {
+      return {
+        key: 'tourDetail.weather.headline.lightRainNearby',
+        defaultLabel: 'Light rain nearby',
+        tone: 'rain',
+        iconCondition: 'drizzle',
+        backdropCondition: 'drizzle',
+      }
+    }
+    if (chance >= 50) {
+      return {
+        key: 'tourDetail.weather.headline.hotShowers',
+        defaultLabel: hot ? 'Hot with scattered showers' : 'Scattered showers nearby',
+        tone: 'cloud',
+        iconCondition: 'drizzle',
+        backdropCondition: 'cloudy',
+      }
+    }
+    if (daily === 'clear' || chance <= 25) {
+      return {
+        key: 'tourDetail.weather.headline.hotSunny',
+        defaultLabel: hot ? 'Hot & sunny' : 'Mostly sunny',
+        tone: 'sun',
+        iconCondition: 'clear',
+        backdropCondition: 'clear',
+      }
+    }
+    return {
+      key: 'tourDetail.weather.headline.hotIsolatedShowers',
+      defaultLabel: hot ? 'Hot with isolated showers' : 'Isolated showers nearby',
+      tone: 'sun',
+      iconCondition: 'patchy_rain',
+      backdropCondition: 'partly_cloudy',
+    }
+  }
+
+  if (condition === 'haze') {
+    return {
+      key: 'tourDetail.weather.headline.hotHaze',
+      defaultLabel: hot ? 'Hot & hazy' : 'Haze',
+      tone: 'cloud',
+      iconCondition: 'cloudy',
+      backdropCondition: 'cloudy',
+    }
+  }
+
+  return {
+    key: `tourDetail.weather.condition.${condition}`,
+    defaultLabel: input.conditionText || WEATHER_CONDITION_LABELS[condition] || 'Current weather',
+    tone: weatherTone(condition),
+    iconCondition: condition,
+    backdropCondition: condition,
+  }
+}
+
 export interface WeatherTipInput {
   condition?: string | null
   temperatureC?: number | null

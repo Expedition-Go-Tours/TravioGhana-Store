@@ -11,15 +11,14 @@ import {
 import { useTourWeather } from '../../hooks/useTourWeather'
 import TourWeatherBackdrop from './TourWeatherBackdrop'
 import {
-  WEATHER_CONDITION_LABELS,
   formatDayLabel,
   formatHour,
   formatRelativeUpdated,
   formatTempC,
   formatTempF,
   weatherIcon,
+  weatherHeadline,
   weatherTip,
-  weatherTone,
 } from '../../lib/weather'
 import './TourWeather.css'
 
@@ -75,20 +74,24 @@ export default function TourWeather({ slug }: TourWeatherProps) {
   if (!data?.available || !current || !location || current.temperatureC == null) return null
 
   const condition = current.condition || 'cloudy'
-  const tone = weatherTone(condition)
   const conditionClass = String(condition).toLowerCase().replace(/[^a-z0-9_]+/g, '-')
-  // Show the provider's actual condition text when it exists (e.g.
-  // "Patchy rain nearby", "Haze", "Sunny") rather than collapsing every code
-  // into a generic group label; the group still drives the icon and backdrop.
-  const conditionLabel = t(
-    `tourDetail.weather.condition.${condition}`,
-    current.conditionText || WEATHER_CONDITION_LABELS[condition] || 'Current weather',
-  )
   const tempC = formatTempC(current.temperatureC)
   const tempF = formatTempF(current.temperatureC)
   const timezone = location.timezone || 'Africa/Accra'
   const hourly = (data.hourly ?? []).slice(0, 6)
   const daily = data.daily ?? []
+  const headline = weatherHeadline({
+    condition,
+    conditionText: current.conditionText,
+    temperatureC: current.temperatureC,
+    feelsLikeC: current.feelsLikeC,
+    precipitationMm: current.precipitationMm,
+    precipitationChance: daily[0]?.precipitationChance ?? hourly[0]?.precipitationChance ?? null,
+    dailyCondition: daily[0]?.condition,
+  })
+  const tone = headline.tone
+  const displayCondition = headline.iconCondition
+  const conditionLabel = t(headline.key, headline.defaultLabel)
   const provider = data.provider ?? { name: 'WeatherAPI.com', url: 'https://www.weatherapi.com/' }
   const tipInfo = weatherTip({
     condition,
@@ -129,7 +132,7 @@ export default function TourWeather({ slug }: TourWeatherProps) {
         aria-label={widgetLabel}
         onClick={() => setOpen((value) => !value)}
       >
-        <TourWeatherBackdrop condition={condition} isDay={current.isDay} />
+        <TourWeatherBackdrop condition={headline.backdropCondition} isDay={current.isDay} />
         <span className="tour-weather__widget-main">
           <span className="tour-weather__widget-top">
             <span className="tour-weather__widget-place">
@@ -152,7 +155,7 @@ export default function TourWeather({ slug }: TourWeatherProps) {
 
         <span className="tour-weather__widget-aside">
           <span className="tour-weather__widget-icon" aria-hidden="true">
-            {weatherGlyph(condition, current.isDay, 38, 1.7)}
+            {weatherGlyph(displayCondition, current.isDay, 38, 1.7)}
           </span>
           {(todayHigh != null || todayLow != null || (rainChance != null && rainChance > 0)) && (
             <span className="tour-weather__widget-meta">
@@ -191,7 +194,7 @@ export default function TourWeather({ slug }: TourWeatherProps) {
           role="region"
           aria-label={t('tourDetail.weather.panelLabel', 'Current weather and forecast')}
         >
-          <TourWeatherBackdrop condition={condition} isDay={current.isDay} />
+          <TourWeatherBackdrop condition={headline.backdropCondition} isDay={current.isDay} />
           <div className="tour-weather__panel-head">
             <span className="tour-weather__panel-title">{placePhrase}</span>
             {updated && <span className="tour-weather__updated">{updated}</span>}
@@ -199,7 +202,7 @@ export default function TourWeather({ slug }: TourWeatherProps) {
 
           <div className="tour-weather__now">
             <span className="tour-weather__now-icon" aria-hidden="true">
-              {weatherGlyph(condition, current.isDay, 40, 1.6)}
+              {weatherGlyph(displayCondition, current.isDay, 40, 1.6)}
             </span>
             <div className="tour-weather__now-temp">
               <span className="tour-weather__temp-c">{tempC}</span>

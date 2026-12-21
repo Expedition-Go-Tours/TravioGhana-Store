@@ -6,6 +6,7 @@ import {
   formatTempC,
   formatTempF,
   weatherConditionLabel,
+  weatherHeadline,
   weatherIcon,
   weatherTip,
   weatherTone,
@@ -26,6 +27,74 @@ describe('weather helpers', () => {
     expect(WEATHER_CONDITION_LABELS.patchy_rain).toBe('Patchy rain nearby')
     expect(weatherTone('patchy_rain')).toBe('cloud')
     expect(weatherTone('haze')).toBe('cloud')
+  })
+
+  it('turns hot patchy-rain forecasts into a human headline', () => {
+    expect(
+      weatherHeadline({
+        condition: 'patchy_rain',
+        temperatureC: 32,
+        feelsLikeC: 36,
+        precipitationMm: 0,
+        precipitationChance: 17,
+        dailyCondition: 'clear',
+      }),
+    ).toMatchObject({
+      defaultLabel: 'Hot & sunny',
+      tone: 'sun',
+      iconCondition: 'clear',
+      backdropCondition: 'clear',
+    })
+    expect(
+      weatherHeadline({
+        condition: 'patchy_rain',
+        temperatureC: 32,
+        feelsLikeC: 36,
+        precipitationMm: 0.1,
+        precipitationChance: 36,
+        dailyCondition: 'patchy_rain',
+      }),
+    ).toMatchObject({
+      defaultLabel: 'Hot with isolated showers',
+      tone: 'sun',
+      iconCondition: 'patchy_rain',
+      backdropCondition: 'partly_cloudy',
+    })
+    expect(
+      weatherHeadline({
+        condition: 'patchy_rain',
+        temperatureC: 32,
+        feelsLikeC: 36,
+        precipitationMm: 0.1,
+        precipitationChance: 60,
+        dailyCondition: 'patchy_rain',
+      }),
+    ).toMatchObject({
+      defaultLabel: 'Hot with scattered showers',
+      tone: 'cloud',
+      iconCondition: 'drizzle',
+      backdropCondition: 'cloudy',
+    })
+    expect(
+      weatherHeadline({
+        condition: 'patchy_rain',
+        temperatureC: 30,
+        feelsLikeC: 33,
+        precipitationMm: 1.2,
+        precipitationChance: 40,
+      }),
+    ).toMatchObject({
+      defaultLabel: 'Light rain nearby',
+      tone: 'rain',
+      backdropCondition: 'drizzle',
+    })
+    expect(weatherHeadline({ condition: 'haze', temperatureC: 36, feelsLikeC: 38 })).toMatchObject({
+      defaultLabel: 'Hot & hazy',
+      tone: 'cloud',
+    })
+    expect(
+      weatherHeadline({ condition: 'clear', conditionText: 'Sunny', temperatureC: 32 }),
+    ).toMatchObject({ defaultLabel: 'Sunny', tone: 'sun', backdropCondition: 'clear' })
   })
 
   it('formats temperatures in Celsius and Fahrenheit', () => {
