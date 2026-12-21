@@ -48,6 +48,7 @@ import { useNearbyPlace } from '../hooks/useNearbyPlace'
 import {
   useRestaurantVenuePage,
   type RestaurantSort,
+  type RestaurantVenue,
   type RestaurantVenueFilters,
 } from '../hooks/useRestaurantVenues'
 import {
@@ -57,7 +58,6 @@ import {
 import { useLocationSearch } from '../context/LocationSearchContext'
 import {
   isRestaurantHomepageSection,
-  useRecommendedRestaurants,
   useRestaurantFacets,
   useRestaurantHomeRails,
   useRestaurantSectionIds,
