@@ -84,10 +84,10 @@ beforeEach(() => {
 })
 
 describe('TourWeather', () => {
-  it('shows a reserved-size skeleton while loading', () => {
+  it('renders nothing while loading so an unavailable response never flashes', () => {
     hookState.value = { data: undefined, isLoading: true }
     const { container } = render(<TourWeather slug="accra-tour" />)
-    expect(container.querySelector('.tour-weather__skeleton')).toBeInTheDocument()
+    expect(container.firstChild).toBeNull()
     expect(screen.queryByRole('button')).toBeNull()
   })
 

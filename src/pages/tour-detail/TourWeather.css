@@ -74,6 +74,22 @@
   outline-offset: 3px;
 }
 
+/* Appear only once real weather data is available (no placeholder flash). */
+.tour-weather__widget {
+  animation: tour-weather-widget-in 0.28s ease-out;
+}
+
+@keyframes tour-weather-widget-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 .tour-weather__widget-main {
   display: flex;
   flex-direction: column;
@@ -646,6 +662,10 @@
   .tour-weather__chevron,
   .tour-weather__widget {
     transition: none;
+  }
+
+  .tour-weather__widget {
+    animation: none;
   }
 
   .tour-weather__skeleton {
