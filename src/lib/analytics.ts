@@ -344,12 +344,17 @@ export function trackPlaceFilter(filter: Record<string, string | null>): void {
 /**
  * Track a section impression (when it becomes visible).
  */
-export function trackSectionImpression(section: string, itemCount: number): void {
+export function trackSectionImpression(
+  section: string,
+  itemCount: number,
+  properties?: Record<string, unknown>,
+): void {
   enqueue({
     name: 'section_impressed',
     properties: {
       section,
       itemCount,
+      ...properties,
     },
   })
 }
