@@ -515,6 +515,15 @@ export default function PlaceDetailPage() {
 
   const region = place.region ? `${place.region} Region` : null
   const location = [place.town, region].filter(Boolean).join(', ')
+  // Place detail stays free of the generic family taxonomy: it reads as
+  // filler beside the real description and practical facts. Keep the region
+  // chip and any other grounded tags.
+  const detailCategory =
+    place.category && place.category.trim().toLowerCase() !== 'family & recreation'
+      ? place.category
+      : null
+  const detailTags = (place.tags ?? []).filter((tag) => tag !== 'family')
+  const showTagRow = Boolean(detailCategory || detailTags.length > 0 || region)
   const visit = place.visit ?? null
   const mapHref =
     place.latitude != null && place.longitude != null
@@ -625,7 +634,7 @@ export default function PlaceDetailPage() {
             <div className="place-detail__header__main">
               <div className="place-detail__title-row">
                 <h1>{place.name}</h1>
-                {place.category && <span className="place-detail__badge">{place.category}</span>}
+                {detailCategory && <span className="place-detail__badge">{detailCategory}</span>}
               </div>
               <div className="place-detail__meta">
                 {displayRating != null && displayRating > 0 && (
@@ -696,10 +705,10 @@ export default function PlaceDetailPage() {
 
               <section className="place-detail__section" id="place-overview" aria-label={`About ${place.name}`}>
                 <p>{place.about || place.visit?.background || fallbackAbout(place)}</p>
-                {place.category && (
+                {showTagRow && (
                   <div className="place-detail__tags">
-                    <PlaceTagChips tags={place.tags} />
-                    <span>{place.category}</span>
+                    <PlaceTagChips tags={detailTags} />
+                    {detailCategory && <span>{detailCategory}</span>}
                     {region && <span>{region}</span>}
                   </div>
                 )}
@@ -895,10 +904,10 @@ export default function PlaceDetailPage() {
               <section className="place-detail__side-card place-detail__side-card--good-to-know">
                 <h2>Good to know</h2>
                 <dl className="place-detail__side-rows">
-                  {place.category && (
+                  {detailCategory && (
                     <div>
                       <dt>Type</dt>
-                      <dd>{place.category}</dd>
+                      <dd>{detailCategory}</dd>
                     </div>
                   )}
                   <div>
