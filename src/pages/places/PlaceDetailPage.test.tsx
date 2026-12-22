@@ -166,6 +166,23 @@ describe('PlaceDetailPage', () => {
     expect(screen.queryByRole('heading', { name: 'Frequently asked questions' })).toBeNull()
   })
 
+  it('hides the generic Family & Recreation / Family-friendly taxonomy while keeping the region chip', () => {
+    mockDetail = {
+      ...detail,
+      place: {
+        ...detail.place,
+        category: 'Family & Recreation',
+        tags: ['family'],
+      },
+    }
+    renderPage()
+
+    expect(document.querySelector('.place-detail__badge')).toBeNull()
+    expect(screen.queryByText('Family & Recreation')).toBeNull()
+    expect(screen.queryByText('Family-friendly')).toBeNull()
+    expect(screen.getAllByText('Central Region').length).toBeGreaterThan(0)
+  })
+
   it('uses the same photo gallery component as tour detail', async () => {
     mockDetail = {
       ...detail,
