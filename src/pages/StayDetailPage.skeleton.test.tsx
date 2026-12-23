@@ -21,6 +21,9 @@ vi.mock('../components/SEO', () => ({
   buildBreadcrumbSchema: () => ({ '@type': 'BreadcrumbList' }),
 }))
 vi.mock('../components/Footer', () => ({ default: () => <footer>FOOTER</footer> }))
+vi.mock('../contexts/CurrencyContext', () => ({
+  useCurrency: () => ({ currency: { code: 'USD', symbol: '$' } }),
+}))
 vi.mock('./tour-detail/TourImageGallery', () => ({
   default: () => <div data-testid="mobile-gallery" />,
 }))

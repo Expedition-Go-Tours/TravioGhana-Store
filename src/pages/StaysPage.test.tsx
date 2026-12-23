@@ -7,6 +7,12 @@ import StaysPage from './StaysPage'
 
 vi.mock('../components/SEO', () => ({ default: () => null }))
 vi.mock('../components/Footer', () => ({ default: () => <footer>FOOTER</footer> }))
+vi.mock('../contexts/CurrencyContext', () => ({
+  useCurrency: () => ({
+    currency: { code: 'USD', symbol: '$' },
+    formatPrice: (value: number) => `$${Math.round(value).toLocaleString()}`,
+  }),
+}))
 vi.mock('../components/StayCard', () => ({
   default: ({ stay }: { stay: { name: string; priceGhs: number } }) => (
     <article data-testid="stay-card">

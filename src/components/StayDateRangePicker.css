@@ -1,19 +1,19 @@
 /* Single date-range field and the two-month Radix calendar. */
 
 .stays-search__field.stays-search__field--dates {
-  flex: 1.6 1 0;
-  min-width: 250px;
+  flex: 1.15 1 0;
+  min-width: 0;
   border: 0;
-  border-right: 1px solid #e4e9e6;
+  border-right: 1px solid #e7eeea;
   border-radius: 0;
-  background: #fff;
+  background: transparent;
   text-align: left;
   cursor: pointer;
   font: inherit;
 }
 
 .stays-search__field.stays-search__field--dates:hover {
-  background: #fafffb;
+  background: #f8fbf9;
 }
 
 .stays-search__field.stays-search__field--dates:focus-visible {
@@ -192,17 +192,13 @@
   line-height: 1.4;
 }
 
-@media (max-width: 980px) {
-  .stays-search__field--dates {
-    width: 100%;
-  }
-}
-
-@media (max-width: 768px) {
+@media (max-width: 650px) {
   .stays-search__field.stays-search__field--dates {
+    width: 100%;
     min-width: 0;
     border-right: 0;
-    border-bottom: 1px solid #e4e9e6;
+    border-bottom: 1px solid #eef1f4;
+    background: transparent;
   }
 
   /* One month fills the same 358px popover as the guest picker. */

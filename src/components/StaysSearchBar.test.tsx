@@ -67,7 +67,7 @@ describe('StaysSearchBar', () => {
       .toBeInTheDocument()
   })
 
-  it('opens a stay suggestion in a new tab with the selected dates and guests', () => {
+  it('updates the destination from a stay suggestion without opening the property detail page', () => {
     const open = vi.spyOn(window, 'open').mockImplementation(() => null)
     render(
       <MemoryRouter>
@@ -84,12 +84,65 @@ describe('StaysSearchBar', () => {
     expect(screen.getByRole('button', { name: 'Search stays' })).toBeEnabled()
     fireEvent.mouseDown(screen.getByRole('option', { name: /The Pelican Hotel Cantonments Accra/ }))
 
-    expect(open).toHaveBeenCalledWith(
-      '/stays/the-pelican-hotel?checkIn=2027-01-10&checkOut=2027-01-12&guests=2+rooms+%C2%B7+3+guests',
-      '_blank',
-      'noopener',
-    )
+    expect(open).not.toHaveBeenCalled()
     expect(navigate).not.toHaveBeenCalled()
+    expect(screen.getByRole('combobox', { name: 'Destination' })).toHaveValue(
+      'The Pelican Hotel Cantonments Accra',
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Search stays' }))
+    expect(navigate).toHaveBeenCalledWith(
+      '/stays?q=The+Pelican+Hotel+Cantonments+Accra&checkIn=2027-01-10&checkOut=2027-01-12&guests=2+rooms+%C2%B7+3+guests',
+    )
+    expect(open).not.toHaveBeenCalled()
+  })
+
+  it('searches a destination/place suggestion with the place scope', () => {
+    const open = vi.spyOn(window, 'open').mockImplementation(() => null)
+    render(
+      <MemoryRouter>
+        <StaysSearchBar
+          initialDestination="Kumasi"
+          initialCheckIn="2027-01-10"
+          initialCheckOut="2027-01-12"
+          initialGuests="2 rooms · 3 guests"
+        />
+      </MemoryRouter>,
+    )
+
+    fireEvent.focus(screen.getByRole('combobox', { name: 'Destination' }))
+    fireEvent.mouseDown(screen.getByRole('option', { name: /^Kumasi/ }))
+    expect(open).not.toHaveBeenCalled()
+    expect(screen.getByRole('combobox', { name: 'Destination' })).toHaveValue('Kumasi')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Search stays' }))
+    expect(navigate).toHaveBeenCalledWith(
+      '/stays?place=Kumasi&checkIn=2027-01-10&checkOut=2027-01-12&guests=2+rooms+%C2%B7+3+guests',
+    )
+  })
+
+  it('resets to place scope after editing a selected property destination', () => {
+    render(
+      <MemoryRouter>
+        <StaysSearchBar
+          initialDestination="Pelican"
+          initialCheckIn="2027-01-10"
+          initialCheckOut="2027-01-12"
+          initialGuests="2 rooms · 3 guests"
+        />
+      </MemoryRouter>,
+    )
+
+    fireEvent.focus(screen.getByRole('combobox', { name: 'Destination' }))
+    fireEvent.mouseDown(screen.getByRole('option', { name: /The Pelican Hotel Cantonments Accra/ }))
+    fireEvent.change(screen.getByRole('combobox', { name: 'Destination' }), {
+      target: { value: 'East Legon' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Search stays' }))
+
+    expect(navigate).toHaveBeenCalledWith(
+      '/stays?place=East+Legon&checkIn=2027-01-10&checkOut=2027-01-12&guests=2+rooms+%C2%B7+3+guests',
+    )
   })
 
   it('marks Search unavailable until a date range and guests are selected', () => {
@@ -124,7 +177,8 @@ describe('StaysSearchBar', () => {
     expect(navigate).not.toHaveBeenCalled()
   })
 
-  it('does not open a stay suggestion until dates and guests are selected', () => {
+  it('keeps a stay suggestion selection on the landing page when dates and guests are missing', () => {
+    const open = vi.spyOn(window, 'open').mockImplementation(() => null)
     render(
       <MemoryRouter>
         <StaysSearchBar initialDestination="Pelican" />
@@ -134,6 +188,7 @@ describe('StaysSearchBar', () => {
     fireEvent.focus(screen.getByRole('combobox', { name: 'Destination' }))
     fireEvent.mouseDown(screen.getByRole('option', { name: /The Pelican Hotel Cantonments Accra/ }))
 
+    expect(open).not.toHaveBeenCalled()
     expect(navigate).not.toHaveBeenCalled()
     expect(toast.error).not.toHaveBeenCalled()
     expect(screen.getByRole('combobox', { name: 'Destination' })).toHaveValue(

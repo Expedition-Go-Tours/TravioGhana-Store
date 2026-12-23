@@ -12,6 +12,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { Users, Minus, Plus, Clock as ClockIcon, BadgePercent, Info, Zap, ChevronDown, Tag } from 'lucide-react'
 import { toast } from 'sonner'
 import { useCurrency } from '../../contexts/CurrencyContext'
+import { formatExactUsd } from '../../lib/currency'
 import type { DayAvailability, DayAvailabilityInfo, DayTimeSlot } from '../../lib/tourAvailability'
 import { openingHoursForDay, isSupplierOperatingDay, resolveDayStatus } from '../../lib/tourAvailability'
 import { cancellationStatus } from '../../lib/cancellationLabel'
@@ -134,7 +135,7 @@ function preloadCheckoutMap(tour: TourDetailData): void {
 
 export default function BookingWidget({ tour, getAvailability: propGetAvailability, getDayInfo, availabilityLoading, onMonthChange, onSelectedDateChange }: BookingWidgetProps) {
   const { t } = useTranslation()
-  const { currency, convertPrice } = useCurrency()
+  const { currency, formatPrice: formatCurrencyPrice } = useCurrency()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [showGuestSelector, setShowGuestSelector] = useState(false)
@@ -808,9 +809,8 @@ export default function BookingWidget({ tour, getAvailability: propGetAvailabili
   // the card. Any active offer qualifies, mirroring the "Special Offer" tag on
   // the tour cards.
   const hasSpecialOffer = activeOffers.length > 0
-  // Round like the tour cards (FormattedPrice) so the widget's headline and
-  // totals show the same rounded figures as the card on the homepage.
-  const formatMoney = (n: number) => `${currency.symbol}${Math.round(convertPrice(n)).toLocaleString()}`
+  // Whole-unit conversion shared with the cards and booking summary.
+  const formatMoney = formatCurrencyPrice
 
   // Offer pricing for the headline "From $X" figure: strike the original unit
   // price and show the discounted unit price in red — using the exact same
@@ -1367,9 +1367,16 @@ export default function BookingWidget({ tour, getAvailability: propGetAvailabili
                         <circle cx="12" cy="12" r="10" strokeDasharray="31.4 31.4" strokeLinecap="round" />
                       </svg>
                     </span>
-                  ) : `${currency.symbol}${Math.round(convertPrice(displayTotal))}`}
+                  ) : formatCurrencyPrice(displayTotal)}
                 </span>
               </div>
+              {!pricingLoading && currency.code !== 'USD' && (
+                <p className="booking-slot-note">
+                  {t('booking.usdChargeNote', 'Converted prices are approximate. You will be charged {{amount}} USD.', {
+                    amount: formatExactUsd(displayTotal),
+                  })}
+                </p>
+              )}
               {priceUpdated && !pricingLoading && (
                 <p className="booking-slot-note">{t('booking.priceUpdated', 'Price updated to reflect the latest availability')}</p>
               )}

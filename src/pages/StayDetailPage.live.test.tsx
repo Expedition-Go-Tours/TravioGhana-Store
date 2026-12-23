@@ -32,6 +32,9 @@ vi.mock('../components/Footer', () => ({ default: () => <footer>FOOTER</footer> 
 vi.mock('../components/FormattedPrice', () => ({
   default: ({ usdPrice }: { usdPrice: number }) => <span>${Math.round(usdPrice)}</span>,
 }))
+vi.mock('../contexts/CurrencyContext', () => ({
+  useCurrency: () => ({ currency: { code: 'USD', symbol: '$' } }),
+}))
 vi.mock('./tour-detail/TourImageGallery', () => ({
   default: () => <div data-testid="mobile-gallery" />,
 }))

@@ -171,7 +171,8 @@
   color: #102a34;
 }
 
-.hero--browse .hero-search-card {
+.hero--browse .hero-search-card,
+.hero--stays .hero-search-card {
   max-width: 820px;
   margin: 0 auto;
   border-color: #dbe6de;
@@ -182,8 +183,8 @@
    pill. The card becomes a transparent wrapper. Phones keep the grouped
    bordered tab + search card. */
 @media (min-width: 651px) {
-  .hero--browse .hero-search-card {
-    max-width: 760px;
+  .hero--browse .hero-search-card,
+  .hero--stays .hero-search-card {
     padding: 0;
     border: 0;
     border-radius: 0;
@@ -191,7 +192,16 @@
     box-shadow: none;
   }
 
-  .hero--browse .hero-search-card__divider {
+  .hero--browse .hero-search-card {
+    max-width: 760px;
+  }
+
+  .hero--stays .hero-search-card {
+    max-width: 860px;
+  }
+
+  .hero--browse .hero-search-card__divider,
+  .hero--stays .hero-search-card__divider {
     display: none;
   }
 }

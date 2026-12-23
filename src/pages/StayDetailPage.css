@@ -620,6 +620,13 @@
   line-height: 1.1;
 }
 
+.stay-detail-page .td-rate-usd-note {
+  margin: 7px 0 0;
+  color: #6b7280;
+  font-size: 11px;
+  line-height: 1.45;
+}
+
 .stay-detail-page .td-rate-loading {
   display: flex;
   align-items: center;

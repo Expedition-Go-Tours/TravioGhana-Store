@@ -1,9 +1,10 @@
 import { BedDouble, ExternalLink, MapPin, ShieldCheck, Star } from 'lucide-react'
 import OptimizedImage from './shared/OptimizedImage'
+import { useCurrency } from '../contexts/CurrencyContext'
 import type { BookingProperty } from '../lib/serpApiBooking'
 import './BookingStayCard.css'
 
-function formatPrice(value: number | null, currency: string | null): string | null {
+function formatSourcePrice(value: number | null, currency: string | null): string | null {
   if (value === null || !Number.isFinite(value)) return null
   try {
     return new Intl.NumberFormat('en-US', {
@@ -22,9 +23,15 @@ function formatPrice(value: number | null, currency: string | null): string | nu
  * to Booking.com while the Travio catalogue keeps its own cards and checkout.
  */
 export default function BookingStayCard({ property }: { property: BookingProperty }) {
+  const { formatPrice } = useCurrency()
   const location = property.location || property.address || 'Ghana'
   const unitPrice = property.pricePerNight ?? property.price
-  const price = formatPrice(unitPrice, property.currency)
+  const sourceCurrency = String(property.currency || 'USD').toUpperCase()
+  const price = unitPrice === null
+    ? null
+    : sourceCurrency === 'USD'
+      ? formatPrice(unitPrice)
+      : formatSourcePrice(unitPrice, property.currency)
   const href = property.link || undefined
   const title = href ? (
     <a href={href} target="_blank" rel="noopener noreferrer">{property.name}</a>

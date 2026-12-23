@@ -550,6 +550,29 @@ describe('Navbar wishlist entry', () => {
     expect(container.querySelector('.navbar')).not.toBeNull()
   })
 
+  it('sends a Stays property suggestion to the results list rather than property detail', async () => {
+    state.navigate.mockClear()
+    const open = vi.spyOn(window, 'open').mockImplementation(() => null)
+    renderNavbarAt('/stays?checkIn=2027-01-10&checkOut=2027-01-12&guests=2%20rooms%20%C2%B7%203%20guests')
+    const input = screen.getByPlaceholderText('Search stays, cities or regions')
+
+    fireEvent.focus(input)
+    fireEvent.change(input, { target: { value: 'Kempinski' } })
+    const option = await screen.findByText('Kempinski Hotel Gold Coast City')
+    fireEvent.mouseDown(option.closest('.search-suggestion') as Element)
+
+    expect(open).not.toHaveBeenCalled()
+    expect(state.navigate).toHaveBeenCalledTimes(1)
+    const url = new URL(state.navigate.mock.calls[0][0] as string, 'https://www.travioghana.com')
+    expect(url.pathname).toBe('/stays')
+    expect(url.searchParams.get('q')).toBe('Kempinski Hotel Gold Coast City')
+    expect(url.searchParams.get('place')).toBeNull()
+    expect(url.searchParams.get('checkIn')).toBe('2027-01-10')
+    expect(url.searchParams.get('checkOut')).toBe('2027-01-12')
+    expect(url.searchParams.get('guests')).toBe('2 rooms · 3 guests')
+    open.mockRestore()
+  })
+
   it('hides the badge when the contextual half is empty', () => {
     state.tourWishlistCount = 0
     const container = renderNavbarAt('/tours')
@@ -649,7 +672,7 @@ describe('Navbar language and currency picker', () => {
     fireEvent.click(screen.getByText('nav.currency'))
 
     expect(screen.getByRole('dialog')).toHaveAttribute('aria-label', 'nav.currency')
-    expect(screen.getByText('USD')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /US Dollar \(USD\) \$/ })).toBeInTheDocument()
   })
 })
 

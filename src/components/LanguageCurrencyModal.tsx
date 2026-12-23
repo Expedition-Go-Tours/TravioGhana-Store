@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { X, Check } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -43,6 +44,10 @@ export default function LanguageCurrencyModal({ onClose, initialTab = 'language'
   const orderedLanguages = currentLanguage
     ? [currentLanguage, ...LANGUAGES.filter((language) => language.code !== currentLanguage.code)]
     : LANGUAGES
+  const currentCurrencyOption = availableCurrencies.find((c) => c.code === currency.code)
+  const orderedCurrencies = currentCurrencyOption
+    ? [currentCurrencyOption, ...availableCurrencies.filter((c) => c.code !== currentCurrencyOption.code)]
+    : availableCurrencies
 
   // Keep the latest onClose without re-running the mount effect: callers pass
   // an inline arrow, and re-running would re-lock scroll and re-focus on every
@@ -104,8 +109,8 @@ export default function LanguageCurrencyModal({ onClose, initialTab = 'language'
     }
   }
 
-  return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-2 sm:p-4">
+  return createPortal(
+    <div className="fixed inset-0 z-[9000] flex items-center justify-center p-2 sm:p-4">
       <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={onClose} />
       <motion.div
         ref={panelRef}
@@ -119,12 +124,12 @@ export default function LanguageCurrencyModal({ onClose, initialTab = 'language'
         transition={{ duration: 0.18, ease: 'easeOut' }}
         className="relative z-10 flex max-h-[calc(100vh-1rem)] w-full max-w-[960px] flex-col overflow-hidden rounded-2xl bg-white shadow-2xl outline-none supports-[height:100dvh]:max-h-[calc(100dvh-1rem)] sm:max-h-[90vh]"
       >
-        <div className="flex items-center justify-end border-b border-slate-100 px-4 py-3 sm:px-6 sm:py-4">
+        <div className="flex shrink-0 items-center justify-end border-b border-slate-100 px-4 py-3 sm:px-6 sm:py-4">
           <button
             type="button"
             onClick={onClose}
             aria-label={t('common.close', { defaultValue: 'Close' })}
-            className="grid size-8 place-items-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
+            className="grid size-10 place-items-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 sm:size-8"
           >
             <X className="size-5" />
           </button>
@@ -212,36 +217,54 @@ export default function LanguageCurrencyModal({ onClose, initialTab = 'language'
               )}
 
               {activeTab === 'currency' && (
-                <div className="mx-auto grid w-full max-w-[560px] grid-cols-2 gap-2">
-                  {availableCurrencies.map((c) => (
-                    <button
-                      key={c.code}
-                      type="button"
-                      onClick={() => { setAppCurrency(c.code); onClose() }}
-                      className={`flex items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm transition ${
-                        currency.code === c.code
-                          ? 'bg-emerald-50 text-emerald-700 font-semibold'
-                          : 'text-slate-700 hover:bg-slate-50'
-                      }`}
-                    >
-                      <span className="flex size-7 items-center justify-center rounded-lg bg-slate-100 text-xs font-bold text-slate-600 shrink-0">
-                        {c.symbol}
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <span className="block text-xs font-medium leading-tight">{c.code}</span>
-                        <span className="block text-[10px] text-slate-400 truncate leading-tight">{c.label}</span>
-                      </div>
-                      {currency.code === c.code && (
-                        <Check className="size-3.5 shrink-0 text-emerald-600" aria-hidden="true" />
-                      )}
-                    </button>
-                  ))}
+                <div>
+                  <div
+                    className="grid grid-cols-1 gap-x-8 gap-y-4 sm:grid-cols-2 sm:gap-y-5 lg:grid-cols-3"
+                    data-testid="currency-grid"
+                  >
+                    {orderedCurrencies.map((c) => {
+                      const selected = currency.code === c.code
+                      return (
+                        <button
+                          key={c.code}
+                          type="button"
+                          aria-pressed={selected}
+                          onClick={() => { setAppCurrency(c.code); onClose() }}
+                          className={`flex min-w-0 items-start gap-2 py-2 text-left text-lg font-semibold leading-snug transition-colors sm:text-xl ${
+                            selected
+                              ? 'text-blue-600'
+                              : 'text-slate-900 hover:text-blue-600'
+                          }`}
+                        >
+                          <span className="min-w-0 break-words">
+                            {c.label}{' '}
+                            <span className="whitespace-nowrap">
+                              ({c.code}) <span>{c.symbol}</span>
+                            </span>
+                          </span>
+                          {selected && (
+                            <Check className="mt-0.5 size-5 shrink-0 text-blue-600 sm:size-6" aria-hidden="true" />
+                          )}
+                        </button>
+                      )
+                    })}
+                  </div>
+                  <p
+                    data-testid="currency-rate-note"
+                    className="mt-5 text-xs leading-relaxed text-slate-500"
+                  >
+                    {t(
+                      'currency.approxUsdNote',
+                      'Converted prices are approximate and rounded to whole units. Checkout is charged in USD.',
+                    )}
+                  </p>
                 </div>
               )}
             </motion.div>
           </AnimatePresence>
         </div>
       </motion.div>
-    </div>
+    </div>,
+    document.body,
   )
 }

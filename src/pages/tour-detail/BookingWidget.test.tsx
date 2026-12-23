@@ -14,7 +14,11 @@ vi.mock('react-i18next', () => ({
 }))
 
 vi.mock('../../contexts/CurrencyContext', () => ({
-  useCurrency: () => ({ currency: { code: 'USD', symbol: '$' }, convertPrice: (n: number) => n }),
+  useCurrency: () => ({
+    currency: { code: 'USD', symbol: '$' },
+    convertPrice: (n: number) => n,
+    formatPrice: (n: number) => `$${Math.round(n)}`,
+  }),
 }))
 
 // Keeps the idle Book-Now transition warm-up (and its map/lottie imports) out

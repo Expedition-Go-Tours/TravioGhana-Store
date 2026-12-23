@@ -1,21 +1,38 @@
-/* Four-field stays search row. The outer hero card styles the surrounding
-   panel/tabs; this component owns the fields and the green submit button. */
+/* Stays search bar — shares the browse search shell used by Restaurants and
+   Places: a rounded pill on desktop and a grouped card on phones. Stays keeps
+   its own four-field form, labels and placeholders. */
 
 .stays-search {
+  --stay-search-font: Inter, "Helvetica Neue", Arial, sans-serif;
+  --stay-search-ink: #102a34;
+  --stay-search-muted: #69777d;
+  --stay-search-green: #16a34a;
+  --stay-search-border: #dbe6de;
   position: relative;
   width: 100%;
   margin-top: 0;
+  color: var(--stay-search-ink);
+  font-family: var(--stay-search-font);
 }
 
 .stays-search__form {
+  position: relative;
   display: flex;
   align-items: stretch;
   width: 100%;
-  min-height: 72px;
-  border: 1px solid #dce4df;
-  border-radius: 18px;
+  min-height: 68px;
+  border: 1px solid var(--stay-search-border);
+  border-radius: 999px;
   background: #fff;
+  box-shadow:
+    0 10px 26px rgba(18, 61, 48, 0.07),
+    0 2px 5px rgba(18, 61, 48, 0.03);
   overflow: visible;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.stays-search__form:focus-within {
+  border-color: var(--stay-search-green);
 }
 
 .stays-search__field {
@@ -24,24 +41,36 @@
   align-items: center;
   gap: 10px;
   flex: 1 1 0;
-  min-width: 135px;
-  padding: 10px 12px;
-  border-right: 1px solid #e4e9e6;
-  background: #fff;
+  min-width: 0;
+  padding: 10px 14px;
+  border: 0;
+  border-right: 1px solid #e7eeea;
+  background: transparent;
+  color: var(--stay-search-ink);
   text-align: left;
 }
 
+.stays-search__field--guests {
+  border-right: 0;
+}
+
 .stays-search__field--primary {
-  flex: 1 1 0;
-  min-width: 170px;
-  border-radius: 18px 0 0 18px;
+  flex: 1.25 1 0;
+  border-radius: 999px 0 0 999px;
   /* Anchor the suggestion panel to .stays-search, not just this field, so it
-     spans the full four-field search container. */
+     spans the full search container. */
   position: static;
 }
 
-/* Fields are a two-row grid: icon on the left, label above value/input. This
-   removes the extra copy wrapper while keeping the same visual rhythm. */
+.stays-search__field--dates {
+  flex: 1.15 1 0;
+}
+
+.stays-search__field--guests {
+  flex: 0.9 1 0;
+}
+
+/* Fields are a two-row block: icon on the left, label above value/input. */
 .stays-search__field--primary,
 .stays-search__field--dates,
 .stays-search__field--guests {
@@ -74,22 +103,17 @@
   grid-column: 2;
 }
 
-.stays-search__field:last-of-type {
-  flex: 1.1 1 0;
-  border-right: 0;
-}
-
 .stays-search__icon {
   flex: none;
-  color: #111827;
+  color: var(--stay-search-green);
 }
 
 .stays-search__label {
-  color: #7b857f;
-  font-family: var(--hero-font, -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif);
+  color: var(--stay-search-muted);
+  font-family: var(--stay-search-font);
   font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0.08em;
+  font-weight: 700;
+  letter-spacing: 0.06em;
   line-height: 1.2;
   text-transform: uppercase;
 }
@@ -100,31 +124,27 @@
   border: 0;
   outline: 0;
   background: transparent;
-  color: #111827;
+  color: var(--stay-search-ink);
   padding: 0;
-  font-family: var(--hero-font, -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif);
-  font-size: 14px;
-  font-weight: 700;
+  font-family: var(--stay-search-font);
+  font-size: 15px;
+  font-weight: 600;
   line-height: 1.35;
   appearance: none;
 }
 
-.stays-search__input::-webkit-calendar-picker-indicator {
-  opacity: 0.55;
-  cursor: pointer;
-}
-
 .stays-search__input::placeholder {
-  color: #9ca5a0;
-  font-weight: 600;
+  color: var(--stay-search-muted);
+  font-weight: 400;
+  opacity: 1;
 }
 
 .stays-search__value {
   overflow: hidden;
-  color: #111827;
-  font-family: var(--hero-font, -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif);
-  font-size: 14px;
-  font-weight: 700;
+  color: var(--stay-search-ink);
+  font-family: var(--stay-search-font);
+  font-size: 15px;
+  font-weight: 600;
   line-height: 1.35;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -134,64 +154,64 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
+  order: 2;
   flex: 0 0 auto;
-  min-width: 140px;
-  margin: 7px;
+  align-self: center;
+  width: 42px;
+  height: 42px;
+  min-width: 0;
+  margin: 0 9px 0 5px;
   border: 0;
-  border-radius: 14px;
-  background: var(--bv-accent, #16a34a);
-  color: #fff;
-  padding: 13px 16px;
-  font-family: var(--hero-font, -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif);
-  font-size: 14px;
-  font-weight: 800;
-  white-space: nowrap;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--stay-search-green);
+  padding: 0;
   cursor: pointer;
-  box-shadow: 0 8px 18px rgba(18, 159, 69, 0.2);
-  transition: background-color 0.18s ease, box-shadow 0.18s ease;
+  box-shadow: none;
+  transition: background-color 0.18s ease, color 0.18s ease, opacity 0.18s ease;
 }
 
 .stays-search__submit:hover {
-  background: var(--bv-forest, #065f46);
+  background: rgba(22, 163, 74, 0.1);
+  color: #15803d;
+}
+
+.stays-search__submit:focus-visible {
+  outline: 2px solid var(--stay-search-green);
+  outline-offset: 2px;
 }
 
 .stays-search__submit:disabled,
 .stays-search__submit[aria-disabled='true'] {
   cursor: not-allowed;
-  opacity: 0.55;
-  box-shadow: none;
+  opacity: 0.42;
 }
 
 .stays-search__submit:disabled:hover,
 .stays-search__submit[aria-disabled='true']:hover {
-  background: var(--bv-accent, #16a34a);
+  background: transparent;
+  color: var(--stay-search-green);
 }
 
-.stays-search__submit:focus-visible {
-  outline: 3px solid rgba(18, 159, 69, 0.25);
-  outline-offset: 2px;
-}
-
-/* Destination autocomplete drops below the field. */
+/* Destination autocomplete uses the shared browse search-dropdown surface. */
 .stays-search__suggestions {
   position: absolute;
-  top: 100%;
+  top: calc(100% + 8px);
   right: 0;
   left: 0;
   z-index: 120;
   width: 100%;
-  max-height: min(420px, 60vh);
+  max-height: min(420px, 50vh);
   overflow-y: auto;
   margin: 0;
-  padding: 8px;
+  padding: 6px 0;
   list-style: none;
-  border: 1px solid #e4e9e6;
-  border-top: 0;
-  border-radius: 0 0 14px 14px;
+  border: 0;
+  border-radius: 16px;
   background: #fff;
-  box-shadow: 0 15px 34px rgba(17, 24, 39, 0.14);
+  box-shadow: 0 12px 32px rgba(18, 61, 48, 0.14);
   box-sizing: border-box;
+  text-align: left;
   scrollbar-width: none;
   -ms-overflow-style: none;
 }
@@ -203,31 +223,31 @@
 .stays-search__suggestion {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   width: 100%;
-  padding: 10px 11px;
+  padding: 10px 16px;
   border: 0;
-  border-radius: 9px;
   background: transparent;
-  color: #1f2937;
+  color: var(--stay-search-ink);
   text-align: left;
   cursor: pointer;
+  transition: background-color 0.15s ease;
 }
 
 .stays-search__suggestion:hover,
 .stays-search__suggestion.highlighted {
-  background: #f2f8f4;
+  background: #f0fdf4;
 }
 
 .stays-search__suggestion-icon {
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
+  width: 36px;
+  height: 36px;
   flex: none;
-  border-radius: 9px;
-  background: #eaf7ef;
-  color: #0e8f3e;
+  border-radius: 8px;
+  background: #f0fdf4;
+  color: #179237;
 }
 
 .stays-search__suggestion-copy {
@@ -235,12 +255,14 @@
   flex-direction: column;
   min-width: 0;
   flex: 1;
+  gap: 2px;
 }
 
 .stays-search__suggestion-copy b {
   overflow: hidden;
-  font-size: 13.5px;
-  font-weight: 800;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 13px;
+  font-weight: 600;
   line-height: 1.3;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -249,7 +271,8 @@
 .stays-search__suggestion-copy small {
   overflow: hidden;
   color: #6b7280;
-  font-size: 11.5px;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 11px;
   line-height: 1.35;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -257,12 +280,14 @@
 
 .stays-search__suggestion-kind {
   flex: none;
-  border-radius: 999px;
-  background: #f0f4f1;
-  color: #52605a;
-  padding: 4px 8px;
+  border-radius: 4px;
+  background: #f0fdf4;
+  color: #166534;
+  padding: 3px 8px;
+  font-family: 'DM Sans', sans-serif;
   font-size: 10px;
-  font-weight: 800;
+  font-weight: 600;
+  letter-spacing: 0.3px;
   text-transform: uppercase;
 }
 
@@ -270,10 +295,11 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 12px 11px;
-  color: #6b7280;
-  font-size: 12.5px;
-  font-weight: 600;
+  padding: 12px 16px;
+  color: #64748b;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 13px;
+  font-weight: 500;
   line-height: 1.4;
 }
 
@@ -283,60 +309,80 @@
   flex: none;
 }
 
-@media (max-width: 980px) {
-  .stays-search__form {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    min-height: 0;
-  }
-
-  .stays-search__field,
-  .stays-search__field--primary {
-    min-height: 60px;
-    min-width: 0;
-    border-right: 0;
-    border-bottom: 1px solid #e4e9e6;
-    border-radius: 0;
-  }
-
-  .stays-search__field--primary {
-    grid-column: 1 / -1;
-    border-radius: 18px 18px 0 0;
-  }
-
-  .stays-search__submit {
-    grid-column: 1 / -1;
-    min-height: 50px;
-    margin: 7px;
-  }
-}
-
-@media (max-width: 600px) {
+/* Tablet / phone: one grouped card with stacked fields, matching the mobile
+   browse search card. */
+@media (max-width: 650px) {
   .stays-search__form {
     display: block;
-    border-radius: 15px;
+    min-height: 0;
+    border: 1px solid var(--stay-search-border);
+    border-radius: 0 0 12px 12px;
+    box-shadow: none;
+    background: #fff;
   }
 
   .stays-search__field,
-  .stays-search__field--primary {
-    min-height: 59px;
+  .stays-search__field--primary,
+  .stays-search__field--dates,
+  .stays-search__field--guests {
+    display: grid;
+    width: 100%;
+    min-height: 56px;
+    padding: 9px 14px;
+    border-right: 0;
+    border-bottom: 1px solid #eef1f4;
     border-radius: 0;
-    padding: 8px 13px;
+    background: transparent;
   }
 
   .stays-search__field--primary {
-    border-radius: 15px 15px 0 0;
+    padding-right: 56px;
+  }
+
+  .stays-search__field--guests {
+    border-bottom: 0;
+  }
+
+  .stays-search__form .stays-search__field--dates:hover,
+  .stays-search__form .stays-search__field--guests:hover {
+    background: #f8fbf9;
   }
 
   .stays-search__submit {
-    width: calc(100% - 14px);
-    min-height: 50px;
-    margin: 7px;
+    position: absolute;
+    top: 7px;
+    right: 6px;
+    width: 40px;
+    height: 40px;
+    margin: 0;
+    background: transparent;
+    color: var(--stay-search-green);
+  }
+
+  .stays-search__submit:hover {
+    background: rgba(22, 163, 74, 0.1);
   }
 
   .stays-search__suggestions {
-    top: 100%;
+    top: calc(100% + 8px);
     left: 0;
+    right: 0;
     width: 100%;
+  }
+}
+
+/* The hero's own card already owns the outer border/radius on phones, so the
+   stays form sits flush beneath the vertical switch divider. */
+@media (max-width: 650px) {
+  .hero--stays .stays-search__form {
+    border: 0;
+    border-radius: 0 0 12px 12px;
+    box-shadow: none;
+  }
+}
+
+@media (max-width: 400px) {
+  .stays-search__field--primary {
+    padding-right: 52px;
   }
 }

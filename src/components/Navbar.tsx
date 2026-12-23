@@ -29,7 +29,7 @@ import { useSearchInput } from '../context/SearchInputContext'
 import { useSearchAutocomplete, type SearchSuggestion } from '../hooks/useSearchAutocomplete'
 import { searchStayPlaces, searchStaySuggestions, STAYS, type Stay, type StayPlace } from '../data/stays'
 import { buildStaySearchHref } from '../lib/staysScope'
-import { buildStayDetailHref, currentStaySearchContext } from '../lib/staySearchContext'
+import { currentStaySearchContext } from '../lib/staySearchContext'
 import { useRestaurantSearch, type RestaurantPlaceSuggestion } from '../hooks/useRestaurantSearch'
 import type { RestaurantVenue } from '../hooks/useRestaurantVenues'
 import {
@@ -224,8 +224,8 @@ export default function Navbar({ onOpenAuth }: NavbarProps) {
   // on its results, not an empty Tours page.
   const isRestaurantsPath =
     location.pathname === '/restaurants' || location.pathname.startsWith('/restaurants/')
-  // Stays searches the Ghana place index, not the tour catalogue. Only its
-  // city/area/region rows are useful: picking one lands on /stays.
+  // Stays searches the Ghana place/property index, not the tour catalogue:
+  // picking a row lands on the /stays results list, never a property detail page.
   const isStaysPath = location.pathname === '/stays' || location.pathname.startsWith('/stays/')
   // The logo is the home link for the storefront the traveller is in. On any
   // Stays route it returns to the Stays home instead of the Tours home.
@@ -538,9 +538,14 @@ export default function Navbar({ onOpenAuth }: NavbarProps) {
     setNavSearchValue('')
     setNavIsFocused(false)
     navInputRef.current?.blur()
-    const url = buildStayDetailHref(stay.slug, currentStaySearchContext(location.search))
-    window.open(url, '_blank', 'noopener')
-  }, [location.search, setNavSearchValue])
+    const context = currentStaySearchContext(location.search)
+    navigate(buildStaySearchHref({
+      q: stay.name,
+      checkIn: context.checkIn,
+      checkOut: context.checkOut,
+      guests: context.guests,
+    }))
+  }, [location.search, navigate, setNavSearchValue])
 
   const navigateToStayOption = useCallback((option: NavStayOption) => {
     if (option.kind === 'stay') navigateToStay(option.stay)

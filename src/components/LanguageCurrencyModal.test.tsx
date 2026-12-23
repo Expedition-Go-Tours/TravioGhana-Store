@@ -46,16 +46,35 @@ describe('LanguageCurrencyModal', () => {
   })
 
   it('is a centred dialog, never a bottom sheet', () => {
-    const { container } = render(<LanguageCurrencyModal onClose={() => {}} />)
-
-    const overlay = container.firstElementChild as HTMLElement
-    expect(overlay.className).toContain('items-center')
-    expect(overlay.className).not.toContain('items-end')
+    render(<LanguageCurrencyModal onClose={() => {}} />)
 
     const dialog = screen.getByRole('dialog')
+    const overlay = dialog.parentElement as HTMLElement
+    expect(overlay.className).toContain('items-center')
+    expect(overlay.className).not.toContain('items-end')
+    expect(overlay.className).toContain('z-[9000]')
+
     expect(dialog.className).toContain('rounded-2xl')
     expect(dialog.className).not.toContain('rounded-t-2xl')
     expect(dialog).toHaveAttribute('aria-modal', 'true')
+  })
+
+  it('portals above an isolated page shell and keeps the close button clickable', () => {
+    const onClose = vi.fn()
+    const { container } = render(
+      <div style={{ isolation: 'isolate' }}>
+        <LanguageCurrencyModal onClose={onClose} />
+      </div>,
+    )
+
+    const dialog = screen.getByRole('dialog')
+    expect(container.querySelector('[role="dialog"]')).toBeNull()
+    expect(dialog.closest('body')).toBe(document.body)
+
+    const close = screen.getByRole('button', { name: 'Close' })
+    expect(close).toHaveClass('size-10', 'sm:size-8')
+    fireEvent.click(close)
+    expect(onClose).toHaveBeenCalledTimes(1)
   })
 
   it('closes on Escape', () => {
@@ -185,10 +204,36 @@ describe('LanguageCurrencyModal', () => {
     const onClose = vi.fn()
     render(<LanguageCurrencyModal onClose={onClose} initialTab="currency" />)
 
-    fireEvent.click(screen.getByText('GHS'))
+    fireEvent.click(screen.getByRole('button', { name: /GHS/ }))
 
     expect(mocks.setCurrency).toHaveBeenCalledWith('GHS')
     expect(onClose).toHaveBeenCalled()
+  })
+
+  it('uses the same responsive grid, typography and selected-first order as the language picker', () => {
+    render(<LanguageCurrencyModal onClose={() => {}} initialTab="currency" />)
+
+    const grid = screen.getByTestId('currency-grid')
+    expect(grid).toHaveClass('grid-cols-1', 'sm:grid-cols-2', 'lg:grid-cols-3', 'gap-x-8', 'gap-y-4', 'sm:gap-y-5')
+
+    const buttons = within(grid).getAllByRole('button')
+    expect(buttons[0]).toHaveTextContent('US Dollar (USD) $')
+    expect(buttons[0]).toHaveAttribute('aria-pressed', 'true')
+    expect(buttons[0]).toHaveClass('text-lg', 'font-semibold', 'leading-snug', 'sm:text-xl', 'text-blue-600')
+    expect(buttons[1]).toHaveTextContent('Ghanaian Cedi (GHS) ₵')
+    expect(buttons[1]).toHaveAttribute('aria-pressed', 'false')
+    expect(buttons[1]).toHaveClass('text-lg', 'font-semibold', 'leading-snug', 'sm:text-xl')
+  })
+
+  it('shows each currency symbol beside its code and discloses whole-unit USD settlement', () => {
+    render(<LanguageCurrencyModal onClose={() => {}} initialTab="currency" />)
+
+    const usd = screen.getByRole('button', { name: /USD/ })
+    const ghs = screen.getByRole('button', { name: /GHS/ })
+    expect(within(usd).getByText('$')).toBeInTheDocument()
+    expect(within(ghs).getByText('₵')).toBeInTheDocument()
+    expect(screen.getByTestId('currency-rate-note')).toHaveTextContent(/whole units/i)
+    expect(screen.getByTestId('currency-rate-note')).toHaveTextContent(/charged in USD/i)
   })
 
   it('switches between the language and currency tabs', () => {

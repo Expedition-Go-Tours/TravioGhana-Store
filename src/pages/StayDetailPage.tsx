@@ -11,6 +11,8 @@ import SEO, { buildBreadcrumbSchema, SITE_URL } from '../components/SEO'
 import Footer from '../components/Footer'
 import FormattedPrice from '../components/FormattedPrice'
 import OptimizedImage from '../components/shared/OptimizedImage'
+import { useCurrency } from '../contexts/CurrencyContext'
+import { formatExactUsd } from '../lib/currency'
 import GalleryDialog from './tour-detail/GalleryDialog'
 import StayDetailSkeleton from '../components/StayDetailSkeleton'
 import StickyNavHeader from './tour-detail/StickyNavHeader'
@@ -269,6 +271,7 @@ export default function StayDetailPage() {
   const { stay, loading: stayLoading } = useStay(slug)
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
+  const { currency } = useCurrency()
   const { isSaved, toggle } = useSavedStays()
   useEffect(() => {
     if (stay && isSaved(stay.id)) hydrateSavedStay(stay)
@@ -979,6 +982,12 @@ export default function StayDetailPage() {
                       <FormattedPrice usdPrice={widgetTotalUsd + widgetTaxesUsd} />
                     </b>
                   </div>
+                )}
+                {widgetTotalUsd !== null && currency.code !== 'USD' && (
+                  <p className="td-rate-usd-note">
+                    Converted prices are approximate. You will be charged{' '}
+                    {formatExactUsd(widgetTotalUsd + (widgetTaxesUsd ?? 0))} USD.
+                  </p>
                 )}
               </>
             )}

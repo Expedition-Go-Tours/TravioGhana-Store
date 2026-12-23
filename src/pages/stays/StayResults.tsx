@@ -273,6 +273,7 @@ export default function StayResults() {
             <StaysSearchBar
               key={`${place}|${q}|${checkIn}|${checkOut}|${guests}`}
               initialDestination={place || q || undefined}
+              initialSearchScope={q && !place ? 'keyword' : 'place'}
               initialCheckIn={checkIn || undefined}
               initialCheckOut={checkOut || undefined}
               initialGuests={guests || undefined}

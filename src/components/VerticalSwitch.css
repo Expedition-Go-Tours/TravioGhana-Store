@@ -331,7 +331,7 @@
 
 /* ── Browse hero tabs: desktop floating pills, mobile bordered grid ───── */
 @media (min-width: 651px) {
-  .hero--browse .vertical-switch--hero {
+  :is(.hero--browse, .hero--stays) .vertical-switch--hero {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -347,7 +347,7 @@
     overflow: visible;
   }
 
-  .hero--browse .vertical-switch--hero .vertical-switch__option {
+  :is(.hero--browse, .hero--stays) .vertical-switch--hero .vertical-switch__option {
     position: relative;
     display: inline-flex;
     flex: 0 0 auto;
@@ -373,38 +373,38 @@
     box-shadow: none;
   }
 
-  .hero--browse .vertical-switch--hero .vertical-switch__option::after {
+  :is(.hero--browse, .hero--stays) .vertical-switch--hero .vertical-switch__option::after {
     display: none;
     content: none;
   }
 
-  .hero--browse .vertical-switch--hero .vertical-switch__option:hover {
+  :is(.hero--browse, .hero--stays) .vertical-switch--hero .vertical-switch__option:hover {
     background: #ddf3e6;
     color: #102a34;
   }
 
-  .hero--browse .vertical-switch--hero .vertical-switch__option--active,
-  .hero--browse .vertical-switch--hero .vertical-switch__option--active:hover {
+  :is(.hero--browse, .hero--stays) .vertical-switch--hero .vertical-switch__option--active,
+  :is(.hero--browse, .hero--stays) .vertical-switch--hero .vertical-switch__option--active:hover {
     background: #16a34a;
     color: #fff;
   }
 
-  .hero--browse .vertical-switch--hero .vertical-switch__option:focus-visible {
+  :is(.hero--browse, .hero--stays) .vertical-switch--hero .vertical-switch__option:focus-visible {
     outline: 3px solid #d6891d;
     outline-offset: 2px;
   }
 
-  .hero--browse .vertical-switch--hero .vertical-switch__icon {
+  :is(.hero--browse, .hero--stays) .vertical-switch--hero .vertical-switch__icon {
     flex: 0 0 auto;
     width: 17px;
     height: 17px;
   }
 
-  .hero--browse .vertical-switch--hero .vertical-switch__label-short {
+  :is(.hero--browse, .hero--stays) .vertical-switch--hero .vertical-switch__label-short {
     display: none;
   }
 
-  .hero--browse .vertical-switch--hero .vertical-switch__label-long {
+  :is(.hero--browse, .hero--stays) .vertical-switch--hero .vertical-switch__label-long {
     display: inline;
   }
 }

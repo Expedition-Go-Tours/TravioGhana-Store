@@ -10,10 +10,7 @@ import {
   buildStaySearchHref,
   todayIsoDate,
 } from '../lib/staysScope'
-import {
-  buildStayDetailHref,
-  parseStayGuestSummary,
-} from '../lib/staySearchContext'
+import { parseStayGuestSummary } from '../lib/staySearchContext'
 import StayDateRangePicker from './StayDateRangePicker'
 import StayGuestPicker, {
   DEFAULT_GUEST_SELECTION,
@@ -35,6 +32,8 @@ interface StaysSearchBarProps {
   initialCheckIn?: string
   initialCheckOut?: string
   initialGuests?: string
+  /** Whether the initial value came from a place field or a keyword/property search. */
+  initialSearchScope?: 'place' | 'keyword'
 }
 
 function dateFromIso(value: string | undefined): Date | undefined {
@@ -62,10 +61,12 @@ export default function StaysSearchBar({
   initialCheckIn,
   initialCheckOut,
   initialGuests,
+  initialSearchScope = 'place',
 }: StaysSearchBarProps = {}) {
   const navigate = useNavigate()
   const today = todayIsoDate()
   const [destination, setDestination] = useState(initialDestination || '')
+  const [searchScope, setSearchScope] = useState<'place' | 'keyword'>(initialSearchScope)
   const [dateRange, setDateRange] = useState<DateRange | undefined>(() => {
     const initialFrom = dateFromIso(initialCheckIn)
     const initialTo = dateFromIso(initialCheckOut)
@@ -123,21 +124,9 @@ export default function StaysSearchBar({
   }, [allStays, apiSuggestions, destination])
 
   function choosePlace(place: DestinationSuggestion) {
-    if (place.kind === 'stay' && place.stay) {
-      if (!searchReady) {
-        setDestination(place.name)
-        setOpen(false)
-        setHighlighted(-1)
-        inputRef.current?.blur()
-        return
-      }
-      const url = buildStayDetailHref(place.stay.slug, { checkIn, checkOut, guests })
-      window.open(url, '_blank', 'noopener')
-      setOpen(false)
-      setHighlighted(-1)
-      inputRef.current?.blur()
-      return
-    }
+    // Updating the destination must only update the search field. Property
+    // suggestions become a keyword search rather than opening the detail page.
+    setSearchScope(place.kind === 'stay' ? 'keyword' : 'place')
     setDestination(place.name)
     setOpen(false)
     setHighlighted(-1)
@@ -152,11 +141,13 @@ export default function StaysSearchBar({
       toast.error(`Select ${missing.join(' and ')} to search stays.`)
       return
     }
-    const place = destination.trim()
+    const destinationText = destination.trim()
     const selectedGuests = guestSelection ? guestSummaryLabel(guestSelection) : ''
     navigate(
       buildStaySearchHref({
-        place: place || undefined,
+        ...(searchScope === 'keyword'
+          ? { q: destinationText || undefined }
+          : { place: destinationText || undefined }),
         checkIn: checkIn || undefined,
         checkOut: checkOut && checkOut > checkIn ? checkOut : undefined,
         guests: selectedGuests || undefined,
@@ -224,6 +215,7 @@ export default function StaysSearchBar({
             aria-busy={isDestinationSearching}
             onChange={(event) => {
               setDestination(event.target.value)
+              setSearchScope('place')
               setOpen(true)
               setHighlighted(-1)
             }}
@@ -301,11 +293,12 @@ export default function StaysSearchBar({
         <button
           className="stays-search__submit"
           type="submit"
+          aria-label="Search stays"
           aria-disabled={!searchReady}
           title={!searchReady ? 'Select dates and rooms & guests to search stays.' : undefined}
         >
-          <Search size={17} strokeWidth={2.4} aria-hidden="true" />
-          Search stays
+          <Search size={22} strokeWidth={2.4} aria-hidden="true" />
+          <span className="sr-only">Search stays</span>
         </button>
       </form>
     </div>
