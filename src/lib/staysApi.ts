@@ -450,35 +450,47 @@ export async function removeSavedStay(propertyId: string): Promise<void> {
   await read(res)
 }
 
-export async function createStayPaymentIntent(bookingId: string): Promise<{
+export async function createStayPaymentIntent(
+  bookingId: string,
+  idempotencyKey?: string,
+): Promise<{
   clientSecret?: string
   publishableKey?: string | null
   alreadyPaid?: boolean
 }> {
   const res = await staysFetch(`/travioghana/stays/bookings/${encodeURIComponent(bookingId)}/payment-intent`, {
     method: 'POST',
+    ...(idempotencyKey ? { headers: { 'Idempotency-Key': idempotencyKey } } : {}),
   })
   return read(res)
 }
 
-export async function createStayPaypalOrder(bookingId: string): Promise<{
+export async function createStayPaypalOrder(
+  bookingId: string,
+  idempotencyKey?: string,
+): Promise<{
   approvalUrl?: string
   orderId?: string
   alreadyPaid?: boolean
 }> {
   const res = await staysFetch(`/travioghana/stays/bookings/${encodeURIComponent(bookingId)}/paypal-order`, {
     method: 'POST',
+    ...(idempotencyKey ? { headers: { 'Idempotency-Key': idempotencyKey } } : {}),
   })
   return read(res)
 }
 
-export async function captureStayPaypal(bookingId: string): Promise<{
+export async function captureStayPaypal(
+  bookingId: string,
+  orderId?: string,
+): Promise<{
   booking?: ApiStayBooking
   alreadyPaid?: boolean
   duplicate?: boolean
 }> {
   const res = await staysFetch(`/travioghana/stays/bookings/${encodeURIComponent(bookingId)}/paypal-capture`, {
     method: 'POST',
+    ...(orderId ? { body: JSON.stringify({ orderId }) } : {}),
   })
   return read(res)
 }

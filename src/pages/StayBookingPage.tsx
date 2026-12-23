@@ -13,7 +13,7 @@ import '../styles/StayAccountShell.css'
 
 export default function StayBookingPage() {
   const { id } = useParams<{ id: string }>()
-  const [searchParams] = useSearchParams()
+  const [searchParams, setSearchParams] = useSearchParams()
   const paymentParam = searchParams.get('payment')
   const redirectFailed = searchParams.get('redirect_status') === 'failed'
   const { promptSignIn } = useAuthContext()
@@ -160,6 +160,7 @@ export default function StayBookingPage() {
       <StayBookingManageView
         booking={booking}
         onRefresh={() => { setLoading(true); setRefreshKey((value) => value + 1) }}
+        paymentLocked={confirming || confirmationDelayed}
         banner={confirming ? (
           <div className="mt-4 flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
             <Loader2 size={17} className="mt-0.5 shrink-0 animate-spin" />
@@ -179,13 +180,29 @@ export default function StayBookingPage() {
             <p className="mt-0.5 text-amber-800">
               The provider may still be processing this payment. Refresh in a moment before trying again.
             </p>
-            <button
-              type="button"
-              onClick={() => { setPollingStopped(false); setRefreshKey((value) => value + 1) }}
-              className="mt-2 rounded-full bg-amber-900 px-4 py-2 text-xs font-semibold text-white"
-            >
-              Refresh status
-            </button>
+            <div className="mt-2 flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => { setPollingStopped(false); setRefreshKey((value) => value + 1) }}
+                className="rounded-full bg-amber-900 px-4 py-2 text-xs font-semibold text-white"
+              >
+                Refresh status
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const next = new URLSearchParams(searchParams)
+                  next.delete('payment')
+                  next.delete('provider')
+                  next.delete('redirect_status')
+                  setPollingStopped(false)
+                  setSearchParams(next, { replace: true })
+                }}
+                className="rounded-full border border-amber-300 bg-white px-4 py-2 text-xs font-semibold text-amber-900"
+              >
+                Try payment again
+              </button>
+            </div>
           </div>
         ) : paymentParam === 'start' ? (
           <div className="mt-4 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { BedDouble, ExternalLink, Heart, MapPin, Star } from 'lucide-react'
 import { toast } from 'sonner'
+import FacilityIcon from './FacilityIcon'
 import FormattedPrice from './FormattedPrice'
 import OptimizedImage from './shared/OptimizedImage'
 import { stayPriceUsd } from '../data/stays'
@@ -333,7 +334,8 @@ export default function StayCard({ stay, badge, priority = false }: StayCardProp
         <ul className="stay-card__features" aria-label="Stay highlights">
           {features.map((feature) => (
             <li key={feature} className="stay-card__feature" title={feature}>
-              {FEATURE_LABELS[feature] ?? feature}
+              <FacilityIcon label={feature} size={12} className="stay-card__feature-icon" />
+              <span>{FEATURE_LABELS[feature] ?? feature}</span>
             </li>
           ))}
         </ul>

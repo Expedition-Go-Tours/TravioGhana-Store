@@ -26,6 +26,20 @@ function renderCard() {
   return router
 }
 
+function renderCardWithContainer(cardStay = stay) {
+  const router = createMemoryRouter(
+    [
+      { path: '/stays', element: <StayContinueCard stay={cardStay} /> },
+      { path: '/stays/:slug', element: <div>STAY_DETAIL</div> },
+    ],
+    { initialEntries: ['/stays'] },
+  )
+  return {
+    router,
+    ...render(<RouterProvider router={router} />),
+  }
+}
+
 describe('StayContinueCard', () => {
   afterEach(() => {
     vi.restoreAllMocks()
@@ -58,6 +72,22 @@ describe('StayContinueCard', () => {
     expect(titleLink).toHaveAttribute('href', `/stays/${stay.slug}`)
     expect(titleLink).not.toHaveAttribute('target', '_blank')
     expect(titleLink).not.toHaveAttribute('rel', 'noopener')
+  })
+
+  it('uses property-specific icons instead of generic checks for its facts', () => {
+    const custom = {
+      ...stay,
+      features: ['Outdoor pool', 'Spa', 'Custom feature without a mapping'],
+    }
+    const { container } = renderCardWithContainer(custom)
+
+    const facts = container.querySelectorAll('.cp-card-facts li')
+    expect(facts).toHaveLength(3)
+    expect(facts[0].querySelector('svg')).toHaveClass('lucide-waves-ladder')
+    expect(facts[1].querySelector('svg')).toHaveClass('lucide-flower-2')
+    expect(facts[2].querySelector('svg')).toHaveClass('lucide-sparkles')
+    expect(container.querySelector('.cp-card-facts .lucide-check')).toBeNull()
+    expect(screen.getByText('Outdoor pool')).toBeInTheDocument()
   })
 
   it('toggles saved state without opening a new tab', () => {

@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import TourCard from '../components/TourCard'
 import StayCard from '../components/StayCard'
+import StayContinueCard from '../components/StayContinueCard'
 import RestaurantCard from '../components/RestaurantCard'
 import PlaceCard from '../components/PlaceCard'
 import PlaceContinuePlanningCard from '../components/PlaceContinuePlanningCard'
@@ -360,7 +361,7 @@ export default function Wishlist() {
                       exit={{ opacity: 0, scale: 0.96, transition: { duration: 0.2 } }}
                       transition={{ duration: 0.3 }}
                     >
-                      <StayCard stay={stay} />
+                      {isMobile ? <StayContinueCard stay={stay} /> : <StayCard stay={stay} />}
                     </motion.div>
                   ))}
                 </AnimatePresence>

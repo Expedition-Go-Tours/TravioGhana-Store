@@ -255,6 +255,18 @@
   .wishlist-grid .cp-card-facts li {
     white-space: normal;
   }
+
+  /* Stay price column carries the extra "/ night" unit; keep the three lines
+     stacked tight and right-aligned so the facts and rating retain width. */
+  .wishlist-grid .stay-cp-card .cp-card-price-col {
+    flex-wrap: nowrap;
+    max-width: none;
+    gap: 1px;
+  }
+
+  .wishlist-grid .stay-cp-card__unit {
+    font-size: 10px;
+  }
 }
 
 /* Tablet (769–1023) keeps full-column cards — Continue Planning renders its

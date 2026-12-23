@@ -1350,6 +1350,7 @@
     "noConversationSelectedSub": "Pick a conversation on the left to start messaging",
     "noConversations": "No conversations yet",
     "noConversationsSub": "Chat with a supplier from a tour page, or with our support team",
+    "noConversationsStaySub": "Your messages with properties will appear here.",
     "online": "Online",
     "openChat": "Open chat",
     "removeAttachment": "Remove attachment",

@@ -96,6 +96,23 @@ describe('StayBookingManageView', () => {
     expect(screen.getByText(/Free cancellation up to 24 hours before check-in/)).toBeInTheDocument()
   })
 
+  it('locks payment actions while provider confirmation is settling', () => {
+    const unpaid = {
+      ...booking,
+      status: 'Pending',
+      paymentStatus: 'PENDING',
+      payment: null,
+    }
+    render(
+      <MemoryRouter>
+        <StayBookingManageView booking={unpaid} onRefresh={() => {}} paymentLocked />
+      </MemoryRouter>,
+    )
+
+    expect(screen.getByText('Payment confirmation in progress')).toBeInTheDocument()
+    expect(screen.queryByText('Payment panel')).not.toBeInTheDocument()
+  })
+
   it('shows one cancelled status on the booking header card', () => {
     render(
       <MemoryRouter>

@@ -1,7 +1,8 @@
 import { useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { BedDouble, Check, Heart, MapPin, Star } from 'lucide-react'
+import { BedDouble, Heart, MapPin, Star } from 'lucide-react'
 import { toast } from 'sonner'
+import FacilityIcon from './FacilityIcon'
 import FormattedPrice from './FormattedPrice'
 import OptimizedImage from './shared/OptimizedImage'
 import { stayPriceUsd, type Stay } from '../data/stays'
@@ -12,10 +13,10 @@ import './ContinuePlanningCard.css'
 import './StayContinueCard.css'
 
 /**
- * Horizontal desktop/tablet card for the stays "Continue where you left off"
- * rail. Reuses the tours Continue Planning card surface (`.cp-card`) so the
- * two rails read as the same component; only the stay-specific facts and the
- * per-night price differ.
+ * Horizontal stay card for the "Continue where you left off" rail and the
+ * mobile Wishlist tab. Reuses the tours Continue Planning card surface
+ * (`.cp-card`) so every saved vertical reads as the same component; only the
+ * stay-specific facts and the per-night price differ.
  */
 export default function StayContinueCard({ stay }: { stay: Stay }) {
   const navigate = useNavigate()
@@ -114,7 +115,7 @@ export default function StayContinueCard({ stay }: { stay: Stay }) {
         <ul className="cp-card-facts">
           {features.map((feature) => (
             <li key={feature}>
-              <Check size={12} strokeWidth={2.2} aria-hidden="true" />
+              <FacilityIcon label={feature} size={13} />
               <span>{feature}</span>
             </li>
           ))}

@@ -8,7 +8,6 @@ export type StaysEmptyContext =
   | 'wishlist'
   | 'reviews'
   | 'notifications'
-  | 'chat'
 
 const COPY: Record<
   StaysEmptyContext,
@@ -43,14 +42,6 @@ const COPY: Record<
       'Booking confirmations, payment reminders and cancellation updates for your stays will appear here.',
     primary: { label: 'Browse stays', to: '/stays' },
     secondary: { label: 'My stay bookings', to: '/stays/bookings' },
-  },
-  chat: {
-    eyebrow: 'Stay messages',
-    title: 'No stay conversations yet',
-    description:
-      'Message a property from a stay booking to ask about check-in, rooms or your reservation.',
-    primary: { label: 'My stay bookings', to: '/stays/bookings' },
-    secondary: { label: 'Browse stays', to: '/stays' },
   },
 }
 

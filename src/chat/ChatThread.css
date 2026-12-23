@@ -318,9 +318,10 @@
    Clean, neutral aesthetic. Split-pane on desktop.
    ============================================================ */
 
-/* Split-pane container */
+/* Chat container: shared vertical toolbar + split body */
 .dash-chat-shell {
   display: flex;
+  flex-direction: column;
   width: 100%;
   height: calc(100vh - 240px);
   min-height: 480px;
@@ -328,6 +329,13 @@
   border: 1px solid var(--bv-border, #eceef2);
   background: #fff;
   overflow: hidden;
+}
+
+.dash-chat-body {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
 }
 
 /* Conversation list pane */
@@ -854,6 +862,10 @@
     border-radius: 12px;
   }
 
+  .dash-chat-entity-filter {
+    padding: 8px 12px;
+  }
+
   .dash-chat-list.hidden-mobile {
     display: none;
   }
@@ -903,13 +915,18 @@
   }
 }
 
-/* Stays / Tours entity filter on the dashboard chat list */
+/* Stays / Tours filter inside the shared chat container */
 .dash-chat-entity-filter {
-  padding: 0 12px;
+  display: flex;
+  flex: none;
+  align-items: center;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--bv-border, #eceef2);
+  background: #fff;
 }
 
 .dash-chat-entity-filter .tours-stays-filter {
-  margin: 0 0 10px;
+  margin: 0;
   max-width: 100%;
 }
 
@@ -921,9 +938,4 @@
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.dash-chat-stays-empty {
-  margin: 8px 12px 12px;
-  border-radius: 16px;
 }

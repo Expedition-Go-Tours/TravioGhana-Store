@@ -371,7 +371,13 @@ export interface PaymentCapabilities {
    *  signed-out traveller. Drives whether the storefront shows checkout at all
    *  without an account — one env var on the backend flips both sides. */
   guestCheckout?: boolean
-  stripe: { available: boolean }
+  stripe: {
+    available: boolean
+    /** Server Stripe key mode when exposed by the API. */
+    mode?: 'test' | 'live'
+    /** Non-secret publishable key paired with the server secret key. */
+    publishableKey?: string | null
+  }
   paypal: {
     available: boolean
     /** Machine-readable reason when unavailable: disabled | not_configured |

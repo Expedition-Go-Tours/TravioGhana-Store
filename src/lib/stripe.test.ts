@@ -8,7 +8,7 @@ vi.mock('@stripe/stripe-js', () => ({
   loadStripe: (key: string) => mocks.loadStripe(key),
 }))
 
-import { getStripePromise } from './stripe'
+import { getStripePromise, stripeKeyMode } from './stripe'
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -48,5 +48,22 @@ describe('getStripePromise', () => {
     } finally {
       vi.unstubAllEnvs()
     }
+  })
+
+  it('classifies publishable key modes', () => {
+    expect(stripeKeyMode('pk_test_123')).toBe('test')
+    expect(stripeKeyMode('pk_live_123')).toBe('live')
+    expect(stripeKeyMode('sk_test_123')).toBeNull()
+    expect(stripeKeyMode('')).toBeNull()
+  })
+
+  it('can require test mode and refuses live keys without loading Stripe', async () => {
+    expect(await getStripePromise('pk_live_required_test', { requiredMode: 'test' })).toBeNull()
+    expect(mocks.loadStripe).not.toHaveBeenCalled()
+
+    expect(await getStripePromise('pk_test_required_test', { requiredMode: 'test' })).toEqual({
+      key: 'pk_test_required_test',
+    })
+    expect(mocks.loadStripe).toHaveBeenCalledWith('pk_test_required_test')
   })
 })

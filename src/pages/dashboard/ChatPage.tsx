@@ -16,7 +16,6 @@ import { useAuthUser } from "@/hooks/useAuthUser";
 import ChatThread from "@/chat/ChatThread";
 import { uploadChatImage } from "@/chat/chatApi";
 import ToursStaysFilter, { type DashboardVertical } from "@/components/dashboard/ToursStaysFilter";
-import StaysEmptyState from "@/components/dashboard/StaysEmptyState";
 
 /* Support-thread conversation types. The fixed "Admin Support" entry at the
    top of the list is their single entry point — support threads are never
@@ -176,6 +175,16 @@ export default function ChatPage() {
 
   return (
     <div className="dash-chat-shell">
+      <div className="dash-chat-entity-filter">
+        <ToursStaysFilter
+          active={vertical}
+          onChange={setVertical}
+          tourCount={tourConversations.length}
+          stayCount={stayConversations.length}
+        />
+      </div>
+
+      <div className="dash-chat-body">
       {/* ── Conversation list pane ──────────────────────────── */}
       <div className={`dash-chat-list ${mobileThread ? "hidden-mobile" : ""}`}>
         <div className="dash-chat-list-header">
@@ -210,15 +219,6 @@ export default function ChatPage() {
               </button>
             )}
           </div>
-        </div>
-
-        <div className="dash-chat-entity-filter">
-          <ToursStaysFilter
-            active={vertical}
-            onChange={setVertical}
-            tourCount={tourConversations.length}
-            stayCount={stayConversations.length}
-          />
         </div>
 
         {/* Filter tabs */}
@@ -260,15 +260,15 @@ export default function ChatPage() {
 
           {/* Empty state — no conversations */}
           {filteredConversations.length === 0 && !hasSupplierConversations && !searchQuery && filter === "all" && (
-            vertical === "stays" ? (
-              <StaysEmptyState context="chat" compact className="dash-chat-stays-empty" />
-            ) : (
-              <div className="dash-chat-empty" style={{ padding: "32px 16px" }}>
-                <MessageCircle size={28} className="text-[var(--bv-faint)]" />
-                <p className="dash-chat-empty-title">{t("supportChat.noConversations")}</p>
-                <p className="dash-chat-empty-text">{t("supportChat.noConversationsSub")}</p>
-              </div>
-            )
+            <div className="dash-chat-empty" style={{ padding: "32px 16px" }}>
+              <MessageCircle size={28} className="text-[var(--bv-faint)]" />
+              <p className="dash-chat-empty-title">{t("supportChat.noConversations")}</p>
+              <p className="dash-chat-empty-text">
+                {vertical === "stays"
+                  ? t("supportChat.noConversationsStaySub", "Your messages with properties will appear here.")
+                  : t("supportChat.noConversationsSub")}
+              </p>
+            </div>
           )}
 
           {/* Empty state — no search results */}
@@ -401,6 +401,7 @@ export default function ChatPage() {
             <p className="dash-chat-empty-text">{t("supportChat.noConversationSelectedSub")}</p>
           </div>
         )}
+      </div>
       </div>
     </div>
   );

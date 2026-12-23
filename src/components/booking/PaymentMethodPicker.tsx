@@ -11,6 +11,7 @@ import type { PaymentMethod } from '../../lib/paymentSelection'
 export interface PaymentMethodPickerProps {
   value: PaymentMethod
   onChange: (method: PaymentMethod) => void
+  cardAvailable?: boolean
   paypalAvailable?: boolean
   name?: string
   disabled?: boolean
@@ -24,17 +25,19 @@ export interface PaymentMethodPickerProps {
 export default function PaymentMethodPicker({
   value,
   onChange,
+  cardAvailable = true,
   paypalAvailable = true,
   name = 'paymentMethod',
   disabled = false,
   className = '',
 }: PaymentMethodPickerProps) {
   const interactive = disabled ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'
-  const cardSelected = value === 'card'
-  const paypalSelected = value === 'paypal'
+  const cardSelected = value === 'card' && cardAvailable
+  const paypalSelected = value === 'paypal' && paypalAvailable
 
   return (
     <div className={`space-y-2 ${className}`.trim()}>
+      {cardAvailable && (
       <label
         className={`flex ${interactive} items-center gap-2.5 rounded-xl border p-3.5 transition-all sm:gap-3 sm:p-4 ${
           cardSelected
@@ -84,6 +87,7 @@ export default function PaymentMethodPicker({
           }}
         />
       </label>
+      )}
 
       {paypalAvailable && (
         <label

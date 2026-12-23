@@ -31,7 +31,6 @@ describe('StaysEmptyState', () => {
     ['wishlist', 'No saved stays yet', 'Browse stays', '/stays'],
     ['reviews', 'No stay reviews yet', 'Browse stays', '/stays'],
     ['notifications', 'No stay updates yet', 'Browse stays', '/stays'],
-    ['chat', 'No stay conversations yet', 'My stay bookings', '/stays/bookings'],
   ] as const)('renders distinct Stays empty state for %s', (context, title, cta, href) => {
     render(
       <MemoryRouter>

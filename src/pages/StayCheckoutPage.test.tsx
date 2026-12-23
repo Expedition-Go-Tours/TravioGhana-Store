@@ -10,10 +10,31 @@ const api = vi.hoisted(() => ({
   quoteStay: vi.fn(),
   createStayBooking: vi.fn(),
   getStayBooking: vi.fn(),
+  toastError: vi.fn(),
+}))
+
+const testCapabilities = {
+  stripe: { available: true, mode: 'test' as const, publishableKey: 'pk_test_stays' },
+  paypal: { available: true, reason: null, currencies: ['USD'], mode: 'sandbox' as const },
+}
+
+const capabilityState = vi.hoisted(() => ({
+  data: {
+    stripe: { available: true, mode: 'test' as 'test' | 'live', publishableKey: 'pk_test_stays' as string | null },
+    paypal: { available: true, reason: null, currencies: ['USD'], mode: 'sandbox' as 'sandbox' | 'live' },
+  },
 }))
 
 vi.mock('../lib/staysApi', () => api)
 vi.mock('../hooks/useStays', () => ({ useStaysVersion: () => 0 }))
+vi.mock('../hooks/useExpeditionBookings', () => ({
+  usePaymentCapabilities: () => ({
+    data: capabilityState.data,
+    isLoading: false,
+    isError: false,
+    refetch: vi.fn(),
+  }),
+}))
 vi.mock('../hooks/useAuthUser', () => ({
   useAuthUser: () => ({ id: 'user-1', name: 'Test Guest', email: 'guest@example.com' }),
 }))
@@ -25,7 +46,7 @@ vi.mock('../components/stays/StayPaymentPanel', () => ({
 }))
 vi.mock('../components/SEO', () => ({ default: () => null }))
 vi.mock('sonner', () => ({
-  toast: { error: vi.fn(), success: vi.fn() },
+  toast: { error: (...args: unknown[]) => api.toastError(...args), success: vi.fn() },
 }))
 
 const stay: ApiStay = {
@@ -118,6 +139,10 @@ const booking: ApiStayBooking = {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  capabilityState.data = {
+    stripe: { ...testCapabilities.stripe },
+    paypal: { ...testCapabilities.paypal },
+  }
   api.getStay.mockResolvedValue(stay)
   api.getAvailability.mockResolvedValue(availability)
   api.quoteStay.mockResolvedValue(quote)
@@ -381,6 +406,38 @@ describe('StayCheckoutPage', () => {
     fireEvent.click(next)
 
     expect(await screen.findByRole('alert')).toHaveTextContent(/valid phone number/i)
+    expect(api.createStayBooking).not.toHaveBeenCalled()
+  })
+
+  it('blocks Pay now when only live-mode payment options are configured', async () => {
+    capabilityState.data = {
+      stripe: { available: true, mode: 'live', publishableKey: 'pk_live_stays' },
+      paypal: { available: true, reason: null, currencies: ['USD'], mode: 'live' },
+    }
+    render(
+      <MemoryRouter initialEntries={['/stays/test-stay/book?checkIn=2026-12-20&checkOut=2026-12-22&adults=2&children=0&rooms=1']}>
+        <Routes>
+          <Route path="/stays/:slug/book" element={<StayCheckoutPage />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+
+    expect(await screen.findByRole('heading', { name: 'Enter your details' })).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByTestId('checkout-total')).toHaveTextContent('$200.00'))
+    expect(screen.getByText(/test-mode online payments are unavailable/i)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Card (Stripe)' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'PayPal' })).not.toBeInTheDocument()
+
+    fireEvent.change(screen.getByLabelText('First name *'), { target: { value: 'Test' } })
+    fireEvent.change(screen.getByLabelText('Last name *'), { target: { value: 'Guest' } })
+    fireEvent.change(screen.getByLabelText('Email address *'), { target: { value: 'guest@example.com' } })
+    const next = screen.getByRole('button', { name: /Next: Final details/ })
+    await waitFor(() => expect(next).toBeEnabled())
+    fireEvent.click(next)
+
+    await waitFor(() =>
+      expect(api.toastError).toHaveBeenCalledWith(expect.stringMatching(/test-mode payments/i)),
+    )
     expect(api.createStayBooking).not.toHaveBeenCalled()
   })
 

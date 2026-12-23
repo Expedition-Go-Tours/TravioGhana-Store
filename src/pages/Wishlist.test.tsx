@@ -635,14 +635,84 @@ describe('Wishlist page — stays tab', () => {
     }
     toggleSavedStay(liveStay)
     try {
-      render(<Wishlist />)
+      const { container } = render(<Wishlist />)
 
       expect(screen.getByText('1 stay saved')).toBeInTheDocument()
       expect(screen.getByText('Live Wishlist Lodge')).toBeInTheDocument()
       expect(screen.getByRole('button', { name: /Stays/ }).textContent).toContain('1')
       expect(screen.getByRole('button', { name: /Tours/ }).textContent).toContain('1')
+      expect(container.querySelectorAll('.stay-card')).toHaveLength(1)
+      expect(container.querySelector('.cp-card.stay-cp-card')).toBeNull()
     } finally {
       toggleSavedStay(liveStay)
+    }
+  })
+})
+
+/**
+ * On mobile a saved stay joins tours, restaurants and places on the horizontal
+ * `.cp-card` layout shown in the Continue rail — never the vertical grid card.
+ */
+describe('Wishlist page — mobile stay cards', () => {
+  const mobileStay = () => ({
+    ...STAYS[0],
+    id: 'mobile-wishlist-stay-test',
+    slug: 'mobile-wishlist-stay-test',
+    name: 'Mobile Wishlist Lodge',
+  })
+
+  beforeEach(() => {
+    cleanup()
+    setMobileViewport(true)
+    state.items = []
+    state.restaurantItems = []
+    state.placeItems = []
+    state.tab = 'stays'
+    state.liveOffers = []
+    state.catalogue = []
+    state.removeFromWishlist.mockReset()
+    state.addToWishlist.mockReset()
+  })
+
+  afterEach(() => {
+    setMobileViewport(false)
+  })
+
+  it('renders the horizontal stay card with its facts, rating and price', () => {
+    const stay = mobileStay()
+    toggleSavedStay(stay)
+    try {
+      const { container } = render(<Wishlist />)
+
+      expect(container.querySelectorAll('.cp-card.stay-cp-card')).toHaveLength(1)
+      expect(container.querySelectorAll('.stay-card')).toHaveLength(0)
+      expect(screen.getByText('Mobile Wishlist Lodge')).toBeInTheDocument()
+      expect(screen.getByText('Ridge, Accra, Ghana')).toBeInTheDocument()
+      expect(screen.getByText('Outdoor pool')).toBeInTheDocument()
+      expect(container.querySelector('.stay-cp-card .cp-card-facts .lucide-waves-ladder')).toBeTruthy()
+      expect(container.querySelector('.stay-cp-card .cp-card-rating-value')?.textContent).toBe('4.8')
+      expect(container.querySelector('.stay-cp-card [data-testid="price"]')?.textContent).toBe('248')
+      expect(screen.getByText('/ night')).toBeInTheDocument()
+    } finally {
+      if (toggleSavedStay(stay)) toggleSavedStay(stay)
+    }
+  })
+
+  it('removes the saved stay when the heart is tapped', async () => {
+    const stay = mobileStay()
+    toggleSavedStay(stay)
+    const open = vi.spyOn(window, 'open').mockImplementation(() => null)
+    try {
+      render(<Wishlist />)
+
+      fireEvent.click(screen.getByRole('button', { name: `Remove ${stay.name} from saved stays` }))
+      expect(open).not.toHaveBeenCalled()
+      await waitFor(() => {
+        expect(screen.queryByText(stay.name)).not.toBeInTheDocument()
+      })
+    } finally {
+      open.mockRestore()
+      if (toggleSavedStay(stay)) toggleSavedStay(stay)
     }
   })
 })

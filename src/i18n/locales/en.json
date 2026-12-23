@@ -530,6 +530,7 @@
     "supportUnavailable": "Support chat is not available right now",
     "noConversations": "No conversations yet",
     "noConversationsSub": "Chat with a supplier from a tour page, or with our support team",
+    "noConversationsStaySub": "Your messages with properties will appear here.",
     "noConversationSelected": "Select a conversation",
     "noConversationSelectedSub": "Pick a conversation on the left to start messaging"
   },

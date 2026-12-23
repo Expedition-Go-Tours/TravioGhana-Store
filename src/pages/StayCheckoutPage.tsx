@@ -48,6 +48,11 @@ import { useAuthContext } from '../context/AuthContext'
 import { useAuthUser } from '../hooks/useAuthUser'
 import useDebouncedValue from '../hooks/useDebouncedValue'
 import { useStaysVersion } from '../hooks/useStays'
+import { usePaymentCapabilities } from '../hooks/useExpeditionBookings'
+import {
+  paypalSandboxAvailable,
+  resolveStayStripeTestConfig,
+} from '../lib/staysPaymentMode'
 import {
   canPayLater,
   formatGhs,
@@ -374,6 +379,9 @@ export default function StayCheckoutPage() {
   const user = useAuthUser()
   const liveVersion = useStaysVersion()
   const reduceMotion = useReducedMotion() ?? false
+  const capabilitiesQuery = usePaymentCapabilities('USD', 'now')
+  const stripeTest = resolveStayStripeTestConfig(capabilitiesQuery.data)
+  const paypalTestReady = paypalSandboxAvailable(capabilitiesQuery.data)
 
   const bookingIdParam = searchParams.get('bookingId') || ''
   const stepParam = searchParams.get('step') || ''
@@ -412,6 +420,16 @@ export default function StayCheckoutPage() {
   const [paymentLink, setPaymentLink] = useState<string | null>(null)
   const [paymentTiming, setPaymentTiming] = useState<'now' | 'later'>('now')
   const [provider, setProvider] = useState<'STRIPE' | 'PAYPAL'>('STRIPE')
+  const effectiveProvider: 'STRIPE' | 'PAYPAL' =
+    provider === 'STRIPE' && stripeTest.available
+      ? 'STRIPE'
+      : provider === 'PAYPAL' && paypalTestReady
+        ? 'PAYPAL'
+        : stripeTest.available
+          ? 'STRIPE'
+          : paypalTestReady
+            ? 'PAYPAL'
+            : provider
   const [specialRequests, setSpecialRequests] = useState('')
   const [guestFirstName, setGuestFirstName] = useState('')
   const [guestLastName, setGuestLastName] = useState('')
@@ -749,6 +767,10 @@ export default function StayCheckoutPage() {
       promptSignIn(`${window.location.pathname}${window.location.search}`)
       return
     }
+    if (paymentTiming === 'now' && !stripeTest.available && !paypalTestReady) {
+      toast.error('Test-mode payments are not available right now. Choose Reserve & Pay Later or try again shortly.')
+      return
+    }
 
     setSubmitting(true)
     try {
@@ -764,7 +786,7 @@ export default function StayCheckoutPage() {
         rooms,
         valueAddIds: [],
         paymentTiming,
-        paymentProvider: paymentTiming === 'now' ? provider : 'STRIPE',
+        paymentProvider: paymentTiming === 'now' ? effectiveProvider : 'STRIPE',
         guestFirstName: first,
         guestLastName: last,
         guestEmail: email,
@@ -1293,26 +1315,36 @@ export default function StayCheckoutPage() {
                   </div>
 
                   {paymentTiming === 'now' && (
-                    <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                      <button
-                        type="button"
-                        onClick={() => setProvider('STRIPE')}
-                        className={`rounded-xl border px-4 py-3 text-sm font-semibold transition ${
-                          provider === 'STRIPE' ? 'border-emerald-500 bg-emerald-50 text-emerald-900' : 'border-slate-200 text-slate-700'
-                        }`}
-                      >
-                        Card (Stripe)
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setProvider('PAYPAL')}
-                        className={`rounded-xl border px-4 py-3 text-sm font-semibold transition ${
-                          provider === 'PAYPAL' ? 'border-emerald-500 bg-emerald-50 text-emerald-900' : 'border-slate-200 text-slate-700'
-                        }`}
-                      >
-                        PayPal
-                      </button>
-                    </div>
+                    stripeTest.available || paypalTestReady ? (
+                      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                        {stripeTest.available && (
+                          <button
+                            type="button"
+                            onClick={() => setProvider('STRIPE')}
+                            className={`rounded-xl border px-4 py-3 text-sm font-semibold transition ${
+                              effectiveProvider === 'STRIPE' ? 'border-emerald-500 bg-emerald-50 text-emerald-900' : 'border-slate-200 text-slate-700'
+                            }`}
+                          >
+                            Card (Stripe)
+                          </button>
+                        )}
+                        {paypalTestReady && (
+                          <button
+                            type="button"
+                            onClick={() => setProvider('PAYPAL')}
+                            className={`rounded-xl border px-4 py-3 text-sm font-semibold transition ${
+                              effectiveProvider === 'PAYPAL' ? 'border-emerald-500 bg-emerald-50 text-emerald-900' : 'border-slate-200 text-slate-700'
+                            }`}
+                          >
+                            PayPal
+                          </button>
+                        )}
+                      </div>
+                    ) : (
+                      <p className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-relaxed text-amber-900">
+                        Test-mode online payments are unavailable right now. Choose Reserve &amp; Pay Later or try again shortly.
+                      </p>
+                    )
                   )}
                 </section>
 

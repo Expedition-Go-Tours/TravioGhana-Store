@@ -43,9 +43,16 @@ interface StayBookingManageViewProps {
   onRefresh: () => void
   /** Extra banner, e.g. "confirming payment with Stripe". */
   banner?: ReactNode
+  /** Hide payment actions while a provider confirmation is still settling. */
+  paymentLocked?: boolean
 }
 
-export default function StayBookingManageView({ booking, onRefresh, banner }: StayBookingManageViewProps) {
+export default function StayBookingManageView({
+  booking,
+  onRefresh,
+  banner,
+  paymentLocked = false,
+}: StayBookingManageViewProps) {
   const navigate = useNavigate()
   const [cancelling, setCancelling] = useState(false)
   const [chatLoading, setChatLoading] = useState(false)
@@ -356,6 +363,16 @@ export default function StayBookingManageView({ booking, onRefresh, banner }: St
                 <p className="mt-2 text-emerald-800">
                   Your reservation is confirmed. The property has your booking details.
                 </p>
+              </div>
+            ) : paymentLocked ? (
+              <div className="flex items-start gap-2 rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-900">
+                <Loader2 size={16} className="mt-0.5 shrink-0 animate-spin" />
+                <div>
+                  <p className="font-semibold">Payment confirmation in progress</p>
+                  <p className="mt-1 text-amber-800">
+                    Payment options are locked until the provider confirms the result, so you cannot be charged twice.
+                  </p>
+                </div>
               </div>
             ) : (
               <StayPaymentPanel

@@ -55,6 +55,25 @@ describe('StayCard', () => {
     expect(titleLink).not.toHaveAttribute('rel', 'noopener')
   })
 
+  it('shows a feature-specific icon in every highlight pill', () => {
+    const custom = {
+      ...stay,
+      features: ['Outdoor pool', 'Spa', 'Custom feature without a mapping'],
+    }
+    const { container } = render(
+      <MemoryRouter>
+        <StayCard stay={custom} />
+      </MemoryRouter>,
+    )
+
+    const pills = container.querySelectorAll('.stay-card__feature')
+    expect(pills).toHaveLength(3)
+    expect(pills[0].querySelector('svg')).toHaveClass('lucide-waves-ladder')
+    expect(pills[1].querySelector('svg')).toHaveClass('lucide-flower-2')
+    expect(pills[2].querySelector('svg')).toHaveClass('lucide-sparkles')
+    expect(container.querySelector('.stay-card__feature .lucide-check')).toBeNull()
+  })
+
   it('shows a Booking.com source link without opening the Travio detail page', () => {
     const open = vi.spyOn(window, 'open').mockImplementation(() => null)
     const router = renderCardRoute()

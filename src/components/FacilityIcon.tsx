@@ -1,4 +1,5 @@
 import {
+  Armchair,
   Bath,
   BedDouble,
   BedSingle,
@@ -17,6 +18,7 @@ import {
   Flame,
   Flower2,
   KeyRound,
+  Landmark,
   Luggage,
   Mountain,
   Plane,
@@ -72,10 +74,13 @@ export default function FacilityIcon({
   if (/\btv\b|television|flat[- ]?screen/.test(value)) return <Tv {...props} />
   if (/minibar|mini bar/.test(value)) return <Wine {...props} />
   if (/pool/.test(value)) return <WavesLadder {...props} />
-  if (/beach|water|riverfront|oceanfront/.test(value)) return <Waves {...props} />
+  if (/\bocean|beach|water|riverfront|\bsea\b|\blake\b/.test(value)) {
+    return <Waves {...props} />
+  }
   if (/spa|wellness/.test(value)) return <Flower2 {...props} />
   if (/balcony|patio/.test(value)) return <DoorOpen {...props} />
   if (/garden|wildlife|safari|outdoors/.test(value)) return <Trees {...props} />
+  if (/city view|skyline/.test(value)) return <Building2 {...props} />
   if (/view|mountain|terrace/.test(value)) return <Mountain {...props} />
   if (/breakfast|coffee/.test(value)) return <Coffee {...props} />
   if (/room only|half board|full board|all inclusive|meal plan/.test(value)) {
@@ -108,6 +113,8 @@ export default function FacilityIcon({
   if (/fitness|gym/.test(value)) return <Dumbbell {...props} />
   if (/apartment|suite|room/.test(value)) return <BedDouble {...props} />
   if (/business|conference|event/.test(value)) return <Briefcase {...props} />
+  if (/lounge/.test(value)) return <Armchair {...props} />
+  if (/castle|landmark|historic/.test(value)) return <Landmark {...props} />
   if (/services/.test(value)) return <ConciergeBell {...props} />
   if (/general/.test(value)) return <Building2 {...props} />
   return <Sparkles {...props} />
