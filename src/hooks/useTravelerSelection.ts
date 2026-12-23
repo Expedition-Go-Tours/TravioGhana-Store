@@ -77,7 +77,7 @@ export interface TravelerOption {
 
 export function useTravelerSelection(tour: TravelerSelectionTour, options?: TravelerSelectionOptions) {
   const { t } = useTranslation()
-  const { currency } = useCurrency()
+  const { formatPrice: formatCurrencyPrice } = useCurrency()
 
   // Pricing model straight from the supplier's Step 14 builder choices:
   // 'perGroup' means a flat price per headcount band (no per-traveler-type
@@ -222,7 +222,7 @@ export function useTravelerSelection(tour: TravelerSelectionTour, options?: Trav
     return `${baseLabel} · ${t('booking.groupOf', 'Group of {{range}}', { range: tierRangeLabel(tier) })}`
   }
 
-  const formatPrice = (val: number) => (val > 0 ? `${currency.symbol}${val}` : t('booking.free'))
+  const formatPrice = (val: number) => (val > 0 ? formatCurrencyPrice(val) : t('booking.free'))
 
   // Passenger-mix rules (Viator parity): total min/max, disallowed categories,
   // and requires-adult supervision. Invalid mixes are surfaced and the "+"

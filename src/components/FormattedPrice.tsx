@@ -6,11 +6,6 @@ interface FormattedPriceProps {
 }
 
 export default function FormattedPrice({ usdPrice, className }: FormattedPriceProps) {
-  const { currency, convertPrice, loading } = useCurrency()
-
-  if (loading) {
-    return <span className={className}>{currency.symbol}{Math.round(usdPrice).toLocaleString()}</span>
-  }
-
-  return <span className={className}>{currency.symbol}{Math.round(convertPrice(usdPrice)).toLocaleString()}</span>
+  const { formatPrice } = useCurrency()
+  return <span className={className}>{formatPrice(usdPrice)}</span>
 }

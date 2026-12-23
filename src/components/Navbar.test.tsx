@@ -308,7 +308,7 @@ describe('Navbar language and currency picker', () => {
     fireEvent.click(screen.getByText('nav.currency'))
 
     expect(screen.getByRole('dialog')).toHaveAttribute('aria-label', 'nav.currency')
-    expect(screen.getByText('USD')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /US Dollar \(USD\) \$/ })).toBeInTheDocument()
   })
 })
 

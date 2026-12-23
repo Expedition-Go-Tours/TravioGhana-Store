@@ -46,6 +46,7 @@ import type { PickupZoneMapTour } from '../components/booking/PickupZoneMap'
 import { DEFAULT_BOOKING_TOUR, buildBookingTour, type BookingTour } from '../lib/bookingTour'
 import OptimizedImage from '@/components/shared/OptimizedImage'
 import { useCurrency } from '../contexts/CurrencyContext'
+import { formatExactUsd } from '../lib/currency'
 import {
   isSupplierOperatingDay,
   scheduleTimeLabel,
@@ -1085,7 +1086,7 @@ function PaymentDetailsStep({
   const savedCardsReady = !authenticated || savedCardsQuery.isFetched
   // Derived default: first saved card unless the customer picked one explicitly.
   const effectiveCardId = selectedCardId || savedCards[0]?.id || NEW_CARD
-  const { formatPrice } = useCurrency()
+  const { currency, formatPrice } = useCurrency()
 
   // Client-side pay-later availability heuristic (the server enforces the same
   // 48h floor authoritatively). Captured lazily via state so no impure
@@ -1142,6 +1143,12 @@ function PaymentDetailsStep({
             ? `PayPal — ${formatPrice(tour.price)}`
             : `Pay now — ${formatPrice(tour.price)}`}
       </p>
+      {timing === 'now' && (
+        <p className="text-xs text-slate-500">
+          Charged in USD: <span className="font-semibold text-slate-700">{formatExactUsd(tour.price)}</span>
+          {currency.code !== 'USD' ? ' · converted price is approximate' : ''}
+        </p>
+      )}
     </div>
   )
 
@@ -1375,6 +1382,13 @@ function PaymentDetailsStep({
               </p>
             </div>
 
+            {timing === 'now' && (
+              <p className="rounded-xl bg-slate-50 px-3.5 py-2.5 text-xs text-slate-500">
+                Charged in USD: <span className="font-semibold text-slate-700">{formatExactUsd(tour.price)}</span>
+                {currency.code !== 'USD' ? ' · converted prices are approximate' : ''}
+              </p>
+            )}
+
             <p className="text-sm leading-relaxed text-slate-400">
               By clicking &quot;{buttonLabel}&quot;, you agree to our{' '}
               <Link to="/terms-and-conditions" className="font-semibold underline text-slate-500 hover:text-slate-700">Terms</Link> &amp;{' '}
@@ -1574,6 +1588,9 @@ function BookingSidebar({
               </div>
             </>
           )}
+          <p className="mt-2 text-xs text-slate-500">
+            Charged in USD: <span className="font-semibold text-slate-700">{formatExactUsd(finalPrice)}</span>
+          </p>
         </motion.div>
       )}
 

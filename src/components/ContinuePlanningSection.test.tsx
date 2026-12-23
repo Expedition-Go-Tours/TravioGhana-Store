@@ -49,7 +49,12 @@ vi.mock('../hooks/useExternalReviews', () => ({
 }))
 
 vi.mock('../contexts/CurrencyContext', () => ({
-  useCurrency: () => ({ currency: { code: 'USD', symbol: '$' }, convertPrice: (n: number) => n, loading: false }),
+  useCurrency: () => ({
+    currency: { code: 'USD', symbol: '$' },
+    convertPrice: (n: number) => n,
+    formatPrice: (n: number) => `$${Math.round(n)}`,
+    loading: false,
+  }),
 }))
 
 vi.mock('../hooks/useExpeditionTours', () => ({

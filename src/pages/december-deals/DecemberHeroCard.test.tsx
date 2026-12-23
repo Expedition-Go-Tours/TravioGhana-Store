@@ -32,6 +32,7 @@ vi.mock('../../contexts/CurrencyContext', () => ({
   useCurrency: () => ({
     currency: { code: 'USD', symbol: '$' },
     convertPrice: (value: number) => value,
+    formatPrice: (value: number) => `$${Math.round(value)}`,
     loading: false,
   }),
 }))
