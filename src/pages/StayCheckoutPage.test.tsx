@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { addDays, format } from 'date-fns'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import type { ApiAvailability, ApiQuote, ApiStay, ApiStayBooking } from '../lib/staysApi'
@@ -253,8 +254,17 @@ describe('StayCheckoutPage', () => {
   })
 
   it('lets the guest edit dates and guests and refreshes availability and quote', async () => {
+    const today = new Date()
+    const iso = (date: Date) => format(date, 'yyyy-MM-dd')
+    const initialCheckIn = iso(addDays(today, 2))
+    const initialCheckOut = iso(addDays(today, 4))
+    const editedCheckIn = addDays(today, 5)
+    const editedCheckOut = addDays(today, 7)
+    const editedCheckInIso = iso(editedCheckIn)
+    const editedCheckOutIso = iso(editedCheckOut)
+
     render(
-      <MemoryRouter initialEntries={['/stays/test-stay/book?checkIn=2026-12-20&checkOut=2026-12-22&adults=2&children=0&rooms=1']}>
+      <MemoryRouter initialEntries={[`/stays/test-stay/book?checkIn=${initialCheckIn}&checkOut=${initialCheckOut}&adults=2&children=0&rooms=1`]}>
         <Routes>
           <Route path="/stays/:slug/book" element={<StayCheckoutPage />} />
         </Routes>
@@ -270,23 +280,24 @@ describe('StayCheckoutPage', () => {
 
     // Edit dates through the calendar.
     fireEvent.click(screen.getByRole('button', { name: 'Select dates' }))
-    fireEvent.click(document.querySelector<HTMLButtonElement>('[data-day="2026-12-23"] button')!)
-    fireEvent.click(document.querySelector<HTMLButtonElement>('[data-day="2026-12-25"] button')!)
+    fireEvent.click(document.querySelector<HTMLButtonElement>(`[data-day="${editedCheckInIso}"] button`)!)
+    fireEvent.click(document.querySelector<HTMLButtonElement>(`[data-day="${editedCheckOutIso}"] button`)!)
 
     await waitFor(() => {
       expect(api.getAvailability).toHaveBeenLastCalledWith(
         'test-stay',
-        expect.objectContaining({ checkIn: '2026-12-23', checkOut: '2026-12-25' }),
+        expect.objectContaining({ checkIn: editedCheckInIso, checkOut: editedCheckOutIso }),
       )
     }, { timeout: 2000 })
     await waitFor(() => {
       expect(api.quoteStay).toHaveBeenLastCalledWith(expect.objectContaining({
-        checkIn: '2026-12-23',
-        checkOut: '2026-12-25',
+        checkIn: editedCheckInIso,
+        checkOut: editedCheckOutIso,
       }))
     }, { timeout: 2000 })
-    expect(screen.getByText('Wed, 23 Dec 2026')).toBeInTheDocument()
-    expect(screen.getByText('Fri, 25 Dec 2026')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Select dates' })).toHaveTextContent(
+      `${format(editedCheckIn, 'EEE, MMM d')} — ${format(editedCheckOut, 'EEE, MMM d')}`,
+    )
 
     // Edit guests through the guest picker.
     fireEvent.click(screen.getByRole('button', { name: 'Rooms & guests' }))
@@ -312,8 +323,8 @@ describe('StayCheckoutPage', () => {
     fireEvent.click(next)
 
     await waitFor(() => expect(api.createStayBooking).toHaveBeenCalledWith(expect.objectContaining({
-      checkIn: '2026-12-23',
-      checkOut: '2026-12-25',
+      checkIn: editedCheckInIso,
+      checkOut: editedCheckOutIso,
       adults: 3,
       rooms: 1,
       roomId: 'room-1',
