@@ -227,12 +227,13 @@ describe('shared Hero', () => {
     expect(screen.getByTestId('location')).toHaveTextContent('/restaurants?city=Accra')
   })
 
-  it('shows the stays copy and four-field search on /stays', () => {
+  it('shows the shared fashionable headline, stays subtitle and four-field search on /stays', () => {
     renderHero('/stays')
 
-    expect(headingText()).toBe('Find Your Perfect Stay in Ghana')
+    expect(headingText()).toBe('Discover the Best Things to Do in Ghana')
+    expect(document.querySelector('.hero-headline-emphasis')?.textContent).toBe('Ghana')
     expect(
-      screen.getByText('Compare hotels, apartments and unique stays from trusted local hosts.'),
+      screen.getByText('Find hotels, apartments and unique stays in Ghana.'),
     ).toBeInTheDocument()
     expect(screen.getByLabelText('Destination')).toHaveValue('')
     expect(screen.getByLabelText('Destination')).toHaveAttribute(

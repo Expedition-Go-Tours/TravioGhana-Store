@@ -34,12 +34,14 @@ export default function TourDetailTabs({
   return (
     <nav className="tour-detail-tabs">
       <div className="tour-detail-tabs-inner">
-        {showBack && onBack && (
+        {onBack && (
           <button
             type="button"
-            className="tour-detail-tabs-back"
+            className={`tour-detail-tabs-back${showBack ? '' : ' tour-detail-tabs-back--hidden'}`}
             onClick={onBack}
             aria-label={t('common.goBack', 'Go back')}
+            aria-hidden={!showBack}
+            tabIndex={showBack ? 0 : -1}
           >
             <ArrowLeft size={18} strokeWidth={2.4} aria-hidden="true" />
           </button>

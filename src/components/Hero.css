@@ -300,3 +300,16 @@
     white-space: nowrap;
   }
 }
+
+/* Stays keeps its subtitle on one line on phones; the shorter copy needs a
+   slightly smaller clamp so it never overflows narrow viewports. */
+.hero--stays .hero-tagline {
+  max-width: 100%;
+  white-space: nowrap;
+}
+
+@media (max-width: 650px) {
+  .hero--stays .hero-tagline {
+    font-size: clamp(11px, 3.2vw, 14px);
+  }
+}

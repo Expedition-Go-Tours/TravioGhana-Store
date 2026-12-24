@@ -7,13 +7,12 @@ import VerticalSwitch from './VerticalSwitch'
 import { heroVariantFromPath } from '../lib/heroVertical'
 import './Hero.css'
 
-// One headline for every browse vertical (tours, places, restaurants): the
-// brand sells the whole of Ghana — tours, attractions and tables — not one
-// corner of it. Stays keeps its own copy.
+// One headline for every browse vertical (tours, places, restaurants, stays):
+// the brand sells the whole of Ghana — tours, attractions, tables and stays —
+// not one corner of it. The subtitle names the vertical.
 const TITLE = 'Discover the Best Things to Do in Ghana'
 const SUBTITLE = 'Book tours, explore attractions and find restaurants.'
-const STAYS_TITLE = 'Find Your Perfect Stay in Ghana'
-const STAYS_SUBTITLE = 'Compare hotels, apartments and unique stays from trusted local hosts.'
+const STAYS_SUBTITLE = 'Find hotels, apartments and unique stays in Ghana.'
 
 export default function Hero() {
   const { t } = useTranslation()
@@ -22,9 +21,7 @@ export default function Hero() {
   const isRestaurants = variant === 'restaurants'
   const isStays = variant === 'stays'
   const isPlaces = variant === 'places'
-  const title = isStays
-    ? t('hero.staysTitle', { defaultValue: STAYS_TITLE })
-    : t('hero.title', { defaultValue: TITLE })
+  const title = t('hero.title', { defaultValue: TITLE })
   const subtitle = isStays
     ? t('hero.staysSubtitle', { defaultValue: STAYS_SUBTITLE })
     : t('hero.subtitle', { defaultValue: SUBTITLE })
@@ -32,14 +29,14 @@ export default function Hero() {
 
   return (
     <section
-      // One hero design for every browse vertical — only the tab list and
-      // the search target change per route. Stays keeps its own hero.
-      className={`hero${isStays ? ' hero--stays' : ' hero--browse'}`}
+      // One hero design for every browse vertical — only the subtitle and the
+      // search target change per route.
+      className={`hero hero--browse${isStays ? ' hero--stays' : ''}`}
       ref={heroRef}
     >
       <div className="hero-content">
         <h1 className="hero-headline">
-          {!isStays && title === TITLE ? (
+          {title === TITLE ? (
             <>
               Discover the Best{' '}
               <span className="hero-headline-break hero-headline-break--mobile" aria-hidden="true" />

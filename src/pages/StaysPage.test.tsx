@@ -90,7 +90,7 @@ describe('StaysPage', () => {
   it('renders the landing page rails and category links', () => {
     renderPage('/stays')
 
-    expect(screen.getByRole('heading', { name: 'Find Your Perfect Stay in Ghana' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Discover the Best Things to Do in Ghana' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'What are you looking for?' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Recommended For You' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Likely To Sell Out' })).toBeInTheDocument()

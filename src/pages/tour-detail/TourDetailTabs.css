@@ -77,7 +77,13 @@
   background: transparent;
   color: #166534;
   cursor: pointer;
-  transition: background 0.15s;
+  transition: background 0.15s, opacity 0.15s;
+}
+
+.tour-detail-tabs-back--hidden {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
 }
 
 .tour-detail-tabs-back:hover {

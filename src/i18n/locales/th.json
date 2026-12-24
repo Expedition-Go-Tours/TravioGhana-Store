@@ -884,7 +884,8 @@
     "destinationPlaceholder": "ค้นหาเมือง เมือง สถานที่ท่องเที่ยว หรือภูมิภาค",
     "search": "ค้นหา",
     "subtitle": "เปรียบเทียบกิจกรรมจากผู้ให้บริการในพื้นที่ทั่วกานา",
-    "title": "จองประสบการณ์ที่น่าจดจำในกานา"
+    "title": "จองประสบการณ์ที่น่าจดจำในกานา",
+    "staysSubtitle": "Find hotels, apartments and unique stays in Ghana."
   },
   "hotels": {
     "aboutTitle": "เกี่ยวกับโปรแกรมพันธมิตร Travio Ghana",

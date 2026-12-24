@@ -45,6 +45,7 @@ import { addViewedStay } from '../hooks/useViewedStays'
 import { STAY_REVIEWS, stayPriceUsd, type Stay } from '../data/stays'
 import { formatStayDate, todayIsoDate } from '../lib/staysScope'
 import { prefersReducedMotion } from '../lib/perfProfile'
+import { nextStickyTabsState, readStickyTop } from '../lib/stickyTabs'
 import type { CalendarAvailabilityWindow } from '../lib/stayCalendar'
 import {
   getStayCategoryScores,
@@ -502,32 +503,40 @@ export default function StayDetailPage() {
   }, [viewedStayId])
 
   useEffect(() => {
+    if (stayLoading || skeletonWindowOpen || !stay?.id) return
     let shown = false
     let lastStuck = false
     let lastActive = 'overview'
-    // The navbar is static for the life of the page; query it once instead of
-    // on every scroll event.
-    const navbar = document.querySelector<HTMLElement>('.navbar')
+    // Cache the static detail elements once instead of querying/measuring
+    // selectors on every scroll event. The tab back button now reserves a
+    // fixed slot, so tabs height stays stable through the sticky handoff.
+    const tabs = document.querySelector<HTMLElement>('.tour-detail-tabs')
+    const row = titleRowRef.current
+    const titleEl = row?.querySelector<HTMLElement>('.tour-header-title') ?? row
+    const panels = STAY_TABS.map((tab) => ({
+      key: tab.key,
+      el: tabPanelRefs.current[tab.key],
+    }))
+    let stickyTop = readStickyTop()
 
     const computeStickyState = () => {
-      const navbarBottom = navbar ? navbar.getBoundingClientRect().bottom : 64
-      const tabs = document.querySelector<HTMLElement>('.tour-detail-tabs')
-      const tabsReached = tabs ? tabs.getBoundingClientRect().top <= navbarBottom + 1 : false
-      if (tabsReached !== lastStuck) {
-        lastStuck = tabsReached
-        setTabsStuck(tabsReached)
+      const tabsTop = tabs ? tabs.getBoundingClientRect().top : Number.POSITIVE_INFINITY
+      const nextStuck = tabs
+        ? nextStickyTabsState(lastStuck, tabsTop, stickyTop)
+        : false
+      if (nextStuck !== lastStuck) {
+        lastStuck = nextStuck
+        setTabsStuck(nextStuck)
       }
 
       // Scrollspy: the active tab follows the section whose top has crossed
-      // the line just below the sticky tab bar. That boundary is the end of
-      // the previous section, so the tabs advance as the traveller reads.
-      // Suppressed while a clicked tab's smooth scroll is in flight.
+      // the line just below the sticky tab bar. Suppressed while a clicked
+      // tab's smooth scroll is in flight.
       if (!tabScrollLockRef.current && tabs && tabs.offsetHeight > 0) {
-        const line = navbarBottom + tabs.offsetHeight + 8
+        const line = stickyTop + tabs.offsetHeight + 8
         let current = STAY_TABS[0].key
-        for (const tab of STAY_TABS) {
-          const panel = tabPanelRefs.current[tab.key]
-          if (panel && panel.getBoundingClientRect().top <= line) current = tab.key
+        for (const panel of panels) {
+          if (panel.el && panel.el.getBoundingClientRect().top <= line) current = panel.key
         }
         if (current !== lastActive) {
           lastActive = current
@@ -535,45 +544,38 @@ export default function StayDetailPage() {
         }
       }
 
-      // Like the tour page, the sticky title bar is a phone/tablet affordance:
-      // on desktop the title header is already above the gallery, so showing a
-      // second fixed title would overlap the sticky booking card.
+      // The sticky title bar is a phone/tablet affordance. Once the tabs have
+      // taken over, the title bar steps aside so two fixed bars never compete.
       let next = false
-      if (window.innerWidth < 1024) {
-        const row = titleRowRef.current
-        if (row) {
-          // Trigger on the property name itself, not the whole header block:
-          // the facts card and save/share actions sit below the H1, and using
-          // their bottom delayed the sticky bar until well after the title had
-          // disappeared.
-          const titleEl = row.querySelector<HTMLElement>('.tour-header-title')
-          const titleBottom = (titleEl ?? row).getBoundingClientRect().bottom
-          // Hysteresis: after the bar is visible, wait until the title is back
-          // below the navbar before hiding it. Without the 8px dead zone a
-          // fractional scroll position at the threshold can flicker the bar
-          // (and the gallery back button) on and off while scrolling slowly.
-          const threshold = shown ? navbarBottom + 8 : navbarBottom
-          next = titleBottom <= threshold
-        }
+      if (window.innerWidth < 1024 && titleEl) {
+        const titleBottom = titleEl.getBoundingClientRect().bottom
+        // Match the title bar's existing hysteresis so fractional scroll
+        // positions at the threshold cannot flicker the bar/back button.
+        const threshold = shown ? stickyTop + 8 : stickyTop
+        next = titleBottom <= threshold && !nextStuck
       }
-      if (next === shown) return
-      shown = next
-      setShowStickyTitle(next)
+      if (next !== shown) {
+        shown = next
+        setShowStickyTitle(next)
+      }
+    }
+
+    const handleResize = () => {
+      stickyTop = readStickyTop()
+      computeStickyState()
     }
 
     // Run synchronously on every scroll event. iOS Safari pauses rAF during
     // momentum scrolling; throttling this through rAF left the sticky title
-    // header visible over the tabs (header z-index 40 vs tabs 20) until the
-    // scroll stopped, making the tabs appear not to stick. The tour page uses
-    // the same synchronous listener for exactly this reason.
+    // header visible over the tabs until the scroll stopped.
     computeStickyState()
     window.addEventListener('scroll', computeStickyState, { passive: true })
-    window.addEventListener('resize', computeStickyState)
+    window.addEventListener('resize', handleResize)
     return () => {
       window.removeEventListener('scroll', computeStickyState)
-      window.removeEventListener('resize', computeStickyState)
+      window.removeEventListener('resize', handleResize)
     }
-  }, [stay?.id])
+  }, [stay?.id, stayLoading, skeletonWindowOpen])
 
   if (stayLoading || skeletonWindowOpen) return <StayDetailSkeleton />
 
@@ -721,8 +723,9 @@ export default function StayDetailPage() {
         return
       }
       const tabsHeight = tabsEl.offsetHeight
+      const stickyTop = readStickyTop()
       const targetTop = targetEl.getBoundingClientRect().top + window.scrollY
-      window.scrollTo({ top: targetTop - tabsHeight - 64, behavior: 'smooth' })
+      window.scrollTo({ top: targetTop - tabsHeight - stickyTop, behavior: 'smooth' })
     })
   }
 
