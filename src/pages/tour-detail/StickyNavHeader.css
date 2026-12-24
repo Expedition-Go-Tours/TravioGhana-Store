@@ -16,12 +16,10 @@
   transform: translateY(0);
 }
 
-/* The stays page shows this bar while the photo carousel is still on screen
-   (its title sits above the gallery). Sampling that moving carousel through a
-   full-width backdrop blur on every frame janks vertical scrolling on phones,
-   so the stays variant uses an opaque surface there. */
+/* Phone: a full-width backdrop blur over scrolling photos/cards janks vertical
+   scrolling and lets content bleed through the bar, so use an opaque surface. */
 @media (max-width: 767px) {
-  .sticky-nav-header--stay {
+  .sticky-nav-header {
     background: #fff;
     -webkit-backdrop-filter: none;
     backdrop-filter: none;

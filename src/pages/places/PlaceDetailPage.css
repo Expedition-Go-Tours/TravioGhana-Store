@@ -1221,12 +1221,17 @@
   }
 
   .place-detail__action {
+    min-height: 44px;
     padding: 10px 8px;
     white-space: nowrap;
   }
 
   .place-detail__anchor-nav {
     order: 6;
+    /* Solid on phones so scrolling content never bleeds through the tabs. */
+    background: #fff;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
   }
 
   #place-overview {
@@ -1312,10 +1317,8 @@
     gap: 12px;
     padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px));
     border-top: 1px solid var(--bv-border, #eceef2);
-    background: rgb(255 255 255 / 96%);
+    background: #fff;
     box-shadow: 0 -6px 20px rgb(15 23 42 / 8%);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
   }
 
   .place-detail__mobile-cta__price {
@@ -1346,7 +1349,7 @@
     flex: 0 0 auto;
     align-items: center;
     justify-content: center;
-    min-height: 42px;
+    min-height: 44px;
     padding: 10px 20px;
     border-radius: 12px;
     background: #166534;

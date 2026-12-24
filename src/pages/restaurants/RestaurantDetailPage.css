@@ -1669,11 +1669,19 @@ a.rvd-meta-item:hover {
     margin-left: -16px;
     padding-right: 16px;
     padding-left: 16px;
+    /* Solid on phones so scrolling cards never bleed through the tabs. */
+    background: #fff;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
   }
 
   .rvd-anchor-nav a {
     padding: 12px;
     font-size: 13px;
+  }
+
+  .rvd-button {
+    min-height: 44px;
   }
 
   /* Mobile type scale: the desktop section headings (25px) are too large
@@ -2516,4 +2524,19 @@ a.rvd-meta-item:hover {
   margin: 18px 0;
   font-size: 0.92rem;
   font-weight: 600;
+}
+
+/* Narrow phones: share the full-bleed bar evenly so all four tabs stay
+   visible without horizontal clipping. */
+@media (max-width: 380px) {
+  .rvd-anchor-nav {
+    gap: 0;
+  }
+
+  .rvd-anchor-nav a {
+    flex: 1 1 auto;
+    padding: 12px 4px;
+    text-align: center;
+    white-space: nowrap;
+  }
 }
