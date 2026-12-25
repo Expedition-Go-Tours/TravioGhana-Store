@@ -7,7 +7,7 @@ const hookState = vi.hoisted(() => ({
 }))
 
 vi.mock('../../hooks/useTourWeather', () => ({
-  useTourWeather: () => hookState.value,
+  useEntityWeather: () => hookState.value,
 }))
 
 import TourWeather from './TourWeather'

@@ -44,6 +44,7 @@ import Footer from '../../components/Footer'
 import RestaurantDetailSkeleton from './RestaurantDetailSkeleton'
 import TourImageGallery from '../tour-detail/TourImageGallery'
 import DeferredLocationMap from '../places/DeferredLocationMap'
+import TourWeather from '../tour-detail/TourWeather'
 import OptimizedImage from '../../components/shared/OptimizedImage'
 import RestaurantCard from '../../components/RestaurantCard'
 import PlaceCard from '../../components/PlaceCard'
@@ -1081,6 +1082,17 @@ export default function RestaurantDetailPage() {
                   ))}
                 </ul>
               </section>
+            )}
+
+            {venue.latitude != null && venue.longitude != null && (
+              <TourWeather
+                coords={{
+                  lat: venue.latitude,
+                  lng: venue.longitude,
+                  name: venue.name,
+                  region: venue.region,
+                }}
+              />
             )}
 
             <section

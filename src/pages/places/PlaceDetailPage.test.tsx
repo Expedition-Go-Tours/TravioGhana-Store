@@ -62,6 +62,7 @@ vi.mock('../../components/TourCard', () => ({ default: ({ title }: { title: stri
 vi.mock('../../components/RestaurantCard', () => ({
   default: ({ venue }: { venue: { name: string } }) => <div data-testid="restaurant-card">{venue.name}</div>,
 }))
+vi.mock('../tour-detail/TourWeather', () => ({ default: () => null }))
 vi.mock('./DeferredLocationMap', () => ({
   default: ({
     entityKind,

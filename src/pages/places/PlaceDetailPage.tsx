@@ -33,6 +33,7 @@ import { recordRecentPlace } from '../../lib/placeHistory'
 import { useBackNavigation } from '../../hooks/useBackNavigation'
 import PlaceReviewsSection from '../../components/place-reviews/PlaceReviewsSection'
 import DeferredLocationMap from './DeferredLocationMap'
+import TourWeather from '../tour-detail/TourWeather'
 import { scrollToSection } from '../../lib/scrollToTop'
 import { nearbyPlacesHref, nearbyRestaurantsHref } from '../../lib/nearbyLinks'
 import { parsePlaceHours, placeOpenStatus, usefulNotes } from '../../lib/placeVisitInfo'
@@ -961,6 +962,17 @@ export default function PlaceDetailPage() {
                 )}
               </section>
 
+
+              {place.latitude != null && place.longitude != null && (
+                <TourWeather
+                  coords={{
+                    lat: place.latitude,
+                    lng: place.longitude,
+                    name: place.name,
+                    region: place.region,
+                  }}
+                />
+              )}
 
               <section
                 className="place-detail__side-card place-detail__side-card--location"

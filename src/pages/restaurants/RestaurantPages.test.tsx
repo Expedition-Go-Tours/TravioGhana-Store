@@ -86,6 +86,7 @@ vi.mock('../../components/RestaurantCard', () => ({
 vi.mock('../../components/shared/OptimizedImage', () => ({
   default: ({ alt }: { alt?: string }) => <img alt={alt ?? ''} />,
 }))
+vi.mock('../tour-detail/TourWeather', () => ({ default: () => null }))
 vi.mock('../places/DeferredLocationMap', () => ({
   default: ({
     entityKind,

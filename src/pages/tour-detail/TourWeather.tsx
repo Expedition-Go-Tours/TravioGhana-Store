@@ -17,7 +17,7 @@ import {
   Wind,
   X,
 } from 'lucide-react'
-import { useTourWeather } from '../../hooks/useTourWeather'
+import { useEntityWeather } from '../../hooks/useTourWeather'
 import TourWeatherBackdrop from './TourWeatherBackdrop'
 import {
   formatDayLabel,
@@ -37,6 +37,8 @@ import './TourWeather.css'
 
 interface TourWeatherProps {
   slug?: string | null
+  /** Geo coordinates for place / restaurant detail (uses the geo endpoint). */
+  coords?: { lat: number; lng: number; name: string; region?: string | null }
 }
 
 const UNIT_STORAGE_KEY = 'travio:weather-unit'
@@ -78,9 +80,9 @@ function conditionKey(condition: string | null | undefined): string {
  * unavailable/error states render nothing so the tour page never breaks,
  * flashes a placeholder, or shows fabricated weather.
  */
-export default function TourWeather({ slug }: TourWeatherProps) {
+export default function TourWeather({ slug, coords }: TourWeatherProps) {
   const { t, i18n } = useTranslation()
-  const { data, isLoading } = useTourWeather(slug)
+  const { data, isLoading } = useEntityWeather(coords ? { kind: 'geo', ...coords } : { slug })
   const [open, setOpen] = useState(false)
   const [unit, setUnit] = useState<WeatherUnit>(readStoredUnit)
   const [selectedHourIndex, setSelectedHourIndex] = useState(0)
