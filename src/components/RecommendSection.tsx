@@ -57,19 +57,24 @@ export default function RecommendSection({ preloaded, isLoading, title, location
     if (!offerTours || offerTours.length === 0) return all
     const keyOf = (t: { slug?: string; title: string }) => t.slug || t.title
     const offerByKey = new Map<string, TourCardData>()
-    for (const tour of offerTours) offerByKey.set(keyOf(tour), tour)
+    for (const tour of offerTours) {
+      const key = keyOf(tour)
+      // Skip key-less rows so an empty record can't shadow or collide at ''.
+      if (key) offerByKey.set(key, tour)
+    }
 
     const seen = new Set<string>()
     const merged: Array<typeof all[number]> = []
     for (const tour of all) {
       const key = keyOf(tour)
-      seen.add(key)
-      const offer = offerByKey.get(key)
+      if (key) seen.add(key)
+      const offer = key ? offerByKey.get(key) : undefined
       merged.push(offer ?? tour)
     }
     for (const tour of offerTours) {
       const key = keyOf(tour)
-      if (seen.has(key)) continue
+      // A row with neither slug nor title would render as a blank card.
+      if (!key || seen.has(key)) continue
       seen.add(key)
       merged.push(tour)
     }

@@ -386,6 +386,11 @@ img.optimized-img {
   opacity: 1;
   object-fit: cover;
 }
+/* Missing-source placeholder: a visible neutral tile so a src-less <img>
+   (which has no content to paint) isn't left invisible. */
+img.optimized-img.optimized-img-empty {
+  background: #e5e7eb;
+}
 
 /* Custom radio buttons — white unchecked, green checked */
 input[type="radio"].pickup-radio {

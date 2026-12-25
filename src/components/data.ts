@@ -31,8 +31,8 @@ export interface Tour {
   id?: string
 }
 
-export function getTourSlug(title: string): string {
-  return title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+export function getTourSlug(title?: string | null): string {
+  return (title ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 }
 
 const dayTours: Tour[] = [

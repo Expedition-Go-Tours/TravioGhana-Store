@@ -21,10 +21,47 @@
   position: relative;
   height: 190px;
   overflow: hidden;
-  background: #f1f1f1;
+  /* Subtle shimmer so an image that's still loading (or a card with no photo)
+     reads as a deliberate placeholder instead of a blank grey box. */
+  background: linear-gradient(110deg, #eef1f0 8%, #e3e8e6 18%, #eef1f0 33%);
+  background-size: 200% 100%;
+  animation: tour-card-shimmer 1.4s ease-in-out infinite;
   flex-shrink: 0;
   /* The page owns vertical panning; JS handles horizontal swipes (carousel). */
   touch-action: pan-y;
+}
+
+@keyframes tour-card-shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tour-card-image {
+    animation: none;
+    background: #eef1f0;
+  }
+}
+
+/* Placeholder shown when a tour has no photos at all — keeps the card from
+   collapsing to an empty box. */
+.tour-card-image-fallback {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: #9aa5a1;
+  background: radial-gradient(circle at 50% 40%, #eef1f0, #e1e6e4);
+}
+
+.tour-card-image-fallback span {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
 }
 
 /* Image carousel — slides translate horizontally inside the fixed image box.

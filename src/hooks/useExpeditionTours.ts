@@ -2423,7 +2423,9 @@ export function useExpeditionOffers(limit = 12, enabled = true) {
         .map((t: any) => {
           const offers = mapSpecialOffers(t.tour ?? t)
           if (!offers || offers.length === 0) return null
-          return { ...mapRawTourToListing(t), specialOffers: offers } as TourCardData
+          // Unwrap `{ tour: {...} }` rows the same way the offer extraction
+          // does — mapping the outer row would yield an empty card.
+          return { ...mapRawTourToListing(t.tour ?? t), specialOffers: offers } as TourCardData
         })
         .filter((x): x is TourCardData => x != null)
       // Best deal (largest absolute saving) first.

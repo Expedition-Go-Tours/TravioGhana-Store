@@ -324,6 +324,10 @@ export default function TourCard({ id, title, duration, features, price, rating,
   // live; labels on tours with no offer data are trusted as-is.
   const showDiscountLabel = !!discount && (!hasOfferList || showOfferBadge)
 
+  // A record with neither a title nor any photo has nothing to show — render
+  // nothing rather than a blank card.
+  if (!(title || '').trim() && slides.length === 0) return null
+
   return (
     <div
       className={`tour-card${imageClean ? ' tour-card-clean' : ''}`}
@@ -377,6 +381,12 @@ export default function TourCard({ id, title, duration, features, price, rating,
             )
           })}
         </div>
+        {slides.length === 0 && (
+          <div className="tour-card-image-fallback" aria-hidden="true">
+            {categoryMeta ? <categoryMeta.Icon size={26} strokeWidth={1.6} /> : <Compass size={26} strokeWidth={1.6} />}
+            <span>{categoryMeta?.label ?? 'Experience'}</span>
+          </div>
+        )}
         {!imageClean && <div className="tour-card-image-fade" />}
         {duration && <span className="tour-card-duration">{compactDurationOnMobile && isMobile ? shortDuration(duration) : duration}</span>}
         {categoryMeta && (

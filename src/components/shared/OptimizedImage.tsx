@@ -121,6 +121,23 @@ export default function OptimizedImage({
     src?.includes('images.unsplash.com') ||
     (src?.includes('commons.wikimedia.org') && src?.includes('Special:FilePath'))
 
+  // --- Missing source: render a visible placeholder rather than an
+  // invisible <img> (a src-less <img> has nothing to paint). ---
+  if (!src) {
+    return (
+      <img
+        ref={imgRef}
+        alt={alt}
+        width={width}
+        height={height}
+        decoding="async"
+        className={`optimized-img optimized-img-empty ${className}`}
+        style={style}
+        {...imgProps}
+      />
+    )
+  }
+
   // --- Vite-bundled assets: Vercel Image Optimization (AVIF/WebP) ---
   // `src` stays the original file so local dev / non-optimizer builds still
   // render; production gets a srcset capped at the asset's intrinsic width.
@@ -151,7 +168,7 @@ export default function OptimizedImage({
   }
 
   // --- Non-optimized paths (transform-incapable and Google hosts) ---
-  if (!src || (!canTransform && !src.includes('googleusercontent'))) {
+  if (!canTransform && !src.includes('googleusercontent')) {
     return (
       <img
         ref={imgRef}
