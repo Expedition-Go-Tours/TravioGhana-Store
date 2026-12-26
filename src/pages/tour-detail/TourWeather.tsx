@@ -163,7 +163,8 @@ export default function TourWeather({ slug, coords }: TourWeatherProps) {
     }
   }, [open])
 
-  if (!slug) return null
+  // Neither a tour slug nor geo coordinates: nothing to fetch.
+  if (!slug && !coords) return null
 
   // No loading skeleton: when the provider is unavailable (e.g. missing API key
   // or upstream failure) the endpoint answers `available:false` quickly and the

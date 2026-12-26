@@ -108,6 +108,14 @@ describe('TourWeather', () => {
     expect(container.firstChild).toBeNull()
   })
 
+  it('renders with geo coordinates (no slug) for place and restaurant detail', () => {
+    const { container } = render(
+      <TourWeather coords={{ lat: 5.55, lng: -0.19, name: 'Cape Coast Castle', region: 'Central' }} />,
+    )
+    expect(container.firstChild).not.toBeNull()
+    expect(screen.getByText('Forecast')).toBeTruthy()
+  })
+
   it('shows the current weather chip and expands the forecast dialog', () => {
     render(<TourWeather slug="accra-tour" />)
 
