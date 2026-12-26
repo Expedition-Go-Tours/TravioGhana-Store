@@ -2540,3 +2540,14 @@ a.rvd-meta-item:hover {
     white-space: nowrap;
   }
 }
+
+/* Weather card — same taller variant as the place detail sidebar. */
+.rvd-page .tour-weather {
+  --tour-weather-height: 112px;
+}
+
+@media (max-width: 767px) {
+  .rvd-page .tour-weather {
+    --tour-weather-height: 100px;
+  }
+}

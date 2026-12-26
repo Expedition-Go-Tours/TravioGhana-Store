@@ -1500,3 +1500,16 @@
   font-size: 0.92rem;
   font-weight: 600;
 }
+
+/* Weather card — on the tour detail page the card fills a fixed gap between
+   the review button and the booking card, but here it stands alone between
+   sidebar cards, so it can afford a little more height. */
+.place-detail .tour-weather {
+  --tour-weather-height: 112px;
+}
+
+@media (max-width: 767px) {
+  .place-detail .tour-weather {
+    --tour-weather-height: 100px;
+  }
+}
