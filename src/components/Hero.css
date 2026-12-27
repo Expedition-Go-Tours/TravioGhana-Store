@@ -9,7 +9,9 @@
 
 .hero-content {
   position: relative;
-  z-index: 10;
+  /* No z-index here: setting one creates a stacking context that traps the
+     hero search dropdown (z-index 1000) beneath the sticky December Deals
+     banner (z-index 40) in the route shell's stacking context. */
   display: flex;
   flex-direction: column;
   align-items: center;
