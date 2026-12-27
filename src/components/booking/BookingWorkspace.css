@@ -1337,6 +1337,15 @@
   color: #374151;
 }
 
+.ws-paylater-attention {
+  background: #fffbeb;
+  border-color: rgba(217, 119, 6, 0.28);
+}
+
+.ws-paylater-attention .ws-paylater-title {
+  color: #92400e;
+}
+
 .ws-paylater-btn {
   white-space: nowrap;
 }

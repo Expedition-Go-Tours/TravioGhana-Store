@@ -256,6 +256,84 @@ export function isSameCalendarDay(a: Date, b: Date): boolean {
   )
 }
 
+export interface PayLaterNoticeState {
+  canPayNow?: boolean
+  requiresAction?: boolean
+  sessionWindowOpen?: boolean
+  retrying?: boolean
+  failureReason?: string | null
+  nextRetryAt?: string | null
+}
+
+export interface PayLaterNotice {
+  title: string
+  description: string
+  actionLabel: string | null
+}
+
+/**
+ * Customer-facing banner copy for a reserve-now-pay-later booking. Surfaces
+ * the real card-provider decline reason (when present) and distinguishes the
+ * "action needed" state from an automatic retry that is still in flight.
+ */
+export function payLaterPaymentNotice(
+  state: PayLaterNoticeState | null | undefined,
+  amountLabel?: string
+): PayLaterNotice | null {
+  if (!state) return null
+  const reason = typeof state.failureReason === 'string' ? state.failureReason.trim() : ''
+  const reasonSentence = reason ? ` ${reason}` : ''
+  const amountClause = amountLabel ? ` for ${amountLabel}` : ''
+  const closedClause = state.sessionWindowOpen === false
+    ? ' The online payment window for this reservation has closed.'
+    : ''
+
+  if (state.requiresAction) {
+    if (!state.canPayNow) {
+      return {
+        title: 'Payment not completed',
+        description: `We could not charge your saved card automatically${amountClause}.${reasonSentence}${closedClause} Contact support to complete payment for this reservation.`,
+        actionLabel: null,
+      }
+    }
+    return {
+      title: 'Action needed to keep your spot',
+      description: `We could not charge your saved card automatically${amountClause}.${reasonSentence} Complete your payment with a different card to keep this reservation.`,
+      actionLabel: 'Complete payment',
+    }
+  }
+
+  if (state.retrying) {
+    const retryLabel = state.nextRetryAt ? formatDeadlineLabel(state.nextRetryAt) : ''
+    const retryClause = retryLabel && retryLabel !== '—' ? ` around ${retryLabel}` : ''
+    return {
+      title: 'Payment retrying',
+      description: state.canPayNow
+        ? `We could not charge your saved card automatically${amountClause}.${reasonSentence} We will retry automatically${retryClause}, or you can pay now with a different card.`
+        : `We could not charge your saved card automatically${amountClause}.${reasonSentence} We will retry automatically${retryClause}. If the retry does not go through, contact support.`,
+      actionLabel: state.canPayNow ? 'Pay now' : null,
+    }
+  }
+
+  if (state.canPayNow) {
+    return {
+      title: 'Pay now — optional',
+      description: `This reservation is reserved and will be charged before your activity date. You can also pay now with a different card.`,
+      actionLabel: 'Pay now',
+    }
+  }
+
+  if (reason) {
+    return {
+      title: 'Payment not completed',
+      description: `We could not charge your saved card automatically${amountClause}.${reasonSentence}${closedClause} Contact support to complete payment for this reservation.`,
+      actionLabel: null,
+    }
+  }
+
+  return null
+}
+
 export interface StatusMeta {
   label: string
   kind: 'ok' | 'attention' | 'done' | 'cancelled' | 'neutral'

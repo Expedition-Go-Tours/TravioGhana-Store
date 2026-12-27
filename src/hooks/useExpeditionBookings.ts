@@ -907,6 +907,14 @@ export interface PayLaterPaymentState {
   autoChargeScheduled: boolean
   bookingNumber: string
   travelDate?: string | null
+  /** Customer-safe card decline reason derived from the provider decline code. */
+  failureReason?: string | null
+  /** Provider failure bucket (e.g. CARD_DECLINED) and exact decline code. */
+  failureCode?: string | null
+  declineCode?: string | null
+  /** True while an automatic retry is still scheduled. */
+  retrying?: boolean
+  nextRetryAt?: string | null
 }
 
 /**

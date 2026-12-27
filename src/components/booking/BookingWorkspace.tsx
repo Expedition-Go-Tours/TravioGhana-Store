@@ -33,6 +33,7 @@ import {
   formatTimeString,
   partyFromTravelers,
   partyLabel,
+  payLaterPaymentNotice,
   toFiniteNumber,
   formatDeadlineLabel,
 } from '../../lib/bookingUi'
@@ -608,6 +609,12 @@ export default function BookingWorkspace({ id, onClose }: { id?: string; onClose
 
   const currency = typeof detail?.currency === 'string' ? detail.currency : 'USD'
   const gross = Number(detail?.grossAmount ?? 0) || 0
+  const payLaterNotice =
+    !isPaid && activeStatus
+      ? payLaterPaymentNotice(paymentState, `${currencySymbol(currency)}${gross.toFixed(2)}`)
+      : null
+  const payLaterAttention =
+    Boolean(payLaterNotice) && payLaterNotice?.title !== 'Pay now — optional'
 
   const cancellation = useMemo(
     () =>
@@ -886,26 +893,22 @@ export default function BookingWorkspace({ id, onClose }: { id?: string; onClose
         </p>
       )}
 
-      {paymentState?.canPayNow && (
-        <div className="ws-paylater no-print">
+      {payLaterNotice && (
+        <div className={`ws-paylater no-print${payLaterAttention ? ' ws-paylater-attention' : ''}`}>
           <div className="ws-paylater-copy">
-            <p className="ws-paylater-title">
-              {paymentState.requiresAction ? 'Action needed to keep your spot' : 'Pay now — optional'}
-            </p>
-            <p className="ws-paylater-desc">
-              {paymentState.requiresAction
-                ? `We could not charge your card automatically for ${currencySymbol(currency)}${gross.toFixed(2)}. Complete your payment (or update your card) to keep this reservation.`
-                : `This reservation is reserved and will be charged before your activity date. You can also pay now with a different card.`}
-            </p>
+            <p className="ws-paylater-title">{payLaterNotice.title}</p>
+            <p className="ws-paylater-desc">{payLaterNotice.description}</p>
           </div>
-          <button
-            type="button"
-            className="bk-btn bk-btn-primary ws-paylater-btn"
-            onClick={handlePayLaterPayNow}
-            disabled={startPayLater.isPending}
-          >
-            {startPayLater.isPending ? 'Starting secure payment…' : paymentState.requiresAction ? 'Complete payment' : 'Pay now'}
-          </button>
+          {payLaterNotice.actionLabel && (
+            <button
+              type="button"
+              className="bk-btn bk-btn-primary ws-paylater-btn"
+              onClick={handlePayLaterPayNow}
+              disabled={startPayLater.isPending}
+            >
+              {startPayLater.isPending ? 'Starting secure payment…' : payLaterNotice.actionLabel}
+            </button>
+          )}
           {payNowError && <p className="ws-paylater-error">{payNowError}</p>}
         </div>
       )}
