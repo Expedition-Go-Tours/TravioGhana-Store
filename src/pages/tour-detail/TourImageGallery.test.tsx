@@ -110,12 +110,19 @@ describe('TourImageGallery — desktop mosaic', () => {
     expect(await screen.findByText('3 / 5')).toBeTruthy()
   })
 
-  it('opens the lightbox on the first photo from "Show all photos"', async () => {
+  it('opens the album modal from "Show all photos", then the lightbox on a photo', async () => {
     const { container } = render(<TourImageGallery images={IMAGES} title="Accra City Tour" />)
     await waitFor(() => expect(tileCount()).toBe(4))
 
     fireEvent.click(container.querySelector('.tour-gallery-show-all')!)
 
+    // The TripAdvisor-style album modal opens first (not the lightbox).
+    const modal = await screen.findByRole('dialog')
+    expect(modal.className).toContain('pgm')
+    expect(document.querySelector('.gallery-dialog')).toBeNull()
+
+    // Clicking a photo there opens the lightbox scoped to the album.
+    fireEvent.click(screen.getByTestId('pgm-photo-0'))
     expect(await screen.findByText('1 / 5')).toBeTruthy()
   })
 
@@ -299,15 +306,19 @@ describe('TourImageGallery — mobile pages', () => {
     expect(scroller.querySelectorAll('.tour-gallery-dot')).toHaveLength(0)
   })
 
-  it('opens the lightbox on the first photo from the See All tile', async () => {
+  it('opens the album modal from the See All tile, then the lightbox on a photo', async () => {
     render(<TourImageGallery images={EIGHT} title="Eight Photos" />)
 
     fireEvent.click(screen.getByTestId('tour-gallery-mobile-see-all'))
 
-    expect(await screen.findByText('1 / 8')).toBeTruthy()
+    const modal = await screen.findByRole('dialog')
+    expect(modal.className).toContain('pgm')
+
+    fireEvent.click(screen.getByTestId('pgm-photo-2'))
+    expect(await screen.findByText('3 / 8')).toBeTruthy()
   })
 
-  it('opens the full lightbox on the first photo from the View all pill', async () => {
+  it('opens the album modal from the View all pill, then the lightbox on a photo', async () => {
     const many = Array.from(
       { length: 12 },
       (_, i) => `https://res.cloudinary.com/demo/image/upload/v1/tour/many-${i}.jpg`,
@@ -318,6 +329,11 @@ describe('TourImageGallery — mobile pages', () => {
     expect(viewAll.getAttribute('aria-label')).toBe('View all 12 photos')
     fireEvent.click(viewAll)
 
+    const modal = await screen.findByRole('dialog')
+    expect(modal.className).toContain('pgm')
+    expect(document.querySelector('.gallery-dialog')).toBeNull()
+
+    fireEvent.click(screen.getByTestId('pgm-photo-0'))
     expect(await screen.findByText('1 / 12')).toBeTruthy()
   })
 

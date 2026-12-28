@@ -45,6 +45,7 @@ import SEO, { buildProductSchema, buildBreadcrumbSchema, buildItemListSchema, SI
 import { GHANA_TOUR_SEO } from './tourSeo'
 import Breadcrumb from './Breadcrumb'
 import TourImageGallery from './TourImageGallery'
+import VideoModal from './VideoModal'
 import TourHeader from './TourHeader'
 import TourWeather from './TourWeather'
 import TourQuickFacts from './TourQuickFacts'
@@ -316,6 +317,22 @@ export default function TourDetailPage() {
     })
   }, [tour?.images])
 
+  // Photos travellers attached to their reviews — the album modal's
+  // "Traveller" category, next to the operator's own photos.
+  const travellerPhotos = useMemo(() => {
+    const seen = new Set<string>()
+    const rows: string[] = []
+    for (const review of reviews) {
+      for (const photo of review.photos ?? []) {
+        const key = String(photo).toLowerCase().replace(/[?#].*$/, '').replace(/\/$/, '')
+        if (!key || seen.has(key)) continue
+        seen.add(key)
+        rows.push(photo)
+      }
+    }
+    return rows
+  }, [reviews])
+
   useEffect(() => {
     if (tour) {
       addToContinuePlanning(toContinuePlanningItem({
@@ -412,6 +429,20 @@ export default function TourDetailPage() {
   const reviewsRef = useRef<HTMLDivElement>(null)
   const headerRowRef = useRef<HTMLDivElement>(null)
 
+  // The album modal's "Check availability" pill hands the visitor straight to
+  // the booking card (the same target MobileStickyBar's CTA aims at).
+  const scrollToBooking = useCallback(() => {
+    const el = pricingRef.current
+    if (!el) return
+    const navbar = Number.parseFloat(
+      getComputedStyle(document.documentElement).getPropertyValue('--navbar-offset'),
+    ) || 64
+    window.scrollTo({
+      top: el.getBoundingClientRect().top + window.scrollY - navbar - 16,
+      behavior: 'smooth',
+    })
+  }, [])
+
   // Match the weather widget's height to the Reviews / Destination / Host
   // info card in the other column. The card height varies with viewport,
   // locale and how many trust cues render, so observe it instead of guessing.
@@ -494,6 +525,7 @@ export default function TourDetailPage() {
 
   const [reviewDetail, setReviewDetail] = useState<{ name: string; date: string; rating: number; text: string } | null>(null)
   const [isWriteReviewOpen, setIsWriteReviewOpen] = useState(false)
+  const [videoOpen, setVideoOpen] = useState(false)
   const [reviewStarFilter, setReviewStarFilter] = useState<number | null>(null)
   const [supplierInfoOpen, setSupplierInfoOpen] = useState(true)
   // Review list pagination: render one page at a time so a product with
@@ -1326,6 +1358,14 @@ export default function TourDetailPage() {
                   isSaved={isFavorited}
                   onToggleSave={() => handleWishlistToggle()}
                   onShare={handleShare}
+                  rating={selectedTourRating}
+                  reviewCount={selectedTourReviews}
+                  travellerPhotos={travellerPhotos}
+                  videos={tour?.videoUrl ? [{ thumbnail: mergedImages[0], onPlay: () => setVideoOpen(true) }] : undefined}
+                  cta={{
+                    label: t('tourDetail.checkAvailability'),
+                    onClick: scrollToBooking,
+                  }}
                 />
               </div>
 
@@ -1659,6 +1699,13 @@ export default function TourDetailPage() {
           </div>
         </div>
       )}
+
+      <VideoModal
+        videoUrl={tour?.videoUrl}
+        isOpen={videoOpen}
+        onClose={() => setVideoOpen(false)}
+        tourTitle={selectedTourTitle}
+      />
     </>
     </TourDetailErrorBoundary>
   )

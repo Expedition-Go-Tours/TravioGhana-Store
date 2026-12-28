@@ -5,7 +5,8 @@ import {
   useState,
   type MouseEvent,
 } from 'react'
-import { Link, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -228,7 +229,9 @@ function formatHours(hours: Record<string, unknown> | null): { day: string; valu
 
 
 export default function RestaurantDetailPage() {
+  const { t } = useTranslation()
   const { slug = '' } = useParams<{ slug: string }>()
+  const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
   const handleBack = useBackNavigation('/restaurants')
   const user = useAuthUser()
@@ -704,6 +707,13 @@ export default function RestaurantDetailPage() {
                   fallbackImage={images[0]}
                   carouselLabel={`Photos of ${venue.name}`}
                   onBack={handleBack}
+                  rating={venue.rating ?? null}
+                  reviewCount={venue.reviewCount ?? null}
+                  travellerPhotos={reviewPhotos}
+                  cta={{
+                    label: t('reviews.writeAReview'),
+                    onClick: () => navigate(`/restaurants/${venue.slug}/review`),
+                  }}
                 />
               ) : (
                 <div className="detail-gallery-empty">

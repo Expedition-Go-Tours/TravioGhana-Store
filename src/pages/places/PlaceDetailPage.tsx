@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type MouseEvent } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import {
   ArrowLeft,
   Check,
@@ -33,6 +33,7 @@ import type { TourCardData } from '../../hooks/useExpeditionTours'
 import { placeKindOf } from '../../lib/exploreBadges'
 import { recordRecentPlace } from '../../lib/placeHistory'
 import { useBackNavigation } from '../../hooks/useBackNavigation'
+import { usePlaceReviews } from '../../hooks/usePlaceReviews'
 import PlaceReviewsSection from '../../components/place-reviews/PlaceReviewsSection'
 import DeferredLocationMap from './DeferredLocationMap'
 import { scrollToSection } from '../../lib/scrollToTop'
@@ -184,12 +185,17 @@ function handleInPageLink(event: MouseEvent<HTMLAnchorElement>, id: string) {
 function PlaceGallery({
   place,
   gallery = [],
+  rating,
+  reviewCount,
   onBack,
 }: {
   place: PlaceDetail['place']
   gallery?: { url: string; credit: string | null; license: string | null }[]
+  rating?: number | null
+  reviewCount?: number | null
   onBack?: () => void
 }) {
+  const navigate = useNavigate()
   const images = useMemo(() => {
     // Only the place's own photos: the hero plus its attached gallery media.
     // Tour covers and nearby place images are never mixed in.
@@ -201,6 +207,27 @@ function PlaceGallery({
     return [...new Set(all)]
   }, [gallery, place.heroImage])
 
+  // Traveller photos for the album modal. Same query key as
+  // PlaceReviewsSection below, so the fetch is shared, not repeated.
+  const reviewsQuery = usePlaceReviews(place.slug)
+  const travellerPhotos = useMemo(() => {
+    const pages = reviewsQuery.data?.pages ?? []
+    const rows = [
+      ...pages.flatMap((page) => page.reviews),
+      ...(pages[0]?.sampleReviews ?? []),
+    ]
+    const seen = new Set<string>()
+    const photos: string[] = []
+    for (const review of rows) {
+      for (const photo of review.photos ?? []) {
+        if (!photo || seen.has(photo)) continue
+        seen.add(photo)
+        photos.push(photo)
+      }
+    }
+    return photos
+  }, [reviewsQuery.data])
+
   return (
     <div className="place-detail__gallery">
       {images.length > 0 ? (
@@ -209,6 +236,13 @@ function PlaceGallery({
           title={place.name}
           fallbackImage={FALLBACK_IMAGE}
           carouselLabel={`Photos of ${place.name}`}
+          rating={rating}
+          reviewCount={reviewCount}
+          travellerPhotos={travellerPhotos}
+          cta={{
+            label: 'Write a review',
+            onClick: () => navigate(`/places/${place.slug}/review`),
+          }}
           onBack={onBack}
         />
       ) : (
@@ -700,6 +734,8 @@ export default function PlaceDetailPage() {
               <PlaceGallery
                 place={place}
                 gallery={place.gallery ?? []}
+                rating={displayRating}
+                reviewCount={place.reviewCount ?? null}
                 onBack={handleBack}
               />
 

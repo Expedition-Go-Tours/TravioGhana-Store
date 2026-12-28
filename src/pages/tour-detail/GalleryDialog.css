@@ -15,6 +15,7 @@
   inset: 0;
   z-index: 9999;
   background: rgba(0, 0, 0, 0.92);
+  overscroll-behavior: contain;
 }
 
 .gallery-dialog {
@@ -24,6 +25,7 @@
   flex-direction: column;
   background: rgba(0, 0, 0, 0.92);
   overflow: hidden;
+  overscroll-behavior: contain;
 }
 
 /* ---------- Close button (GYG: dark translucent pill, top-left) ---------- */

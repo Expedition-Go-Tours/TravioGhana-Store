@@ -1,0 +1,362 @@
+/* ===== PHOTO GALLERY MODAL — TripAdvisor parity =====
+   "View all photos" sheet: titled header (rating, save, booking CTA) with a
+   category rail and a masonry photo grid on desktop; on phones the header
+   collapses to a "Back to {title}" link and the rail becomes a horizontal
+   thumbnail strip. Clicking a photo opens the GalleryDialog lightbox above
+   this layer (z-index 9999), so this modal stays at 9998. */
+
+.pgm-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9998;
+  background: rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.pgm {
+  background: #fff;
+  width: 100%;
+  height: 100dvh;
+  max-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  color: var(--bv-ink, #101828);
+  overscroll-behavior: contain;
+  border-radius: 16px 16px 0 0;
+}
+
+@media (min-width: 768px) {
+  .pgm-overlay {
+    padding: 32px 24px;
+    align-items: center;
+  }
+
+  .pgm {
+    width: min(1120px, 100%);
+    height: auto;
+    min-height: 0;
+    max-height: calc(100vh - 64px);
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.28);
+  }
+}
+
+/* ---------- Desktop header ---------- */
+.pgm-header {
+  display: none;
+  align-items: center;
+  gap: 12px;
+  padding: 18px 24px;
+  border-bottom: 1px solid #e3e8e5;
+}
+
+.pgm-title {
+  margin: 0;
+  font-size: 21px;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  color: var(--bv-forest-ink, #0b2e22);
+}
+
+.pgm-rating {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 15px;
+  color: var(--bv-ink, #101828);
+  white-space: nowrap;
+}
+
+.pgm-rating-count {
+  color: var(--bv-muted, #667085);
+}
+
+.pgm-heart {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid var(--bv-border-strong, #d8dce3);
+  border-radius: 50%;
+  background: #fff;
+  color: var(--bv-ink, #101828);
+  cursor: pointer;
+  transition: border-color 0.15s, color 0.15s;
+}
+
+.pgm-heart:hover {
+  border-color: var(--bv-ink, #101828);
+}
+
+.pgm-heart.is-saved {
+  color: #e11d48;
+  border-color: #e11d48;
+}
+
+.pgm-cta {
+  margin-left: auto;
+  padding: 11px 20px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--bv-accent, #16a34a);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.pgm-cta:hover {
+  background: var(--bv-accent-strong, #15803d);
+}
+
+.pgm-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--bv-ink, #101828);
+  cursor: pointer;
+}
+
+.pgm-close:hover {
+  background: var(--bv-surface-2, #f9fafb);
+}
+
+/* ---------- Mobile back link (reference: underlined "Back to {title}") ---------- */
+.pgm-back {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 16px 16px 12px;
+  border: 0;
+  background: #fff;
+  color: var(--bv-forest-ink, #0b2e22);
+  font-size: 16px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.pgm-back-label {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (min-width: 768px) {
+  .pgm-header {
+    display: flex;
+  }
+
+  .pgm-back {
+    display: none;
+  }
+}
+
+/* ---------- Body: category rail + grid ---------- */
+.pgm-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Phone strip: one horizontal thumbnail row with labels beneath. */
+.pgm-cats {
+  display: flex;
+  gap: 16px;
+  padding: 4px 16px 14px;
+  border-bottom: 1px solid #e3e8e5;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.pgm-cats::-webkit-scrollbar {
+  display: none;
+}
+
+.pgm-cat {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  font-size: 15px;
+  color: var(--bv-ink, #101828);
+}
+
+.pgm-cat-thumb {
+  display: block;
+  width: 108px;
+  height: 72px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 2px solid transparent;
+  background: #eef2f0;
+}
+
+.pgm-cat-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.pgm-cat-thumb-empty {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(135deg, #d8e0dc, #eef2f0);
+}
+
+.pgm-cat.is-active .pgm-cat-thumb {
+  border-color: var(--bv-accent, #16a34a);
+}
+
+.pgm-cat-label {
+  font-size: 15px;
+  white-space: nowrap;
+}
+
+.pgm-cat.is-active .pgm-cat-label {
+  font-weight: 800;
+}
+
+@media (min-width: 768px) {
+  .pgm-body {
+    flex-direction: row;
+  }
+
+  .pgm-cats {
+    flex: 0 0 220px;
+    flex-direction: column;
+    gap: 14px;
+    padding: 20px 16px 20px 24px;
+    border-bottom: 0;
+    border-right: 1px solid #e3e8e5;
+    overflow-x: visible;
+    overflow-y: auto;
+  }
+
+  .pgm-cat {
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+  }
+
+  .pgm-cat-thumb {
+    width: 84px;
+    height: 60px;
+    border-radius: 8px;
+    flex: 0 0 auto;
+  }
+}
+
+/* ---------- Photo grid (masonry via CSS columns) ---------- */
+.pgm-grid-wrap {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 12px 16px 24px;
+}
+
+.pgm-grid {
+  column-count: 2;
+  column-gap: 10px;
+}
+
+.pgm-tile {
+  position: relative;
+  display: block;
+  width: 100%;
+  margin: 0 0 10px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #eef2f0;
+  break-inside: avoid;
+  cursor: pointer;
+}
+
+.pgm-tile-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  vertical-align: middle;
+}
+
+.pgm-tile-img--empty {
+  aspect-ratio: 4 / 3;
+  background: var(--bv-forest-ink, #0b2e22);
+}
+
+.pgm-play {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 48px;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  pointer-events: none;
+}
+
+@media (min-width: 768px) {
+  .pgm-grid-wrap {
+    padding: 20px 24px 28px;
+  }
+
+  .pgm-grid {
+    column-count: 3;
+    column-gap: 12px;
+  }
+
+  .pgm-tile {
+    margin-bottom: 12px;
+  }
+}
+
+/* Keyboard focus parity with the app's other overlays. */
+.pgm-close:focus-visible,
+.pgm-back:focus-visible,
+.pgm-heart:focus-visible,
+.pgm-cta:focus-visible,
+.pgm-cat:focus-visible,
+.pgm-tile:focus-visible {
+  outline: 2px solid var(--bv-accent, #16a34a);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pgm-heart,
+  .pgm-cta,
+  .pgm-close {
+    transition: none;
+  }
+}
