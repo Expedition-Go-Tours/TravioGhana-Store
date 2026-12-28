@@ -150,14 +150,23 @@ export function prerenderCacheControl(pathname: string): string {
 
 /**
  * The shared prerenderer resolves the brand from `host` and only knows the
- * production domains (travioghana.com, expeditiongotours.com). Vercel preview
- * hosts (*.vercel.app) and local aliases would otherwise fall back to the
- * Expedition-Go Tours brand — wrong catalogue and wrong canonicals for this
- * TravioGhana storefront. Pin any non-production host to TravioGhana.
+ * production storefront hosts (travioghana.com, www.travioghana.com,
+ * expeditiongotours.com, www.expeditiongotours.com). Vercel preview hosts
+ * (*.vercel.app), preview subdomains such as storetabs.travioghana.com, and
+ * local aliases would otherwise fall back to the Expedition-Go Tours brand —
+ * wrong catalogue, wrong canonicals, and 404s for Ghana-only entities. Pin
+ * every non-production host to TravioGhana.
  */
+const PRODUCTION_PRERENDER_HOSTS = new Set([
+  'travioghana.com',
+  'www.travioghana.com',
+  'expeditiongotours.com',
+  'www.expeditiongotours.com',
+])
+
 export function prerenderPublicHost(rawHost: string): string {
   const host = String(rawHost || '').trim().toLowerCase().split(':')[0]
-  if (/(^|\.)travioghana\.com$/.test(host) || /(^|\.)expeditiongotours\.com$/.test(host)) {
+  if (PRODUCTION_PRERENDER_HOSTS.has(host)) {
     return rawHost
   }
   return 'www.travioghana.com'

@@ -122,8 +122,13 @@ describe('entity routes: real 404s and edge caching', () => {
     expect(prerenderPublicHost('www.travioghana.com')).toBe('www.travioghana.com')
     expect(prerenderPublicHost('travioghana.com')).toBe('travioghana.com')
     expect(prerenderPublicHost('www.expeditiongotours.com')).toBe('www.expeditiongotours.com')
+    expect(prerenderPublicHost('expeditiongotours.com')).toBe('expeditiongotours.com')
     expect(prerenderPublicHost('travio-ghana-store-git-storetabs-expedition-go-tours-projects.vercel.app'))
       .toBe('www.travioghana.com')
+    // Preview subdomains share the apex cookie scope but are not production
+    // storefront hosts; the backend would fall back to the wrong brand.
+    expect(prerenderPublicHost('storetabs.travioghana.com')).toBe('www.travioghana.com')
+    expect(prerenderPublicHost('preview.travioghana.com')).toBe('www.travioghana.com')
     expect(prerenderPublicHost('localhost:3000')).toBe('www.travioghana.com')
   })
 
