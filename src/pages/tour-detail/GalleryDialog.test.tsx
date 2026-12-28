@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
-import { render, screen, fireEvent, cleanup, waitFor } from '@testing-library/react'
+import { render, screen, fireEvent, cleanup, waitFor, act } from '@testing-library/react'
 import GalleryDialog from './GalleryDialog'
 
 const IMAGES = [
@@ -75,6 +75,37 @@ describe('GalleryDialog — GetYourGuide lightbox', () => {
     expect(screen.getByText('2 / 3')).toBeTruthy()
 
     fireEvent.keyDown(window, { key: 'ArrowLeft' })
+    expect(screen.getByText('1 / 3')).toBeTruthy()
+  })
+
+  it('moves between photos on a horizontal trackpad wheel swipe without scrolling the page', () => {
+    renderDialog()
+    const dialog = document.querySelector('.gallery-dialog')!
+    const swipe = (deltaX: number) => {
+      const event = new WheelEvent('wheel', { deltaX, deltaY: 0, bubbles: true, cancelable: true })
+      act(() => {
+        dialog.dispatchEvent(event)
+      })
+      return event
+    }
+
+    // Accumulates small deltas until the swipe threshold is reached.
+    expect(swipe(45).defaultPrevented).toBe(true)
+    expect(screen.getByText('2 / 3')).toBeTruthy()
+
+    // The cooldown blocks the rest of the same swipe from skipping photos.
+    swipe(120)
+    expect(screen.getByText('2 / 3')).toBeTruthy()
+  })
+
+  it('leaves vertical wheel scrolling untouched', () => {
+    renderDialog()
+    const dialog = document.querySelector('.gallery-dialog')!
+    const event = new WheelEvent('wheel', { deltaX: 0, deltaY: 120, bubbles: true, cancelable: true })
+    act(() => {
+      dialog.dispatchEvent(event)
+    })
+    expect(event.defaultPrevented).toBe(false)
     expect(screen.getByText('1 / 3')).toBeTruthy()
   })
 

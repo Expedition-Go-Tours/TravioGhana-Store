@@ -96,6 +96,13 @@ vi.mock('../../hooks/usePlaces', () => ({
     isLoading: false,
   }),
 }))
+vi.mock('../../hooks/usePlaceReviews', () => ({
+  usePlaceReviews: () => ({
+    data: { pages: [{ reviews: [], sampleReviews: [] }] },
+    isPending: false,
+    isError: false,
+  }),
+}))
 vi.mock('../../hooks/useRestaurantVenues', () => ({
   useRestaurantVenues: () => ({
     data: { pages: [{ venues: mockNearbyRestaurants }] },

@@ -6,6 +6,7 @@ import { X, ChevronLeft, ChevronRight } from 'lucide-react'
 import './GalleryDialog.css'
 import OptimizedImage from '@/components/shared/OptimizedImage'
 import { LIGHTBOX_IMAGE } from '@/lib/image'
+import { lockModalScroll, unlockModalScroll } from '@/lib/modalScrollLock'
 
 interface GalleryDialogProps {
   open: boolean
@@ -75,11 +76,10 @@ export default function GalleryDialog({
 
   useEffect(() => {
     if (!open) return
-    const previous = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    return () => {
-      document.body.style.overflow = previous
-    }
+    // Locks html+body and stops Lenis (shared, reference-counted with the
+    // photo-gallery modal underneath).
+    lockModalScroll()
+    return () => unlockModalScroll()
   }, [open])
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -112,6 +112,38 @@ export default function GalleryDialog({
       if (deltaX > 0) showPrev()
     }
   }
+
+  // Trackpad two-finger horizontal swipe: move between photos and stop the
+  // browser from treating it as a page/history swipe. Uses a native non-passive
+  // listener so preventDefault works; accumulates small deltas and applies a
+  // short cooldown so one swipe advances exactly one photo.
+  useEffect(() => {
+    if (!open) return
+    const dialog = dialogRef.current
+    if (!dialog) return
+    let accumulated = 0
+    let lastNav = -Infinity
+    let resetTimer: number | undefined
+    const onWheel = (e: WheelEvent) => {
+      if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return
+      e.preventDefault()
+      const now = performance.now()
+      if (now - lastNav < 420) return
+      accumulated += e.deltaX
+      window.clearTimeout(resetTimer)
+      resetTimer = window.setTimeout(() => { accumulated = 0 }, 180)
+      if (Math.abs(accumulated) < 40) return
+      if (accumulated > 0) showNext()
+      else showPrev()
+      accumulated = 0
+      lastNav = now
+    }
+    dialog.addEventListener('wheel', onWheel, { passive: false })
+    return () => {
+      dialog.removeEventListener('wheel', onWheel)
+      window.clearTimeout(resetTimer)
+    }
+  }, [open, showNext, showPrev])
 
   if (!open) return null
   if (typeof document === 'undefined') return null

@@ -2,6 +2,7 @@ import { useState, useRef, useCallback, useEffect, useMemo } from 'react'
 import { Images, ArrowLeft, Heart, Share } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import GalleryDialog from './GalleryDialog'
+import PhotoGalleryModal, { type GalleryVideoItem, type PhotoGalleryCta } from '@/components/gallery/PhotoGalleryModal'
 import './TourImageGallery.css'
 import OptimizedImage from '@/components/shared/OptimizedImage'
 import { prefetchLightboxImages } from '@/lib/prefetchImages'
@@ -24,6 +25,15 @@ interface TourImageGalleryProps {
   carouselLabel?: string
   /** Intrinsic width of Vite-bundled `/assets/*` photos (Stays mock catalogue). */
   intrinsicWidth?: number
+  /** Header meta for the "View all photos" modal (TripAdvisor-style). */
+  rating?: number | null
+  reviewCount?: number | null
+  /** Photos travellers attached to their reviews, for the modal's Traveller category. */
+  travellerPhotos?: string[]
+  /** Video clips for the modal's Videos category (hidden when omitted). */
+  videos?: GalleryVideoItem[]
+  /** Header CTA pill inside the modal (e.g. "Check availability"). */
+  cta?: PhotoGalleryCta
 }
 
 type Size = { w: number; h: number }
@@ -135,9 +145,17 @@ export default function TourImageGallery({
   onShare,
   carouselLabel,
   intrinsicWidth,
+  rating,
+  reviewCount,
+  travellerPhotos,
+  videos,
+  cta,
 }: TourImageGalleryProps) {
   const { t } = useTranslation()
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null)
+  // "View all photos" opens the TripAdvisor-style album modal first; tapping a
+  // photo there opens the lightbox above it.
+  const [showAllOpen, setShowAllOpen] = useState(false)
   // Measured tile boxes: the CDN crops every tile to the exact box it renders
   // in, so the browser never has to crop (or upscale) anything.
   const [tileSizes, setTileSizes] = useState<Record<number, Size>>({})
@@ -151,6 +169,17 @@ export default function TourImageGallery({
   const columns = useMemo(() => buildColumns(images.length), [images.length])
   const desktopIndexes = useMemo(() => columns.flatMap((c) => c.indexes), [columns])
   const mobileShelf = useMemo(() => buildMobileShelf(images.length), [images.length])
+
+  // The album modal shows operator + traveller photos (and video tiles), so
+  // "View all" is worth showing whenever anything beyond the shelf exists.
+  const totalPhotos = useMemo(
+    () => new Set([...images, ...(travellerPhotos ?? [])]).size,
+    [images, travellerPhotos],
+  )
+  const hasAlbumContent = totalPhotos > 1 || (videos?.length ?? 0) > 0
+  // On phones the shelf shows at most five operator photos, so anything the
+  // shelf cannot reach (more photos, traveller photos, videos) earns See All.
+  const showMobileSeeAll = hasAlbumContent
 
   const measure = useCallback(() => {
     const next: Record<number, Size> = {}
@@ -334,17 +363,17 @@ export default function TourImageGallery({
               return renderMobileTile(imageIndex, `tour-gallery-mobile-full${isLast ? ' tour-gallery-mobile-full--last' : ''}`)
             })}
 
-            {mobileShelf.showSeeAll && (
+            {showMobileSeeAll && (
               <button
                 type="button"
                 className="tour-gallery-mobile-see-all"
                 data-testid="tour-gallery-mobile-see-all"
-                onClick={() => openLightbox(0)}
+                onClick={() => setShowAllOpen(true)}
               >
                 <Images size={24} strokeWidth={2} aria-hidden="true" />
                 <span className="tour-gallery-view-all-text">
                   {t('gallery.viewAllImages', {
-                    count: images.length,
+                    count: totalPhotos,
                     defaultValue: 'View all {{count}} images',
                   })}
                 </span>
@@ -404,14 +433,15 @@ export default function TourImageGallery({
 
         {/* "View all photos" — desktop only. On phones the last page owns it.
             A single photo has nothing more to reveal, so the pill is omitted. */}
-        {images.length > 1 && (
+        {hasAlbumContent && (
           <button
             type="button"
             className="tour-gallery-show-all"
-            onClick={() => openLightbox(0)}
+            data-testid="tour-gallery-show-all"
+            onClick={() => setShowAllOpen(true)}
           >
             <Images size={18} strokeWidth={2} aria-hidden="true" />
-            <span>{t('gallery.viewAllPhotos', { count: images.length })}</span>
+            <span>{t('gallery.viewAllPhotos', { count: totalPhotos })}</span>
           </button>
         )}
       </div>
@@ -428,6 +458,23 @@ export default function TourImageGallery({
           onImageError={handleImageError}
         />
       )}
+
+      {/* Kept mounted (open prop drives AnimatePresence) so the bottom-sheet
+          exit animation can play when the modal closes. */}
+      <PhotoGalleryModal
+        open={showAllOpen}
+        onOpenChange={(isOpen) => { if (!isOpen) setShowAllOpen(false) }}
+        title={title}
+        rating={rating}
+        reviewCount={reviewCount}
+        isSaved={isSaved}
+        onToggleSave={onToggleSave}
+        cta={cta}
+        operatorPhotos={images}
+        travellerPhotos={travellerPhotos}
+        videos={videos}
+        fallbackImage={fallbackImage}
+      />
     </>
   )
 }
